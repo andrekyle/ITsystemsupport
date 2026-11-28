@@ -7968,6 +7968,81 @@ table.data.kv tr:last-child td {
   padding: 0;
 }
 
+.poe-file-actions > .poe-view {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+.poe-file-actions > .poe-view:hover {
+  background: transparent;
+  color: var(--azure);
+}
+.poe-preview-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  width: 50vw;
+  min-width: 320px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: none;
+}
+.poe-preview-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 70px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.poe-preview-panel > header > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.poe-preview-panel > header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.poe-preview-panel > header span { color: var(--ink-3); font-size: 12px; }
+.poe-preview-actions { display: flex; align-items: center; gap: 8px; }
+.poe-preview-actions button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.poe-preview-actions button:first-child { display: inline-flex; align-items: center; justify-content: center; padding-inline: 10px; }
+.poe-preview-panel iframe { flex: 1; width: 100%; border: 0; background: #2a2a2a; }
+
+body:has(.poe-preview-panel) .app > .editing-layout,
+body:has(.poe-preview-panel) .app > .body {
+  width: 50vw;
+  max-width: 50vw;
+  box-sizing: border-box;
+}
+body:has(.poe-preview-panel) .app > .editing-layout,
+body:has(.poe-preview-panel) .app > .body { flex: 0 0 auto; }
+body:has(.poe-preview-panel) .app > .header { display: none; }
+body:has(.poe-preview-panel) .poe-upload,
+body:has(.poe-preview-panel) .poe-doc > .upload-progress { display: none; }
+
+@media (max-width: 760px) {
+  .poe-preview-panel { width: 100%; }
+  body:has(.poe-preview-panel) .app > .editing-layout,
+  body:has(.poe-preview-panel) .app > .body { width: 100%; max-width: 100%; }
+}
+
 .poe-doc.multi .poe-doc-line {
   padding: 7px 12px;
   background: var(--surface-2);
@@ -13694,21 +13769,42 @@ table.data th.sortable.sorted { color: var(--ink); }
   border-top: 1px solid var(--border);
   justify-content: flex-end;
 }
-.poe-table .poe-review-actions .v-seg { padding: 4px 7px; gap: 4px; font-size: 11px; }
+.poe-table .poe-review-actions .v-seg { padding: 5px 10px; font-size: 11px; }
 .poe-table .poe-review-actions .v-clear { padding: 4px 6px; }
 .poe-table .poe-review-actions .v-seg svg { width: 12px; height: 12px; }
 @media (min-width: 861px) {
   .poe-table .poe-doc {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-direction: row;
     align-items: center;
-    gap: 6px 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
-  .poe-table .poe-doc-line { grid-column: 1; padding-top: 4px; padding-bottom: 4px; }
-  .poe-table .poe-review-actions { grid-column: 2; grid-row: 1; border: 0; padding: 0; }
-  .poe-table .poe-doc.multi .poe-review-actions { grid-row: auto; }
-  .poe-table .poe-doc > .poe-upload,
-  .poe-table .poe-doc > .upload-progress { grid-column: 1; }
+  .poe-table .poe-doc-line {
+    flex: 1 1 auto;
+    min-width: 260px;
+    width: auto;
+    padding: 4px 8px;
+  }
+  .poe-table .poe-doc.has-many-files {
+    flex-wrap: wrap;
+  }
+  .poe-table .poe-doc.has-many-files .poe-doc-line {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .poe-table .poe-doc.multi .poe-upload,
+  .poe-table .poe-doc.multi .upload-progress {
+    align-self: center;
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .poe-table .poe-review-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    border: 0;
+    padding: 0;
+  }
 }
 
 /* flat danger text-button (delete/destructive) — no glow, just red ink */
@@ -13728,14 +13824,14 @@ table.data th.sortable.sorted { color: var(--ink); }
 .v-seg {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  justify-content: center;
+  padding: 6px 14px;
   border: none;
   background: transparent;
   color: var(--ink-3);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
@@ -13749,8 +13845,8 @@ table.data th.sortable.sorted { color: var(--ink); }
   color: var(--ink-2);
 }
 .v-seg.yes.on {
-  background: var(--green);
-  border-color: var(--green);
+  background: #67c77a;
+  border-color: #67c77a;
   color: #fff;
 }
 .v-seg.no.on {
@@ -13758,7 +13854,7 @@ table.data th.sortable.sorted { color: var(--ink); }
   border-color: var(--red);
   color: #fff;
 }
-[data-theme="dark"] .v-seg.yes.on { color: #06260f; }
+[data-theme="dark"] .v-seg.yes.on { color: #fff; }
 [data-theme="dark"] .v-seg.no.on { color: #fff; background: #b3282d; border-color: #b3282d; }
 .v-clear {
   display: inline-flex;

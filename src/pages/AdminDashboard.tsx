@@ -1,5 +1,5 @@
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile, Route } from "../types";
 import { loadProfiles } from "../store";
 import { TENANT } from "../lib/tenant";
@@ -11,6 +11,21 @@ import "./admin-dashboard.css";
 const daysAgo = (date?: string) => date && Number.isFinite(Date.parse(date))
   ? Math.floor((Date.now() - Date.parse(date)) / 86_400_000) : null;
 const percent = (value: number) => `${Math.round(value * 100)}%`;
+const CLOUD_REFRESH_TIMEOUT_MS = 15_000;
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Cloud data request timed out.")), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 export function AdminDashboardPage({ profile, navigate }: { profile: Profile; navigate: (route: Route) => void }) {
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
@@ -18,22 +33,31 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
   const [error, setError] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [revision, setRevision] = useState(0);
+  const refreshId = useRef(0);
 
   const refresh = useCallback(async () => {
     if (!cloudEnabled) { setUpdated(new Date()); setRevision((n) => n + 1); return; }
+    const requestId = ++refreshId.current;
     setLoading(true);
+    setError(false);
     try {
-      const result = await fetchCloudLearnerData();
-      if (!result) { setError(true); return; }
+      const result = await withTimeout(fetchCloudLearnerData(), CLOUD_REFRESH_TIMEOUT_MS);
+      if (requestId !== refreshId.current) return;
+      if (!result) throw new Error("Cloud learner data was unavailable.");
       setCloud(result);
-      setError(false);
       setUpdated(new Date());
       setRevision((n) => n + 1);
-    } catch { setError(true); }
-    finally { setLoading(false); }
+    } catch {
+      if (requestId === refreshId.current) setError(true);
+    } finally {
+      if (requestId === refreshId.current) setLoading(false);
+    }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return () => { refreshId.current += 1; };
+  }, [refresh]);
 
   const users = useMemo(() => {
     const local = loadProfiles();

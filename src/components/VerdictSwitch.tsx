@@ -35,7 +35,6 @@ export function VerdictSwitch({
         aria-pressed={value === "yes"}
         onClick={onYes}
       >
-        <Icon name="checkCircle" size={14} />
         <span className="v-label">{yesLabel}</span>
       </button>
       <button
@@ -45,7 +44,6 @@ export function VerdictSwitch({
         aria-pressed={value === "no"}
         onClick={onNo}
       >
-        <Icon name="close" size={13} />
         <span className="v-label">{noLabel}</span>
       </button>
       {value !== null && onClear && (

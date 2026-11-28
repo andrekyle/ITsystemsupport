@@ -230,7 +230,18 @@ export function SignIn({
     Learner: 5,
   };
   const lastId = getLastProfileId();
-  const orderedProfiles = profiles.filter(p => !cloudIdentity || profileMatchesCloudIdentity(p, cloudIdentity)).sort((a, b) => {
+  const accountProfiles = profiles.filter(p => !cloudIdentity || profileMatchesCloudIdentity(p, cloudIdentity));
+  const superUserNames = new Set(
+    accountProfiles
+      .filter(p => p.role === "Super User")
+      .map(p => p.name.trim().toLocaleLowerCase())
+  );
+  // A designated Super User can retain an older staff profile after their
+  // account is promoted. Do not offer that duplicate identity in the picker.
+  const visibleProfiles = accountProfiles.filter(p =>
+    p.role === "Super User" || !superUserNames.has(p.name.trim().toLocaleLowerCase())
+  );
+  const orderedProfiles = visibleProfiles.sort((a, b) => {
     if (a.id === lastId) return -1;
     if (b.id === lastId) return 1;
     const dr = (rolePriority[a.role] ?? 9) - (rolePriority[b.role] ?? 9);

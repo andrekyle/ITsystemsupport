@@ -6,7 +6,7 @@ import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
 import { loadProfiles, poeItemCount, usePoe, usePoeReviews } from "../store";
-import { downloadDoc, getFileBlob, uploadFile, userPrefix } from "../lib/files";
+import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
   fetchCloudDirectory,
   remoteOnlyProfiles,
@@ -24,7 +24,7 @@ const MAX_FILE_MB = 10;
 
 /** Evidence uploads are limited to document / image / archive formats. */
 const ALLOWED_EXTENSIONS = [
-  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+  "pdf", "xls", "xlsx", "ppt", "pptx",
   "png", "jpg", "jpeg", "webp", "heic", "gif",
   "txt", "csv", "zip",
 ];
@@ -98,6 +98,26 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nycItem, setNycItem] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ doc: PoeDoc; url: string } | null>(null);
+
+  useEffect(() => {
+    if (!preview) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreview(null);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [preview]);
+
+  async function previewDoc(doc: PoeDoc) {
+    setError(null);
+    const url = await getFileUrl(doc);
+    if (!url) {
+      setError(`Could not open ${doc.name}. Please try downloading it instead.`);
+      return;
+    }
+    setPreview({ doc, url });
+  }
 
   const done = poeItemCount(docs);
 
@@ -146,9 +166,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setError(null);
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setError(
-        `"${file.name}" is not an accepted evidence format — upload PDF, Office, image, text or ZIP files.`
-      );
+      setError(`"${file.name}" is not accepted. Word documents are not allowed in the POE; upload a PDF, spreadsheet, presentation, image, text or ZIP file.`);
       setPendingItem(null);
       return;
     }
@@ -332,7 +350,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                 </div>
                 </td>
                 <td className="poe-doc-cell">
-                <div className={`poe-doc${max > 1 ? " multi" : ""}`}>
+                <div className={`poe-doc${max > 1 ? " multi" : ""}${files.length > 1 ? " has-many-files" : ""}`}>
                   {files.map(({ key, doc }) => (
                     <div className="poe-doc-line" key={key}>
                       <Icon name="document" size={17} />
@@ -350,6 +368,16 @@ export function PoePage({ profile }: { profile: Profile }) {
                         </span>
                       </span>
                       <span className="poe-file-actions">
+                      {canDownload && (
+                        <button
+                          className="poe-view"
+                          onClick={() => void previewDoc(doc)}
+                          title="View document"
+                          aria-label={`View ${doc.name}`}
+                        >
+                          <Icon name="eye" size={17} />
+                        </button>
+                      )}
                       {canDownload && (
                         <button
                           className="poe-dl"
@@ -439,6 +467,28 @@ export function PoePage({ profile }: { profile: Profile }) {
       ))}
 
       <input ref={fileRef} type="file" accept={ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
+
+      {preview && (
+        <section
+          className="poe-preview-panel"
+          role="region"
+          aria-label={`Preview ${preview.doc.name}`}
+        >
+            <header>
+              <div>
+                <strong>{preview.doc.name}</strong>
+                <span>{fmtSize(preview.doc.size)}</span>
+              </div>
+              <div className="poe-preview-actions">
+                <button type="button" onClick={() => void downloadDoc(preview.doc)} title="Download document" aria-label={`Download ${preview.doc.name}`}>
+                  <Icon name="download" size={17} />
+                </button>
+                <button type="button" onClick={() => setPreview(null)}>Close</button>
+              </div>
+            </header>
+            <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />
+        </section>
+      )}
 
       {nycItem && (
         <PromptModal
