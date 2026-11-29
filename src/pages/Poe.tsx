@@ -6,10 +6,12 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
-import { loadPoeDocs, loadProfiles, poeItemCount, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
+import { loadPoeDocs, loadProfiles, poeItemCount, refreshPoeReviews, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
 import { activeCourseId } from "../data/courses";
 import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
+  bestPoeDocs,
+  cloudProfileIds,
   fetchCloudDirectory,
   remoteOnlyProfiles,
   resolveCloudLink,
@@ -84,13 +86,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   // not in this account's storage — pull them from the directory. Documents
   // stored locally win on key collisions; a locally-managed profile with its
   // own uploads keeps using the local copy (mirrors the People page).
-  const isRemoteProfile = !localProfiles.some((p) => p.id === safeViewId);
-  const cloudLink = resolveCloudLink(viewing, cloud);
-  const cloudDocs = (cloudLink && cloud?.poe[cloudLink.cloudId]) || cloud?.poe[safeViewId];
-  const docs: Record<string, PoeDoc> =
-    cloudDocs && (isRemoteProfile || Object.keys(ownDocs).length === 0)
-      ? { ...cloudDocs, ...ownDocs }
-      : ownDocs;
+  const docs: Record<string, PoeDoc> = { ...bestPoeDocs(viewing, cloud), ...ownDocs };
   const { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp } = usePoeReviews();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   // Assessment decisions belong to the assessor. Moderators review the
@@ -98,8 +94,18 @@ export function PoePage({ profile }: { profile: Profile }) {
   const canReview = profile.role === "Assessor" && viewing.role === "Learner" &&
     assignedToViewing;
   const canModerate = profile.role === "Moderator" && viewing.role === "Learner" && assignedToViewing;
-  const moderationEditable = canModerate && ["awaiting-moderation", "moderated", "returned"].includes(deliveryRecords[safeViewId]?.status ?? "");
-  const viewReviews = reviews[safeViewId] ?? {};
+  const profileAliases = [...cloudProfileIds(viewing, cloud)];
+  if (!profileAliases.includes(safeViewId)) profileAliases.push(safeViewId);
+  const viewReviews = Object.fromEntries(
+    profileAliases.flatMap(id => Object.entries(reviews[id] ?? {}))
+      .sort(([, a], [, b]) => Date.parse(a.at) - Date.parse(b.at))
+  );
+  const reviewLearnerId = (itemId: string) =>
+    profileAliases.find(id => !!reviews[id]?.[itemId]) ?? safeViewId;
+  const deliveryRecord = profileAliases.map(id => deliveryRecords[id]).filter(Boolean)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+  const workflowLearnerId = deliveryRecord?.learnerId ?? safeViewId;
+  const moderationEditable = canModerate && ["awaiting-moderation", "moderated", "returned"].includes(deliveryRecord?.status ?? "");
   const reviewedCount = Object.keys(viewReviews).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -130,7 +136,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   async function previewDoc(doc: PoeDoc, itemId: string) {
     setError(null);
     setStampedPreview(null);
-    const review = viewReviews[itemId];
+    const freshReviews = await refreshPoeReviews();
+    const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
     const displayDoc = review?.moderationStamp ?? review?.assessmentStamp ?? doc;
     const url = await getFileUrl(displayDoc);
     if (!url) {
@@ -148,7 +156,10 @@ export function PoePage({ profile }: { profile: Profile }) {
     setStampBusy(true);
     setError(null);
     try {
-      const review = viewReviews[preview.itemId];
+      const freshReviews = await refreshPoeReviews();
+      const stampLearnerId = profileAliases.find(id => !!freshReviews[id]?.[preview.itemId]) ?? safeViewId;
+      const review = profileAliases.map(id => freshReviews[id]?.[preview.itemId]).filter((value): value is NonNullable<typeof value> => !!value)
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
       if (!review) throw new Error("Record the assessment decision before placing the stamp.");
       const registrationNumber = profile.registrationNumber?.trim();
       if (!registrationNumber) {
@@ -207,7 +218,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         `shared/poe-stamps/${safeViewId}/${preview.itemId}/${profile.role.toLowerCase()}`,
         new File([blob], stampedName, { type: "application/pdf" })
       );
-      setStamp(safeViewId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
+      await setStamp(stampLearnerId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
       const url = URL.createObjectURL(blob);
       setStampedPreview({ blob, url });
     } catch (reason) {
@@ -232,7 +243,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   async function removePreviewStamp() {
     if (!preview) return;
     const role = profile.role === "Moderator" ? "Moderator" : "Assessor";
-    clearStamp(safeViewId, preview.itemId, role);
+    await clearStamp(reviewLearnerId(preview.itemId), preview.itemId, role);
     const fallback = role === "Moderator"
       ? viewReviews[preview.itemId]?.assessmentStamp ?? preview.originalDoc
       : preview.originalDoc;
@@ -251,7 +262,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       .map(([key, doc]) => ({ key, doc }));
 
   function recordAssessmentDecision(itemId: string, status: "competent" | "nyc", note?: string) {
-    setReview(profile, safeViewId, itemId, status, note);
+    setReview(profile, reviewLearnerId(itemId), itemId, status, note);
   }
 
   function recordItemModeration(itemId: string, itemLabel: string, status: "confirmed" | "returned") {
@@ -264,7 +275,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
     })());
     const recipients = assessors.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
-    setModeration(profile, safeViewId, itemId, status, note || undefined);
+    setModeration(profile, reviewLearnerId(itemId), itemId, status, note || undefined);
     if (status === "returned") notifyWorkflow(profile, safeViewId, recipients,
       `Moderation correction: ${itemLabel}`,
       `${profile.name} returned ${viewing.name}'s evidence item to the assessor: ${note}`);
@@ -274,7 +285,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     const outcomes = assessedItemIds.map(id => id === itemId ? status : viewReviews[id]?.moderation?.status);
     if (outcomes.length > 0 && outcomes.every(Boolean)) {
       const hasReturns = outcomes.includes("returned");
-      transitionDelivery(profile, safeViewId, hasReturns ? "returned" : "moderated", note || undefined, recipients,
+      transitionDelivery(profile, workflowLearnerId, hasReturns ? "returned" : "moderated", note || undefined, recipients,
         hasReturns ? "Moderation returned for correction" : "Internal moderation complete",
         hasReturns
           ? `${profile.name} completed moderation for ${viewing.name}. One or more evidence items require correction.`
@@ -288,14 +299,14 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (!moderationEditable || !moderation) return;
     const note = moderationNotes[itemId]?.trim() ?? moderation.note ?? "";
     if (moderation.status === "returned" && !note) { setError("A corrective-action note is required for a referred result."); return; }
-    setModeration(profile, safeViewId, itemId, moderation.status, note || undefined);
+    setModeration(profile, reviewLearnerId(itemId), itemId, moderation.status, note || undefined);
     setError(null);
   }
 
   function toggleItemModeration(itemId: string, itemLabel: string, status: "confirmed" | "returned") {
     if (viewReviews[itemId]?.moderation?.status === status) {
-      clearModeration(safeViewId, itemId);
-      reopenModeration(profile, safeViewId);
+      clearModeration(reviewLearnerId(itemId), itemId);
+      reopenModeration(profile, workflowLearnerId);
       setModerationNotes(current => {
         const next = { ...current };
         delete next[itemId];
@@ -518,7 +529,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         )}
       </div>
 
-      {canModerate && deliveryRecords[safeViewId]?.status === "awaiting-moderation" && (
+      {canModerate && deliveryRecord?.status === "awaiting-moderation" && (
         <div className="poe-moderation-bar">
           <div><strong>Internal moderation required</strong><span>Confirm whether each assessment result can be upheld. Record the required corrective action when referring a result to the assessor.</span></div>
         </div>
@@ -734,7 +745,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                           });
                         }}
                         onNo={() => setNycItem(item.id)}
-                        onClear={() => clearReview(safeViewId, item.id)}
+                        onClear={() => clearReview(reviewLearnerId(item.id), item.id)}
                       />
                     </div>
                   )}

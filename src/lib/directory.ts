@@ -639,7 +639,7 @@ export function bestProgress(
 /** Retain distinct POE files from both snapshots; cloud wins for the same key. */
 export function bestPoeDocs(
   profile: Profile,
-  cloud?: CloudLearnerData | null
+  cloud?: CloudLearnerData | CloudDirectory | null
 ): Record<string, PoeDoc> {
   const local = loadPoeDocs(profile.id);
   if (!cloud) return local;

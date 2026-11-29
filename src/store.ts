@@ -1722,6 +1722,26 @@ export interface PoeReview {
 /** learner profile id -> POE item id -> review */
 export type PoeReviewMap = Record<string, Record<string, PoeReview>>;
 
+/** Pull the latest shared assessment/moderation record immediately. This is
+ * used before opening or stamping evidence so one staff member never works
+ * from another staff member's stale local snapshot. */
+export async function refreshPoeReviews(): Promise<PoeReviewMap> {
+  const local = read<PoeReviewMap>(POE_REVIEW_KEY, {});
+  if (!supabase) return local;
+  const { data, error } = await supabase.from("shared_state").select("value")
+    .eq("tenant_id", TENANT_ID).eq("key", POE_REVIEW_KEY).maybeSingle();
+  if (error || !data?.value) return local;
+  try {
+    const fresh = JSON.parse(data.value) as PoeReviewMap;
+    await writeFromCloud(POE_REVIEW_KEY, data.value);
+    try { window.dispatchEvent(new StorageEvent("storage", { key: POE_REVIEW_KEY })); }
+    catch { window.dispatchEvent(new Event("storage")); }
+    return fresh;
+  } catch {
+    return local;
+  }
+}
+
 export function usePoeReviews() {
   const [reviews, update] = useSharedState<PoeReviewMap>(POE_REVIEW_KEY, {});
   const setReview = useCallback(
@@ -1776,8 +1796,8 @@ export function usePoeReviews() {
     [update]
   );
   const setStamp = useCallback(
-    (learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc) =>
-      update((fresh) => {
+    async (learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc) => {
+      const next = update((fresh) => {
         const review = fresh[learnerId]?.[itemId];
         if (!review) return fresh;
         return {
@@ -1790,12 +1810,15 @@ export function usePoeReviews() {
             },
           },
         };
-      }),
+      });
+      await flushKey(POE_REVIEW_KEY, true);
+      return next;
+    },
     [update]
   );
   const clearStamp = useCallback(
-    (learnerId: string, itemId: string, role: "Assessor" | "Moderator") =>
-      update((fresh) => {
+    async (learnerId: string, itemId: string, role: "Assessor" | "Moderator") => {
+      const nextValue = update((fresh) => {
         const review = fresh[learnerId]?.[itemId];
         if (!review) return fresh;
         const next = { ...review };
@@ -1805,7 +1828,10 @@ export function usePoeReviews() {
           delete next.moderationStamp;
         }
         return { ...fresh, [learnerId]: { ...fresh[learnerId], [itemId]: next } };
-      }),
+      });
+      await flushKey(POE_REVIEW_KEY, true);
+      return nextValue;
+    },
     [update]
   );
   const clearModeration = useCallback(
