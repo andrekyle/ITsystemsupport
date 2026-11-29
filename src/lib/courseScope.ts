@@ -11,3 +11,15 @@ export function courseScopedKey(key: string): string {
   try { id = localStorage.getItem("itss.activeCourse"); } catch { /* local mode */ }
   return id?.startsWith("custom-") ? key.replace(/^(itss\.[^.]+\.)/, `$1${id}.`) : key;
 }
+
+/**
+ * Scope operational records to one qualification. The original IT Systems
+ * Support qualification keeps its legacy key so existing learner evidence is
+ * preserved; every other qualification receives its own namespace.
+ */
+export function qualificationScopedKey(key: string): string {
+  let id: string | null = null;
+  try { id = localStorage.getItem("itss.activeCourse"); } catch { /* local mode */ }
+  if (!id || id === "itss") return key;
+  return key.replace(/^(itss\.[^.]+\.)/, `$1${id}.`);
+}

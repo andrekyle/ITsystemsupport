@@ -6807,9 +6807,14 @@ textarea:focus {
 /* ============ Learner Tracker Report (Super User) ============ */
 .delivery-tracker { display:grid; gap:18px; color:var(--text); }
 .delivery-head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
-.delivery-head h1 { margin:4px 0 5px; font-size:32px; letter-spacing:-.035em; }
-.delivery-head p { margin:0; color:var(--muted); }
+.delivery-title { display:grid; gap:7px; }
+.delivery-head h1 { margin:0; font-size:32px; line-height:1.08; letter-spacing:-.035em; }
+.delivery-head p { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0; color:var(--muted); line-height:1.25; }
+.delivery-head p strong { color:var(--ink); font-weight:500; }
+.delivery-head p span { white-space:nowrap; }
 .delivery-head .eyebrow { color:var(--primary); font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+.delivery-head-actions { display:flex; align-items:center; gap:12px; }
+.delivery-qualification-select { width:min(330px,28vw); }
 .delivery-export { display:flex; gap:8px; flex:none; }
 .delivery-plan-banner { display:flex; align-items:center; gap:12px; padding:13px 16px; border:1px solid #bad8ff; border-radius:12px; background:#f4f9ff; color:#174a7a; }
 .delivery-plan-banner div { display:flex; flex-direction:column; gap:2px; }
@@ -6838,6 +6843,7 @@ textarea:focus {
 .delivery-team-inline { display:flex; flex-direction:column; align-items:flex-start; gap:3px; white-space:nowrap; font-size:12px; }
 .delivery-team-inline span { display:grid; grid-template-columns:18px auto; align-items:baseline; color:var(--text); white-space:nowrap; }
 .delivery-team-inline b { display:block; margin:0; font-weight:600; white-space:nowrap; }
+.poe-tab-count { display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; margin-left:3px; padding:0 4px; border:1px solid currentColor; border-radius:999px; font-size:10px; line-height:1; }
 .delivery-table tr.open > td { background:#f8fbff; }
 .workflow-chip,.delivery-health { display:inline-flex!important; width:max-content; padding:4px 8px; border-radius:999px; background:#eef1f5; color:#516071!important; font-size:11px!important; font-weight:600; }
 .workflow-chip.awaiting-assessment,.workflow-chip.awaiting-moderation { background:#fff3d5; color:#8b5a00!important; }
@@ -13953,6 +13959,24 @@ table.data th.sortable.sorted { color: var(--ink); }
   flex-wrap: wrap;
   margin-top: 8px;
 }
+.poe-moderation-bar { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:12px 0 18px; padding:14px 18px; border:1px solid #b8d5ff; border-radius:12px; }
+.poe-moderation-bar > div:first-child { display:grid; gap:3px; }
+.poe-moderation-bar > div:first-child span { color:var(--muted); font-size:13px; }
+.poe-moderation-bar > div:last-child { display:flex; gap:8px; flex-wrap:wrap; }
+.poe-assessor-decision { min-width:210px; }
+.poe-assessor-decision > * { display:block; margin-bottom:4px; }
+.poe-assessor-decision small { color:var(--muted); line-height:1.25; }
+.poe-table.moderator-view { width:100%; table-layout:fixed; }
+.poe-table.moderator-view th:nth-child(1) { width:30%; }
+.poe-table.moderator-view th:nth-child(2) { width:35%; }
+.poe-table.moderator-view th:nth-child(3) { width:35%; }
+.poe-table.moderator-view .poe-doc,
+.poe-table.moderator-view .poe-doc-line { min-width:0; width:100%; }
+.poe-table.moderator-view .poe-doc-line { overflow:hidden; }
+.poe-table.moderator-view .fileinfo { min-width:0; flex:1 1 auto; }
+.poe-table.moderator-view .poe-file { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.poe-table.moderator-view .poe-file-actions { flex:0 0 auto; }
+.poe-table.moderator-view .poe-assessor-decision { min-width:0; overflow-wrap:anywhere; vertical-align:middle; }
 .poe-review-line {
   display: inline-flex;
   align-items: center;

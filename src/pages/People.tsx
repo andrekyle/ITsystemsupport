@@ -819,6 +819,7 @@ function BulkCohortAssignment({ viewer, people, cloud, onChanged }: {
         }
         logAudit(viewer, "account.cohort", `Assigned learner to cohort ${value}`, { id: learner.id, name: learner.name });
       }
+      enrolCourseLearners(targets);
       if (failures.length) throw new Error(`Some learners could not be updated. ${failures[0]}`);
       setMessage(`${targets.length} learner${targets.length === 1 ? "" : "s"} assigned to ${value}.`);
       setSelected([]);

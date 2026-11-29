@@ -136,7 +136,7 @@ function Shell({
   const [route, setRoute] = useState<Route>(loadRoute);
   const { state, ready, loadError, toggleActivity, saveQuizResult, setLogbookField, setLogbookFields, saveExerciseResult } = useProgress(profile.id);
   const assignments = useAssignments();
-  const courseIndependentPages = new Set(["students", "profile", "chat", "adminDashboard", "evidenceRegister", "reports", "trackerReport"]);
+  const courseIndependentPages = new Set(["students", "profile", "chat", "adminDashboard", "evidenceRegister", "reports"]);
   const courseAllowed = courseIndependentPages.has(route.page) || canSeeCourse(profile, activeCourseId(), assignments);
   const allowedCourses = getCourses().filter(course => canSeeCourse(profile, course.id, assignments));
   useEffect(() => {

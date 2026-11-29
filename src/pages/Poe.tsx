@@ -1,11 +1,12 @@
-import { canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { assignmentFor, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
 import { isAdminRole } from "../types";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
-import { loadPoeDocs, loadProfiles, poeItemCount, usePoe, usePoeReviews } from "../store";
+import { loadPoeDocs, loadProfiles, poeItemCount, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
+import { activeCourseId } from "../data/courses";
 import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
   fetchCloudDirectory,
@@ -68,10 +69,14 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [viewId, setViewId] = useState(profile.id);
   const safeViewId = profiles.some(p => p.id === viewId) ? viewId : profile.id;
   const viewing = profiles.find((p) => p.id === safeViewId) ?? profile;
+  const staffAssignment = assignmentFor(profile, assignments);
+  const viewingIds = [viewing.id, viewing.cloudUserId].filter((id): id is string => !!id);
+  const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
+    viewingIds.some(id => staffAssignment.learnerIds.includes(id));
   const readOnly = safeViewId !== profile.id && !isSuper;
   const canEdit = safeViewId === profile.id || isSuper;
-  // downloads: the super user may download anything; everyone else only their own uploads
-  const canDownload = safeViewId === profile.id || isSuper;
+  // Assigned assessors and moderators must be able to inspect the source evidence.
+  const canDownload = safeViewId === profile.id || isSuper || assignedToViewing;
 
   const { docs: ownDocs, saveDoc, removeDoc } = usePoe(safeViewId);
   // Documents a cloud-account student uploaded under their own account are
@@ -86,10 +91,12 @@ export function PoePage({ profile }: { profile: Profile }) {
       ? { ...cloudDocs, ...ownDocs }
       : ownDocs;
   const { reviews, setReview, clearReview } = usePoeReviews();
-  // assessors, moderators and the super user record review outcomes on learner POEs
-  const canReview =
-    (profile.role === "Assessor" || profile.role === "Moderator" || isSuper) &&
-    viewing.role === "Learner";
+  const { records: deliveryRecords, transition: transitionDelivery } = useDeliveryWorkflow();
+  // Assessment decisions belong to the assessor. Moderators review the
+  // completed assessment from the Programme Delivery Tracker.
+  const canReview = profile.role === "Assessor" && viewing.role === "Learner" &&
+    assignedToViewing;
+  const canModerate = profile.role === "Moderator" && viewing.role === "Learner" && assignedToViewing;
   const viewReviews = reviews[safeViewId] ?? {};
   const reviewedCount = Object.keys(viewReviews).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
@@ -98,6 +105,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nycItem, setNycItem] = useState<string | null>(null);
+  const [moderationAction, setModerationAction] = useState<"moderated" | "returned" | null>(null);
   const [preview, setPreview] = useState<{ doc: PoeDoc; url: string } | null>(null);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
@@ -129,6 +137,28 @@ export function PoePage({ profile }: { profile: Profile }) {
       .filter(([k]) => k === itemId || k.startsWith(`${itemId}__`))
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
       .map(([key, doc]) => ({ key, doc }));
+
+  function recordAssessmentDecision(itemId: string, status: "competent" | "nyc", note?: string) {
+    setReview(profile, safeViewId, itemId, status, note);
+  }
+
+  function recordModeration(status: "moderated" | "returned", note: string) {
+    if (!canModerate || deliveryRecords[safeViewId]?.status !== "awaiting-moderation") return;
+    if (status === "returned" && !note.trim()) { setError("Add a correction reason before returning the assessment."); return; }
+    const assessors = localProfiles.filter(person => person.role === "Assessor" && (() => {
+      const assigned = assignmentFor(person, assignments);
+      const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
+      return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
+    })());
+    const recipients = assessors.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
+    transitionDelivery(profile, safeViewId, status, note.trim() || undefined, recipients,
+      status === "returned" ? "Moderation returned for correction" : "Internal moderation complete",
+      status === "returned"
+        ? `${profile.name} returned ${viewing.name}'s assessment for correction: ${note.trim()}`
+        : `${profile.name} confirmed the assessment results for ${viewing.name}.`);
+    setModerationAction(null);
+    setError(null);
+  }
 
   async function downloadAll() {
     const zip = new JSZip();
@@ -305,7 +335,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         <Ring value={done / POE_TOTAL} size={110} stroke={9} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
           <div className="lbl">
-            POE items complete — your Portfolio of Evidence must be complete before certification
+            {done} POE item{done === 1 ? "" : "s"} uploaded across all sections — the full Portfolio of Evidence must be complete before certification
           </div>
           {reviewedCount > 0 && (
             <div className="poe-review-summary">
@@ -334,6 +364,13 @@ export function PoePage({ profile }: { profile: Profile }) {
           </div>
         )}
       </div>
+
+      {canModerate && deliveryRecords[safeViewId]?.status === "awaiting-moderation" && (
+        <div className="poe-moderation-bar">
+          <div><strong>Internal moderation required</strong><span>Review the uploaded evidence and the assessor decisions below.</span></div>
+          <div><button className="btn primary" onClick={() => setModerationAction("moderated")}>Complete internal moderation</button><button className="btn ghost" onClick={() => setModerationAction("returned")}>Return to assessor</button></div>
+        </div>
+      )}
 
       {error && (
         <div className="callout poe-error">
@@ -371,6 +408,11 @@ export function PoePage({ profile }: { profile: Profile }) {
           >
             <Icon name={sec.icon} size={14} />
             {sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
+            {sec.items.filter(item => filesFor(item.id).length > 0).length > 0 && (
+              <span className="poe-tab-count" title={`${sec.items.filter(item => filesFor(item.id).length > 0).length} uploaded items in this section`}>
+                {sec.items.filter(item => filesFor(item.id).length > 0).length}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -385,11 +427,12 @@ export function PoePage({ profile }: { profile: Profile }) {
             {sec.heading}
           </h2>
           <div className="card poe-table-card">
-            <table className="data poe-table">
+            <table className={`data poe-table${profile.role === "Moderator" ? " moderator-view" : ""}`}>
               <thead>
                 <tr>
                   <th>Item</th>
                   <th>Evidence</th>
+                  {profile.role === "Moderator" && <th>Assessor decision</th>}
                 </tr>
               </thead>
               <tbody>
@@ -412,7 +455,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                   </span>
                   <span className="t">
                     {item.label}
-                    {(() => {
+                    {profile.role !== "Moderator" && (() => {
                       const rev = viewReviews[item.id];
                       if (!rev) return null;
                       return (
@@ -525,7 +568,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                         yesTitle="Mark this evidence competent"
                         noTitle="Mark not yet competent — the learner sees your feedback"
                         onYes={() => {
-                          setReview(profile, safeViewId, item.id, "competent");
+                          recordAssessmentDecision(item.id, "competent");
                           logAudit(profile, "poe.review", `Marked POE item ${item.id} competent`, {
                             id: viewing.id,
                             name: viewing.name,
@@ -538,6 +581,11 @@ export function PoePage({ profile }: { profile: Profile }) {
                   )}
                 </div>
                 </td>
+                {profile.role === "Moderator" && <td className="poe-assessor-decision">{(() => {
+                  const rev = viewReviews[item.id];
+                  if (!rev) return <span className="muted">Not assessed</span>;
+                  return <><span className={`status-chip ${rev.status === "competent" ? "ok" : "bad"}`}>{rev.status === "competent" ? "Competent" : "Not yet competent"}</span><small>{rev.by} · {new Date(rev.at).toLocaleString()}</small>{rev.note && <span className="mini-note">“{rev.note}”</span>}</>;
+                })()}</td>}
               </tr>
             );
           })}
@@ -597,7 +645,7 @@ export function PoePage({ profile }: { profile: Profile }) {
           message="Feedback for the learner (what must be fixed)?"
           confirmLabel="Record review"
           onSubmit={(note) => {
-            setReview(profile, safeViewId, nycItem, "nyc", note.trim() || undefined);
+            recordAssessmentDecision(nycItem, "nyc", note.trim() || undefined);
             logAudit(profile, "poe.review", `Marked POE item ${nycItem} not yet competent`, {
               id: viewing.id,
               name: viewing.name,
@@ -605,6 +653,16 @@ export function PoePage({ profile }: { profile: Profile }) {
             setNycItem(null);
           }}
           onCancel={() => setNycItem(null)}
+        />
+      )}
+
+      {moderationAction && (
+        <PromptModal
+          title={moderationAction === "returned" ? "Return assessment to assessor" : "Complete internal moderation"}
+          message={moderationAction === "returned" ? "Explain exactly what the assessor must correct." : "Add the moderator's report reference or comments (optional)."}
+          confirmLabel={moderationAction === "returned" ? "Return to assessor" : "Confirm moderation"}
+          onSubmit={(note) => recordModeration(moderationAction, note)}
+          onCancel={() => setModerationAction(null)}
         />
       )}
 

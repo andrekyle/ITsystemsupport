@@ -92,7 +92,16 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
       { page: "calendar" as const, icon: "calendar", label: "Training Calendar" },
       { page: "voting" as const, icon: "chart", label: "Voting Station" },
   ];
-  const nav = learningNav;
+  const assessorNav = [
+    { page: "dashboard" as const, icon: "dashboard", label: "Dashboard" },
+    { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
+    { page: "trackerReport" as const, icon: "chart", label: "Programme Delivery Tracker" },
+  ];
+  const moderatorNav = [
+    { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
+    { page: "trackerReport" as const, icon: "chart", label: "Moderation Queue" },
+  ];
+  const nav = profile.role === "Assessor" ? assessorNav : profile.role === "Moderator" ? moderatorNav : learningNav;
 
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">

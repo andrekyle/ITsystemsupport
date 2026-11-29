@@ -5,7 +5,7 @@ import { MODULES, POE_SECTIONS } from "./data/course";
 import { cloudEnabled, supabase } from "./lib/supabase";
 import { flushKey, flushValue, writeFromCloud } from "./lib/sync";
 import { logAudit } from "./lib/audit";
-import { courseScopedKey, courseScopedUnit } from "./lib/courseScope";
+import { courseScopedKey, courseScopedUnit, qualificationScopedKey } from "./lib/courseScope";
 import { TENANT, TENANT_ID } from "./lib/tenant";
 import { tenantFilePrefix } from "./lib/files";
 import { lessonFigureFolder, matchFigureFile, safeFigureId, type StoredFigureFile } from "./lib/lessonFigureRecovery";
@@ -338,7 +338,8 @@ export function loadPoeDocs(profileId: string): Record<string, PoeDoc> {
 
 /** Number of POE items with at least one uploaded file (multi-file keys use "id__n"). */
 export function poeItemCount(docs: Record<string, PoeDoc>): number {
-  return new Set(Object.keys(docs).map((k) => k.split("__")[0])).size;
+  const validItems = new Set(POE_SECTIONS.flatMap(section => section.items.map(item => item.id)));
+  return new Set(Object.keys(docs).map((k) => k.split("__")[0]).filter(id => validItems.has(id))).size;
 }
 
 export function deleteProfile(id: string) {
@@ -1682,7 +1683,7 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
 
 /* ---------- POE reviews (assessor verdicts per evidence item) ---------- */
 
-const POE_REVIEW_KEY = courseScopedKey("itss.poereview.shared");
+const POE_REVIEW_KEY = qualificationScopedKey("itss.poereview.shared");
 
 export type PoeReviewStatus = "competent" | "nyc";
 
@@ -1735,7 +1736,7 @@ export function loadPoeReviews(): PoeReviewMap {
 
 /* ---------- programme assessment / moderation workflow ---------- */
 
-const DELIVERY_WORKFLOW_KEY = courseScopedKey("itss.delivery-workflow.shared");
+const DELIVERY_WORKFLOW_KEY = qualificationScopedKey("itss.delivery-workflow.shared");
 const WORKFLOW_NOTIFICATIONS_KEY = "itss.workflow-notifications.shared";
 
 export type DeliveryWorkflowStatus =
