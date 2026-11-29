@@ -1012,6 +1012,8 @@ a:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sidebar .side-item .txt { font-weight:500; }
+.sidebar .side-item.active .txt { font-weight:600; }
 
 .side-item .badge {
   margin-left: auto;
@@ -1035,10 +1037,10 @@ a:hover {
   padding-bottom: 6px;
 }
 .side-item.mod .txt {
-  font-weight: 400;
+  font-weight: 500;
 }
 .side-item.mod.active .txt {
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .side-mini-progress {
@@ -8336,7 +8338,7 @@ table.data.kv tr:last-child td {
   z-index: 1200;
   display: flex;
   flex-direction: column;
-  width: 50vw;
+  width: max(42vw, 320px);
   min-width: 320px;
   background: var(--surface);
   border-left: 1px solid var(--border);
@@ -8346,9 +8348,9 @@ table.data.kv tr:last-child td {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  min-height: 70px;
-  padding: 12px 20px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--border);
 }
 .poe-preview-panel > header > div:first-child {
@@ -8360,25 +8362,51 @@ table.data.kv tr:last-child td {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size:12px;
+  line-height:1.2;
 }
-.poe-preview-panel > header span { color: var(--ink-3); font-size: 12px; }
-.poe-preview-actions { display: flex; align-items: center; gap: 8px; }
+.poe-preview-panel > header span { color: var(--ink-3); font-size: 10px; line-height:1.2; }
+.poe-preview-actions { display: flex; flex:0 0 auto; align-items: center; gap: 5px; }
 .poe-preview-actions button {
-  min-height: 36px;
-  padding: 7px 12px;
-  border: 1px solid var(--border-2);
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 0;
   border-radius: 7px;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
 .poe-preview-actions button:first-child { display: inline-flex; align-items: center; justify-content: center; padding-inline: 10px; }
+.poe-preview-actions .poe-stamp-button {
+  padding-inline:10px;
+  color:#fff;
+  font-weight:600;
+  white-space:nowrap;
+}
+.poe-preview-actions .poe-stamp-button.assessor { border-color:#c51f1f; background:#c51f1f; }
+.poe-preview-actions .poe-stamp-button.assessor:hover:not(:disabled) { background:#a81717; }
+.poe-preview-actions .poe-stamp-button.moderator { border-color:#278a4b; background:#278a4b; }
+.poe-preview-actions .poe-stamp-button.moderator:hover:not(:disabled) { background:#1f743e; }
+.poe-preview-actions .poe-stamp-button:disabled { cursor:wait; opacity:.72; }
+.poe-preview-actions .poe-remove-stamp {
+  border-color:transparent;
+  background:transparent;
+  color:var(--ink-2);
+  white-space:nowrap;
+}
+.poe-preview-actions .poe-remove-stamp:hover { background:var(--surface-2); color:var(--red); }
+.poe-preview-actions .poe-preview-close {
+  width:30px;
+  padding:0;
+  font-size:20px;
+  line-height:1;
+}
 .poe-preview-panel iframe { flex: 1; width: 100%; border: 0; background: #2a2a2a; }
 
 body:has(.poe-preview-panel) .app > .editing-layout,
 body:has(.poe-preview-panel) .app > .body {
-  width: 50vw;
-  max-width: 50vw;
+  width: calc(100vw - max(42vw, 320px));
+  max-width: calc(100vw - max(42vw, 320px));
   box-sizing: border-box;
 }
 body:has(.poe-preview-panel) .app > .editing-layout,
@@ -8386,6 +8414,74 @@ body:has(.poe-preview-panel) .app > .body { flex: 0 0 auto; }
 body:has(.poe-preview-panel) .app > .header { display: none; }
 body:has(.poe-preview-panel) .poe-upload,
 body:has(.poe-preview-panel) .poe-doc > .upload-progress { display: none; }
+/* In split-preview mode the evidence column becomes a minimal view selector:
+   hide file cards and secondary actions, leaving only the eye control. */
+body:has(.poe-preview-panel) .poe-doc-line {
+  grid-template-columns:minmax(0,1fr) auto!important;
+  justify-content:flex-end;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+body:has(.poe-preview-panel) .poe-doc-line > svg,
+body:has(.poe-preview-panel) .poe-doc-line .fileinfo,
+body:has(.poe-preview-panel) .poe-doc-line .poe-dl,
+body:has(.poe-preview-panel) .poe-doc-line .poe-remove { display:none!important; }
+body:has(.poe-preview-panel) .poe-file-actions {
+  grid-column:2;
+  justify-self:end;
+  justify-content:flex-end;
+  width:auto;
+}
+body:has(.poe-preview-panel) .poe-view { display:inline-flex!important; }
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) th:first-child {
+  width: 52%;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc-cell {
+  width:48%;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-item .t {
+  display:block;
+  min-width:0;
+  white-space:normal;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-review-line {
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  margin:7px 0 0;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc-line {
+  display:block;
+  flex:0 0 34px;
+  min-width:34px!important;
+  max-width:34px;
+  width:34px;
+  min-height:34px;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc {
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-end;
+  gap:4px;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-file-actions {
+  position:static;
+  display:inline-flex!important;
+  visibility:visible!important;
+  transform:none;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-view {
+  opacity:1!important;
+  visibility:visible!important;
+  color:var(--ink-2)!important;
+}
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-review-actions {
+  flex:0 0 auto;
+  margin:0;
+  padding:0;
+  border:0;
+}
 body:has(.poe-preview-panel) .poe-page-heading {
   align-items: flex-start;
   flex-direction: column;

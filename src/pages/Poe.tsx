@@ -2,6 +2,7 @@ import { assignmentFor, canSeeProfile, isAssignedStaff, useAssignments } from ".
 import { isAdminRole } from "../types";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
@@ -90,7 +91,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     cloudDocs && (isRemoteProfile || Object.keys(ownDocs).length === 0)
       ? { ...cloudDocs, ...ownDocs }
       : ownDocs;
-  const { reviews, setReview, clearReview, setModeration, clearModeration } = usePoeReviews();
+  const { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp } = usePoeReviews();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   // Assessment decisions belong to the assessor. Moderators review the
   // completed assessment from the Programme Delivery Tracker.
@@ -107,7 +108,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null);
   const [nycItem, setNycItem] = useState<string | null>(null);
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
-  const [preview, setPreview] = useState<{ doc: PoeDoc; url: string } | null>(null);
+  const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
+  const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
+  const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
 
@@ -120,14 +123,117 @@ export function PoePage({ profile }: { profile: Profile }) {
     return () => window.removeEventListener("keydown", close);
   }, [preview]);
 
-  async function previewDoc(doc: PoeDoc) {
+  useEffect(() => () => {
+    if (stampedPreview) URL.revokeObjectURL(stampedPreview.url);
+  }, [stampedPreview]);
+
+  async function previewDoc(doc: PoeDoc, itemId: string) {
     setError(null);
-    const url = await getFileUrl(doc);
+    setStampedPreview(null);
+    const review = viewReviews[itemId];
+    const displayDoc = review?.moderationStamp ?? review?.assessmentStamp ?? doc;
+    const url = await getFileUrl(displayDoc);
     if (!url) {
       setError(`Could not open ${doc.name}. Please try downloading it instead.`);
       return;
     }
-    setPreview({ doc, url });
+    setPreview({ doc: displayDoc, originalDoc: doc, itemId, url });
+  }
+
+  async function stampPreviewPdf() {
+    if (!preview || !/\.pdf$/i.test(preview.doc.name)) {
+      setError("Signature stamps can only be placed on PDF documents.");
+      return;
+    }
+    setStampBusy(true);
+    setError(null);
+    try {
+      const review = viewReviews[preview.itemId];
+      if (!review) throw new Error("Record the assessment decision before placing the stamp.");
+      if (profile.role === "Moderator" && !review.assessmentStamp) {
+        throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
+      }
+      const sourceDoc = profile.role === "Moderator"
+        ? review.assessmentStamp!
+        : preview.originalDoc;
+      const source = await getFileBlob(sourceDoc);
+      if (!source) throw new Error("The PDF could not be loaded.");
+      const pdf = await PDFDocument.load(await source.arrayBuffer());
+      const page = pdf.getPages()[pdf.getPageCount() - 1];
+      const { width } = page.getSize();
+      const isModeratorStamp = profile.role === "Moderator";
+      const stampGap = 12;
+      const stampWidth = Math.min(250, (width - 48 - stampGap) / 2);
+      const stampHeight = 98;
+      const assessorX = 24;
+      const x = isModeratorStamp ? assessorX + stampWidth + stampGap : assessorX;
+      const y = 24;
+      const stampColor = isModeratorStamp ? rgb(0.08, 0.45, 0.22) : rgb(0.78, 0.08, 0.08);
+      const stampHeading = isModeratorStamp ? "INTERNALLY MODERATED" : "ASSESSED AND VERIFIED";
+      const stampRole = isModeratorStamp ? "Internal moderator signature" : "Assessor signature";
+      const bodyFont = await pdf.embedFont(StandardFonts.Helvetica);
+      const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold);
+
+      page.drawRectangle({ x, y, width: stampWidth, height: stampHeight, color: rgb(1, 1, 1), borderColor: stampColor, borderWidth: 1.4, opacity: 0.94 });
+      page.drawText(stampHeading, { x: x + 12, y: y + 78, size: 10.5, font: boldFont, color: stampColor });
+
+      if (profile.signatureImage) {
+        const signatureBytes = await fetch(profile.signatureImage).then((response) => response.arrayBuffer());
+        const signature = /^data:image\/jpe?g/i.test(profile.signatureImage)
+          ? await pdf.embedJpg(signatureBytes)
+          : await pdf.embedPng(signatureBytes);
+        const scaled = signature.scaleToFit(108, 42);
+        page.drawImage(signature, { x: x + 11, y: y + 27, width: scaled.width, height: scaled.height });
+      } else {
+        page.drawText(profile.name, { x: x + 12, y: y + 42, size: 14, font: boldFont, color: rgb(0.12, 0.12, 0.12), maxWidth: 105 });
+      }
+
+      const stampDate = new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
+      page.drawText(`Signed by: ${profile.name}`, { x: x + 132, y: y + 48, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
+      page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 32, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
+      page.drawText(stampRole, { x: x + 12, y: y + 10, size: 7, font: bodyFont, color: rgb(0.35, 0.35, 0.35) });
+
+      const bytes = await pdf.save();
+      const output = new Uint8Array(bytes.byteLength);
+      output.set(bytes);
+      const blob = new Blob([output.buffer], { type: "application/pdf" });
+      const stampedName = preview.originalDoc.name.replace(/\.pdf$/i, profile.role === "Moderator" ? "-moderated.pdf" : "-assessed.pdf");
+      const sharedDoc = await uploadFile(
+        `shared/poe-stamps/${safeViewId}/${preview.itemId}/${profile.role.toLowerCase()}`,
+        new File([blob], stampedName, { type: "application/pdf" })
+      );
+      setStamp(safeViewId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
+      const url = URL.createObjectURL(blob);
+      setStampedPreview({ blob, url });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The PDF stamp could not be created.");
+    } finally {
+      setStampBusy(false);
+    }
+  }
+
+  function downloadPreview() {
+    if (!preview) return;
+    if (!stampedPreview) {
+      void downloadDoc(preview.doc);
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = stampedPreview.url;
+    link.download = preview.doc.name.replace(/\.pdf$/i, "-signed.pdf");
+    link.click();
+  }
+
+  async function removePreviewStamp() {
+    if (!preview) return;
+    const role = profile.role === "Moderator" ? "Moderator" : "Assessor";
+    clearStamp(safeViewId, preview.itemId, role);
+    const fallback = role === "Moderator"
+      ? viewReviews[preview.itemId]?.assessmentStamp ?? preview.originalDoc
+      : preview.originalDoc;
+    const url = await getFileUrl(fallback);
+    setStampedPreview(null);
+    if (url) setPreview({ ...preview, doc: fallback, url });
   }
 
   const done = poeItemCount(docs);
@@ -326,6 +432,12 @@ export function PoePage({ profile }: { profile: Profile }) {
     setUploadPct(null);
     setPendingItem(null);
   }
+
+  const previewHasSavedStamp = !!preview && !!(
+    profile.role === "Moderator"
+      ? viewReviews[preview.itemId]?.moderationStamp
+      : viewReviews[preview.itemId]?.assessmentStamp
+  );
 
   return (
     <>
@@ -537,7 +649,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       {canDownload && (
                         <button
                           className="poe-view"
-                          onClick={() => void previewDoc(doc)}
+                          onClick={() => void previewDoc(doc, item.id)}
                           title="View document"
                           aria-label={`View ${doc.name}`}
                         >
@@ -673,13 +785,38 @@ export function PoePage({ profile }: { profile: Profile }) {
                 <span>{fmtSize(preview.doc.size)}</span>
               </div>
               <div className="poe-preview-actions">
-                <button type="button" onClick={() => void downloadDoc(preview.doc)} title="Download document" aria-label={`Download ${preview.doc.name}`}>
+                {(canReview || canModerate) && /\.pdf$/i.test(preview.doc.name) && (
+                  <button
+                    type="button"
+                    className={`poe-stamp-button ${profile.role === "Moderator" ? "moderator" : "assessor"}`}
+                    disabled={stampBusy}
+                    onClick={() => void stampPreviewPdf()}
+                  >
+                    {stampBusy ? "Stamping…" : stampedPreview || previewHasSavedStamp ? "Stamped" : "Add stamp"}
+                  </button>
+                )}
+                {(stampedPreview || previewHasSavedStamp) && (
+                  <button
+                    type="button"
+                    className="poe-remove-stamp"
+                    onClick={() => void removePreviewStamp()}
+                  >
+                    Remove stamp
+                  </button>
+                )}
+                <button type="button" onClick={downloadPreview} title={stampedPreview || previewHasSavedStamp ? "Download signed PDF" : "Download document"} aria-label={`Download ${preview.doc.name}`}>
                   <Icon name="download" size={17} />
                 </button>
-                <button type="button" onClick={() => setPreview(null)}>Close</button>
+                <button
+                  type="button"
+                  className="poe-preview-close"
+                  aria-label="Close PDF preview"
+                  title="Close"
+                  onClick={() => { setPreview(null); setStampedPreview(null); }}
+                >×</button>
               </div>
             </header>
-            <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />
+            <iframe src={stampedPreview?.url ?? preview.url} title={`Preview of ${preview.doc.name}`} />
         </section>
       )}
 

@@ -1,4 +1,4 @@
-import { canSeeCourse, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { canSeeCourse, canSeeProfile, useAssignments } from "../lib/assignments";
 import { activeCourseId } from "../data/courses";
 import { useEffect, useMemo, useRef, useState, Fragment } from "react";
 import { Icon } from "../icons";
@@ -127,7 +127,7 @@ export function ChatPage({
       ? [...classmates, ...(cloud?.profiles ?? []).filter((p) => isStaff(p.role))]
       : cloud?.profiles ?? [];
     const all = source
-      .filter((p) => p.id !== profile.id && (!isAssignedStaff(profile) || canSeeProfile(profile, p, assignments)))
+      .filter((p) => p.id !== profile.id && canSeeProfile(profile, p, assignments))
       .filter((p) => p.role !== "Learner" || (canSeeCourse(p, courseId, assignments) && (p.cohortId ?? "default") === (profile.cohortId ?? "default")))
       // learners only see other learners and staff — never other learners' chats
       .filter((p) => (staff ? true : p.role === "Learner" || isStaff(p.role)))
@@ -178,12 +178,12 @@ export function ChatPage({
   const visibleThreads = useMemo(
     () => (isSuper ? threads : threads.filter((t) =>
       (t.aId === profile.id || t.bId === profile.id) &&
-      (!isAssignedStaff(profile) || peopleByAny.has(t.aId === profile.id ? t.bId : t.aId)))),
+      peopleByAny.has(t.aId === profile.id ? t.bId : t.aId))),
     [threads, isSuper, profile.id, peopleByAny]
   );
 
   const [openWith, setOpenWith] = useState<string | null>(null);
-  const safeOpenWith = openWith && (!isAssignedStaff(profile) || peopleByAny.has(openWith)) ? openWith : null;
+  const safeOpenWith = openWith && peopleByAny.has(openWith) ? openWith : null;
   /** open a person's profile — learners may only view learner profiles */
   const openProfile = (id: string) => {
     if (!staff) return;
@@ -240,7 +240,7 @@ export function ChatPage({
   // deep-linkable ?studentId (reused from the shared Route)
   useEffect(() => {
     if (route.studentId && route.studentId !== profile.id &&
-      (!isAssignedStaff(profile) || peopleByAny.has(route.studentId))) setOpenWith(route.studentId);
+      peopleByAny.has(route.studentId)) setOpenWith(route.studentId);
   }, [route.studentId, profile.id, peopleByAny]);
 
   // Ask once for system-notification permission so incoming messages can

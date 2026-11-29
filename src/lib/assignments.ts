@@ -1,4 +1,5 @@
 import { isEnrolledInCourse } from "./courseEnrolment";
+import { activeCourseId } from "../data/courses";
 import { useSyncExternalStore } from "react";
 import { isAdminRole, type Profile } from "../types";
 import { supabase } from "./supabase";
@@ -49,6 +50,14 @@ export function canSeeProfile(viewer: Profile, target: Profile, assignments: Sta
   if (!isEnrolledInCourse(target)) return false;
   if (isAdminRole(viewer.role) || viewer.id === target.id ||
     (!!viewer.cloudUserId && viewer.cloudUserId === target.cloudUserId)) return true;
+  if (viewer.role === "Learner") {
+    if (target.role === "Learner") return true;
+    if (target.role !== "Facilitator") return false;
+    const facilitatorAssignment = assignmentFor(target, assignments);
+    const viewerIds = [viewer.id, viewer.cloudUserId].filter((id): id is string => !!id);
+    return facilitatorAssignment.courseIds.includes(activeCourseId()) &&
+      viewerIds.some(id => facilitatorAssignment.learnerIds.includes(id));
+  }
   if (!isAssignedStaff(viewer)) return target.role === "Learner";
   const ids = assignmentFor(viewer, assignments).learnerIds;
   return target.role === "Learner" && (ids.includes(target.id) || (!!target.cloudUserId && ids.includes(target.cloudUserId)));

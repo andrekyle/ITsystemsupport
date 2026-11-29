@@ -1700,6 +1700,8 @@ export interface PoeReview {
   byId: string;
   by: string;
   at: string;
+  assessmentStamp?: PoeDoc;
+  moderationStamp?: PoeDoc;
   moderation?: {
     status: "confirmed" | "returned";
     note?: string;
@@ -1721,6 +1723,7 @@ export function usePoeReviews() {
         [learnerId]: {
           ...fresh[learnerId],
           [itemId]: {
+            ...fresh[learnerId]?.[itemId],
             status,
             ...(note?.trim() ? { note: note.trim() } : {}),
             byId: reviewer.id,
@@ -1764,6 +1767,39 @@ export function usePoeReviews() {
       }),
     [update]
   );
+  const setStamp = useCallback(
+    (learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc) =>
+      update((fresh) => {
+        const review = fresh[learnerId]?.[itemId];
+        if (!review) return fresh;
+        return {
+          ...fresh,
+          [learnerId]: {
+            ...fresh[learnerId],
+            [itemId]: {
+              ...review,
+              ...(role === "Moderator" ? { moderationStamp: doc } : { assessmentStamp: doc }),
+            },
+          },
+        };
+      }),
+    [update]
+  );
+  const clearStamp = useCallback(
+    (learnerId: string, itemId: string, role: "Assessor" | "Moderator") =>
+      update((fresh) => {
+        const review = fresh[learnerId]?.[itemId];
+        if (!review) return fresh;
+        const next = { ...review };
+        if (role === "Moderator") delete next.moderationStamp;
+        else {
+          delete next.assessmentStamp;
+          delete next.moderationStamp;
+        }
+        return { ...fresh, [learnerId]: { ...fresh[learnerId], [itemId]: next } };
+      }),
+    [update]
+  );
   const clearModeration = useCallback(
     (learnerId: string, itemId: string) => update(fresh => {
       const review = fresh[learnerId]?.[itemId];
@@ -1773,7 +1809,7 @@ export function usePoeReviews() {
     }),
     [update]
   );
-  return { reviews, setReview, clearReview, setModeration, clearModeration };
+  return { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp };
 }
 
 /** Read POE reviews without subscribing (reports/exports). */
