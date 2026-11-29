@@ -1615,7 +1615,7 @@ export async function broadcastChatMessage(
 
 /** Summary of a single chat thread — for listing conversations in a sidebar. */
 export interface ChatThreadInfo {
-  /** grouping key: sorted "profileA~~profileB" so both sides use the same value */
+  /** Stable auth-user pair key so profile relinking cannot split a conversation. */
   key: string;
   aId: string;
   bId: string;
@@ -1656,11 +1656,14 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
         // Defence in depth: never render a row returned for another tenant,
         // even if a production RLS policy is temporarily misconfigured.
         if (row.tenant_id !== TENANT_ID) continue;
+        // Auth user IDs remain stable when a seeded/local profile is linked to
+        // its cloud account. Grouping on profile IDs created duplicate threads
+        // and orphaned "Unknown" contacts after that relinking.
         const [aId, bId] =
-          row.sender_profile_id < row.recipient_profile_id
-            ? [row.sender_profile_id, row.recipient_profile_id]
-            : [row.recipient_profile_id, row.sender_profile_id];
-        const key = chatPairKey(row.sender_profile_id, row.recipient_profile_id);
+          row.sender_user_id < row.recipient_user_id
+            ? [row.sender_user_id, row.recipient_user_id]
+            : [row.recipient_user_id, row.sender_user_id];
+        const key = chatPairKey(row.sender_user_id, row.recipient_user_id);
         if (!grouped.has(key)) {
           grouped.set(key, []);
           pair.set(key, { aId, bId });
@@ -1678,8 +1681,8 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
           latest: msgs[msgs.length - 1],
           // A message is unread for a given viewer if they were the recipient
           // (i.e. not the author) and it has not been marked read yet.
-          unreadFor: (viewerProfileId: string) =>
-            msgs.filter((m) => m.byId !== viewerProfileId && !m.read).length,
+          unreadFor: (viewerId: string) =>
+            msgs.filter((m) => m.byId !== viewerId && m.bySenderAuthId !== viewerId && !m.read).length,
         });
       }
       out.sort((a, b) => (b.latest?.at ?? "").localeCompare(a.latest?.at ?? ""));

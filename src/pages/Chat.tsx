@@ -150,7 +150,6 @@ export function ChatPage({
     return m;
   }, [people, cloud, profile]);
 
-  const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const threads = useChatThreads(profile.cohortId);
   const threadIdentityByProfile = useMemo(() => {
     const identities = new Map<string, { name: string; at: number }>();
@@ -159,27 +158,28 @@ export function ChatPage({
         const previous = identities.get(message.byId);
         const at = Date.parse(message.at);
         if (!previous || at > previous.at) {
-          identities.set(message.byId, {
-            name: message.by,
-            at,
-          });
+          const identity = { name: message.by, at };
+          identities.set(message.byId, identity);
+          identities.set(message.bySenderAuthId, identity);
         }
       }
     }
     return identities;
   }, [threads]);
   const nameFor = (id: string): string =>
-    id === profile.id ? profile.name
+    id === profile.id || id === profile.cloudUserId ? profile.name
       : peopleByAny.get(id)?.name ?? threadIdentityByProfile.get(id)?.name ?? "Unknown";
+  const viewerIds = new Set([profile.id, profile.cloudUserId].filter((id): id is string => !!id));
+  const isViewerId = (id: string) => viewerIds.has(id);
 
   // Filter to conversations relevant to the viewer:
   // - super user sees every conversation (moderation view)
   // - everyone else only sees their own conversations
   const visibleThreads = useMemo(
     () => (isSuper ? threads : threads.filter((t) =>
-      (t.aId === profile.id || t.bId === profile.id) &&
-      peopleByAny.has(t.aId === profile.id ? t.bId : t.aId))),
-    [threads, isSuper, profile.id, peopleByAny]
+      (isViewerId(t.aId) || isViewerId(t.bId)) &&
+      peopleByAny.has(isViewerId(t.aId) ? t.bId : t.aId))),
+    [threads, isSuper, profile.id, profile.cloudUserId, peopleByAny]
   );
 
   const [openWith, setOpenWith] = useState<string | null>(null);
@@ -253,11 +253,11 @@ export function ChatPage({
   const hasOpen = !!(monitorThread || safeOpenWith);
   const activeThread = safeOpenWith
     ? visibleThreads.find((thread) =>
-        (thread.aId === profile.id && thread.bId === safeOpenWith) ||
-        (thread.bId === profile.id && thread.aId === safeOpenWith))
+        (isViewerId(thread.aId) && peopleByAny.get(thread.bId) === peopleByAny.get(safeOpenWith)) ||
+        (isViewerId(thread.bId) && peopleByAny.get(thread.aId) === peopleByAny.get(safeOpenWith)))
     : undefined;
   const peerAuthUserId = activeThread
-    ? [...activeThread.messages].reverse().find((message) => message.byId === safeOpenWith)?.bySenderAuthId
+    ? (isViewerId(activeThread.aId) ? activeThread.bId : activeThread.aId)
     : undefined;
   const closeThread = () => {
     setMonitorKey(null);
@@ -303,7 +303,7 @@ export function ChatPage({
             <ChatThread
               me={profile}
               otherId={safeOpenWith}
-              other={peopleById.get(safeOpenWith)}
+              other={peopleByAny.get(safeOpenWith)}
               peopleByAny={peopleByAny}
               nameFor={nameFor}
               cloud={cloud}
@@ -430,12 +430,12 @@ function ChatSidebar({
   const [deleting, setDeleting] = useState<ChatThreadInfo | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const q = query.trim().toLowerCase();
+  const viewerIds = new Set([viewer.id, viewer.cloudUserId].filter((id): id is string => !!id));
 
   const threadRows = threads
     .map((t) => {
-      const otherId = t.aId === viewer.id ? t.bId : t.bId === viewer.id ? t.aId : t.aId; // for super user viewing 3rd-party chats, show first party
-      const secondaryId = t.aId === viewer.id ? t.aId : t.bId === viewer.id ? t.bId : t.bId;
-      return { thread: t, otherId, secondaryId };
+      const otherId = viewerIds.has(t.aId) ? t.bId : viewerIds.has(t.bId) ? t.aId : t.aId; // for super user viewing 3rd-party chats, show first party
+      return { thread: t, otherId };
     })
     .filter((r) => {
       if (!q) return true;
@@ -600,18 +600,19 @@ function ChatThreadRow({
   onDelete?: () => void;
 }) {
   const isSuper = viewer.role === "Super User";
-  const involves = thread.aId === viewer.id || thread.bId === viewer.id;
+  const viewerIds = new Set([viewer.id, viewer.cloudUserId].filter((id): id is string => !!id));
+  const involves = viewerIds.has(thread.aId) || viewerIds.has(thread.bId);
   // For your own chats, the "other party" is the one that isn't you.
   // For super-user moderation view, clicking opens the read-only thread.
   const otherId = involves
-    ? thread.aId === viewer.id
+    ? viewerIds.has(thread.aId)
       ? thread.bId
       : thread.aId
     : thread.aId;
   const bothLabel = `${nameFor(thread.aId)} · ${nameFor(thread.bId)}`;
-  const unread = involves ? thread.unreadFor(viewer.id) : 0;
+  const unread = involves ? thread.unreadFor(viewer.cloudUserId ?? viewer.id) : 0;
   const preview = thread.latest?.body ?? "";
-  const otherProfile = people.find((p) => p.id === otherId);
+  const otherProfile = people.find((p) => p.id === otherId || p.cloudUserId === otherId);
   const otherOnline = otherProfile ? isOnline(otherProfile) : false;
   const active = involves ? openWith === otherId : monitorKey === thread.key;
   return (
@@ -723,7 +724,7 @@ function ChatThread({
   }, [cloud, other, otherId, peerAuthUserId, superUid]);
 
   const { messages, send, markRead, edit, react } = useChat(me, {
-    profileId: otherId,
+    profileId: other?.id ?? otherId,
     authUserId: otherAuthUserId,
   });
   const [text, setText] = useState("");

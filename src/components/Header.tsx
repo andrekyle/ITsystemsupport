@@ -202,18 +202,20 @@ export function Header({
     ? activeTaskCount(title => title === "Moderation required")
     : 0;
   const notifs = useMemo(() => {
+    const viewerIds = new Set([profile.id, profile.cloudUserId].filter((id): id is string => !!id));
+    const profiles = loadProfiles();
     const rows = chatThreads
-      .filter((t) => t.aId === profile.id || t.bId === profile.id)
+      .filter((t) => viewerIds.has(t.aId) || viewerIds.has(t.bId))
       .map((t) => {
-        const otherId = t.aId === profile.id ? t.bId : t.aId;
-        const unread = t.unreadFor(profile.id);
+        const otherId = viewerIds.has(t.aId) ? t.bId : t.aId;
+        const unread = t.unreadFor(profile.cloudUserId ?? profile.id);
         // The other person's name: every chat message stores its sender's
         // display name, so read it off their most recent message. Fall back
         // to the local profile list, then a generic label.
-        const fromMsgs = [...t.messages].reverse().find((m) => m.byId === otherId && m.by)?.by;
+        const fromMsgs = [...t.messages].reverse().find((m) => (m.bySenderAuthId === otherId || m.byId === otherId) && m.by)?.by;
         const otherName =
           fromMsgs ||
-          loadProfiles().find((p) => p.id === otherId)?.name ||
+          profiles.find((p) => p.id === otherId || p.cloudUserId === otherId)?.name ||
           "Someone";
         return { threadKey: t.key, otherId, otherName, unread, latest: t.latest };
       })
@@ -223,7 +225,7 @@ export function Header({
       if (!merged.some((m) => m.threadKey === r.threadKey)) merged.push(r);
     }
     return merged.sort((a, b) => (b.latest?.at ?? "").localeCompare(a.latest?.at ?? ""));
-  }, [chatThreads, profile.id]);
+  }, [chatThreads, profile.id, profile.cloudUserId]);
   const chatUnread = notifs.reduce((n, x) => n + x.unread, 0);
   const unreadCount = chatUnread + workflowNotices.unread;
 
