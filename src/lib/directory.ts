@@ -1,5 +1,5 @@
 import { courseScopedKey } from "./courseScope";
-import { canSeeProfile, isAssignedStaff, readAssignments } from "./assignments";
+import { assignmentFor, canSeeProfile, isAssignedStaff, readAssignments } from "./assignments";
 import { parseLessonQuizState } from "./lessonQuizProgress";
 import { hasVerifiedLegacyQuizContext, recoverLegacyQuizContext, verifyLegacyQuizSource } from "./legacyQuizRecovery";
 import type { LessonQuizEvidence } from "./academicEvidence";
@@ -112,9 +112,30 @@ function scopeStaffDirectory(directory: CloudDirectory): CloudDirectory {
   const viewer = loadProfiles().find(p => p.id === getSession());
   if (!viewer || !isAssignedStaff(viewer)) return directory;
   const assignments = readAssignments();
-  const profiles = directory.profiles.map(p => ({ ...p, cloudUserId: p.cloudUserId ?? directory.owners[p.id] }))
-    .filter(p => canSeeProfile(viewer, p, assignments));
-  const ids = new Set(profiles.map(p => p.id));
+  const cloudProfiles = directory.profiles.map(p => ({ ...p, cloudUserId: p.cloudUserId ?? directory.owners[p.id] }));
+  const assignedLocalProfiles = loadProfiles().filter(p => canSeeProfile(viewer, p, assignments));
+  const assignedIdentityKeys = new Set(assignedLocalProfiles.flatMap(identityKeys));
+  const assignedOwners = new Set(assignedLocalProfiles.flatMap(p => p.cloudUserId ? [p.cloudUserId] : []));
+  // Staff assignments often retain the seeded learner id while the learner's
+  // own account stores POE against a newer profile id. Keep that cloud alias
+  // whenever its stable identity fields match an assigned local learner.
+  const profiles = cloudProfiles.filter(p =>
+    canSeeProfile(viewer, p, assignments) ||
+    (!!directory.owners[p.id] && assignedOwners.has(directory.owners[p.id])) ||
+    identityKeys(p).some(key => assignedIdentityKeys.has(key))
+  );
+  const assignment = assignmentFor(viewer, assignments);
+  const ids = new Set([
+    ...profiles.map(p => p.id),
+    ...assignedLocalProfiles.map(p => p.id),
+    ...assignment.learnerIds,
+    ...Object.entries(directory.owners)
+      .filter(([, owner]) => assignedOwners.has(owner))
+      .map(([id]) => id),
+    ...Object.entries(directory.progressOwners ?? {})
+      .filter(([, owner]) => assignedOwners.has(owner))
+      .map(([id]) => id),
+  ]);
   return { ...directory, profiles,
     poe: Object.fromEntries(Object.entries(directory.poe).filter(([id]) => ids.has(id))),
     owners: Object.fromEntries(Object.entries(directory.owners).filter(([id]) => ids.has(id))),
@@ -554,6 +575,16 @@ export function resolveCloudLink(
   if (!cloud) return undefined;
   const direct = cloud.owners[local.id];
   if (direct) return { owner: direct, cloudId: local.id };
+  // Account ownership is the stable relationship between an old seeded
+  // learner and the learner's signed-in profile. Prefer it over mutable
+  // names/email/enrolment fields and select the freshest owned profile when
+  // an account still contains a legacy duplicate.
+  if (local.cloudUserId) {
+    const owned = cloud.profiles
+      .filter(p => cloud.owners[p.id] === local.cloudUserId)
+      .sort((a, b) => (b.lastLogin ? Date.parse(b.lastLogin) : 0) - (a.lastLogin ? Date.parse(a.lastLogin) : 0));
+    if (owned[0]) return { owner: local.cloudUserId, cloudId: owned[0].id };
+  }
   const localKeys = new Set(identityKeys(local));
   if (localKeys.size === 0) return undefined;
   for (const cp of cloud.profiles) {
@@ -661,16 +692,30 @@ export function cloudProfileIds(
   if (!cloud) return ids;
   const link = resolveCloudLink(profile, cloud);
   if (link) ids.add(link.cloudId);
+  const owner = profile.cloudUserId ?? link?.owner ?? cloud.owners[profile.id];
+  if (owner) {
+    for (const [id, candidateOwner] of Object.entries(cloud.owners)) {
+      if (candidateOwner === owner) ids.add(id);
+    }
+    for (const [id, candidateOwner] of Object.entries(cloud.progressOwners ?? {})) {
+      if (candidateOwner === owner) ids.add(id);
+    }
+  }
   const keys = new Set(identityKeys(profile));
   for (const cp of cloud.profiles) {
     if (identityKeys(cp).some((key) => keys.has(key))) ids.add(cp.id);
   }
-  if (profile.cloudUserId && cloud.progressOwners) {
-    for (const [id, owner] of Object.entries(cloud.progressOwners)) {
-      if (owner === profile.cloudUserId) ids.add(id);
-    }
-  }
   return ids;
+}
+
+/** The single profile id new workflow records should use. Existing seeded
+ * ids remain readable aliases, but new assessment/moderation data is attached
+ * to the learner's signed-in cloud profile whenever it exists. */
+export function canonicalProfileId(
+  profile: Profile,
+  cloud: CloudLearnerData | CloudDirectory | null | undefined
+): string {
+  return resolveCloudLink(profile, cloud)?.cloudId ?? profile.id;
 }
 
 /** "Best" Appendix C checklist (same richer-copy rule). */

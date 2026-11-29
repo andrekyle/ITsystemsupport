@@ -11,6 +11,7 @@ import { activeCourseId } from "../data/courses";
 import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
   bestPoeDocs,
+  canonicalProfileId,
   cloudProfileIds,
   fetchCloudDirectory,
   remoteOnlyProfiles,
@@ -72,6 +73,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [viewId, setViewId] = useState(profile.id);
   const safeViewId = profiles.some(p => p.id === viewId) ? viewId : profile.id;
   const viewing = profiles.find((p) => p.id === safeViewId) ?? profile;
+  const canonicalViewId = canonicalProfileId(viewing, cloud);
   const staffAssignment = assignmentFor(profile, assignments);
   const viewingIds = [viewing.id, viewing.cloudUserId].filter((id): id is string => !!id);
   const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
@@ -101,10 +103,10 @@ export function PoePage({ profile }: { profile: Profile }) {
       .sort(([, a], [, b]) => Date.parse(a.at) - Date.parse(b.at))
   );
   const reviewLearnerId = (itemId: string) =>
-    profileAliases.find(id => !!reviews[id]?.[itemId]) ?? safeViewId;
+    profileAliases.find(id => !!reviews[id]?.[itemId]) ?? canonicalViewId;
   const deliveryRecord = profileAliases.map(id => deliveryRecords[id]).filter(Boolean)
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
-  const workflowLearnerId = deliveryRecord?.learnerId ?? safeViewId;
+  const workflowLearnerId = deliveryRecord?.learnerId ?? canonicalViewId;
   const moderationEditable = canModerate && ["awaiting-moderation", "moderated", "returned"].includes(deliveryRecord?.status ?? "");
   const reviewedCount = Object.keys(viewReviews).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
@@ -157,7 +159,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
-      const stampLearnerId = profileAliases.find(id => !!freshReviews[id]?.[preview.itemId]) ?? safeViewId;
+      const stampLearnerId = profileAliases.find(id => !!freshReviews[id]?.[preview.itemId]) ?? canonicalViewId;
       const review = profileAliases.map(id => freshReviews[id]?.[preview.itemId]).filter((value): value is NonNullable<typeof value> => !!value)
         .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
       if (!review) throw new Error("Record the assessment decision before placing the stamp.");
@@ -215,7 +217,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       const blob = new Blob([output.buffer], { type: "application/pdf" });
       const stampedName = preview.originalDoc.name.replace(/\.pdf$/i, profile.role === "Moderator" ? "-moderated.pdf" : "-assessed.pdf");
       const sharedDoc = await uploadFile(
-        `shared/poe-stamps/${safeViewId}/${preview.itemId}/${profile.role.toLowerCase()}`,
+        `shared/poe-stamps/${canonicalViewId}/${preview.itemId}/${profile.role.toLowerCase()}`,
         new File([blob], stampedName, { type: "application/pdf" })
       );
       await setStamp(stampLearnerId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
@@ -276,7 +278,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     })());
     const recipients = assessors.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
     setModeration(profile, reviewLearnerId(itemId), itemId, status, note || undefined);
-    if (status === "returned") notifyWorkflow(profile, safeViewId, recipients,
+    if (status === "returned") notifyWorkflow(profile, canonicalViewId, recipients,
       `Moderation correction: ${itemLabel}`,
       `${profile.name} returned ${viewing.name}'s evidence item to the assessor: ${note}`);
     const assessedItemIds = POE_SECTIONS.flatMap(section => section.items)
