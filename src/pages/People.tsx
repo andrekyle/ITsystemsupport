@@ -2603,7 +2603,7 @@ function StudentDetail({
   const [cohortDraft, setCohortDraft] = useState(student.cohortId ?? "");
   const [detailTab, setDetailTab] = useState("enrolment");
   const detailTabs = [
-    { id: "enrolment", label: "Enrolment" },
+    { id: "enrolment", label: student.role === "Learner" ? "Enrolment" : "Profile details" },
     ...(staffViewer && student.role === "Learner" ? [{ id: "academic", label: "Academic record" }] : []),
     ...(student.role === "Learner" && canRecordOutcomes ? [{ id: "outcomes", label: "Assessment outcomes" }] : []),
     ...(staffViewer && student.role === "Learner" ? [{ id: "documents", label: "Documents" }] : []),
@@ -2906,7 +2906,7 @@ function StudentDetail({
         </div>
       )}
 
-      <div className="tabs student-detail-tabs" role="tablist" aria-label="Learner profile sections">
+      <div className="tabs student-detail-tabs" role="tablist" aria-label={`${student.role} profile sections`}>
         {detailTabs.map((tab, index) => (
           <button key={tab.id} id={`student-detail-tab-${tab.id}`}
             className={`tab${activeDetailTab === tab.id ? " active" : ""}`}
@@ -2949,7 +2949,7 @@ function StudentDetail({
         <span className="ico">
           <Icon name="clipboard" size={20} />
         </span>
-        Biographical enrolment information
+        {student.role === "Learner" ? "Biographical enrolment information" : `${student.role} profile details`}
         {canManage && !editingEnrol && (
           <button
             className="btn ghost profile-edit"
@@ -2960,14 +2960,17 @@ function StudentDetail({
             }}
           >
             <Icon name="design" size={15} />
-            {student.enrolment ? "Edit" : "Complete on their behalf"}
+            {student.enrolment ? "Edit" : student.role === "Learner" ? "Complete on their behalf" : "Add details"}
           </button>
         )}
       </h2>
       {editingEnrol ? (
         <form id="student-enrol-edit" className="card profile-enrol-card" onSubmit={saveEnrol}>
           <EnrolmentForm value={draft} onChange={setDraft} required={student.role === "Learner"} />
-          <EditingTools active={editingEnrol} title="Student enrolment">
+          <EditingTools
+            active={editingEnrol}
+            title={student.role === "Learner" ? "Student enrolment" : `${student.role} profile details`}
+          >
           <div className="profile-edit-actions">
             <button className="btn" type="submit" form="student-enrol-edit">
               <Icon name="checkCircle" size={15} />
