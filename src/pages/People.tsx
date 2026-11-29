@@ -9,7 +9,7 @@ import { canSeeCourse, canSeeProfile, useAssignments } from "../lib/assignments"
 import { StaffAssignmentsPanel } from "../components/StaffAssignments";
 import { isAdminRole } from "../types";
 import { cohortIds } from "../lib/cohorts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import { Icon } from "../icons";
 import { EditingTools } from "../components/EditingSidebar";
@@ -41,7 +41,7 @@ import { logAudit } from "../lib/audit";
 import { openOnboardingPack } from "../lib/onboarding";
 import { mailtoLink, outlookComposeLink, teamsChatLink } from "../lib/integrations";
 import { VerdictSwitch } from "../components/VerdictSwitch";
-import { Avatar } from "../components/Avatar";
+import { Avatar, fileToAvatar } from "../components/Avatar";
 import { DocumentSignature } from "../components/DocumentSignature";
 import { ProfilePortfolio } from "../components/ProfilePortfolio";
 import { EMPTY_ENROLMENT, EnrolmentDetails, EnrolmentForm } from "../components/EnrolmentForm";
@@ -163,10 +163,46 @@ function OnlineNow({ people, viewer }: { people: Profile[]; viewer: Profile }) {
   );
 }
 
-function ProfileHead({ profile, hasOwnCloudAccount, passwordSet = !!profile.passwordHash }: { profile: Profile; hasOwnCloudAccount?: boolean; passwordSet?: boolean }) {
+function ProfileHead({
+  profile,
+  hasOwnCloudAccount,
+  passwordSet = !!profile.passwordHash,
+  onAvatarChange,
+}: {
+  profile: Profile;
+  hasOwnCloudAccount?: boolean;
+  passwordSet?: boolean;
+  onAvatarChange?: (avatar: string | undefined) => void;
+}) {
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const [avatarError, setAvatarError] = useState("");
+
+  async function pickAvatar(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onAvatarChange) return;
+    setAvatarError("");
+    try {
+      onAvatarChange(await fileToAvatar(file));
+    } catch (error) {
+      console.error("Could not save profile picture:", error);
+      setAvatarError("Could not save this picture. Choose a JPG, PNG or WebP image and try again.");
+    }
+  }
+
   return (
     <div className="card profile-head">
-      <Avatar profile={profile} size={96} />
+      {onAvatarChange ? (
+        <div className="profile-avatar-editor">
+          <button type="button" onClick={() => avatarInput.current?.click()} aria-label={profile.avatar ? "Change profile picture" : "Add profile picture"}>
+            <Avatar profile={profile} size={96} />
+            <span>{profile.avatar ? "Change" : "Add picture"}</span>
+          </button>
+          <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={pickAvatar} />
+          {profile.avatar && <button type="button" className="profile-avatar-remove" onClick={() => onAvatarChange(undefined)}>Remove</button>}
+          {avatarError && <small role="alert">{avatarError}</small>}
+        </div>
+      ) : <Avatar profile={profile} size={96} />}
       <div>
         <div className="nm">{profile.name}</div>
         <div className="rl">
@@ -232,7 +268,7 @@ export function ProfilePage({
       <h1 className="page-title">My profile</h1>
       <p className="page-sub">System Support NQF Level 5 Learnership · Investec Group</p>
 
-      <ProfileHead profile={profile} />
+      <ProfileHead profile={profile} onAvatarChange={(avatar) => onUpdateProfile({ avatar })} />
 
       <div className="tabs" role="tablist" aria-label="Profile settings">
         {profileTabs.map((tab, index) => (
