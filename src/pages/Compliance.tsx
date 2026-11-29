@@ -129,7 +129,7 @@ interface ComplianceRecord {
 function complianceFor(
   p: Profile,
   outcomes: Record<string, Record<string, UnitOutcome>>,
-  reviews: Record<string, Record<string, { status: string }>>,
+  reviews: Record<string, Record<string, { status?: string }>>,
   /** data from the owning cloud account — used for learners who sign in on their own devices */
   cloud?: CloudLearnerData
 ): ComplianceRecord {

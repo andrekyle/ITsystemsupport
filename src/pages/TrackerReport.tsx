@@ -65,16 +65,17 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   const learnerKey = learners.map(item => item.id).join("|");
   const rows = useMemo(() => learners.map(learner => ({
     learner, analytics: analyse(learner, cloud), workflow: records[learner.id],
-    reviewList: Object.values(reviews[learner.id] ?? {}),
+    reviewList: Object.values(reviews[learner.id] ?? {}).filter(review => !!review.status),
     facilitators: staffForLearner(learner, "Facilitator"), assessors: staffForLearner(learner, "Assessor"), moderators: staffForLearner(learner, "Moderator"),
   })).map(row => ({ ...row, behind: row.analytics.atRisk })), [learnerKey, records, reviews, assignments, cloud]);
   const cohorts = [...new Set(rows.map(row => row.learner.cohortId || "Unassigned"))].sort();
   const visible = rows.filter(row => {
     const haystack = `${row.learner.name} ${row.facilitators.map(item => item.name).join(" ")}`.toLowerCase();
     const rowStatus = row.workflow?.status ?? "draft";
+    const needsAssessment = row.analytics.poeDone > row.reviewList.length;
     return (!query || haystack.includes(query.toLowerCase())) && (cohort === "all" || (row.learner.cohortId || "Unassigned") === cohort)
       && (facilitator === "all" || row.facilitators.some(item => item.id === facilitator))
-      && (status === "all" || rowStatus === status || (status === "at-risk" && row.behind));
+      && (status === "all" || rowStatus === status || (status === "needs-assessment" && needsAssessment) || (status === "at-risk" && row.behind));
   });
 
   if (profile.role === "Learner") return <div className="card"><p>The Programme Delivery Tracker is available to delivery staff and administrators.</p></div>;
@@ -124,7 +125,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     <div className="delivery-filters no-print"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search learner or facilitator" />
       <Select className="delivery-filter-select" ariaLabel="Filter by cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map(value => ({ value, label: value }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => item.role === "Facilitator" || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
-      <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
+      <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "needs-assessment", label: "Needs assessment" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
     </div>
     <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></tr></thead><tbody>{visible.map(row => {
       const workflowStatus = row.workflow?.status ?? "draft"; const open = expanded === row.learner.id;

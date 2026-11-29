@@ -108,7 +108,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const workflowLearnerId = deliveryRecord?.learnerId ?? canonicalViewId;
   const moderationEditable = canModerate && ["awaiting-moderation", "moderated", "returned"].includes(deliveryRecord?.status ?? "");
-  const reviewedCount = Object.keys(viewReviews).length;
+  const reviewedCount = Object.values(viewReviews).filter((r) => !!r.status).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
   const fileRef = useRef<HTMLInputElement>(null);
   const [pendingItem, setPendingItem] = useState<string | null>(null);
@@ -162,16 +162,16 @@ export function PoePage({ profile }: { profile: Profile }) {
       const stampLearnerId = profileAliases.find(id => !!freshReviews[id]?.[preview.itemId]) ?? canonicalViewId;
       const review = profileAliases.map(id => freshReviews[id]?.[preview.itemId]).filter((value): value is NonNullable<typeof value> => !!value)
         .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
-      if (!review) throw new Error("Record the assessment decision before placing the stamp.");
+      if (profile.role === "Moderator" && !review) throw new Error("The assessment decision is not available yet.");
       const registrationNumber = profile.registrationNumber?.trim();
       if (!registrationNumber) {
         throw new Error("Add your registration number to your profile before placing the stamp.");
       }
-      if (profile.role === "Moderator" && !review.assessmentStamp) {
+      if (profile.role === "Moderator" && !review?.assessmentStamp) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
       const sourceDoc = profile.role === "Moderator"
-        ? review.assessmentStamp!
+        ? review!.assessmentStamp!
         : preview.originalDoc;
       const source = await getFileBlob(sourceDoc);
       if (!source) throw new Error("The PDF could not be loaded.");
@@ -220,7 +220,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         `shared/poe-stamps/${canonicalViewId}/${preview.itemId}/${profile.role.toLowerCase()}`,
         new File([blob], stampedName, { type: "application/pdf" })
       );
-      await setStamp(stampLearnerId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
+      await setStamp(profile, stampLearnerId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
       const url = URL.createObjectURL(blob);
       setStampedPreview({ blob, url });
     } catch (reason) {
@@ -271,12 +271,12 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (!moderationEditable) return;
     const note = moderationNotes[itemId]?.trim() ?? "";
     if (status === "returned" && !note) { setError("Record the corrective action required before referring this result to the assessor."); return; }
-    const assessors = localProfiles.filter(person => person.role === "Assessor" && (() => {
+    const completionRecipients = localProfiles.filter(person => ["Facilitator", "Assessor"].includes(person.role) && (() => {
       const assigned = assignmentFor(person, assignments);
       const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
       return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
     })());
-    const recipients = assessors.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
+    const recipients = completionRecipients.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
     setModeration(profile, reviewLearnerId(itemId), itemId, status, note || undefined);
     if (status === "returned") notifyWorkflow(profile, canonicalViewId, recipients,
       `Moderation correction: ${itemLabel}`,
@@ -729,7 +729,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                     <div className="poe-review-actions">
                       <VerdictSwitch
                         value={
-                          viewReviews[item.id]
+                          viewReviews[item.id]?.status
                             ? viewReviews[item.id].status === "competent"
                               ? "yes"
                               : "no"
@@ -737,8 +737,9 @@ export function PoePage({ profile }: { profile: Profile }) {
                         }
                         yesLabel="Competent"
                         noLabel="Not yet"
-                        yesTitle="Mark this evidence competent"
+                        yesTitle={viewReviews[item.id]?.assessmentStamp ? "Mark this evidence competent" : "Open and stamp this evidence before marking it competent"}
                         noTitle="Mark not yet competent — the learner sees your feedback"
+                        yesDisabled={!viewReviews[item.id]?.assessmentStamp}
                         onYes={() => {
                           recordAssessmentDecision(item.id, "competent");
                           logAudit(profile, "poe.review", `Marked POE item ${item.id} competent`, {

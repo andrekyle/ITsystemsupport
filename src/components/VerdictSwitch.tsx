@@ -15,6 +15,7 @@ export function VerdictSwitch({
   onYes,
   onNo,
   onClear,
+  yesDisabled = false,
 }: {
   /** current decision */
   value: "yes" | "no" | null;
@@ -25,6 +26,7 @@ export function VerdictSwitch({
   onYes: () => void;
   onNo: () => void;
   onClear?: () => void;
+  yesDisabled?: boolean;
 }) {
   return (
     <span className="verdict" role="group" aria-label="Assessment decision">
@@ -33,6 +35,7 @@ export function VerdictSwitch({
         className={`v-seg yes${value === "yes" ? " on" : ""}`}
         title={yesTitle ?? yesLabel}
         aria-pressed={value === "yes"}
+        disabled={yesDisabled}
         onClick={onYes}
       >
         <span className="v-label">{yesLabel}</span>

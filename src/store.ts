@@ -1703,7 +1703,8 @@ const POE_REVIEW_KEY = qualificationScopedKey("itss.poereview.shared");
 export type PoeReviewStatus = "competent" | "nyc";
 
 export interface PoeReview {
-  status: PoeReviewStatus;
+  /** Set only once the assessor records a decision. A stamp may be saved first. */
+  status?: PoeReviewStatus;
   note?: string;
   byId: string;
   by: string;
@@ -1796,16 +1797,16 @@ export function usePoeReviews() {
     [update]
   );
   const setStamp = useCallback(
-    async (learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc) => {
+    async (actor: Profile, learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc) => {
       const next = update((fresh) => {
         const review = fresh[learnerId]?.[itemId];
-        if (!review) return fresh;
+        const base: PoeReview = review ?? { byId: actor.id, by: actor.name, at: new Date().toISOString() };
         return {
           ...fresh,
           [learnerId]: {
             ...fresh[learnerId],
             [itemId]: {
-              ...review,
+              ...base,
               ...(role === "Moderator" ? { moderationStamp: doc } : { assessmentStamp: doc }),
             },
           },
@@ -1936,12 +1937,30 @@ export function useDeliveryWorkflow() {
 
 export function useWorkflowNotifications(profileId: string) {
   const [all, update] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
-  const notifications = all.filter(item => item.recipientIds.includes(profileId));
+  const [records] = useSharedState<Record<string, DeliveryWorkflowRecord>>(DELIVERY_WORKFLOW_KEY, {});
+  const requiredStatus = (item: WorkflowNotification): DeliveryWorkflowStatus | undefined => {
+    if (item.title === "Assessment ready") return "awaiting-assessment";
+    if (item.title === "Moderation required") return "awaiting-moderation";
+    if (item.title.startsWith("Moderation correction") || item.title === "Moderation returned for correction") return "returned";
+    return undefined;
+  };
+  const isActive = (item: WorkflowNotification) => {
+    const status = requiredStatus(item);
+    return !!status && !!item.learnerId && records[item.learnerId]?.status === status;
+  };
+  // Action notifications remain visible until their workflow moves to the
+  // next stage. Completed task alerts disappear automatically; ordinary
+  // informational notifications retain the normal read/unread behaviour.
+  const notifications = all.filter(item => {
+    if (!item.recipientIds.includes(profileId)) return false;
+    return requiredStatus(item) ? isActive(item) : true;
+  });
+  const isUnread = (item: WorkflowNotification) => isActive(item) || !item.readBy.includes(profileId);
   const markRead = useCallback((id: string) => update(fresh => fresh.map(item => item.id === id && !item.readBy.includes(profileId)
     ? { ...item, readBy: [...item.readBy, profileId] } : item)), [profileId, update]);
   const markAllRead = useCallback(() => update(fresh => fresh.map(item => item.recipientIds.includes(profileId) && !item.readBy.includes(profileId)
     ? { ...item, readBy: [...item.readBy, profileId] } : item)), [profileId, update]);
-  return { notifications, unread: notifications.filter(item => !item.readBy.includes(profileId)).length, markRead, markAllRead };
+  return { notifications, unread: notifications.filter(isUnread).length, isUnread, markRead, markAllRead };
 }
 
 /* ---------- unit assessment outcomes (assessor records C / NYC) ---------- */

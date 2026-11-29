@@ -587,86 +587,42 @@ a:hover {
   gap: 4px;
   margin-left: auto;
 }
-.header-moderation-alert {
-  position: relative;
+.header-task-banner {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 5px 7px 5px 11px;
-  border: 0;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #ffffff 0%, #f4f5fa 58%, #e7e9f1 100%);
-  color: #df1734;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
-  box-shadow:
-    -3px -3px 6px rgba(255, 255, 255, 0.95),
-    3px 4px 8px rgba(150, 157, 177, 0.34),
-    inset 1px 1px 2px rgba(255, 255, 255, 1),
-    inset -2px -2px 3px rgba(185, 190, 205, 0.2);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 6px;
+  border: 1px solid color-mix(in srgb, #df1734 24%, var(--line));
+  border-radius: 10px;
+  background: linear-gradient(135deg, color-mix(in srgb, #df1734 8%, var(--surface)) 0%, var(--surface) 75%);
+  color: var(--ink);
+  box-shadow: 0 3px 10px rgba(36, 43, 66, .09);
 }
-.header-moderation-alert::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border-radius: inherit;
-  border-top: 1px solid rgba(255, 255, 255, 0.95);
-  pointer-events: none;
-}
-.header-moderation-alert:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow:
-    -3px -3px 7px rgba(255, 255, 255, 1),
-    4px 6px 11px rgba(144, 151, 172, 0.4),
-    inset 1px 1px 2px rgba(255, 255, 255, 1),
-    inset -2px -2px 3px rgba(185, 190, 205, 0.2);
-}
-.header-moderation-alert:active {
-  transform: translateY(0);
-  box-shadow:
-    1px 1px 2px rgba(255, 255, 255, 0.35),
-    inset 2px 3px 5px rgba(151, 157, 177, 0.34),
-    inset -1px -1px 2px rgba(255, 255, 255, 0.9);
-}
-.header-moderation-label { font-weight: 400; }
-.header-moderation-count {
+.header-task-banner.moderation { border-color: color-mix(in srgb, #c68112 28%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, #f0a51b 10%, var(--surface)) 0%, var(--surface) 75%); }
+.header-task-copy { display:grid; line-height:1.05; min-width:72px; }
+.header-task-copy strong { font-size:12px; font-weight:700; }
+.header-task-copy small { margin-top:3px; color:var(--muted); font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+.header-task-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 22px;
+  min-width: 24px;
+  height: 24px;
   padding: 0 6px;
-  border-radius: 11px;
-  background: linear-gradient(145deg, #ffffff, #e9ebf2);
-  color: #df1734;
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: 7px;
+  background:#df1734;
+  color:#fff;
+  font-size:12px;
+  font-weight:700;
   line-height: 1;
-  text-shadow: 0 1px 0 #fff;
-  box-shadow:
-    inset 1px 1px 1px rgba(255, 255, 255, 1),
-    inset -2px -2px 3px rgba(161, 167, 185, 0.3),
-    0 0 0 0 rgba(223, 23, 52, 0.42);
-  animation: moderation-count-pulse 1.5s ease-out infinite;
 }
-@keyframes moderation-count-pulse {
-  0% { transform: scale(1); box-shadow: inset 1px 1px 1px #fff, inset -2px -2px 3px rgba(161,167,185,.3), 0 0 0 0 rgba(223,23,52,.42); }
-  55% { transform: scale(1.08); box-shadow: inset 1px 1px 1px #fff, inset -2px -2px 3px rgba(161,167,185,.3), 0 0 0 7px rgba(223,23,52,0); }
-  100% { transform: scale(1); box-shadow: inset 1px 1px 1px #fff, inset -2px -2px 3px rgba(161,167,185,.3), 0 0 0 0 rgba(223,23,52,0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .header-moderation-count { animation: none; }
-}
+.header-task-banner.moderation .header-task-count { background:#b47405; }
+.header-task-view { height:26px; padding:0 8px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--ink); font:inherit; font-size:10px; font-weight:650; cursor:pointer; }
+.header-task-view:hover { border-color:var(--azure); color:var(--azure); }
 @media (max-width: 760px) {
-  .header-moderation-alert { padding-left: 7px; }
-  .header-moderation-label { display: none; }
+  .header-task-copy, .header-task-view { display:none; }
+  .header-task-banner { padding:5px 6px; gap:5px; }
 }
 .avatar {
   width: 32px;
