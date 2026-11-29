@@ -22,6 +22,7 @@ import {
 } from "./lib/onboardingStorage";
 
 const PROFILES_KEY = "itss.profiles";
+const DEFAULT_STAFF_REGISTRATION_NUMBER = "DMAC638830020";
 const SESSION_KEY = "itss.session";
 const THEME_KEY = "itss.theme";
 export const THEME_CHANGE_EVENT = "itss-theme-change";
@@ -169,6 +170,10 @@ export function loadProfiles(): Profile[] {
   }
   let changed = false;
   for (const p of profiles) {
+    if ((p.role === "Assessor" || p.role === "Moderator") && !p.registrationNumber?.trim()) {
+      p.registrationNumber = DEFAULT_STAFF_REGISTRATION_NUMBER;
+      changed = true;
+    }
     // Exactly one profile may hold the Super User role. Prefer the active
     // session, then the account email, then the designated name.
     const entitled = superAccount && !!superProfileId && p.id === superProfileId;
@@ -221,6 +226,9 @@ export function createProfile(
     name: name.trim(),
     role,
     createdAt: new Date().toISOString(),
+    ...((role === "Assessor" || role === "Moderator")
+      ? { registrationNumber: DEFAULT_STAFF_REGISTRATION_NUMBER }
+      : {}),
     ...(assignedCohort ? { cohortId: assignedCohort } : {}),
     ...(enrolment ? { enrolment } : {}),
     ...(passwordHash ? { passwordHash } : {}),

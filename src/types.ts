@@ -134,6 +134,8 @@ export interface Profile {
   enrolment?: EnrolmentInfo;
   /** data-URL of the learner's handwritten signature (signed on white paper) */
   signatureImage?: string;
+  /** Professional registration number shown on assessor and moderator stamps. */
+  registrationNumber?: string;
   /** the one-time signature upload request has been shown */
   signatureAsked?: boolean;
   /** salted PBKDF2 hash of the sign-in password (legacy profiles: SHA-256 hex; absent = no password set) */

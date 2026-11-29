@@ -150,6 +150,10 @@ export function PoePage({ profile }: { profile: Profile }) {
     try {
       const review = viewReviews[preview.itemId];
       if (!review) throw new Error("Record the assessment decision before placing the stamp.");
+      const registrationNumber = profile.registrationNumber?.trim();
+      if (!registrationNumber) {
+        throw new Error("Add your registration number to your profile before placing the stamp.");
+      }
       if (profile.role === "Moderator" && !review.assessmentStamp) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
@@ -190,7 +194,8 @@ export function PoePage({ profile }: { profile: Profile }) {
 
       const stampDate = new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
       page.drawText(`Signed by: ${profile.name}`, { x: x + 132, y: y + 48, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
-      page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 32, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
+      page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 34, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
+      page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 20, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
       page.drawText(stampRole, { x: x + 12, y: y + 10, size: 7, font: bodyFont, color: rgb(0.35, 0.35, 0.35) });
 
       const bytes = await pdf.save();

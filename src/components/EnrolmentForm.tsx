@@ -88,9 +88,12 @@ function LabelBubble({ text, def }: { text: string; def: string }) {
 export function EnrolmentForm({
   value,
   onChange,
+  required: requireComplete = true,
 }: {
   value: EnrolmentInfo;
   onChange: (v: EnrolmentInfo) => void;
+  /** Learner enrolment requires every statutory field; staff profiles may be saved progressively. */
+  required?: boolean;
 }) {
   const set =
     (k: Field) =>
@@ -118,7 +121,7 @@ export function EnrolmentForm({
         value={value[k]}
         options={options.map(option => ({ value: option, label: option }))}
         placeholder="Select…"
-        required={required}
+        required={requireComplete && required}
         onChange={selected => onChange({ ...value, [k]: selected })}
       />
     </div>
@@ -142,7 +145,7 @@ export function EnrolmentForm({
         type={opts.type ?? "text"}
         value={value[k]}
         onChange={set(k)}
-        required={opts.required}
+        required={requireComplete && opts.required}
         placeholder={opts.placeholder}
         maxLength={opts.maxLength}
       />

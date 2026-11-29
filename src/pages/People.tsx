@@ -182,6 +182,14 @@ function ProfileHead({ profile, hasOwnCloudAccount, passwordSet = !!profile.pass
 
 /* ---------- My profile ---------- */
 
+function enrolmentDraftFor(profile: Profile): EnrolmentInfo {
+  return {
+    ...EMPTY_ENROLMENT,
+    ...profile.enrolment,
+    firstNames: profile.enrolment?.firstNames?.trim() || profile.name.trim(),
+  };
+}
+
 export function ProfilePage({
   profile,
   onUpdateProfile,
@@ -193,15 +201,12 @@ export function ProfilePage({
   const [profileTab, setProfileTab] = useState("details");
   const profileTabs = [
     { id: "details", label: "My details" },
-    { id: "content", label: "Learning & achievements" },
+    ...(profile.role === "Learner" ? [{ id: "content", label: "Learning & achievements" }] : []),
     { id: "signature", label: "Signature" },
     { id: "security", label: "Security" },
   ];
   const [sharedSettings] = useSharedSettings();
-  const [draft, setDraft] = useState<EnrolmentInfo>({
-    ...EMPTY_ENROLMENT,
-    ...profile.enrolment,
-  });
+  const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(profile));
 
   function save(e: React.FormEvent) {
     e.preventDefault();
@@ -275,7 +280,7 @@ export function ProfilePage({
 
       {editing ? (
         <form id="profile-enrol-edit" className="card profile-enrol-card" onSubmit={save}>
-          <EnrolmentForm value={draft} onChange={setDraft} />
+          <EnrolmentForm value={draft} onChange={setDraft} required={profile.role === "Learner"} />
           <EditingTools active={editing} title="Enrolment details">
           <div className="profile-edit-actions">
             <button className="btn" type="submit" form="profile-enrol-edit">
@@ -286,7 +291,7 @@ export function ProfilePage({
               className="btn ghost"
               type="button"
               onClick={() => {
-                setDraft({ ...EMPTY_ENROLMENT, ...profile.enrolment });
+                setDraft(enrolmentDraftFor(profile));
                 setEditing(false);
               }}
             >
@@ -332,10 +337,12 @@ export function ProfilePage({
       </div>
       </section>
 
-      <section role="tabpanel" id="profile-panel-content" aria-labelledby="profile-tab-content"
-        hidden={profileTab !== "content"}>
-        <ProfilePortfolio profile={profile} onUpdateProfile={onUpdateProfile} />
-      </section>
+      {profile.role === "Learner" && (
+        <section role="tabpanel" id="profile-panel-content" aria-labelledby="profile-tab-content"
+          hidden={profileTab !== "content"}>
+          <ProfilePortfolio profile={profile} onUpdateProfile={onUpdateProfile} />
+        </section>
+      )}
 
       <section role="tabpanel" id="profile-panel-signature" aria-labelledby="profile-tab-signature"
         hidden={profileTab !== "signature"}>
@@ -345,6 +352,9 @@ export function ProfilePage({
         </span>
         My signature
       </h2>
+      {(profile.role === "Assessor" || profile.role === "Moderator") && (
+        <StaffRegistrationEditor profile={profile} onUpdateProfile={onUpdateProfile} />
+      )}
       <SignatureEditor profile={profile} onUpdateProfile={onUpdateProfile} />
       </section>
 
@@ -367,6 +377,53 @@ export function ProfilePage({
 }
 
 /** Draw, upload, or replace the handwritten signature — can be redone any number of times. */
+function StaffRegistrationEditor({
+  profile,
+  onUpdateProfile,
+}: {
+  profile: Profile;
+  onUpdateProfile: (patch: Partial<Profile>) => void;
+}) {
+  const [registrationNumber, setRegistrationNumber] = useState(profile.registrationNumber ?? "");
+  const [saved, setSaved] = useState(false);
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    const value = registrationNumber.trim();
+    if (!value) return;
+    onUpdateProfile({ registrationNumber: value });
+    setRegistrationNumber(value);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  }
+
+  return (
+    <form className="card profile-enrol-card" onSubmit={save}>
+      <div className="pw-row" style={{ alignItems: "end" }}>
+        <div className="field">
+          <label htmlFor="staff-registration-number">Registration number</label>
+          <input
+            id="staff-registration-number"
+            value={registrationNumber}
+            onChange={(event) => {
+              setRegistrationNumber(event.target.value);
+              setSaved(false);
+            }}
+            placeholder="e.g. DMAC638830020"
+            autoComplete="off"
+          />
+        </div>
+        <button className="btn sm" type="submit" disabled={!registrationNumber.trim()}>
+          <Icon name="checkCircle" size={15} /> Save registration number
+        </button>
+      </div>
+      <p className="muted" style={{ margin: "8px 0 0" }}>
+        {saved ? "Registration number saved." : "This number is printed on your assessor or moderator PDF stamp."}
+      </p>
+    </form>
+  );
+}
+
 function SignatureEditor({
   profile,
   onUpdateProfile,
@@ -2547,9 +2604,9 @@ function StudentDetail({
   const [detailTab, setDetailTab] = useState("enrolment");
   const detailTabs = [
     { id: "enrolment", label: "Enrolment" },
-    ...(staffViewer ? [{ id: "academic", label: "Academic record" }] : []),
+    ...(staffViewer && student.role === "Learner" ? [{ id: "academic", label: "Academic record" }] : []),
     ...(student.role === "Learner" && canRecordOutcomes ? [{ id: "outcomes", label: "Assessment outcomes" }] : []),
-    ...(staffViewer ? [{ id: "documents", label: "Documents" }] : []),
+    ...(staffViewer && student.role === "Learner" ? [{ id: "documents", label: "Documents" }] : []),
     ...(canManage ? [{ id: "account", label: "Account settings" }] : []),
   ];
   const activeDetailTab = detailTabs.some(t => t.id === detailTab) ? detailTab : "enrolment";
@@ -2558,7 +2615,7 @@ function StudentDetail({
   const [confirmLocal, setConfirmLocal] = useState(false);
   const [alertMsg, setAlertMsg] = useState("");
   const [zipping, setZipping] = useState(false);
-  const [draft, setDraft] = useState<EnrolmentInfo>({ ...EMPTY_ENROLMENT, ...student.enrolment });
+  const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(student));
   const uploaded = POE_SECTIONS.flatMap((sec) =>
     sec.items.flatMap((item) =>
       Object.entries(docs)
@@ -2635,15 +2692,25 @@ function StudentDetail({
   }
 
   async function patchStudent(patch: Partial<Profile>): Promise<boolean> {
-    if (remote) {
-      if (!owner) return false;
+    // A seeded local profile may also belong to another person's cloud
+    // account. Save to that owning account as well as the local copy so an
+    // administrator's edits appear when that person opens their own profile.
+    if (owner) {
       const err = await updateCloudProfile(owner, cloudProfileId ?? student.id, patch);
       if (err) {
         setAlertMsg(err);
         return false;
       }
-    } else {
-      updateProfile(student.id, patch);
+    } else if (remote) {
+      setAlertMsg("This profile has no linked cloud account, so the changes could not be saved.");
+      return false;
+    }
+    if (!remote) {
+      const updated = updateProfile(student.id, patch);
+      if (!updated) {
+        setAlertMsg("The local profile could not be found. Refresh the user list and try again.");
+        return false;
+      }
     }
     // audit trail for account administration
     const target = { id: student.id, name: student.name };
@@ -2775,7 +2842,7 @@ function StudentDetail({
 
       <ProfileHead profile={student} hasOwnCloudAccount={!!owner || remote} passwordSet={passwordSet} />
 
-      {staffViewer && (
+      {staffViewer && student.role === "Learner" && (
         <div className="contact-row">
           <button
             className="btn ghost sm"
@@ -2888,7 +2955,7 @@ function StudentDetail({
             className="btn ghost profile-edit"
             style={{ marginRight: 23 }} /* align with the Delete user button inside the card above */
             onClick={() => {
-              setDraft({ ...EMPTY_ENROLMENT, ...student.enrolment });
+              setDraft(enrolmentDraftFor(student));
               setEditingEnrol(true);
             }}
           >
@@ -2899,7 +2966,7 @@ function StudentDetail({
       </h2>
       {editingEnrol ? (
         <form id="student-enrol-edit" className="card profile-enrol-card" onSubmit={saveEnrol}>
-          <EnrolmentForm value={draft} onChange={setDraft} />
+          <EnrolmentForm value={draft} onChange={setDraft} required={student.role === "Learner"} />
           <EditingTools active={editingEnrol} title="Student enrolment">
           <div className="profile-edit-actions">
             <button className="btn" type="submit" form="student-enrol-edit">
