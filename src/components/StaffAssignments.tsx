@@ -27,10 +27,10 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
     label: <StaffOption profile={profile} />,
   }));
   const hasOtherStaff = staff.some(profile => profile.id !== viewer.id);
-  return <section className="card" style={{ padding: 20, marginTop: 20 }}>
-    <h2>Staff assignments</h2>
-    <p>Assign students and courses to each facilitator, assessor, or moderator. Unassigned staff cannot browse students or courses. Admins retain access to everyone and every course; assigning a Super User records their workload but does not limit their access.</p>
-    {staff.length ? <><label htmlFor="assignment-staff">Staff member</label>
+  return <section className="card staff-assignments-card">
+    <div className="staff-assignments-heading"><div><span className="eyebrow">Workload access</span><h2>Staff assignments</h2>
+    <p>Choose a staff member, then assign their courses and learners.</p></div></div>
+    {staff.length ? <><div className="staff-picker"><label htmlFor="assignment-staff">Staff member</label>
       <Select
         id="assignment-staff"
         ariaLabel="Staff member"
@@ -39,6 +39,7 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
         options={staffOptions}
         onChange={setSelected}
       />
+      </div>
       {viewer.role === "Super User" && !hasOtherStaff && <p className="mini-note" style={{ marginTop: 8 }}>
         No other facilitator accounts are registered yet. Add them above with the Facilitator, Assessor, or Moderator role to include them here.
       </p>}
@@ -49,9 +50,9 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
 }
 
 function StaffOption({ profile }: { profile: Profile }) {
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-    <Avatar profile={profile} size={28} />
-    <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{profile.name} ({profile.role})</span>
+  return <span className="assignment-staff-option">
+    <Avatar profile={profile} size={22} />
+    <span>{profile.name} <small>({profile.role})</small></span>
   </span>;
 }
 
@@ -75,7 +76,7 @@ function AssignmentForm({ viewer, staff, people, current }: {
     const cohortIds = new Set(cohortProfileIds());
     setLearnerIds(ids => ids.filter(id => !cohortIds.has(id)));
   };
-  return <form onSubmit={async e => {
+  return <form className="staff-assignment-form" onSubmit={async e => {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
       let staffToSave = staff;
@@ -93,22 +94,22 @@ function AssignmentForm({ viewer, staff, people, current }: {
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save assignments."); }
     finally { setBusy(false); }
   }}>
-    <fieldset disabled={busy}><legend>Assigned courses</legend>
-      {getCourses().map(course => <label key={course.id} style={{ display: "block", margin: "8px 0" }}>
-        <input type="checkbox" checked={courseIds.includes(course.id)} onChange={e => setCourseIds(toggle(courseIds, course.id, e.target.checked))} /> {course.label}
-      </label>)}
+    <fieldset className="assignment-section" disabled={busy}><legend>Assigned courses <span>{courseIds.length} selected</span></legend>
+      <div className="assignment-course-grid">{getCourses().map(course => <label key={course.id} className={courseIds.includes(course.id) ? "selected" : ""}>
+        <input type="checkbox" checked={courseIds.includes(course.id)} onChange={e => setCourseIds(toggle(courseIds, course.id, e.target.checked))} /><span>{course.label}</span>
+      </label>)}</div>
     </fieldset>
-    <fieldset disabled={busy}><legend>Assigned students</legend>
-      {isViewerAssignment && viewer.role === "Super User" && <button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>
+    <fieldset className="assignment-section" disabled={busy}><legend>Assigned learners <span>{learners.filter(p => learnerIds.includes(p.id) || (!!p.cloudUserId && learnerIds.includes(p.cloudUserId))).length} of {learners.length}</span></legend>
+      <div className="assignment-quick-actions">{isViewerAssignment && viewer.role === "Super User" && <button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>
         Add all listed learners ({learners.length})
-      </button>}
-      {cohorts.length > 0 && <div style={{ marginBottom: 12 }}>
-        <label htmlFor="assignment-cohort">Cohort</label>
-        <select id="assignment-cohort" value={selectedCohort} onChange={e => setSelectedCohort(e.target.value)}>
-          <option value="">Choose a cohort</option>
-          {cohorts.map(cohort => <option key={cohort} value={cohort}>{cohort}</option>)}
-        </select>
-        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+      </button>}<button className="btn ghost sm" type="button" disabled={!learnerIds.length} onClick={() => setLearnerIds([])}>Clear selection</button></div>
+      {cohorts.length > 0 && <div className="assignment-cohort-bar">
+        <label htmlFor="assignment-cohort">Assign by cohort</label>
+        <Select id="assignment-cohort" className="assignment-cohort-select" ariaLabel="Assign by cohort"
+          value={selectedCohort} placeholder="Choose a cohort"
+          options={cohorts.map(cohort => ({ value: cohort, label: cohort }))}
+          onChange={setSelectedCohort} />
+        <div className="assignment-cohort-actions">
           <button className="btn ghost sm" type="button" disabled={!selectedCohort || cohortLearners.length === 0} onClick={addCohort}>
             Add all {cohortLearners.length} learners in cohort
           </button>
@@ -117,19 +118,20 @@ function AssignmentForm({ viewer, staff, people, current }: {
           </button>
         </div>
       </div>}
-      {learners.map(p => {
+      <div className="assignment-learner-grid">{learners.map(p => {
         const key = p.cloudUserId ?? p.id;
         const cohortLabel = p.cohortId?.trim();
-        return <label key={p.id} style={{ display: "block", margin: "8px 0" }}>
+        const checked = learnerIds.includes(key) || learnerIds.includes(p.id);
+        return <label key={p.id} className={checked ? "selected" : ""}>
           <input type="checkbox" checked={learnerIds.includes(key) || learnerIds.includes(p.id)} onChange={e => {
             const remaining = learnerIds.filter(id => id !== p.id && id !== key);
             setLearnerIds(e.target.checked ? [...new Set([...remaining, p.id, key])] : remaining);
-          }} /> {p.name}{cohortLabel ? ` (${cohortLabel})` : ""}
+          }} /><span className="assignment-learner-line"><strong>{p.name}</strong><small>{cohortLabel ? `(${cohortLabel})` : "(No cohort)"}</small></span>
         </label>;
-      })}
+      })}</div>
       {cohorts.length === 0 && <p className="mini-note">No learners have an explicit cohort ID. Assign them individually or add cohort IDs first.</p>}
     </fieldset>
-    <button className="btn" type="submit" disabled={busy}>{busy ? "Saving..." : "Save assignments"}</button>
-    {message && <p role="status">{message}</p>}
+    <div className="assignment-save-bar"><button className="btn primary" type="submit" disabled={busy}>{busy ? "Saving..." : "Save assignments"}</button>
+    {message && <p role="status">{message}</p>}</div>
   </form>;
 }

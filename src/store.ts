@@ -1733,6 +1733,81 @@ export function loadPoeReviews(): PoeReviewMap {
   return read<PoeReviewMap>(POE_REVIEW_KEY, {});
 }
 
+/* ---------- programme assessment / moderation workflow ---------- */
+
+const DELIVERY_WORKFLOW_KEY = courseScopedKey("itss.delivery-workflow.shared");
+const WORKFLOW_NOTIFICATIONS_KEY = "itss.workflow-notifications.shared";
+
+export type DeliveryWorkflowStatus =
+  | "draft"
+  | "awaiting-assessment"
+  | "awaiting-moderation"
+  | "returned"
+  | "moderated";
+
+export interface DeliveryWorkflowRecord {
+  learnerId: string;
+  status: DeliveryWorkflowStatus;
+  updatedAt: string;
+  updatedById: string;
+  updatedBy: string;
+  assessorNote?: string;
+  moderatorNote?: string;
+  assessedAt?: string;
+  assessedBy?: string;
+  moderatedAt?: string;
+  moderatedBy?: string;
+  history: { status: DeliveryWorkflowStatus; at: string; byId: string; by: string; note?: string }[];
+}
+
+export interface WorkflowNotification {
+  id: string;
+  recipientIds: string[];
+  title: string;
+  body: string;
+  learnerId?: string;
+  at: string;
+  readBy: string[];
+}
+
+export function useDeliveryWorkflow() {
+  const [records, updateRecords] = useSharedState<Record<string, DeliveryWorkflowRecord>>(DELIVERY_WORKFLOW_KEY, {});
+  const [, updateNotifications] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
+  const transition = useCallback((actor: Profile, learnerId: string, status: DeliveryWorkflowStatus, note: string | undefined,
+    notifyIds: string[], title: string, body: string) => {
+    const now = new Date().toISOString();
+    updateRecords(fresh => {
+      const current = fresh[learnerId];
+      const next: DeliveryWorkflowRecord = {
+        learnerId, status, updatedAt: now, updatedById: actor.id, updatedBy: actor.name,
+        history: [...(current?.history ?? []), { status, at: now, byId: actor.id, by: actor.name, ...(note?.trim() ? { note: note.trim() } : {}) }],
+        ...(current?.assessorNote ? { assessorNote: current.assessorNote } : {}),
+        ...(current?.moderatorNote ? { moderatorNote: current.moderatorNote } : {}),
+        ...(current?.assessedAt ? { assessedAt: current.assessedAt } : {}),
+        ...(current?.assessedBy ? { assessedBy: current.assessedBy } : {}),
+        ...(current?.moderatedAt ? { moderatedAt: current.moderatedAt } : {}),
+        ...(current?.moderatedBy ? { moderatedBy: current.moderatedBy } : {}),
+      };
+      if (status === "awaiting-moderation") Object.assign(next, { assessedAt: now, assessedBy: actor.name, assessorNote: note?.trim() || undefined });
+      if (status === "moderated" || status === "returned") Object.assign(next, { moderatedAt: now, moderatedBy: actor.name, moderatorNote: note?.trim() || undefined });
+      return { ...fresh, [learnerId]: next };
+    });
+    const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
+    if (recipients.length) updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, at: now, readBy: [] }, ...fresh].slice(0, 300));
+  }, [updateNotifications, updateRecords]);
+  return { records, transition };
+}
+
+export function useWorkflowNotifications(profileId: string) {
+  const [all, update] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
+  const notifications = all.filter(item => item.recipientIds.includes(profileId));
+  const markRead = useCallback((id: string) => update(fresh => fresh.map(item => item.id === id && !item.readBy.includes(profileId)
+    ? { ...item, readBy: [...item.readBy, profileId] } : item)), [profileId, update]);
+  const markAllRead = useCallback(() => update(fresh => fresh.map(item => item.recipientIds.includes(profileId) && !item.readBy.includes(profileId)
+    ? { ...item, readBy: [...item.readBy, profileId] } : item)), [profileId, update]);
+  return { notifications, unread: notifications.filter(item => !item.readBy.includes(profileId)).length, markRead, markAllRead };
+}
+
 /* ---------- unit assessment outcomes (assessor records C / NYC) ---------- */
 
 const OUTCOMES_KEY = courseScopedKey("itss.outcomes.shared");

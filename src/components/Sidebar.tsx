@@ -81,10 +81,12 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
             label: "Enrolled Learners",
           },
         ]),
-    ...(isAdminRole(profile.role)
+    ...(isPrivileged
       ? [
-          { page: "trackerReport" as const, icon: "chart", label: "Learner Tracker Report" },
+          { page: "trackerReport" as const, icon: "chart", label: "Programme Delivery Tracker" },
+          ...(isAdminRole(profile.role) ? [
           { page: "reports" as const, icon: "robot", label: "AI Assistant" },
+          ] : []),
         ]
       : []),
       { page: "calendar" as const, icon: "calendar", label: "Training Calendar" },

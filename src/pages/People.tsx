@@ -508,7 +508,7 @@ export function StudentsPage({
     { id: "directory", label: "Directory", icon: "people" },
     ...(isPrivileged ? [{ id: "summary", label: "Summary", icon: "chart" }] : []),
     { id: "online", label: "Online activity", icon: "clock" },
-    ...(isSuper ? [{ id: "management", label: "User management", icon: "settings" }] : []),
+    ...(isSuper ? [{ id: "management", label: "Management", icon: "settings" }] : []),
   ];
   const activePeopleTab = peopleTabs.some(tab => tab.id === peopleTab) ? peopleTab : "directory";
   const [rev, setRev] = useState(0);
@@ -778,6 +778,7 @@ export function StudentsPage({
         <section role="tabpanel" id="people-panel-management" aria-labelledby="people-tab-management" hidden={activePeopleTab !== "management"}>
           <h2 className="section-title">Accounts and submissions</h2>
           <AddUser viewer={profile} profiles={all} onAdded={refresh} />
+          <BulkCohortAssignment viewer={profile} people={all} cloud={cloud} onChanged={refresh} />
           <StaffAssignmentsPanel viewer={profile} people={all.filter(p => isEnrolledInCourse(p)).map(p => ({ ...p, cloudUserId: p.cloudUserId ?? resolveCloudLink(p, cloud)?.owner }))} />
           <DownloadAllAssignments learners={people.filter(p => p.role === "Learner")}
             remoteIds={remoteIds} owners={cloud?.owners ?? {}} cloudProfiles={cloud?.profiles ?? []} />
@@ -786,6 +787,57 @@ export function StudentsPage({
       </div>
     </>
   );
+}
+
+function BulkCohortAssignment({ viewer, people, cloud, onChanged }: {
+  viewer: Profile; people: Profile[]; cloud: CloudLearnerData | null; onChanged: () => void;
+}) {
+  const learners = people.filter(person => person.role === "Learner").sort((a, b) => a.name.localeCompare(b.name));
+  const [selected, setSelected] = useState<string[]>([]);
+  const [cohort, setCohort] = useState("");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const visible = learners.filter(person => person.name.toLowerCase().includes(search.toLowerCase()));
+  const visibleIds = visible.map(person => person.id);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => selected.includes(id));
+
+  async function applyCohort() {
+    const value = cohort.trim();
+    if (!value || !selected.length) return;
+    setBusy(true); setMessage("");
+    try {
+      const localIds = new Set(loadProfiles().map(person => person.id));
+      const targets = learners.filter(person => selected.includes(person.id));
+      const failures: string[] = [];
+      for (const learner of targets) {
+        if (localIds.has(learner.id)) updateProfile(learner.id, { cohortId: value });
+        const link = resolveCloudLink(learner, cloud);
+        if (link) {
+          const error = await updateCloudProfile(link.owner, link.cloudId, { cohortId: value });
+          if (error) failures.push(`${learner.name}: ${error}`);
+        }
+        logAudit(viewer, "account.cohort", `Assigned learner to cohort ${value}`, { id: learner.id, name: learner.name });
+      }
+      if (failures.length) throw new Error(`Some learners could not be updated. ${failures[0]}`);
+      setMessage(`${targets.length} learner${targets.length === 1 ? "" : "s"} assigned to ${value}.`);
+      setSelected([]);
+      onChanged();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not assign the cohort."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="card bulk-cohort-card" style={{ padding: 20, marginTop: 20 }}>
+    <div className="bulk-cohort-head"><div><h2>Bulk cohort assignment</h2><p>Select a list of learners and assign the same cohort in one action.</p></div><span className="status-chip">{selected.length} selected</span></div>
+    <div className="bulk-cohort-controls">
+      <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search learners" aria-label="Search learners" />
+      <input value={cohort} onChange={event => setCohort(event.target.value)} placeholder="Cohort name, e.g. Mpact-GM5-2026" aria-label="Cohort name" />
+      <button type="button" className="btn primary" disabled={busy || !cohort.trim() || !selected.length} onClick={() => void applyCohort()}>{busy ? "Assigning…" : "Assign cohort"}</button>
+    </div>
+    <label className="bulk-cohort-select-all"><input type="checkbox" checked={allVisibleSelected} onChange={event => setSelected(current => event.target.checked ? [...new Set([...current, ...visibleIds])] : current.filter(id => !visibleIds.includes(id)))} /> Select all visible learners</label>
+    <div className="bulk-cohort-list">{visible.map(learner => <label key={learner.id}><input type="checkbox" checked={selected.includes(learner.id)} onChange={event => setSelected(current => event.target.checked ? [...current, learner.id] : current.filter(id => id !== learner.id))} /><span><strong>{learner.name}</strong><small>{learner.cohortId ? `Current cohort: ${learner.cohortId}` : "No cohort assigned"}</small></span></label>)}</div>
+    {message && <p role="status" className="mini-note" style={{ marginTop: 10 }}>{message}</p>}
+  </section>;
 }
 
 function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Profile[]; onAdded: () => void }) {

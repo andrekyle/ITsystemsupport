@@ -5,7 +5,7 @@ import JSZip from "jszip";
 import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
-import { loadProfiles, poeItemCount, usePoe, usePoeReviews } from "../store";
+import { loadPoeDocs, loadProfiles, poeItemCount, usePoe, usePoeReviews } from "../store";
 import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
   fetchCloudDirectory,
@@ -18,7 +18,7 @@ import { Avatar } from "../components/Avatar";
 import { Ring } from "../components/Ring";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
-import { PromptModal } from "../components/Modal";
+import { ConfirmModal, PromptModal } from "../components/Modal";
 
 const MAX_FILE_MB = 10;
 
@@ -99,6 +99,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null);
   const [nycItem, setNycItem] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ doc: PoeDoc; url: string } | null>(null);
+  const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
+  const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
 
   useEffect(() => {
     if (!preview) return;
@@ -154,6 +156,67 @@ export function PoePage({ profile }: { profile: Profile }) {
     URL.revokeObjectURL(a.href);
   }
 
+  const cohortLearners = profiles.filter((p) => p.role === "Learner");
+  const cohortDocsFor = (learner: Profile): Record<string, PoeDoc> => {
+    const local = loadPoeDocs(learner.id);
+    const link = resolveCloudLink(learner, cloud);
+    const remote = (link && cloud?.poe[link.cloudId]) || cloud?.poe[learner.id] || {};
+    return { ...remote, ...local };
+  };
+  const cohortDocumentCount = cohortLearners.reduce(
+    (total, learner) => total + Object.keys(cohortDocsFor(learner)).length,
+    0
+  );
+
+  async function downloadCohortPoe() {
+    setCohortDownloadBusy(true);
+    setError(null);
+    try {
+      const zip = new JSZip();
+      const clean = (value: string) => value.replace(/[\\/:*?"<>|]/g, "-").trim();
+      let added = 0;
+      for (const learner of cohortLearners) {
+        const learnerDocs = cohortDocsFor(learner);
+        for (const section of POE_SECTIONS) {
+          for (const item of section.items) {
+            const itemFiles = Object.entries(learnerDocs)
+              .filter(([key]) => key === item.id || key.startsWith(`${item.id}__`))
+              .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+            for (let index = 0; index < itemFiles.length; index++) {
+              const doc = itemFiles[index][1];
+              const blob = await getFileBlob(doc);
+              if (!blob) continue;
+              const suffix = itemFiles.length > 1 ? ` (${index + 1})` : "";
+              zip.file(
+                `${clean(learner.name) || "Learner"}/${clean(section.heading)}/${clean(item.label).slice(0, 80)}${suffix} — ${clean(doc.name)}`,
+                blob
+              );
+              added++;
+            }
+          }
+        }
+      }
+      if (!added) {
+        setError("No learner POE documents were available to download.");
+        return;
+      }
+      const archive = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(archive);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `Cohort POE — ${new Date().toISOString().slice(0, 10)}.zip`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      logAudit(profile, "poe.cohort.download", `Downloaded ${added} POE documents for ${cohortLearners.length} learners`);
+      setConfirmCohortDownload(false);
+    } catch (failure) {
+      console.error("Could not create cohort POE archive:", failure);
+      setError("The cohort POE archive could not be created. Check your connection and try again.");
+    } finally {
+      setCohortDownloadBusy(false);
+    }
+  }
+
   function pickFor(itemId: string) {
     setPendingItem(itemId);
     fileRef.current?.click();
@@ -204,8 +267,23 @@ export function PoePage({ profile }: { profile: Profile }) {
         <Icon name="folder" size={15} />
         Portfolio of Evidence
       </div>
-      <h1 className="page-title">Portfolio of Evidence</h1>
-      <p className="page-sub">System Support NQF Level 5 Learnership · Investec Group</p>
+      <div className="poe-page-heading">
+        <div>
+          <h1 className="page-title">Portfolio of Evidence</h1>
+          <p className="page-sub">System Support NQF Level 5 Learnership · Investec Group</p>
+        </div>
+        {isSuper && (
+          <button
+            type="button"
+            className="poe-cohort-download"
+            disabled={!cohortDocumentCount || cohortDownloadBusy}
+            onClick={() => setConfirmCohortDownload(true)}
+          >
+            <span className="poe-cohort-download-icon"><Icon name="download" size={18} /></span>
+            <span><strong>Download cohort POE</strong><small>{cohortDocumentCount} documents · {cohortLearners.length} learners</small></span>
+          </button>
+        )}
+      </div>
 
       {canBrowse && (
         <div className="poe-viewer card">
@@ -242,15 +320,18 @@ export function PoePage({ profile }: { profile: Profile }) {
           )}
         </div>
         {canDownload && (
-          <button
-            className="btn ghost poe-upload"
-            onClick={downloadAll}
-            disabled={done === 0}
-            title={done === 0 ? "No documents uploaded yet" : "Download all documents as a ZIP"}
-          >
-            <Icon name="download" size={15} />
-            Download all
-          </button>
+          <div className="poe-download-all-wrap">
+            <span className="poe-download-owner">{viewing.name}&apos;s POE</span>
+            <button
+              className="btn ghost poe-upload"
+              onClick={downloadAll}
+              disabled={done === 0}
+              title={done === 0 ? `No documents uploaded for ${viewing.name}` : `Download all of ${viewing.name}'s POE documents as a ZIP`}
+            >
+              <Icon name="download" size={15} />
+              Download all
+            </button>
+          </div>
         )}
       </div>
 
@@ -488,6 +569,26 @@ export function PoePage({ profile }: { profile: Profile }) {
             </header>
             <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />
         </section>
+      )}
+
+      {confirmCohortDownload && (
+        <ConfirmModal
+          title="Download the complete cohort POE?"
+          message={
+            <div className="poe-cohort-confirm">
+              <span><Icon name="folder" size={24} /></span>
+              <div>
+                <strong>This will package all available learner evidence into one ZIP file.</strong>
+                <p>{cohortDocumentCount} documents from {cohortLearners.length} learners will be organised into learner and section folders.</p>
+              </div>
+            </div>
+          }
+          confirmLabel={cohortDownloadBusy ? "Preparing archive…" : "Yes, download everything"}
+          cancelLabel="Not now"
+          busy={cohortDownloadBusy}
+          onConfirm={() => void downloadCohortPoe()}
+          onCancel={() => setConfirmCohortDownload(false)}
+        />
       )}
 
       {nycItem && (

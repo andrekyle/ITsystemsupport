@@ -4,7 +4,7 @@ import { Icon } from "../icons";
 import type { Profile, Route } from "../types";
 import { getContent } from "../data/content";
 import { MODULES } from "../data/course";
-import { loadProfiles, useChatThreads } from "../store";
+import { loadProfiles, useChatThreads, useWorkflowNotifications } from "../store";
 import { notifyIncoming, syncUnreadBadge } from "../lib/notify";
 import { Avatar, fileToAvatar } from "./Avatar";
 import { TENANT } from "../lib/tenant";
@@ -188,6 +188,7 @@ export function Header({
   // with unread messages PLUS the two most recent conversations (read or not),
   // so the panel is never empty once you've chatted with anyone.
   const chatThreads = useChatThreads(profile.cohortId);
+  const workflowNotices = useWorkflowNotifications(profile.id);
   const notifs = useMemo(() => {
     const rows = chatThreads
       .filter((t) => t.aId === profile.id || t.bId === profile.id)
@@ -211,7 +212,8 @@ export function Header({
     }
     return merged.sort((a, b) => (b.latest?.at ?? "").localeCompare(a.latest?.at ?? ""));
   }, [chatThreads, profile.id]);
-  const unreadCount = notifs.reduce((n, x) => n + x.unread, 0);
+  const chatUnread = notifs.reduce((n, x) => n + x.unread, 0);
+  const unreadCount = chatUnread + workflowNotices.unread;
 
   // WhatsApp-style alerts: when the unread total RISES, play the message
   // tone, vibrate and (with the tab hidden) raise a system notification.
@@ -290,13 +292,21 @@ export function Header({
           {notifOpen && (
             <div className="notif-menu" role="menu">
               <div className="notif-head">Notifications</div>
-              {notifs.length === 0 ? (
+              {notifs.length === 0 && workflowNotices.notifications.length === 0 ? (
                 <div className="notif-empty">
                   <Icon name="bell" size={20} />
                   <p className="mini-note">You're all caught up.</p>
                 </div>
               ) : (
                 <>
+                  {workflowNotices.notifications.slice(0, 6).map((item) => (
+                    <button key={item.id} className={`notif-item${item.readBy.includes(profile.id) ? "" : " unread"}`}
+                      onClick={() => { workflowNotices.markRead(item.id); setNotifOpen(false); navigate?.({ page: "trackerReport", studentId: item.learnerId }); }}>
+                      <span className="notif-item-title"><Icon name="checklist" size={14} /> <strong>{item.title}</strong></span>
+                      <span className="notif-item-preview mini-note">{item.body}</span>
+                      {!item.readBy.includes(profile.id) && <span className="notif-item-badge">1</span>}
+                    </button>
+                  ))}
                   {notifs.map((n) => (
                     <button
                       key={n.threadKey}
@@ -318,11 +328,12 @@ export function Header({
                   <button
                     className="notif-foot btn ghost sm"
                     onClick={() => {
+                      workflowNotices.markAllRead();
                       setNotifOpen(false);
-                      navigate?.({ page: "chat" });
+                      navigate?.({ page: workflowNotices.notifications.length ? "trackerReport" : "chat" });
                     }}
                   >
-                    Open all conversations
+                    {workflowNotices.notifications.length ? "Open programme tracker" : "Open all conversations"}
                   </button>
                 </>
               )}

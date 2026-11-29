@@ -1,216 +1,130 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import * as XLSX from "xlsx";
 import { Icon } from "../icons";
-import { EditingTools } from "../components/EditingSidebar";
+import { Select } from "../components/Select";
 import type { Profile } from "../types";
-import { supabase } from "../lib/supabase";
-import { FILES_BUCKET } from "../lib/files";
-import { enhanceTrackerHtml } from "../lib/trackerEditor";
+import { isAdminRole } from "../types";
+import { activeCourse, activeCourseId } from "../data/courses";
+import { TENANT } from "../lib/tenant";
+import { assignmentFor, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
+import { analyse } from "./Analytics";
+import { loadProfiles, useDeliveryWorkflow, usePoeReviews } from "../store";
+import type { DeliveryWorkflowStatus } from "../store";
 
-/**
- * Learner Tracker Report — Super User only.
- *
- * The report HTML contains learner personal data (names, ID numbers), so it
- * is never bundled with the app or committed to the repo. It lives in the
- * private Supabase "files" bucket under shared/reports/. The page downloads
- * it with the signed-in client and renders it from a local blob: URL, which
- * sidesteps any content-type / content-disposition quirks on the storage
- * response (those made a plain signed-URL iframe render blank).
- */
-const TRACKER_PATH = "shared/reports/learner-tracker-investec-aug-2026.html";
+const ASSESSOR_REPORT = new URL("../../ModDocs/Mpact GM 5 Assessor Report.html", import.meta.url).href;
+const MODERATOR_REPORT = new URL("../../ModDocs/Mpact Moderator report MP.html", import.meta.url).href;
+const CLOSURE_REPORT = new URL("../../ModDocs/Project Closure Report.html", import.meta.url).href;
+const statusLabel: Record<DeliveryWorkflowStatus, string> = { draft: "Not submitted", "awaiting-assessment": "Awaiting assessment", "awaiting-moderation": "Awaiting moderation", returned: "Returned for correction", moderated: "Moderation complete" };
+const pct = (value: number | null) => value === null ? "—" : `${Math.round(value * 100)}%`;
+const idsFor = (person: Profile) => [person.id, person.cloudUserId].filter(Boolean) as string[];
 
-type Status = "loading" | "missing" | "ready" | "error";
-
-export function TrackerReportPage({ profile }: { profile: Profile }) {
-  const [status, setStatus] = useState<Status>("loading");
-  const [url, setUrl] = useState<string | null>(null);
+export function TrackerReportPage({ profile, learnerId }: { profile: Profile; learnerId?: string }) {
+  const assignments = useAssignments();
+  const { reviews } = usePoeReviews();
+  const { records, transition } = useDeliveryWorkflow();
+  const [query, setQuery] = useState("");
+  const [cohort, setCohort] = useState("all");
+  const [facilitator, setFacilitator] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [expanded, setExpanded] = useState<string | null>(learnerId ?? null);
+  const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
-  const currentUrl = useRef<string | null>(null);
-  const disconnectEditor = useRef<(() => void) | null>(null);
-  const [editingReport, setEditingReport] = useState(false);
-  const [reportTools, setReportTools] = useState<{ label: string; button: HTMLButtonElement; structure: boolean }[]>([]);
-  const [fillTool, setFillTool] = useState<HTMLInputElement | null>(null);
-
-  function connectEditor(frame: HTMLIFrameElement) {
-    disconnectEditor.current?.();
-    const doc = frame.contentDocument;
-    const toolbar = doc?.querySelector<HTMLElement>(".edit-toolbar");
-    if (!doc || !toolbar) return;
-    const Sheet = doc.defaultView?.CSSStyleSheet;
-    if (!Sheet) {
-      setNote("This browser cannot move report tools into the editing sidebar. Use a current browser.");
-      return;
-    }
-    // Keep sidebar presentation out of the report's exported HTML.
-    const toolStyle = new Sheet();
-    toolStyle.replaceSync('body.editing .edit-toolbar, body[contenteditable="true"] .edit-toolbar { display: none !important; }');
-    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, toolStyle];
-    const update = () => {
-      const active = doc.body.classList.contains("editing") || doc.body.contentEditable === "true";
-      setEditingReport(active);
-      setReportTools(Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button")).map(button => ({
-        label: button.textContent?.trim() || button.title || "Report tool",
-        button,
-        structure: !!button.closest(".tracker-column-controls"),
-      })));
-      setFillTool(toolbar.querySelector<HTMLInputElement>('input[type="color"]'));
-    };
-    const observer = new MutationObserver(update);
-    observer.observe(doc.body, { attributes: true, attributeFilter: ["class", "contenteditable"] });
-    update();
-    disconnectEditor.current = () => {
-      observer.disconnect();
-      doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(sheet => sheet !== toolStyle);
-    };
-  }
-
-  function setBlobUrl(u: string | null) {
-    disconnectEditor.current?.();
-    disconnectEditor.current = null;
-    setEditingReport(false);
-    setReportTools([]);
-    setFillTool(null);
-    if (currentUrl.current) URL.revokeObjectURL(currentUrl.current);
-    currentUrl.current = u;
-    setUrl(u);
-  }
-
-  async function refresh() {
-    if (!supabase) {
-      setStatus("error");
-      setNote("Cloud storage is not configured on this device.");
-      return;
-    }
-    setStatus("loading");
-    const { data, error } = await supabase.storage.from(FILES_BUCKET).download(TRACKER_PATH);
-    if (error || !data) {
-      setBlobUrl(null);
-      setStatus("missing");
-      return;
-    }
-    // Add spreadsheet editing controls to both legacy and newly uploaded copies.
-    const html = enhanceTrackerHtml(await data.text());
-    // Force the HTML type so the browser always renders it (not download it).
-    const blob = new Blob([html], { type: "text/html" });
-    setBlobUrl(URL.createObjectURL(blob));
-    setStatus("ready");
-  }
-
+  const [pendingAction, setPendingAction] = useState<DeliveryWorkflowStatus | null>(null);
+  const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
+  const [loadingLearners, setLoadingLearners] = useState(true);
   useEffect(() => {
-    void refresh();
-    return () => {
-      disconnectEditor.current?.();
-      if (currentUrl.current) URL.revokeObjectURL(currentUrl.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let alive = true;
+    void fetchCloudLearnerData().then(data => { if (alive) setCloud(data); })
+      .finally(() => { if (alive) setLoadingLearners(false); });
+    return () => { alive = false; };
   }, []);
+  const course = activeCourse();
+  const localProfiles = loadProfiles();
+  const profiles = dedupeProfiles([
+    ...localProfiles.map(item => mergeProfileWithCloud(item, cloud)),
+    ...remoteOnlyProfiles(localProfiles, cloud?.profiles ?? []),
+  ]);
+  const staff = profiles.filter(item => ["Facilitator", "Assessor", "Moderator", "Admin", "Super User"].includes(item.role));
+  const viewerAssignment = assignmentFor(profile, assignments);
+  const learners = profiles.filter(item => item.role === "Learner" && (
+    isAdminRole(profile.role) || !isAssignedStaff(profile) || idsFor(item).some(id => viewerAssignment.learnerIds.includes(id))
+  ));
+  const staffForLearner = (learner: Profile, role: Profile["role"]) => staff.filter(person => {
+    const roleMatches = person.role === role || (role === "Facilitator" && isAdminRole(person.role));
+    if (!roleMatches) return false;
+    const assigned = assignmentFor(person, assignments);
+    return assigned.courseIds.includes(activeCourseId()) && idsFor(learner).some(id => assigned.learnerIds.includes(id));
+  });
+  const learnerKey = learners.map(item => item.id).join("|");
+  const rows = useMemo(() => learners.map(learner => ({
+    learner, analytics: analyse(learner, cloud), workflow: records[learner.id],
+    reviewList: Object.values(reviews[learner.id] ?? {}),
+    facilitators: staffForLearner(learner, "Facilitator"), assessors: staffForLearner(learner, "Assessor"), moderators: staffForLearner(learner, "Moderator"),
+  })).map(row => ({ ...row, behind: row.analytics.atRisk })), [learnerKey, records, reviews, assignments, cloud]);
+  const cohorts = [...new Set(rows.map(row => row.learner.cohortId || "Unassigned"))].sort();
+  const visible = rows.filter(row => {
+    const haystack = `${row.learner.name} ${row.facilitators.map(item => item.name).join(" ")}`.toLowerCase();
+    const rowStatus = row.workflow?.status ?? "draft";
+    return (!query || haystack.includes(query.toLowerCase())) && (cohort === "all" || (row.learner.cohortId || "Unassigned") === cohort)
+      && (facilitator === "all" || row.facilitators.some(item => item.id === facilitator))
+      && (status === "all" || rowStatus === status || (status === "at-risk" && row.behind));
+  });
 
-  async function onFilePicked(f: File | null) {
-    if (!f || !supabase) return;
-    setStatus("loading");
-    setNote("");
-    const { error } = await supabase.storage
-      .from(FILES_BUCKET)
-      .upload(TRACKER_PATH, f, { upsert: true, contentType: "text/html" });
-    if (error) {
-      setStatus("missing");
-      setNote(`Upload failed: ${error.message}`);
-      return;
-    }
-    await refresh();
+  if (profile.role === "Learner") return <div className="card"><p>The Programme Delivery Tracker is available to delivery staff and administrators.</p></div>;
+
+  const assessed = rows.filter(row => ["awaiting-moderation", "moderated"].includes(row.workflow?.status ?? "")).length;
+  const moderated = rows.filter(row => row.workflow?.status === "moderated").length;
+  const waitingAssessment = rows.filter(row => row.workflow?.status === "awaiting-assessment").length;
+  const waitingModeration = rows.filter(row => row.workflow?.status === "awaiting-moderation").length;
+  const atRisk = rows.filter(row => row.behind).length;
+
+  function exportExcel() {
+    const data = visible.map(row => ({ Learner: row.learner.name, Cohort: row.learner.cohortId || "Unassigned", Client: TENANT.name,
+      Qualification: course.meta.title, Facilitator: row.facilitators.map(item => item.name).join(", ") || "Unassigned",
+      Assessor: row.assessors.map(item => item.name).join(", ") || "Unassigned", Moderator: row.moderators.map(item => item.name).join(", ") || "Unassigned",
+      "Learning progress": pct(row.analytics.completion), Attendance: pct(row.analytics.attendanceRate), "POE items": row.analytics.poeDone,
+      "Assessment reviews": row.reviewList.length, "Workflow status": statusLabel[row.workflow?.status ?? "draft"],
+      "Delivery status": row.behind ? "At risk" : "On track (roll-out plan pending)", "Risk reasons": row.analytics.riskReasons.join(", ") }));
+    const book = XLSX.utils.book_new(); const sheet = XLSX.utils.json_to_sheet(data);
+    sheet["!cols"] = Object.keys(data[0] ?? { Learner: "" }).map(key => ({ wch: Math.max(14, key.length + 2) }));
+    XLSX.utils.book_append_sheet(book, sheet, "Delivery tracker");
+    XLSX.writeFile(book, `programme-delivery-tracker-${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
-  if (profile.role !== "Super User" && profile.role !== "Admin") {
-    return (
-      <div className="card">
-        <p>This report is only available to administrators.</p>
-      </div>
-    );
+  function perform(row: typeof rows[number], next: DeliveryWorkflowStatus, actionNote = "") {
+    const learnerName = row.learner.name; let recipients: Profile[] = []; let title = "Programme workflow updated"; let body = `${learnerName}'s workflow was updated.`;
+    if (next === "awaiting-assessment") { recipients = row.assessors; title = "Assessment ready"; body = `${profile.name} submitted ${learnerName}'s work for assessment.`; }
+    else if (next === "awaiting-moderation") { recipients = row.moderators; title = "Moderation required"; body = `${profile.name} completed the assessment for ${learnerName}. Moderation is ready.`; }
+    else if (next === "moderated") { recipients = [...row.assessors, ...row.facilitators]; title = "Moderation complete"; body = `${profile.name} approved the moderated work for ${learnerName}.`; }
+    else if (next === "returned") { recipients = [...row.assessors, ...row.facilitators]; title = "Moderation returned"; body = `${profile.name} returned ${learnerName}'s work for correction.`; }
+    transition(profile, row.learner.id, next, actionNote, recipients.flatMap(idsFor), title, body);
+    setNoteFor(null); setPendingAction(null); setNote("");
   }
 
-  return (
-    <>
-      <div className="report-toolbar no-print">
-        <h1 className="page-title" style={{ margin: 0 }}>Learner Tracker Report</h1>
-        <div className="report-toolbar-actions">
-          {status === "ready" && url && (
-            <button
-              className="btn ghost sm"
-              onClick={() => window.open(url, "_blank")}
-            >
-              <Icon name="globe" size={15} /> Open in new tab
-            </button>
-          )}
-          {status === "ready" && (
-            <button className="btn ghost sm" onClick={() => fileInput.current?.click()}>
-              <Icon name="download" size={15} /> Replace file
-            </button>
-          )}
-        </div>
-      </div>
-
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".html,text/html"
-        style={{ display: "none" }}
-        onChange={(e) => void onFilePicked(e.target.files?.[0] ?? null)}
-      />
-
-      {status === "loading" && (
-        <div className="card">
-          <p>Loading the report…</p>
-        </div>
-      )}
-
-      {status === "error" && (
-        <div className="card">
-          <p>{note}</p>
-        </div>
-      )}
-
-      {status === "missing" && (
-        <div className="card">
-          <p style={{ marginBottom: 10 }}>
-            The report is not in cloud storage yet. Upload{" "}
-            <strong>Learner-Tracker-Investec-Aug-2026.html</strong> once — after this it opens
-            directly on any device. It is stored privately; only signed-in users can reach it.
-          </p>
-          {note && <p style={{ marginBottom: 10 }}>{note}</p>}
-          <button className="btn primary" onClick={() => fileInput.current?.click()}>
-            <Icon name="folder" size={15} /> Choose report file
-          </button>
-        </div>
-      )}
-
-      {status === "ready" && url && (
-        <div className="card report-frame-card">
-          {note && <p role="alert">{note}</p>}
-          <iframe className="report-frame" src={url} title="Learner Tracker Report"
-            onLoad={event => connectEditor(event.currentTarget)} />
-        </div>
-      )}
-      <EditingTools active={status === "ready" && editingReport} title="Report changes">
-        {reportTools.filter(tool => !tool.structure).map((tool, index) => (
-          <button key={index} type="button" className="btn ghost sm"
-            disabled={tool.button.disabled}
-            onClick={() => tool.button.click()}>{tool.label}</button>
-        ))}
-      </EditingTools>
-      <EditingTools active={status === "ready" && editingReport} title="Spreadsheet tools">
-        {reportTools.filter(tool => tool.structure).map((tool, index) => (
-          <button key={index} type="button" className="btn ghost sm"
-            disabled={tool.button.disabled}
-            onClick={() => tool.button.click()}>{tool.label}</button>
-        ))}
-        {fillTool && <label>Cell fill
-          <input type="color" defaultValue={fillTool.value} onChange={event => {
-            fillTool.value = event.target.value;
-            const FrameEvent = fillTool.ownerDocument.defaultView?.Event;
-            if (FrameEvent) fillTool.dispatchEvent(new FrameEvent("input", { bubbles: true }));
-          }} />
-        </label>}
-      </EditingTools>
-    </>
-  );
+  return <div className="delivery-tracker">
+    <div className="delivery-head"><div><span className="eyebrow">Programme monitoring</span><h1>Programme Delivery Tracker</h1><p>{course.meta.title} · {TENANT.name} · Live LMS data</p></div>
+      <div className="delivery-export no-print"><button className="btn ghost" onClick={exportExcel}><Icon name="download" size={16} /> Export Excel</button><button className="btn primary" onClick={() => window.print()}><Icon name="download" size={16} /> Export PDF</button></div></div>
+    <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
+    <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting moderation</span><strong>{waitingModeration}</strong></div><div><span>Moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
+    <div className="delivery-filters no-print"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search learner or facilitator" />
+      <Select className="delivery-filter-select" ariaLabel="Filter by cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map(value => ({ value, label: value }))]} />
+      <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => item.role === "Facilitator" || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
+      <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
+    </div>
+    <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></tr></thead><tbody>{visible.map(row => {
+      const workflowStatus = row.workflow?.status ?? "draft"; const open = expanded === row.learner.id;
+      const canFacilitate = profile.role === "Facilitator" || isAdminRole(profile.role); const canAssess = profile.role === "Assessor" || isAdminRole(profile.role); const canModerate = profile.role === "Moderator" || isAdminRole(profile.role);
+      return <Fragment key={row.learner.id}><tr className={open ? "open" : ""}>
+        <td><strong>{row.learner.name}</strong><span>{row.learner.cohortId || "No cohort"}</span></td><td><div className="delivery-team-inline"><span><b>F:</b> {row.facilitators.map(item => item.name).join(", ") || "Unassigned"}</span><span><b>A:</b> {row.assessors.map(item => item.name).join(", ") || "Unassigned"}</span><span><b>M:</b> {row.moderators.map(item => item.name).join(", ") || "Unassigned"}</span></div></td>
+        <td><strong>{pct(row.analytics.completion)}</strong><span>Attendance {pct(row.analytics.attendanceRate)} · POE {row.analytics.poeDone}</span></td><td><span className={`workflow-chip ${workflowStatus}`}>{workflowStatus === "awaiting-assessment" ? "Waiting" : row.workflow?.assessedAt ? "Assessed" : "Not submitted"}</span><span>{row.reviewList.length} POE decisions</span></td>
+        <td><span className={`workflow-chip ${workflowStatus}`}>{statusLabel[workflowStatus]}</span><span>{row.workflow?.moderatedBy || "—"}</span></td><td><span className={`delivery-health ${row.behind ? "risk" : "pending"}`}>{row.behind ? "At risk" : "Plan pending"}</span><span>{row.analytics.riskReasons.join(" · ") || "No current risk signals"}</span></td><td><button className="icon-btn" onClick={() => setExpanded(open ? null : row.learner.id)} aria-label="View learner details"><Icon name="chevronDown" size={17} /></button></td>
+      </tr>{open && <tr className="delivery-detail"><td colSpan={7}><div className="delivery-detail-grid"><div><h3>Live learner progress</h3><p>Learning completion <strong>{pct(row.analytics.completion)}</strong></p><p>Attendance <strong>{row.analytics.attendance}/{row.analytics.attendanceExpected}</strong></p><p>POE evidence <strong>{row.analytics.poeDone}</strong></p><p>Assessor decisions <strong>{row.reviewList.length}</strong></p></div>
+        <div><h3>Workflow history</h3>{row.workflow?.history.length ? [...row.workflow.history].reverse().map((item, index) => <p key={index}><strong>{statusLabel[item.status]}</strong> · {item.by}<br/><span>{new Date(item.at).toLocaleString()}{item.note ? ` · ${item.note}` : ""}</span></p>) : <p>No workflow activity yet.</p>}</div>
+        <div><h3>Workflow documents</h3><a href={ASSESSOR_REPORT} target="_blank" rel="noreferrer">Assessor report</a><a href={MODERATOR_REPORT} target="_blank" rel="noreferrer">Moderator report</a><a href={CLOSURE_REPORT} target="_blank" rel="noreferrer">Project closure report</a></div></div>
+        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>Submit for assessment</button>}{canAssess && workflowStatus === "awaiting-assessment" && <button className="btn primary" disabled={!row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>Complete assessment</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Approve moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return for correction</button></>}{!row.assessors.length && <span className="mini-note">Assign an assessor before submission.</span>}{row.assessors.length > 0 && !row.moderators.length && <span className="mini-note">Assign a moderator before assessment is completed.</span>}</div>
+        {noteFor === row.learner.id && pendingAction && <div className="workflow-note"><textarea autoFocus value={note} onChange={e => setNote(e.target.value)} placeholder="Add assessment or moderation comments"/><button className="btn primary" onClick={() => perform(row, pendingAction, note)}>Confirm</button><button className="btn ghost" onClick={() => { setNoteFor(null); setPendingAction(null); }}>Cancel</button></div>}
+      </td></tr>}</Fragment>;
+    })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? "Loading learner records…" : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : "No learner profiles are available for this account."}</div>}</div>
+  </div>;
 }

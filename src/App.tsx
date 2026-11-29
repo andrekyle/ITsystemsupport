@@ -267,7 +267,7 @@ function Shell({
                 navigate={navigate}
               />
             )}
-            {route.page === "trackerReport" && <TrackerReportPage profile={profile} />}
+            {route.page === "trackerReport" && <TrackerReportPage profile={profile} learnerId={route.studentId} />}
             {route.page === "reports" && isAdminRole(profile.role) && (
               <ReportsPage profile={profile} />
             )}
