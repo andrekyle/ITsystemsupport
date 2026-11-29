@@ -59,7 +59,15 @@ export function canSeeProfile(viewer: Profile, target: Profile, assignments: Sta
       viewerIds.some(id => facilitatorAssignment.learnerIds.includes(id));
   }
   if (!isAssignedStaff(viewer)) return target.role === "Learner";
-  const ids = assignmentFor(viewer, assignments).learnerIds;
+  const viewerAssignment = assignmentFor(viewer, assignments);
+  if (isAssignedStaff(target)) {
+    const targetAssignment = assignmentFor(target, assignments);
+    const sharesCourse = viewerAssignment.courseIds.includes(activeCourseId()) &&
+      targetAssignment.courseIds.includes(activeCourseId());
+    const viewerLearners = new Set(viewerAssignment.learnerIds);
+    return sharesCourse && targetAssignment.learnerIds.some(id => viewerLearners.has(id));
+  }
+  const ids = viewerAssignment.learnerIds;
   return target.role === "Learner" && (ids.includes(target.id) || (!!target.cloudUserId && ids.includes(target.cloudUserId)));
 }
 
