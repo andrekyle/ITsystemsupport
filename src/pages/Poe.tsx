@@ -1,4 +1,4 @@
-import { assignmentFor, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { assignmentFor, assignmentForKnownProfiles, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
 import { isAdminRole } from "../types";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
@@ -63,7 +63,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   }, [canBrowse]);
   const localProfiles = loadProfiles();
   const remoteProfiles = canBrowse && cloud ? remoteOnlyProfiles(localProfiles, cloud.profiles) : [];
-  const profiles = [...localProfiles, ...remoteProfiles].filter(p => canSeeProfile(profile, p, assignments)).sort((a, b) =>
+  const knownProfiles = [...localProfiles, ...(cloud?.profiles ?? [])];
+  const profiles = [...localProfiles, ...remoteProfiles].filter(p => canSeeProfile(profile, p, assignments, knownProfiles)).sort((a, b) =>
     a.id === profile.id
       ? -1
       : b.id === profile.id
@@ -74,7 +75,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const safeViewId = profiles.some(p => p.id === viewId) ? viewId : profile.id;
   const viewing = profiles.find((p) => p.id === safeViewId) ?? profile;
   const canonicalViewId = canonicalProfileId(viewing, cloud);
-  const staffAssignment = assignmentFor(profile, assignments);
+  const staffAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
   const viewingIds = [viewing.id, viewing.cloudUserId].filter((id): id is string => !!id);
   const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
     viewingIds.some(id => staffAssignment.learnerIds.includes(id));

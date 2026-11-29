@@ -6,7 +6,7 @@ import type { Profile } from "../types";
 import { isAdminRole } from "../types";
 import { activeCourse, activeCourseId, getCourses, setActiveCourse } from "../data/courses";
 import { TENANT } from "../lib/tenant";
-import { assignmentFor, canSeeCourse, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { assignmentForKnownProfiles, canSeeCourse, isAssignedStaff, sameAssignedPerson, useAssignments } from "../lib/assignments";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
 import { analyse } from "./Analytics";
@@ -41,25 +41,26 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     return () => { alive = false; };
   }, []);
   const course = activeCourse();
-  const qualifications = getCourses().filter(item => canSeeCourse(profile, item.id, assignments));
-  const courseAllowed = canSeeCourse(profile, course.id, assignments);
+  const localProfiles = loadProfiles();
+  const knownProfiles = [...localProfiles, ...(cloud?.profiles ?? [])];
+  const qualifications = getCourses().filter(item => canSeeCourse(profile, item.id, assignments, knownProfiles));
+  const courseAllowed = canSeeCourse(profile, course.id, assignments, knownProfiles);
   useEffect(() => {
     if (!courseAllowed && qualifications.length) setActiveCourse(qualifications[0].id);
   }, [courseAllowed, qualifications.map(item => item.id).join("|")]);
-  const localProfiles = loadProfiles();
   const profiles = dedupeProfiles([
     ...localProfiles.map(item => mergeProfileWithCloud(item, cloud)),
     ...remoteOnlyProfiles(localProfiles, cloud?.profiles ?? []),
   ]);
   const staff = profiles.filter(item => ["Facilitator", "Assessor", "Moderator", "Admin", "Super User"].includes(item.role));
-  const viewerAssignment = assignmentFor(profile, assignments);
+  const viewerAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
   const learners = profiles.filter(item => item.role === "Learner" && isEnrolledInCourse(item, course.id) && (
     isAdminRole(profile.role) || !isAssignedStaff(profile) || idsFor(item).some(id => viewerAssignment.learnerIds.includes(id))
   ));
   const staffForLearner = (learner: Profile, role: Profile["role"]) => staff.filter(person => {
     const roleMatches = person.role === role || (role === "Facilitator" && isAdminRole(person.role));
     if (!roleMatches) return false;
-    const assigned = assignmentFor(person, assignments);
+    const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
     return assigned.courseIds.includes(activeCourseId()) && idsFor(learner).some(id => assigned.learnerIds.includes(id));
   });
   const learnerKey = learners.map(item => item.id).join("|");
@@ -101,9 +102,8 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   }
 
   function perform(row: typeof rows[number], next: DeliveryWorkflowStatus, actionNote = "") {
-    const actorIds = idsFor(profile);
-    const assignedAsAssessor = row.assessors.some(person => idsFor(person).some(id => actorIds.includes(id)));
-    const assignedAsModerator = row.moderators.some(person => idsFor(person).some(id => actorIds.includes(id)));
+    const assignedAsAssessor = row.assessors.some(person => sameAssignedPerson(profile, person));
+    const assignedAsModerator = row.moderators.some(person => sameAssignedPerson(profile, person));
     if (next === "awaiting-moderation" && (profile.role !== "Assessor" || !assignedAsAssessor)) return;
     if (["moderated", "returned"].includes(next) && (profile.role !== "Moderator" || !assignedAsModerator)) return;
     const learnerName = row.learner.name; let recipients: Profile[] = []; let title = "Programme workflow updated"; let body = `${learnerName}'s workflow was updated.`;
@@ -129,10 +129,9 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     </div>
     <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></tr></thead><tbody>{visible.map(row => {
       const workflowStatus = row.workflow?.status ?? "draft"; const open = expanded === row.learner.id;
-      const actorIds = idsFor(profile);
       const canFacilitate = profile.role === "Facilitator" || isAdminRole(profile.role);
-      const canAssess = profile.role === "Assessor" && row.assessors.some(person => idsFor(person).some(id => actorIds.includes(id)));
-      const canModerate = profile.role === "Moderator" && row.moderators.some(person => idsFor(person).some(id => actorIds.includes(id)));
+      const canAssess = profile.role === "Assessor" && row.assessors.some(person => sameAssignedPerson(profile, person));
+      const canModerate = profile.role === "Moderator" && row.moderators.some(person => sameAssignedPerson(profile, person));
       const assessmentComplete = row.analytics.poeDone > 0 && row.reviewList.length >= row.analytics.poeDone;
       const decisionsRemaining = Math.max(0, row.analytics.poeDone - row.reviewList.length);
       return <Fragment key={row.learner.id}><tr className={open ? "open" : ""}>

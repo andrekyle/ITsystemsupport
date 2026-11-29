@@ -8,6 +8,7 @@ import { isStaff } from "../types";
 import {
   broadcastChatMessage,
   deleteChatThread,
+  loadProfiles,
   useChat,
   useChatThreads,
   type ChatMessage,
@@ -36,9 +37,9 @@ const COMPOSER_EMOJIS = [
  * All identities are cloud identities: the sidebar lists every account that
  * has signed in to Supabase (via `cloud.profiles`) and the sender of every
  * message is resolved through their `sender_user_id` (auth uid) — the
- * canonical identity. No local seeded profile is ever considered here, so
- * a learner appearing on this page is guaranteed to be the *real* user
- * behind that account.
+ * canonical identity. Selectable contacts still come from authorized cloud
+ * records; local profiles are used only as display aliases for historical
+ * threads whose participants are no longer in the current contact filter.
  */
 export function ChatPage({
   profile,
@@ -139,7 +140,10 @@ export function ChatPage({
    *  resolve senders no matter which identifier a message carries. */
   const basePeopleByAny = useMemo(() => {
     const m = new Map<string, Profile>();
-    for (const p of people) {
+    // Identity lookup must be broader than the selectable contact list.
+    // Super User can review historical conversations with people who have
+    // since changed course/cohort or are no longer eligible for a new chat.
+    for (const p of [...loadProfiles(), ...(cloud?.profiles ?? []), ...people]) {
       m.set(p.id, p);
       const authId = p.cloudUserId ?? cloud?.owners[p.id];
       if (authId) m.set(authId, p);
@@ -227,13 +231,13 @@ export function ChatPage({
    *  auth uid attached (either stamped on their profile or in the owners map)
    *  so the message can be addressed with RLS. */
   const broadcastRecipients = useMemo(() => {
-    if (!cloud) return [] as { profileId: string; authUserId: string }[];
-    const out: { profileId: string; authUserId: string }[] = [];
+    if (!cloud) return [] as { profileId: string; authUserId: string; name: string }[];
+    const out: { profileId: string; authUserId: string; name: string }[] = [];
     for (const p of people) {
       if (p.role !== "Learner") continue;
       const authId = p.cloudUserId ?? cloud.owners[p.id];
       if (!authId) continue;
-      out.push({ profileId: p.id, authUserId: authId });
+      out.push({ profileId: p.id, authUserId: authId, name: p.name });
     }
     return out;
   }, [cloud, people]);
@@ -295,6 +299,7 @@ export function ChatPage({
           <ChatSidebar
             viewer={profile}
             people={people}
+            peopleByAny={peopleByAny}
             threads={visibleThreads}
             nameFor={nameFor}
             isOnline={isOnline}
@@ -417,6 +422,7 @@ function BroadcastModal({
 function ChatSidebar({
   viewer,
   people,
+  peopleByAny,
   threads,
   nameFor,
   isOnline,
@@ -433,6 +439,7 @@ function ChatSidebar({
 }: {
   viewer: Profile;
   people: Profile[];
+  peopleByAny: Map<string, Profile>;
   threads: ChatThreadInfo[];
   nameFor: (id: string) => string;
   isOnline: (p: Profile) => boolean;
@@ -521,7 +528,7 @@ function ChatSidebar({
                 key={thread.key}
                 thread={thread}
                 viewer={viewer}
-                people={people}
+                peopleByAny={peopleByAny}
                 nameFor={nameFor}
                 isOnline={isOnline}
                 openWith={openWith}
@@ -607,7 +614,7 @@ function ChatSidebar({
 function ChatThreadRow({
   thread,
   viewer,
-  people,
+  peopleByAny,
   nameFor,
   isOnline,
   openWith,
@@ -618,7 +625,7 @@ function ChatThreadRow({
 }: {
   thread: ChatThreadInfo;
   viewer: Profile;
-  people: Profile[];
+  peopleByAny: Map<string, Profile>;
   nameFor: (id: string) => string;
   isOnline: (p: Profile) => boolean;
   openWith: string | null;
@@ -644,7 +651,9 @@ function ChatThreadRow({
   const viewerThreadId = [thread.aId, thread.bId].find((id) => viewerIds.has(id));
   const unread = involves ? thread.unreadFor(viewerThreadId ?? viewer.cloudUserId ?? viewer.id) : 0;
   const preview = thread.latest?.body ?? "";
-  const otherProfile = people.find((p) => p.id === otherId || p.cloudUserId === otherId);
+  const otherProfile = peopleByAny.get(otherId) ?? thread.participantProfileIds[otherId]
+    ?.map((profileId) => peopleByAny.get(profileId))
+    .find((person): person is Profile => !!person);
   const otherOnline = otherProfile ? isOnline(otherProfile) : false;
   const active = involves ? openWith === otherId : monitorKey === thread.key;
   return (
@@ -758,6 +767,7 @@ function ChatThread({
   const { messages, send, markRead, edit, react } = useChat(me, {
     profileId: other?.id ?? otherId,
     authUserId: otherAuthUserId,
+    displayName: other?.name ?? nameFor(otherId),
   });
   const [text, setText] = useState("");
   const [selectedMsgId, setSelectedMsgId] = useState<string | null>(null);

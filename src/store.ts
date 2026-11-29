@@ -1321,6 +1321,7 @@ interface DbChatRow {
   sender_profile_id: string;
   recipient_profile_id: string;
   sender_name: string;
+  recipient_name?: string | null;
   sender_role: Role;
   body: string;
   sent_at: string;
@@ -1354,6 +1355,8 @@ export interface ChatPeer {
   profileId: string;
   /** the other person's Supabase auth.users id — required to send */
   authUserId?: string;
+  /** Name snapshot stored on outgoing rows so the thread is labelled before a reply. */
+  displayName?: string;
 }
 
 /**
@@ -1428,7 +1431,7 @@ export function useChat(myProfile: Profile, peer: ChatPeer) {
         read: false,
       };
       setMessages((prev) => [...prev, optimistic]);
-      const { error } = await supabase.from("chat_messages").insert({
+      const row = {
         tenant_id: TENANT_ID,
         course_id: courseId,
         cohort_id: cohortId,
@@ -1437,15 +1440,22 @@ export function useChat(myProfile: Profile, peer: ChatPeer) {
         sender_profile_id: author.id,
         recipient_profile_id: peer.profileId,
         sender_name: author.name,
+        recipient_name: peer.displayName,
         sender_role: author.role,
         body: text,
-      });
+      };
+      let { error } = await supabase.from("chat_messages").insert(row);
+      // Keep messaging available while the recipient-name migration rolls out.
+      if (error && (error.code === "42703" || error.code === "PGRST204")) {
+        const { recipient_name: _recipientName, ...legacyRow } = row;
+        ({ error } = await supabase.from("chat_messages").insert(legacyRow));
+      }
       if (error) {
         // rollback optimistic entry on failure so nothing lingers wrongly
         setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
       }
     },
-    [myAuthId, otherAuthId, peer.profileId, courseId, cohortId]
+    [myAuthId, otherAuthId, peer.profileId, peer.displayName, courseId, cohortId]
   );
 
   const markRead = useCallback(async () => {
@@ -1578,7 +1588,7 @@ export async function deleteChatThread(messageIds: string[]): Promise<boolean> {
 export async function broadcastChatMessage(
   sender: Profile,
   senderAuthId: string,
-  recipients: { profileId: string; authUserId: string }[],
+  recipients: { profileId: string; authUserId: string; name: string }[],
   body: string,
   courseId = currentChatCourseId(),
   cohortId = chatCohortId(sender)
@@ -1597,6 +1607,7 @@ export async function broadcastChatMessage(
     sender_profile_id: sender.id,
     recipient_profile_id: r.profileId,
     sender_name: sender.name,
+    recipient_name: r.name,
     sender_role: sender.role,
     body: text,
   }));
@@ -1607,7 +1618,8 @@ export async function broadcastChatMessage(
   if (!error) return rows.length;
   // un-migrated database (no broadcast_id column): deliver without the link
   if (error.code === "42703" || error.code === "PGRST204") {
-    const res = await supabase.from("chat_messages").insert(rows);
+    const legacyRows = rows.map(({ recipient_name: _recipientName, ...row }) => row);
+    const res = await supabase.from("chat_messages").insert(legacyRows);
     return res.error ? 0 : rows.length;
   }
   return 0;
@@ -1686,6 +1698,7 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
           ids.set(authId, [profileId, ...observed.filter((id) => id !== profileId)]);
         }
         participantNames.get(key)![row.sender_user_id] = row.sender_name;
+        if (row.recipient_name) participantNames.get(key)![row.recipient_user_id] = row.recipient_name;
       }
       const out: ChatThreadInfo[] = [];
       for (const [key, msgs] of grouped) {

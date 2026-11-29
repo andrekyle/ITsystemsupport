@@ -41,12 +41,41 @@ export function assignmentFor(viewer: Profile, assignments: StaffAssignments): S
   };
 }
 
-export function canSeeCourse(viewer: Profile, courseId: string, assignments: StaffAssignments): boolean {
-  if (viewer.role === "Learner" && !isEnrolledInCourse(viewer, courseId)) return false;
-  return !isAssignedStaff(viewer) || assignmentFor(viewer, assignments).courseIds.includes(courseId);
+/** Match duplicate/relinked profile records that represent the same person. */
+export function sameAssignedPerson(a: Profile, b: Profile): boolean {
+  const directA = [a.id, a.cloudUserId].filter((id): id is string => !!id);
+  const directB = new Set([b.id, b.cloudUserId].filter((id): id is string => !!id));
+  if (directA.some(id => directB.has(id))) return true;
+  const normalized = (value?: string) => value?.trim().toLowerCase() ?? "";
+  const aId = normalized(a.enrolment?.idNumber);
+  const bId = normalized(b.enrolment?.idNumber);
+  if (aId && bId && aId === bId) return true;
+  const aEmail = normalized(a.enrolment?.email);
+  const bEmail = normalized(b.enrolment?.email);
+  if (aEmail && bEmail && aEmail === bEmail) return true;
+  return !!normalized(a.name) && normalized(a.name) === normalized(b.name);
 }
 
-export function canSeeProfile(viewer: Profile, target: Profile, assignments: StaffAssignments): boolean {
+/** Merge assignments stored against any known profile alias for one person. */
+export function assignmentForKnownProfiles(
+  viewer: Profile,
+  assignments: StaffAssignments,
+  knownProfiles: Profile[]
+): StaffAssignment {
+  const aliases = [viewer, ...knownProfiles.filter(candidate => sameAssignedPerson(viewer, candidate))];
+  const resolved = aliases.map(alias => assignmentFor(alias, assignments));
+  return {
+    courseIds: [...new Set(resolved.flatMap(item => item.courseIds))],
+    learnerIds: [...new Set(resolved.flatMap(item => item.learnerIds))],
+  };
+}
+
+export function canSeeCourse(viewer: Profile, courseId: string, assignments: StaffAssignments, knownProfiles: Profile[] = []): boolean {
+  if (viewer.role === "Learner" && !isEnrolledInCourse(viewer, courseId)) return false;
+  return !isAssignedStaff(viewer) || assignmentForKnownProfiles(viewer, assignments, knownProfiles).courseIds.includes(courseId);
+}
+
+export function canSeeProfile(viewer: Profile, target: Profile, assignments: StaffAssignments, knownProfiles: Profile[] = []): boolean {
   if (!isEnrolledInCourse(target)) return false;
   if (isAdminRole(viewer.role) || viewer.id === target.id ||
     (!!viewer.cloudUserId && viewer.cloudUserId === target.cloudUserId)) return true;
@@ -59,7 +88,7 @@ export function canSeeProfile(viewer: Profile, target: Profile, assignments: Sta
       viewerIds.some(id => facilitatorAssignment.learnerIds.includes(id));
   }
   if (!isAssignedStaff(viewer)) return target.role === "Learner";
-  const viewerAssignment = assignmentFor(viewer, assignments);
+  const viewerAssignment = assignmentForKnownProfiles(viewer, assignments, knownProfiles);
   if (isAssignedStaff(target)) {
     const targetAssignment = assignmentFor(target, assignments);
     const sharesCourse = viewerAssignment.courseIds.includes(activeCourseId()) &&

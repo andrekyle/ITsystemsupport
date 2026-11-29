@@ -190,6 +190,7 @@ create table if not exists public.chat_messages (
   sender_profile_id    text        not null,
   recipient_profile_id text        not null,
   sender_name          text        not null,
+  recipient_name       text,
   sender_role          text        not null,
   body                 text        not null,
   sent_at              timestamptz not null default now(),
@@ -199,6 +200,7 @@ create table if not exists public.chat_messages (
 
 -- Older installs that created the table before message editing existed:
 alter table public.chat_messages add column if not exists edited_at timestamptz;
+alter table public.chat_messages add column if not exists recipient_name text;
 -- Reactions: the recipient can like/love a message (stored as the emoji).
 alter table public.chat_messages add column if not exists reaction text;
 -- Broadcasts ("message all learners"): every per-recipient copy of one send
