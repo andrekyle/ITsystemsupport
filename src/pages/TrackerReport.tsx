@@ -13,9 +13,9 @@ import { analyse } from "./Analytics";
 import { loadProfiles, useDeliveryWorkflow, usePoeReviews } from "../store";
 import type { DeliveryWorkflowStatus } from "../store";
 
-const ASSESSOR_REPORT = new URL("../../ModDocs/Mpact GM 5 Assessor Report.html", import.meta.url).href;
-const MODERATOR_REPORT = new URL("../../ModDocs/Mpact Moderator report MP.html", import.meta.url).href;
-const CLOSURE_REPORT = new URL("../../ModDocs/Project Closure Report.html", import.meta.url).href;
+const ASSESSOR_REPORT = new URL("../../ModDocs/AssessorReport.html", import.meta.url).href;
+const MODERATOR_REPORT = new URL("../../ModDocs/ModeratorReport.html", import.meta.url).href;
+const CLOSURE_REPORT = new URL("../../ModDocs/ProjectClosure.html", import.meta.url).href;
 const statusLabel: Record<DeliveryWorkflowStatus, string> = { draft: "Not submitted", "awaiting-assessment": "Awaiting assessment", "awaiting-moderation": "Awaiting internal moderation", returned: "Returned for correction", moderated: "Internal moderation complete" };
 const pct = (value: number | null) => value === null ? "—" : `${Math.round(value * 100)}%`;
 const idsFor = (person: Profile) => [person.id, person.cloudUserId].filter(Boolean) as string[];

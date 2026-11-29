@@ -1619,6 +1619,10 @@ export interface ChatThreadInfo {
   key: string;
   aId: string;
   bId: string;
+  /** Profile ids observed for each auth participant, newest first. */
+  participantProfileIds: Record<string, string[]>;
+  /** Last sender name observed for each auth participant. */
+  participantNames: Record<string, string>;
   messages: ChatMessage[];
   latest?: ChatMessage;
   /** how many messages the given profile has *not* read yet */
@@ -1652,6 +1656,8 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
       if (!alive || error || !data) return;
       const grouped = new Map<string, ChatMessage[]>();
       const pair = new Map<string, { aId: string; bId: string }>();
+      const profileIds = new Map<string, Map<string, string[]>>();
+      const participantNames = new Map<string, Record<string, string>>();
       for (const row of data as DbChatRow[]) {
         // Defence in depth: never render a row returned for another tenant,
         // even if a production RLS policy is temporarily misconfigured.
@@ -1667,8 +1673,19 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
         if (!grouped.has(key)) {
           grouped.set(key, []);
           pair.set(key, { aId, bId });
+          profileIds.set(key, new Map());
+          participantNames.set(key, {});
         }
         grouped.get(key)!.push(rowToMessage(row));
+        const ids = profileIds.get(key)!;
+        for (const [authId, profileId] of [
+          [row.sender_user_id, row.sender_profile_id],
+          [row.recipient_user_id, row.recipient_profile_id],
+        ] as const) {
+          const observed = ids.get(authId) ?? [];
+          ids.set(authId, [profileId, ...observed.filter((id) => id !== profileId)]);
+        }
+        participantNames.get(key)![row.sender_user_id] = row.sender_name;
       }
       const out: ChatThreadInfo[] = [];
       for (const [key, msgs] of grouped) {
@@ -1677,6 +1694,8 @@ export function useChatThreads(cohortId = "default"): ChatThreadInfo[] {
           key,
           aId,
           bId,
+          participantProfileIds: Object.fromEntries(profileIds.get(key) ?? []),
+          participantNames: participantNames.get(key) ?? {},
           messages: msgs,
           latest: msgs[msgs.length - 1],
           // A message is unread for a given viewer if they were the recipient

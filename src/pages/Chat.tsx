@@ -137,7 +137,7 @@ export function ChatPage({
 
   /** Index by profile id AND by that profile's Supabase auth uid so we can
    *  resolve senders no matter which identifier a message carries. */
-  const peopleByAny = useMemo(() => {
+  const basePeopleByAny = useMemo(() => {
     const m = new Map<string, Profile>();
     for (const p of people) {
       m.set(p.id, p);
@@ -151,9 +151,25 @@ export function ChatPage({
   }, [people, cloud, profile]);
 
   const threads = useChatThreads(profile.cohortId);
+  const peopleByAny = useMemo(() => {
+    const mapped = new Map(basePeopleByAny);
+    for (const thread of threads) {
+      for (const authId of [thread.aId, thread.bId]) {
+        if (mapped.has(authId)) continue;
+        const matched = thread.participantProfileIds[authId]
+          ?.map((profileId) => basePeopleByAny.get(profileId))
+          .find((person): person is Profile => !!person);
+        if (matched) mapped.set(authId, matched);
+      }
+    }
+    return mapped;
+  }, [basePeopleByAny, threads]);
   const threadIdentityByProfile = useMemo(() => {
     const identities = new Map<string, { name: string; at: number }>();
     for (const thread of threads) {
+      for (const [authId, name] of Object.entries(thread.participantNames)) {
+        identities.set(authId, { name, at: Number.MAX_SAFE_INTEGER });
+      }
       for (const message of thread.messages) {
         const previous = identities.get(message.byId);
         const at = Date.parse(message.at);
@@ -170,6 +186,13 @@ export function ChatPage({
     id === profile.id || id === profile.cloudUserId ? profile.name
       : peopleByAny.get(id)?.name ?? threadIdentityByProfile.get(id)?.name ?? "Unknown";
   const viewerIds = new Set([profile.id, profile.cloudUserId].filter((id): id is string => !!id));
+  for (const thread of threads) {
+    for (const authId of [thread.aId, thread.bId]) {
+      if (peopleByAny.get(authId) === profile || thread.participantProfileIds[authId]?.includes(profile.id)) {
+        viewerIds.add(authId);
+      }
+    }
+  }
   const isViewerId = (id: string) => viewerIds.has(id);
 
   // Filter to conversations relevant to the viewer:
@@ -431,6 +454,11 @@ function ChatSidebar({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const q = query.trim().toLowerCase();
   const viewerIds = new Set([viewer.id, viewer.cloudUserId].filter((id): id is string => !!id));
+  for (const thread of threads) {
+    for (const authId of [thread.aId, thread.bId]) {
+      if (thread.participantProfileIds[authId]?.includes(viewer.id)) viewerIds.add(authId);
+    }
+  }
 
   const threadRows = threads
     .map((t) => {
@@ -601,6 +629,9 @@ function ChatThreadRow({
 }) {
   const isSuper = viewer.role === "Super User";
   const viewerIds = new Set([viewer.id, viewer.cloudUserId].filter((id): id is string => !!id));
+  for (const authId of [thread.aId, thread.bId]) {
+    if (thread.participantProfileIds[authId]?.includes(viewer.id)) viewerIds.add(authId);
+  }
   const involves = viewerIds.has(thread.aId) || viewerIds.has(thread.bId);
   // For your own chats, the "other party" is the one that isn't you.
   // For super-user moderation view, clicking opens the read-only thread.
@@ -610,7 +641,8 @@ function ChatThreadRow({
       : thread.aId
     : thread.aId;
   const bothLabel = `${nameFor(thread.aId)} · ${nameFor(thread.bId)}`;
-  const unread = involves ? thread.unreadFor(viewer.cloudUserId ?? viewer.id) : 0;
+  const viewerThreadId = [thread.aId, thread.bId].find((id) => viewerIds.has(id));
+  const unread = involves ? thread.unreadFor(viewerThreadId ?? viewer.cloudUserId ?? viewer.id) : 0;
   const preview = thread.latest?.body ?? "";
   const otherProfile = people.find((p) => p.id === otherId || p.cloudUserId === otherId);
   const otherOnline = otherProfile ? isOnline(otherProfile) : false;

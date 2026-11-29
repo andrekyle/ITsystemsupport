@@ -204,18 +204,26 @@ export function Header({
   const notifs = useMemo(() => {
     const viewerIds = new Set([profile.id, profile.cloudUserId].filter((id): id is string => !!id));
     const profiles = loadProfiles();
+    for (const thread of chatThreads) {
+      for (const authId of [thread.aId, thread.bId]) {
+        if (thread.participantProfileIds[authId]?.includes(profile.id)) viewerIds.add(authId);
+      }
+    }
     const rows = chatThreads
       .filter((t) => viewerIds.has(t.aId) || viewerIds.has(t.bId))
       .map((t) => {
         const otherId = viewerIds.has(t.aId) ? t.bId : t.aId;
-        const unread = t.unreadFor(profile.cloudUserId ?? profile.id);
+        const viewerThreadId = [t.aId, t.bId].find((id) => viewerIds.has(id));
+        const unread = t.unreadFor(viewerThreadId ?? profile.cloudUserId ?? profile.id);
         // The other person's name: every chat message stores its sender's
         // display name, so read it off their most recent message. Fall back
         // to the local profile list, then a generic label.
         const fromMsgs = [...t.messages].reverse().find((m) => (m.bySenderAuthId === otherId || m.byId === otherId) && m.by)?.by;
         const otherName =
           fromMsgs ||
-          profiles.find((p) => p.id === otherId || p.cloudUserId === otherId)?.name ||
+          profiles.find((p) =>
+            p.id === otherId || p.cloudUserId === otherId || t.participantProfileIds[otherId]?.includes(p.id))?.name ||
+          t.participantNames[otherId] ||
           "Someone";
         return { threadKey: t.key, otherId, otherName, unread, latest: t.latest };
       })
