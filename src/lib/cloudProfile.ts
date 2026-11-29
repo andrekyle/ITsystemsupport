@@ -42,9 +42,26 @@ export function resolveCloudProfile(profiles: Profile[], identity: CloudIdentity
       a.id.localeCompare(b.id)
     );
     const owner = owners[0];
+    const avatar = owner?.avatar ?? owners.find(profile => !!profile.avatar)?.avatar;
+    const signatureImage = owner?.signatureImage ?? owners.find(profile => !!profile.signatureImage)?.signatureImage;
+    const enrolment = owner?.enrolment ?? owners.find(profile => !!profile.enrolment)?.enrolment;
+    const createdTimes = owners
+      .map(profile => Date.parse(profile.createdAt))
+      .filter(time => Number.isFinite(time));
+    const createdAt = createdTimes.length
+      ? new Date(Math.min(...createdTimes)).toISOString()
+      : owner?.createdAt;
     // This fallback is session-only: never overwrite the cloud profile list
     // while it may still be hydrating on a fresh device or slow connection.
-    return owner ? { ...owner, role: "Super User", cloudUserId: identity.userId } : {
+    return owner ? {
+      ...owner,
+      role: "Super User",
+      cloudUserId: identity.userId,
+      ...(avatar ? { avatar } : {}),
+      ...(signatureImage ? { signatureImage } : {}),
+      ...(enrolment ? { enrolment } : {}),
+      ...(createdAt ? { createdAt } : {}),
+    } : {
       id: `superuser-${TENANT.id}-${identity.userId}`,
       name: TENANT.superUserName,
       role: "Super User",

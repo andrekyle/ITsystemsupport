@@ -517,7 +517,7 @@ function LocalApp({
   // in-app profile immediately instead of showing the legacy device profile
   // picker and requiring a second sign-in click.
   useEffect(() => {
-    if (profile || !cloudIdentity) return;
+    if (!cloudIdentity) return;
     const openCloudProfile = () => {
       const profiles = loadProfiles();
       const match = resolveCloudProfile(profiles, cloudIdentity);
@@ -525,9 +525,27 @@ function LocalApp({
       setSession(match.id);
       if (match.cloudUserId !== cloudIdentity.userId) {
         const patched = updateProfile(match.id, { cloudUserId: cloudIdentity.userId });
-        setProfile(patched ?? match);
+        setProfile(current => patched ?? current ?? match);
       } else {
-        setProfile(match);
+        setProfile(current => {
+          if (!current || current.id !== match.id) return match;
+          // A temporary owner profile can be selected before synced profiles
+          // arrive. Upgrade missing visual/account fields as soon as an older
+          // owner alias with those fields becomes available.
+          const improved = {
+            ...current,
+            ...(!current.avatar && match.avatar ? { avatar: match.avatar } : {}),
+            ...(!current.signatureImage && match.signatureImage ? { signatureImage: match.signatureImage } : {}),
+            ...(!current.enrolment && match.enrolment ? { enrolment: match.enrolment } : {}),
+            ...(Date.parse(match.createdAt) < Date.parse(current.createdAt) ? { createdAt: match.createdAt } : {}),
+          };
+          return improved.avatar !== current.avatar ||
+            improved.signatureImage !== current.signatureImage ||
+            improved.enrolment !== current.enrolment ||
+            improved.createdAt !== current.createdAt
+            ? improved
+            : current;
+        });
       }
     };
     openCloudProfile();
@@ -542,7 +560,7 @@ function LocalApp({
       window.removeEventListener("focus", openCloudProfile);
       window.clearInterval(timer);
     };
-  }, [cloudIdentity, profile]);
+  }, [cloudIdentity?.userId, cloudIdentity?.email]);
 
   useEffect(() => {
     setTheme(theme);
