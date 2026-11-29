@@ -587,6 +587,87 @@ a:hover {
   gap: 4px;
   margin-left: auto;
 }
+.header-moderation-alert {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 7px 5px 11px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff 0%, #f4f5fa 58%, #e7e9f1 100%);
+  color: #df1734;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow:
+    -3px -3px 6px rgba(255, 255, 255, 0.95),
+    3px 4px 8px rgba(150, 157, 177, 0.34),
+    inset 1px 1px 2px rgba(255, 255, 255, 1),
+    inset -2px -2px 3px rgba(185, 190, 205, 0.2);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+.header-moderation-alert::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  border-top: 1px solid rgba(255, 255, 255, 0.95);
+  pointer-events: none;
+}
+.header-moderation-alert:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 1),
+    4px 6px 11px rgba(144, 151, 172, 0.4),
+    inset 1px 1px 2px rgba(255, 255, 255, 1),
+    inset -2px -2px 3px rgba(185, 190, 205, 0.2);
+}
+.header-moderation-alert:active {
+  transform: translateY(0);
+  box-shadow:
+    1px 1px 2px rgba(255, 255, 255, 0.35),
+    inset 2px 3px 5px rgba(151, 157, 177, 0.34),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.9);
+}
+.header-moderation-label { font-weight: 400; }
+.header-moderation-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #ffffff, #e9ebf2);
+  color: #df1734;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 1px 0 #fff;
+  box-shadow:
+    inset 1px 1px 1px rgba(255, 255, 255, 1),
+    inset -2px -2px 3px rgba(161, 167, 185, 0.3),
+    0 0 0 0 rgba(223, 23, 52, 0.42);
+  animation: moderation-count-pulse 1.5s ease-out infinite;
+}
+@keyframes moderation-count-pulse {
+  0% { transform: scale(1); box-shadow: inset 1px 1px 1px #fff, inset -2px -2px 3px rgba(161,167,185,.3), 0 0 0 0 rgba(223,23,52,.42); }
+  55% { transform: scale(1.08); box-shadow: inset 1px 1px 1px #fff, inset -2px -2px 3px rgba(161,167,185,.3), 0 0 0 7px rgba(223,23,52,0); }
+  100% { transform: scale(1); box-shadow: inset 1px 1px 1px #fff, inset -2px -2px 3px rgba(161,167,185,.3), 0 0 0 0 rgba(223,23,52,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-moderation-count { animation: none; }
+}
+@media (max-width: 760px) {
+  .header-moderation-alert { padding-left: 7px; }
+  .header-moderation-label { display: none; }
+}
 .avatar {
   width: 32px;
   height: 32px;
@@ -6805,7 +6886,7 @@ textarea:focus {
 }
 
 /* ============ Learner Tracker Report (Super User) ============ */
-.delivery-tracker { display:grid; gap:18px; color:var(--text); }
+.delivery-tracker { --text:var(--ink); --muted:var(--ink-3); display:grid; gap:18px; color:var(--text); }
 .delivery-head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
 .delivery-title { display:grid; gap:7px; }
 .delivery-head h1 { margin:0; font-size:32px; line-height:1.08; letter-spacing:-.035em; }
@@ -6846,10 +6927,30 @@ textarea:focus {
 .poe-tab-count { display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; margin-left:3px; padding:0 4px; border:1px solid currentColor; border-radius:999px; font-size:10px; line-height:1; }
 .delivery-table tr.open > td { background:#f8fbff; }
 .workflow-chip,.delivery-health { display:inline-flex!important; width:max-content; padding:4px 8px; border-radius:999px; background:#eef1f5; color:#516071!important; font-size:11px!important; font-weight:600; }
-.workflow-chip.awaiting-assessment,.workflow-chip.awaiting-moderation { background:#fff3d5; color:#8b5a00!important; }
+.workflow-chip.awaiting-assessment,.workflow-chip.awaiting-moderation {
+  justify-content:center;
+  border:0!important;
+  background:#f6d98b;
+  color:rgba(0,0,0,.9)!important;
+  text-align:center;
+}
+.workflow-chip.assessment-complete {
+  min-width:132px;
+  justify-content:center;
+  border:0!important;
+  background:#b8edc4;
+  color:rgba(0,0,0,.9)!important;
+  text-align:center;
+}
 .workflow-chip.moderated { background:#e7f7eb; color:#23733a!important; }
 .workflow-chip.returned,.delivery-health.risk { background:#fde9e8; color:#a73535!important; }
-.delivery-health.pending { background:#eaf3ff; color:#245f99!important; }
+.delivery-health.pending {
+  justify-content:center;
+  border:0!important;
+  background:#d9ecff;
+  color:rgba(0,0,0,.9)!important;
+  text-align:center;
+}
 .delivery-detail > td { padding:0!important; background:#f8fbff; }
 .delivery-detail-grid { display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:24px; padding:20px; }
 .delivery-detail h3 { margin:0 0 10px; font-size:14px; }
@@ -6857,6 +6958,69 @@ textarea:focus {
 .delivery-detail a { display:block; margin:0 0 8px; color:var(--primary); font-size:13px; }
 .delivery-actions { display:flex; align-items:center; gap:8px; padding:0 20px 18px; }
 .workflow-note { display:grid; grid-template-columns:1fr auto auto; gap:8px; padding:0 20px 20px; }
+
+/* Tracker dark mode: remove hard-coded light surfaces while retaining clear
+   workflow colours and table hierarchy. */
+[data-theme="dark"] .delivery-tracker {
+  --text: var(--ink);
+  --muted: #aeb4bd;
+}
+[data-theme="dark"] .delivery-head h1,
+[data-theme="dark"] .delivery-head p strong,
+[data-theme="dark"] .delivery-kpis strong,
+[data-theme="dark"] .delivery-table td strong,
+[data-theme="dark"] .delivery-detail h3 {
+  color: #f4f6f8;
+}
+[data-theme="dark"] .delivery-plan-banner {
+  border-color: #424449;
+  background: linear-gradient(135deg, #292a2d, #242527);
+  color: #e4e6e9;
+}
+[data-theme="dark"] .delivery-plan-banner span { color: #b7bbc2; }
+[data-theme="dark"] .delivery-kpis,
+[data-theme="dark"] .delivery-table-wrap {
+  border-color: #373a3f;
+  background: #232426;
+}
+[data-theme="dark"] .delivery-kpis > div { border-right-color: #34363a; }
+[data-theme="dark"] .delivery-filters input,
+[data-theme="dark"] .delivery-filters select,
+[data-theme="dark"] .workflow-note textarea,
+[data-theme="dark"] .delivery-filter-select .nice-select-btn,
+[data-theme="dark"] .delivery-qualification-select .nice-select-btn {
+  border-color: #3b3e43;
+  background: #242527;
+  color: #eef0f3;
+}
+[data-theme="dark"] .delivery-filters input::placeholder,
+[data-theme="dark"] .workflow-note textarea::placeholder { color: #8f959e; }
+[data-theme="dark"] .delivery-filter-select .nice-select-panel,
+[data-theme="dark"] .delivery-qualification-select .nice-select-panel {
+  border-color: #41444a;
+  background: #292a2d;
+}
+[data-theme="dark"] .delivery-filter-select .nice-select-opt:hover,
+[data-theme="dark"] .delivery-qualification-select .nice-select-opt:hover { background: #36383d; }
+[data-theme="dark"] .delivery-table th {
+  border-bottom-color: #3a3c40;
+  background: #2a2b2e;
+  color: #b6bbc3;
+}
+[data-theme="dark"] .delivery-table td { border-bottom-color: #34363a; }
+[data-theme="dark"] .delivery-table tr.open > td,
+[data-theme="dark"] .delivery-detail > td { background: #252c34; }
+[data-theme="dark"] .workflow-chip,
+[data-theme="dark"] .delivery-health { background: #34383e; color: #d2d7df!important; }
+[data-theme="dark"] .workflow-chip.awaiting-assessment,
+[data-theme="dark"] .workflow-chip.awaiting-moderation { background:#f6d98b; color:rgba(0,0,0,.9)!important; }
+[data-theme="dark"] .workflow-chip.assessment-complete { background:#b8edc4; color:rgba(0,0,0,.9)!important; }
+[data-theme="dark"] .workflow-chip.moderated { background: #183c29; color: #88dda9!important; }
+[data-theme="dark"] .workflow-chip.returned,
+[data-theme="dark"] .delivery-health.risk { background: #4a2427; color: #ffaaa9!important; }
+[data-theme="dark"] .delivery-health.pending { background:#e3e5e8; color:rgba(0,0,0,.9)!important; }
+[data-theme="dark"] .delivery-export .btn { color: #d7dbe1; }
+[data-theme="dark"] .delivery-export .btn.primary { color: #75baff; }
 .workflow-note textarea { min-height:64px; resize:vertical; }
 .delivery-empty { padding:40px; text-align:center; color:var(--muted); }
 .notif-item.unread { background:#f2f7ff; }
@@ -13963,6 +14127,167 @@ table.data th.sortable.sorted { color: var(--ink); }
 .poe-moderation-bar > div:first-child { display:grid; gap:3px; }
 .poe-moderation-bar > div:first-child span { color:var(--muted); font-size:13px; }
 .poe-moderation-bar > div:last-child { display:flex; gap:8px; flex-wrap:wrap; }
+.poe-table.moderator-view { min-width:1180px; table-layout:fixed; }
+.poe-table.moderator-view th:nth-child(1) { width:25%; }
+.poe-table.moderator-view th:nth-child(2) { width:29%; }
+.poe-table.moderator-view th:nth-child(3) { width:18%; }
+.poe-table.moderator-view th:nth-child(4) { width:28%; }
+.poe-item-moderation-panel { display:grid; gap:9px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:11px; background:color-mix(in srgb,var(--surface) 70%,transparent); }
+.poe-item-moderation-actions { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:0; overflow:hidden; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); }
+.poe-item-moderation-actions button { display:flex; align-items:center; justify-content:center; min-height:34px; padding:7px 8px; border:0; border-right:1px solid var(--border-2); border-radius:0; background:transparent; color:var(--ink-2); font:inherit; font-size:11px; font-weight:500; line-height:1.2; text-align:center; cursor:pointer; }
+.poe-item-moderation-actions button:last-child { border-right:0; }
+.poe-item-moderation-actions button:hover:not(:disabled) { background:var(--surface-2); color:var(--ink); }
+.poe-item-moderation-actions button.selected.uphold { background:#c9efd2; color:#15361d; box-shadow:inset 0 -2px 0 #63b978; }
+.poe-item-moderation-actions button.selected.refer { background:#f8d8d6; color:#722523; box-shadow:inset 0 -2px 0 #d77b76; }
+.poe-item-moderation-actions button:disabled { cursor:default; opacity:.7; }
+.poe-moderation-note-field { display:grid; gap:5px; }
+.poe-moderation-note-field > span { display:flex; align-items:center; justify-content:space-between; color:var(--ink-2); font-size:11px; font-weight:600; letter-spacing:0; text-transform:none; }
+.poe-moderation-note-field em { padding:2px 5px; border-radius:999px; background:var(--red-bg); color:var(--red); font-size:9px; font-style:normal; letter-spacing:0; text-transform:none; }
+.poe-moderation-note-field textarea { width:100%; min-height:52px; padding:8px 9px; resize:none; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--ink); font:inherit; font-size:11px; line-height:1.4; transition:border-color .15s, box-shadow .15s; }
+.poe-moderation-note-field textarea::-webkit-resizer { display:none; }
+.poe-moderation-note-field textarea:focus { outline:0; border-color:var(--azure); box-shadow:0 0 0 3px color-mix(in srgb,var(--azure) 14%,transparent); }
+.poe-moderation-note-field textarea::placeholder { color:var(--ink-3); }
+.poe-moderation-note-field textarea:disabled { opacity:.72; resize:none; }
+.poe-save-moderation-note { justify-self:end; padding:3px 0; border:0; background:transparent; color:var(--azure); font:inherit; font-size:11px; font-weight:600; cursor:pointer; }
+.poe-save-moderation-note:hover { text-decoration:underline; }
+.poe-moderation-audit { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--ink-3); font-size:10px; line-height:1.35; }
+.poe-moderation-audit strong { color:var(--ink-2); font-weight:600; }
+.poe-moderation-audit span { text-align:right; }
+.poe-moderator-feedback { display:grid; gap:2px; width:100%; margin-top:5px; padding:7px 9px; border-radius:7px; background:var(--surface-2); color:var(--ink-2); font-size:11px; line-height:1.35; }
+.poe-moderator-feedback.returned { background:var(--red-bg); color:var(--red); }
+.poe-moderator-feedback strong { font-size:11px; font-weight:600; }
+
+/* POE light mode uses true black typography for crisp document-review
+   contrast; icons and interactive accents retain their semantic colours. */
+[data-theme="light"] .poe-progress,
+[data-theme="light"] .poe-progress .lbl,
+[data-theme="light"] .poe-progress .mini-note,
+[data-theme="light"] .poe-download-owner,
+[data-theme="light"] .poe-section-tabs .tab,
+[data-theme="light"] .poe-section-tabs .tab.active,
+[data-theme="light"] .section-title:has(+ .poe-table-card),
+[data-theme="light"] .poe-table,
+[data-theme="light"] .poe-table th,
+[data-theme="light"] .poe-table td,
+[data-theme="light"] .poe-table .t,
+[data-theme="light"] .poe-table .muted,
+[data-theme="light"] .poe-table .meta,
+[data-theme="light"] .poe-table small,
+[data-theme="light"] .poe-assessor-decision,
+[data-theme="light"] .poe-item-moderation {
+  color:#000!important;
+}
+[data-theme="light"] .poe-progress .btn:disabled { color:#000!important; opacity:.38; }
+
+/* POE workspace — flat, premium reporting layout. */
+[data-theme="light"] .content-inner:has(.poe-table) {
+  max-width:none;
+  padding:26px 34px 56px;
+  background:#fff;
+}
+[data-theme="light"] .content-inner:has(.poe-table) .page-title,
+[data-theme="light"] .content-inner:has(.poe-table) .section-title { color:#172033!important; }
+[data-theme="light"] .content-inner:has(.poe-table) .page-sub { color:#667085!important; }
+[data-theme="light"] .poe-viewer.card {
+  padding:12px 0;
+  border:0;
+  border-top:1px solid #e5e8ee;
+  border-bottom:1px solid #e5e8ee;
+  border-radius:0;
+  background:#fff;
+}
+[data-theme="light"] .poe-progress.card {
+  min-height:168px;
+  margin-top:10px;
+  padding:24px 12px;
+  border:0;
+  border-radius:0;
+  background:#fff;
+}
+[data-theme="light"] .poe-progress .lbl { max-width:760px; color:#344054!important; font-size:14px; line-height:1.55; }
+[data-theme="light"] .poe-progress .ring circle:first-child { stroke:#e7eaf0; }
+[data-theme="light"] .poe-progress .ring circle:last-child { stroke:#0754c9; }
+[data-theme="light"] .poe-section-tabs {
+  gap:30px;
+  margin:4px 0 34px;
+  padding:0 10px;
+  border-bottom:1px solid #e2e6ec;
+  background:#fff;
+}
+[data-theme="light"] .poe-section-tabs .tab {
+  min-height:48px;
+  padding:0;
+  border:0;
+  border-bottom:3px solid transparent;
+  border-radius:0;
+  background:transparent;
+  color:#5f6b7c!important;
+  font-size:13px;
+  font-weight:500;
+}
+[data-theme="light"] .poe-section-tabs .tab:hover { color:#172033!important; background:transparent; }
+[data-theme="light"] .poe-section-tabs .tab.active { border-bottom-color:#0754c9; color:#0754c9!important; background:transparent; }
+[data-theme="light"] .poe-section-tabs .tab.active svg { color:#0754c9; }
+[data-theme="light"] .section-title:has(+ .poe-table-card) {
+  margin:0 0 18px;
+  padding:0 10px;
+  color:#172033!important;
+  font-size:22px;
+  font-weight:600;
+  letter-spacing:-.02em;
+}
+[data-theme="light"] .poe-table-card.card {
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:#fff;
+  overflow:auto;
+}
+[data-theme="light"] .poe-table {
+  border-collapse:collapse;
+  background:#fff;
+}
+[data-theme="light"] .poe-table th {
+  height:48px;
+  padding:12px 16px;
+  border:0;
+  border-bottom:1px solid #dfe3e9;
+  background:#fff;
+  color:#667085!important;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.055em;
+}
+[data-theme="light"] .poe-table td {
+  padding:18px 16px;
+  border:0;
+  border-bottom:1px solid #e7e9ee;
+  background:#fff;
+  vertical-align:middle;
+}
+[data-theme="light"] .poe-table th + th,
+[data-theme="light"] .poe-table td + td { border-left:0; }
+[data-theme="light"] .poe-doc-line {
+  border:0;
+  border-radius:7px;
+  background:#f5f6f8;
+}
+[data-theme="light"] .poe-item-moderation-panel {
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:#fff;
+}
+[data-theme="light"] .poe-item-moderation-actions { border-color:#dfe3e9; background:#f7f8fa; }
+[data-theme="light"] .poe-moderation-note-field textarea { border-color:#d8dde5; background:#fff; }
+[data-theme="light"] .poe-moderation-bar {
+  padding:15px 18px;
+  border:0;
+  border-left:3px solid #0754c9;
+  border-radius:0;
+  background:#f5f8fc;
+  color:#172033;
+}
 .poe-assessor-decision { min-width:210px; }
 .poe-assessor-decision > * { display:block; margin-bottom:4px; }
 .poe-assessor-decision small { color:var(--muted); line-height:1.25; }

@@ -1,10 +1,10 @@
-import { canSeeCourse, useAssignments } from "../lib/assignments";
+import { assignmentFor, canSeeCourse, useAssignments } from "../lib/assignments";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import type { Profile, Route } from "../types";
 import { getContent } from "../data/content";
 import { MODULES } from "../data/course";
-import { loadProfiles, useChatThreads, useWorkflowNotifications } from "../store";
+import { loadProfiles, useChatThreads, useDeliveryWorkflow, usePoeReviews, useWorkflowNotifications } from "../store";
 import { notifyIncoming, syncUnreadBadge } from "../lib/notify";
 import { Avatar, fileToAvatar } from "./Avatar";
 import { TENANT } from "../lib/tenant";
@@ -176,6 +176,7 @@ export function Header({
   navigate,
 }: Props) {
   const assignments = useAssignments();
+  const hideLearningHeader = profile.role === "Assessor" || profile.role === "Moderator";
   const loadedQualification = getCourses().find((course) => course.id === activeCourseId())?.meta.title ?? "Qualification";
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -189,6 +190,15 @@ export function Header({
   // so the panel is never empty once you've chatted with anyone.
   const chatThreads = useChatThreads(profile.cohortId);
   const workflowNotices = useWorkflowNotifications(profile.id);
+  const { records: deliveryRecords } = useDeliveryWorkflow();
+  const { reviews: poeReviews } = usePoeReviews();
+  const moderatorAssignment = assignmentFor(profile, assignments);
+  const moderationCount = profile.role === "Moderator" && moderatorAssignment.courseIds.includes(activeCourseId())
+    ? Object.values(deliveryRecords)
+        .filter(record => record.status === "awaiting-moderation" && moderatorAssignment.learnerIds.includes(record.learnerId))
+        .reduce((total, record) => total + Object.values(poeReviews[record.learnerId] ?? {})
+          .filter(review => !review.moderation).length, 0)
+    : 0;
   const notifs = useMemo(() => {
     const rows = chatThreads
       .filter((t) => t.aId === profile.id || t.bId === profile.id)
@@ -270,12 +280,26 @@ export function Header({
       <button className="icon-btn" onClick={onToggleSidebar} title="Toggle navigation" aria-label="Toggle navigation">
         <Icon name="menu" size={19} />
       </button>
-      <div className="brand">
-        {TENANT.id !== "discovery" && <span className="brand-name">{TENANT.appName}</span>}
-        {TENANT.id !== "discovery" && <span className="brand-sub">{loadedQualification}</span>}
-      </div>
-      <SessionClock onOpenUnit={onOpenUnit} />
+      {!hideLearningHeader && <>
+        <div className="brand">
+          {TENANT.id !== "discovery" && <span className="brand-name">{TENANT.appName}</span>}
+          {TENANT.id !== "discovery" && <span className="brand-sub">{loadedQualification}</span>}
+        </div>
+        <SessionClock onOpenUnit={onOpenUnit} />
+      </>}
       <div className="header-right">
+        {moderationCount > 0 && (
+          <button
+            className="header-moderation-alert"
+            onClick={() => navigate?.({ page: "trackerReport" })}
+            title={`${moderationCount} assessment item${moderationCount === 1 ? "" : "s"} awaiting internal moderation`}
+            aria-label={`${moderationCount} assessment item${moderationCount === 1 ? "" : "s"} awaiting internal moderation`}
+          >
+            <Icon name="checklist" size={16} />
+            <span className="header-moderation-label">Moderation</span>
+            <span className="header-moderation-count">{moderationCount > 99 ? "99+" : moderationCount}</span>
+          </button>
+        )}
         <div className="notif-wrap" ref={notifRef}>
           <button
             className={`icon-btn${unreadCount > 0 ? " has-unread" : ""}`}

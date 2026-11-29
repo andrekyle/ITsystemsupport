@@ -90,13 +90,14 @@ export function PoePage({ profile }: { profile: Profile }) {
     cloudDocs && (isRemoteProfile || Object.keys(ownDocs).length === 0)
       ? { ...cloudDocs, ...ownDocs }
       : ownDocs;
-  const { reviews, setReview, clearReview } = usePoeReviews();
-  const { records: deliveryRecords, transition: transitionDelivery } = useDeliveryWorkflow();
+  const { reviews, setReview, clearReview, setModeration, clearModeration } = usePoeReviews();
+  const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   // Assessment decisions belong to the assessor. Moderators review the
   // completed assessment from the Programme Delivery Tracker.
   const canReview = profile.role === "Assessor" && viewing.role === "Learner" &&
     assignedToViewing;
   const canModerate = profile.role === "Moderator" && viewing.role === "Learner" && assignedToViewing;
+  const moderationEditable = canModerate && ["awaiting-moderation", "moderated", "returned"].includes(deliveryRecords[safeViewId]?.status ?? "");
   const viewReviews = reviews[safeViewId] ?? {};
   const reviewedCount = Object.keys(viewReviews).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
@@ -105,7 +106,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nycItem, setNycItem] = useState<string | null>(null);
-  const [moderationAction, setModerationAction] = useState<"moderated" | "returned" | null>(null);
+  const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ doc: PoeDoc; url: string } | null>(null);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
@@ -142,22 +143,57 @@ export function PoePage({ profile }: { profile: Profile }) {
     setReview(profile, safeViewId, itemId, status, note);
   }
 
-  function recordModeration(status: "moderated" | "returned", note: string) {
-    if (!canModerate || deliveryRecords[safeViewId]?.status !== "awaiting-moderation") return;
-    if (status === "returned" && !note.trim()) { setError("Add a correction reason before returning the assessment."); return; }
+  function recordItemModeration(itemId: string, itemLabel: string, status: "confirmed" | "returned") {
+    if (!moderationEditable) return;
+    const note = moderationNotes[itemId]?.trim() ?? "";
+    if (status === "returned" && !note) { setError("Record the corrective action required before referring this result to the assessor."); return; }
     const assessors = localProfiles.filter(person => person.role === "Assessor" && (() => {
       const assigned = assignmentFor(person, assignments);
       const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
       return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
     })());
     const recipients = assessors.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
-    transitionDelivery(profile, safeViewId, status, note.trim() || undefined, recipients,
-      status === "returned" ? "Moderation returned for correction" : "Internal moderation complete",
-      status === "returned"
-        ? `${profile.name} returned ${viewing.name}'s assessment for correction: ${note.trim()}`
-        : `${profile.name} confirmed the assessment results for ${viewing.name}.`);
-    setModerationAction(null);
+    setModeration(profile, safeViewId, itemId, status, note || undefined);
+    if (status === "returned") notifyWorkflow(profile, safeViewId, recipients,
+      `Moderation correction: ${itemLabel}`,
+      `${profile.name} returned ${viewing.name}'s evidence item to the assessor: ${note}`);
+    const assessedItemIds = POE_SECTIONS.flatMap(section => section.items)
+      .filter(item => filesFor(item.id).length > 0 && !!viewReviews[item.id])
+      .map(item => item.id);
+    const outcomes = assessedItemIds.map(id => id === itemId ? status : viewReviews[id]?.moderation?.status);
+    if (outcomes.length > 0 && outcomes.every(Boolean)) {
+      const hasReturns = outcomes.includes("returned");
+      transitionDelivery(profile, safeViewId, hasReturns ? "returned" : "moderated", note || undefined, recipients,
+        hasReturns ? "Moderation returned for correction" : "Internal moderation complete",
+        hasReturns
+          ? `${profile.name} completed moderation for ${viewing.name}. One or more evidence items require correction.`
+          : `${profile.name} confirmed all assessment results for ${viewing.name}.`);
+    }
     setError(null);
+  }
+
+  function saveModerationNote(itemId: string) {
+    const moderation = viewReviews[itemId]?.moderation;
+    if (!moderationEditable || !moderation) return;
+    const note = moderationNotes[itemId]?.trim() ?? moderation.note ?? "";
+    if (moderation.status === "returned" && !note) { setError("A corrective-action note is required for a referred result."); return; }
+    setModeration(profile, safeViewId, itemId, moderation.status, note || undefined);
+    setError(null);
+  }
+
+  function toggleItemModeration(itemId: string, itemLabel: string, status: "confirmed" | "returned") {
+    if (viewReviews[itemId]?.moderation?.status === status) {
+      clearModeration(safeViewId, itemId);
+      reopenModeration(profile, safeViewId);
+      setModerationNotes(current => {
+        const next = { ...current };
+        delete next[itemId];
+        return next;
+      });
+      setError(null);
+      return;
+    }
+    recordItemModeration(itemId, itemLabel, status);
   }
 
   async function downloadAll() {
@@ -367,8 +403,7 @@ export function PoePage({ profile }: { profile: Profile }) {
 
       {canModerate && deliveryRecords[safeViewId]?.status === "awaiting-moderation" && (
         <div className="poe-moderation-bar">
-          <div><strong>Internal moderation required</strong><span>Review the uploaded evidence and the assessor decisions below.</span></div>
-          <div><button className="btn primary" onClick={() => setModerationAction("moderated")}>Complete internal moderation</button><button className="btn ghost" onClick={() => setModerationAction("returned")}>Return to assessor</button></div>
+          <div><strong>Internal moderation required</strong><span>Confirm whether each assessment result can be upheld. Record the required corrective action when referring a result to the assessor.</span></div>
         </div>
       )}
 
@@ -433,6 +468,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                   <th>Item</th>
                   <th>Evidence</th>
                   {profile.role === "Moderator" && <th>Assessor decision</th>}
+                  {profile.role === "Moderator" && <th>Moderation decision</th>}
                 </tr>
               </thead>
               <tbody>
@@ -467,6 +503,12 @@ export function PoePage({ profile }: { profile: Profile }) {
                             {rev.status === "competent" ? "Competent" : "Not yet competent"}
                           </span>
                           {rev.note && <span className="mini-note">“{rev.note}”</span>}
+                          {profile.role === "Assessor" && rev.moderation && (
+                            <span className={`poe-moderator-feedback ${rev.moderation.status}`}>
+                              <strong>{rev.moderation.status === "returned" ? "Returned by moderator" : "Moderation complete"}</strong>
+                              {rev.moderation.note && <span>{rev.moderation.note}</span>}
+                            </span>
+                          )}
                         </span>
                       );
                     })()}
@@ -586,6 +628,28 @@ export function PoePage({ profile }: { profile: Profile }) {
                   if (!rev) return <span className="muted">Not assessed</span>;
                   return <><span className={`status-chip ${rev.status === "competent" ? "ok" : "bad"}`}>{rev.status === "competent" ? "Competent" : "Not yet competent"}</span><small>{rev.by} · {new Date(rev.at).toLocaleString()}</small>{rev.note && <span className="mini-note">“{rev.note}”</span>}</>;
                 })()}</td>}
+                {profile.role === "Moderator" && <td className="poe-item-moderation">{(() => {
+                  const rev = viewReviews[item.id];
+                  if (!rev) return <span className="muted">Awaiting assessment</span>;
+                  return <div className="poe-item-moderation-panel">
+                    <div className="poe-item-moderation-actions" role="group" aria-label={`Moderation decision for ${item.label}`}>
+                      <button aria-pressed={rev.moderation?.status === "confirmed"} disabled={!moderationEditable} className={rev.moderation?.status === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, item.label, "confirmed")}>Uphold result</button>
+                      <button aria-pressed={rev.moderation?.status === "returned"} disabled={!moderationEditable} className={rev.moderation?.status === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, item.label, "returned")}>Refer for corrective action</button>
+                    </div>
+                    <div className="poe-moderation-note-field">
+                      <span>Moderator note {rev.moderation?.status === "returned" && <em>Required</em>}</span>
+                      <textarea
+                        value={moderationNotes[item.id] ?? rev.moderation?.note ?? ""}
+                        onChange={event => setModerationNotes(current => ({ ...current, [item.id]: event.target.value }))}
+                        placeholder="Record findings or corrective action for the assessor"
+                        rows={2}
+                        disabled={!moderationEditable}
+                      />
+                      {rev.moderation && moderationEditable && <button className="poe-save-moderation-note" onClick={() => saveModerationNote(item.id)}>Save note</button>}
+                    </div>
+                    {rev.moderation && <small className="poe-moderation-audit"><strong>{rev.moderation.status === "confirmed" ? "Result upheld" : "Referred to assessor"}</strong><span>{rev.moderation.by} · {new Date(rev.moderation.at).toLocaleString()}</span></small>}
+                  </div>;
+                })()}</td>}
               </tr>
             );
           })}
@@ -653,16 +717,6 @@ export function PoePage({ profile }: { profile: Profile }) {
             setNycItem(null);
           }}
           onCancel={() => setNycItem(null)}
-        />
-      )}
-
-      {moderationAction && (
-        <PromptModal
-          title={moderationAction === "returned" ? "Return assessment to assessor" : "Complete internal moderation"}
-          message={moderationAction === "returned" ? "Explain exactly what the assessor must correct." : "Add the moderator's report reference or comments (optional)."}
-          confirmLabel={moderationAction === "returned" ? "Return to assessor" : "Confirm moderation"}
-          onSubmit={(note) => recordModeration(moderationAction, note)}
-          onCancel={() => setModerationAction(null)}
         />
       )}
 

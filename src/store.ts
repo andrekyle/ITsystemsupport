@@ -827,6 +827,13 @@ function useSharedState<T>(key: string, empty: T): [T, (updater: (fresh: T) => T
       const next = updater(read<T>(key, empty));
       write(key, next);
       setValue(next);
+      // Native storage events only fire in other tabs. Notify other hooks in
+      // this tab as well (for example, POE moderation updating the header).
+      try {
+        window.dispatchEvent(new StorageEvent("storage", { key }));
+      } catch {
+        window.dispatchEvent(new Event("storage"));
+      }
       return next;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1693,6 +1700,13 @@ export interface PoeReview {
   byId: string;
   by: string;
   at: string;
+  moderation?: {
+    status: "confirmed" | "returned";
+    note?: string;
+    byId: string;
+    by: string;
+    at: string;
+  };
 }
 
 /** learner profile id -> POE item id -> review */
@@ -1726,7 +1740,40 @@ export function usePoeReviews() {
       }),
     [update]
   );
-  return { reviews, setReview, clearReview };
+  const setModeration = useCallback(
+    (moderator: Profile, learnerId: string, itemId: string, status: "confirmed" | "returned", note?: string) =>
+      update((fresh) => {
+        const review = fresh[learnerId]?.[itemId];
+        if (!review) return fresh;
+        return {
+          ...fresh,
+          [learnerId]: {
+            ...fresh[learnerId],
+            [itemId]: {
+              ...review,
+              moderation: {
+                status,
+                ...(note?.trim() ? { note: note.trim() } : {}),
+                byId: moderator.id,
+                by: moderator.name,
+                at: new Date().toISOString(),
+              },
+            },
+          },
+        };
+      }),
+    [update]
+  );
+  const clearModeration = useCallback(
+    (learnerId: string, itemId: string) => update(fresh => {
+      const review = fresh[learnerId]?.[itemId];
+      if (!review?.moderation) return fresh;
+      const { moderation: _removed, ...assessment } = review;
+      return { ...fresh, [learnerId]: { ...fresh[learnerId], [itemId]: assessment } };
+    }),
+    [update]
+  );
+  return { reviews, setReview, clearReview, setModeration, clearModeration };
 }
 
 /** Read POE reviews without subscribing (reports/exports). */
@@ -1796,7 +1843,25 @@ export function useDeliveryWorkflow() {
     const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
     if (recipients.length) updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, at: now, readBy: [] }, ...fresh].slice(0, 300));
   }, [updateNotifications, updateRecords]);
-  return { records, transition };
+  const notify = useCallback((actor: Profile, learnerId: string, notifyIds: string[], title: string, body: string) => {
+    const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
+    if (!recipients.length) return;
+    updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, at: new Date().toISOString(), readBy: [] }, ...fresh].slice(0, 300));
+  }, [updateNotifications]);
+  const reopenModeration = useCallback((actor: Profile, learnerId: string) => updateRecords(fresh => {
+    const current = fresh[learnerId];
+    if (!current || current.status === "awaiting-moderation") return fresh;
+    const now = new Date().toISOString();
+    return { ...fresh, [learnerId]: {
+      ...current,
+      status: "awaiting-moderation",
+      updatedAt: now,
+      updatedById: actor.id,
+      updatedBy: actor.name,
+      history: [...current.history, { status: "awaiting-moderation", at: now, byId: actor.id, by: actor.name, note: "Moderation decision reopened" }],
+    } };
+  }), [updateRecords]);
+  return { records, transition, notify, reopenModeration };
 }
 
 export function useWorkflowNotifications(profileId: string) {

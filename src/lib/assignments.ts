@@ -28,7 +28,16 @@ export function readAssignments(): StaffAssignments {
 }
 
 export function assignmentFor(viewer: Profile, assignments: StaffAssignments): StaffAssignment {
-  return assignments[viewer.cloudUserId ?? ""] ?? assignments[viewer.id] ?? { courseIds: [], learnerIds: [] };
+  // A signed-in staff member can have both a seeded/local profile ID and a
+  // cloud user ID. Merge both records so a stale empty alias cannot hide a
+  // valid assignment stored against the other identity.
+  const local = assignments[viewer.id];
+  const cloud = viewer.cloudUserId ? assignments[viewer.cloudUserId] : undefined;
+  if (!local && !cloud) return { courseIds: [], learnerIds: [] };
+  return {
+    courseIds: [...new Set([...(local?.courseIds ?? []), ...(cloud?.courseIds ?? [])])],
+    learnerIds: [...new Set([...(local?.learnerIds ?? []), ...(cloud?.learnerIds ?? [])])],
+  };
 }
 
 export function canSeeCourse(viewer: Profile, courseId: string, assignments: StaffAssignments): boolean {
