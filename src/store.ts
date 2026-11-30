@@ -1967,7 +1967,17 @@ export function useDeliveryWorkflow() {
       history: [...current.history, { status: "awaiting-moderation", at: now, byId: actor.id, by: actor.name, note: "Moderation decision reopened" }],
     } };
   }), [updateRecords]);
-  return { records, transition, notify, reopenModeration };
+  const resetWorkflow = useCallback((actor: Profile, learnerId: string) => {
+    if (actor.role !== "Super User") return;
+    updateRecords(fresh => {
+      if (!fresh[learnerId]) return fresh;
+      const next = { ...fresh };
+      delete next[learnerId];
+      return next;
+    });
+    updateNotifications(fresh => fresh.filter(item => item.learnerId !== learnerId));
+  }, [updateNotifications, updateRecords]);
+  return { records, transition, notify, reopenModeration, resetWorkflow };
 }
 
 export function useWorkflowNotifications(profileId: string) {
