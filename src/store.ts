@@ -1967,7 +1967,7 @@ export function useDeliveryWorkflow() {
       history: [...current.history, { status: "awaiting-moderation", at: now, byId: actor.id, by: actor.name, note: "Moderation decision reopened" }],
     } };
   }), [updateRecords]);
-  const resetWorkflow = useCallback((actor: Profile, learnerId: string) => {
+  const resetWorkflow = useCallback(async (actor: Profile, learnerId: string) => {
     if (actor.role !== "Super User") return;
     updateRecords(fresh => {
       if (!fresh[learnerId]) return fresh;
@@ -1976,6 +1976,8 @@ export function useDeliveryWorkflow() {
       return next;
     });
     updateNotifications(fresh => fresh.filter(item => item.learnerId !== learnerId));
+    await flushKey(DELIVERY_WORKFLOW_KEY, !!supabase);
+    await flushKey(WORKFLOW_NOTIFICATIONS_KEY, !!supabase);
   }, [updateNotifications, updateRecords]);
   return { records, transition, notify, reopenModeration, resetWorkflow };
 }

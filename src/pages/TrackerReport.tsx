@@ -11,7 +11,7 @@ import { TENANT } from "../lib/tenant";
 import { assignmentForKnownProfiles, canSeeCourse, isAssignedStaff, sameAssignedPerson, useAssignments } from "../lib/assignments";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
-import { supabase } from "../lib/supabase";
+import { makeHeadlessClient, supabase } from "../lib/supabase";
 import { analyse } from "./Analytics";
 import { loadProfiles, useDeliveryWorkflow, usePoeReviews, verifyPassword } from "../store";
 import type { DeliveryWorkflowStatus } from "../store";
@@ -150,7 +150,9 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
         const { data: userData, error: userError } = await supabase.auth.getUser();
         const email = userData.user?.email;
         if (userError || !email) throw new Error("Your signed-in Super User account could not be verified.");
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password: resetPassword });
+        const verifier = makeHeadlessClient();
+        if (!verifier) throw new Error("Secure password verification is unavailable.");
+        const { data, error } = await verifier.auth.signInWithPassword({ email, password: resetPassword });
         verified = !error && data.user?.id === userData.user?.id;
       } else {
         verified = await verifyPassword(resetPassword, profile.passwordHash);
@@ -159,8 +161,9 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
         setResetError("Incorrect Super User password. The workflow was not reset.");
         return;
       }
-      resetWorkflow(profile, resetTarget.id);
+      await resetWorkflow(profile, resetTarget.id);
       setNoteFor(null); setPendingAction(null); setNote("");
+      setQuery("");
       setResetTarget(null); setResetPassword("");
     } catch (reason) {
       setResetError(reason instanceof Error ? reason.message : "The password could not be verified. Try again.");
@@ -176,7 +179,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     </div>
     <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
     <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
-    <div className="delivery-filters no-print"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search learner or facilitator" />
+    <div className="delivery-filters no-print"><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search learner or facilitator" />
       <Select className="delivery-filter-select" ariaLabel="Filter by cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map(value => ({ value, label: value }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => item.role === "Facilitator" || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "needs-assessment", label: "Needs assessment" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
