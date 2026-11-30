@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Icon } from "../icons";
+import { Modal } from "../components/Modal";
+import { PasswordInput } from "../components/PasswordInput";
 import { Select } from "../components/Select";
 import type { Profile } from "../types";
 import { isAdminRole } from "../types";
@@ -9,8 +11,9 @@ import { TENANT } from "../lib/tenant";
 import { assignmentForKnownProfiles, canSeeCourse, isAssignedStaff, sameAssignedPerson, useAssignments } from "../lib/assignments";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
+import { supabase } from "../lib/supabase";
 import { analyse } from "./Analytics";
-import { loadProfiles, useDeliveryWorkflow, usePoeReviews } from "../store";
+import { loadProfiles, useDeliveryWorkflow, usePoeReviews, verifyPassword } from "../store";
 import type { DeliveryWorkflowStatus } from "../store";
 
 const ASSESSOR_REPORT = new URL("../../ModDocs/AssessorReport.html", import.meta.url).href;
@@ -32,6 +35,10 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [pendingAction, setPendingAction] = useState<DeliveryWorkflowStatus | null>(null);
+  const [resetTarget, setResetTarget] = useState<{ id: string; name: string } | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState("");
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [loadingLearners, setLoadingLearners] = useState(true);
   useEffect(() => {
@@ -119,11 +126,47 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     setNoteFor(null); setPendingAction(null); setNote("");
   }
 
-  function reset(row: typeof rows[number]) {
+  function requestReset(row: typeof rows[number]) {
     if (profile.role !== "Super User") return;
-    if (!window.confirm(`Reset the workflow for ${row.learner.name}? This clears the workflow status and history, but keeps uploaded evidence and assessment records.`)) return;
-    resetWorkflow(profile, row.learner.id);
-    setNoteFor(null); setPendingAction(null); setNote("");
+    setResetTarget({ id: row.learner.id, name: row.learner.name });
+    setResetPassword("");
+    setResetError("");
+  }
+
+  function closeReset() {
+    if (resetBusy) return;
+    setResetTarget(null);
+    setResetPassword("");
+    setResetError("");
+  }
+
+  async function confirmReset() {
+    if (!resetTarget || !resetPassword || resetBusy || profile.role !== "Super User") return;
+    setResetBusy(true);
+    setResetError("");
+    try {
+      let verified = false;
+      if (supabase) {
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        const email = userData.user?.email;
+        if (userError || !email) throw new Error("Your signed-in Super User account could not be verified.");
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: resetPassword });
+        verified = !error && data.user?.id === userData.user?.id;
+      } else {
+        verified = await verifyPassword(resetPassword, profile.passwordHash);
+      }
+      if (!verified) {
+        setResetError("Incorrect Super User password. The workflow was not reset.");
+        return;
+      }
+      resetWorkflow(profile, resetTarget.id);
+      setNoteFor(null); setPendingAction(null); setNote("");
+      setResetTarget(null); setResetPassword("");
+    } catch (reason) {
+      setResetError(reason instanceof Error ? reason.message : "The password could not be verified. Try again.");
+    } finally {
+      setResetBusy(false);
+    }
   }
 
   return <div className="delivery-tracker">
@@ -157,9 +200,21 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       </tr>{open && <tr className="delivery-detail"><td colSpan={7}><div className="delivery-detail-grid"><div><h3>Live learner progress</h3><p>Learning completion <strong>{pct(row.analytics.completion)}</strong></p><p>Attendance <strong>{row.analytics.attendance}/{row.analytics.attendanceExpected}</strong></p><p>POE evidence <strong>{row.analytics.poeDone}</strong></p><p>Assessor decisions <strong>{row.reviewList.length}</strong></p></div>
         <div><h3>Workflow history</h3>{row.workflow?.history.length ? [...row.workflow.history].reverse().map((item, index) => <p key={index}><strong>{statusLabel[item.status]}</strong> · {item.by}<br/><span>{new Date(item.at).toLocaleString()}{item.note ? ` · ${item.note}` : ""}</span></p>) : <p>No workflow activity yet.</p>}</div>
         <div><h3>Workflow documents</h3><a href={ASSESSOR_REPORT} target="_blank" rel="noreferrer">Assessor report</a><a href={MODERATOR_REPORT} target="_blank" rel="noreferrer">Moderator report</a><a href={CLOSURE_REPORT} target="_blank" rel="noreferrer">Project closure report</a></div></div>
-        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>Submit for assessment</button>}{canAssess && workflowStatus === "awaiting-assessment" && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>Submit for moderation</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => reset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{row.assessors.length > 0 && workflowStatus === "awaiting-assessment" && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{row.assessors.length > 0 && workflowStatus === "awaiting-assessment" && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
+        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>Submit for assessment</button>}{canAssess && workflowStatus === "awaiting-assessment" && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>Submit for moderation</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => requestReset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{row.assessors.length > 0 && workflowStatus === "awaiting-assessment" && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{row.assessors.length > 0 && workflowStatus === "awaiting-assessment" && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
         {noteFor === row.learner.id && pendingAction && <div className="workflow-note"><textarea autoFocus value={note} onChange={e => setNote(e.target.value)} placeholder={pendingAction === "returned" ? "Explain what the assessor must correct" : "Add assessment or moderation comments"}/><button className="btn primary" disabled={pendingAction === "returned" && !note.trim()} onClick={() => perform(row, pendingAction, note)}>Confirm</button><button className="btn ghost" onClick={() => { setNoteFor(null); setPendingAction(null); }}>Cancel</button></div>}
       </td></tr>}</Fragment>;
     })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? "Loading learner records…" : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : "No learner profiles are available for this account."}</div>}</div>
+    {resetTarget && <Modal title="Reset learner workflow" onClose={closeReset} actions={<>
+      <button type="button" className="btn ghost" disabled={resetBusy} onClick={closeReset}>Cancel</button>
+      <button type="button" className="btn danger" disabled={resetBusy || !resetPassword} onClick={() => void confirmReset()}>{resetBusy ? "Verifying…" : "Verify and reset"}</button>
+    </>}>
+      <p>Reset the workflow for <strong>{resetTarget.name}</strong>?</p>
+      <p>This clears the workflow status, history, and notifications. Uploaded evidence and assessment records are kept.</p>
+      <div className="field">
+        <label htmlFor="workflow-reset-password">Super User password</label>
+        <PasswordInput id="workflow-reset-password" value={resetPassword} onChange={setResetPassword} autoComplete="current-password" autoFocus required />
+      </div>
+      {resetError && <p className="auth-error" role="alert">{resetError}</p>}
+    </Modal>}
   </div>;
 }
