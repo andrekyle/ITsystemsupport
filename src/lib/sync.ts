@@ -319,30 +319,43 @@ export async function flushValue(
 export async function flushPendingCloudWrites(): Promise<void> {
   if (!supabase || !userId) return;
 
-  // Let in-flight IndexedDB writes finish before taking the queue snapshot.
-  await waitForPendingWrites();
   const owner = userId;
-  const keys = new Set<string>([
-    ...timers.keys(),
-    ...pendingWrites()
-      .filter(write => write.userId === owner)
-      .map(write => write.key),
-  ]);
+  const ownedPending = () => pendingWrites().filter(
+    write => write.userId === owner && write.tenantId === TENANT_ID
+  );
 
-  for (const key of keys) {
-    const timer = timers.get(key);
-    if (timer) clearTimeout(timer);
-    timers.delete(key);
-    const pending = pendingWrites().find(write => write.userId === owner && write.key === key);
-    const value = pending ? pending.value : localStorage.getItem(key);
-    const saved = await pushKey(key, value);
-    if (!saved || pendingWrites().some(write => write.userId === owner && write.key === key)) {
-      const detail = pushErrors.get(key);
-      throw new Error(detail
-        ? `Cloud save failed: ${detail}. Your work is still on this device.`
-        : "Cloud save failed. Your work is still on this device.");
+  // A blur handler or another in-flight update can create a newer revision
+  // while its previous revision is being uploaded. Retry a bounded number of
+  // snapshots so that normal revision races do not permanently block sign-out.
+  for (let pass = 0; pass < 4; pass++) {
+    await waitForPendingWrites();
+    if (userId !== owner) return;
+    const keys = new Set<string>([
+      ...timers.keys(),
+      ...ownedPending().map(write => write.key),
+    ]);
+    if (keys.size === 0) return;
+
+    for (const key of keys) {
+      const timer = timers.get(key);
+      if (timer) clearTimeout(timer);
+      timers.delete(key);
+      const pending = ownedPending().find(write => write.key === key);
+      const value = pending ? pending.value : localStorage.getItem(key);
+      const saved = await pushKey(key, value);
+      if (!saved) {
+        const detail = pushErrors.get(key);
+        throw new Error(detail
+          ? `Cloud save failed: ${detail}. Your work is still on this device.`
+          : "Cloud save failed. Your work is still on this device.");
+      }
     }
+
+    await waitForPendingWrites();
+    if (ownedPending().length === 0 && timers.size === 0) return;
   }
+
+  throw new Error("New edits kept arriving while cloud saving. Your latest work is still on this device.");
 }
 
 /**
