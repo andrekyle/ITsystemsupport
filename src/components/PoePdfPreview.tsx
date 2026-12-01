@@ -195,8 +195,8 @@ function PoePdfPage({
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * viewport.width / bounds.width;
     const y = (event.clientY - bounds.top) * viewport.height / bounds.height;
-    const markWidth = viewport.width * 0.82;
-    const markHeight = viewport.height * 0.3;
+    const markWidth = viewport.width * 0.52;
+    const markHeight = viewport.height * 0.18;
     const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
     const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
     const screenPoints: [number, number][] = [
@@ -211,7 +211,7 @@ function PoePdfPage({
     onPlaceMark({
       pageNumber,
       points,
-      thickness: Math.max(3, (viewport.width / viewport.scale) * 0.009),
+      thickness: Math.max(1.5, (viewport.width / viewport.scale) * 0.005),
       colorId: selectedColor,
     });
   }

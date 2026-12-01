@@ -18,7 +18,7 @@ import {
   useAssignments,
 } from "../lib/assignments";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
-import { dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
+import { canonicalProfileId, cloudProfileIds, dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
 import { makeHeadlessClient, supabase } from "../lib/supabase";
 import { analyse } from "./Analytics";
 import { loadProfiles, useDeliveryWorkflow, usePoeReviews, verifyPassword } from "../store";
@@ -80,11 +80,25 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     return assigned.courseIds.includes(activeCourseId()) && idsFor(learner).some(id => assigned.learnerIds.includes(id));
   });
   const learnerKey = learners.map(item => item.id).join("|");
-  const rows = useMemo(() => learners.map(learner => ({
-    learner, analytics: analyse(learner, cloud), workflow: records[learner.id],
-    reviewList: Object.values(reviews[learner.id] ?? {}).filter(review => !!review.status),
-    facilitators: staffForLearner(learner, "Facilitator"), assessors: staffForLearner(learner, "Assessor"), moderators: staffForLearner(learner, "Moderator"),
-  })).map(row => ({ ...row, behind: row.analytics.atRisk })), [learnerKey, records, reviews, assignments, cloud]);
+  const rows = useMemo(() => learners.map(learner => {
+    const aliases = [...cloudProfileIds(learner, cloud)];
+    const workflow = aliases.map(id => records[id]).filter(Boolean)
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+    const reviewList = Object.values(Object.fromEntries(
+      aliases.flatMap(id => Object.entries(reviews[id] ?? {}))
+        .sort(([, a], [, b]) => Date.parse(a.at) - Date.parse(b.at))
+    )).filter(review => !!review.status);
+    return {
+      learner,
+      analytics: analyse(learner, cloud),
+      workflow,
+      workflowLearnerId: workflow?.learnerId ?? canonicalProfileId(learner, cloud),
+      reviewList,
+      facilitators: staffForLearner(learner, "Facilitator"),
+      assessors: staffForLearner(learner, "Assessor"),
+      moderators: staffForLearner(learner, "Moderator"),
+    };
+  }).map(row => ({ ...row, behind: row.analytics.atRisk })), [learnerKey, records, reviews, assignments, cloud]);
   const assessedCount = (row: typeof rows[number]) => row.reviewList.filter(review => !!review.assessmentStamp).length;
   const isAssessmentComplete = (row: typeof rows[number]) => row.analytics.poeDone > 0 && assessedCount(row) >= row.analytics.poeDone;
   const isModerationComplete = (row: typeof rows[number]) => isAssessmentComplete(row)
@@ -131,13 +145,13 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     else if (next === "awaiting-moderation") { recipients = row.moderators; title = "Moderation required"; body = `${profile.name} completed ${learnerName}'s assessment for ${course.meta.title}. Review and moderate the submitted evidence.`; }
     else if (next === "moderated") { recipients = [...row.assessors, ...row.facilitators]; title = "Internal moderation complete"; body = `${profile.name} confirmed the assessment results for ${learnerName}.`; }
     else if (next === "returned") { recipients = row.assessors; title = "Moderation returned for correction"; body = `${profile.name} returned ${learnerName}'s assessment for correction${actionNote.trim() ? `: ${actionNote.trim()}` : "."}`; }
-    transition(profile, row.learner.id, next, actionNote, recipients.flatMap(idsFor), title, body);
+    transition(profile, row.workflowLearnerId, next, actionNote, recipients.flatMap(idsFor), title, body);
     setNoteFor(null); setPendingAction(null); setNote("");
   }
 
   function requestReset(row: typeof rows[number]) {
     if (profile.role !== "Super User") return;
-    setResetTarget({ id: row.learner.id, name: row.learner.name });
+    setResetTarget({ id: row.workflowLearnerId, name: row.learner.name });
     setResetPassword("");
     setResetError("");
   }
