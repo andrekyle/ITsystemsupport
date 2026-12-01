@@ -64,6 +64,7 @@ function fmtSize(bytes: number) {
 export function PoePage({ profile }: { profile: Profile }) {
   const [selectedSection, setSelectedSection] = useState(POE_SECTIONS[0]?.heading ?? "");
   const assignments = useAssignments();
+  const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   const isSuper = isAdminRole(profile.role);
   // assessors and moderators may open any learner's POE (read-only); the super user may also manage it
   const canBrowse = isSuper || isAssignedStaff(profile);
@@ -84,7 +85,24 @@ export function PoePage({ profile }: { profile: Profile }) {
   const localProfiles = loadProfiles();
   const remoteProfiles = canBrowse && cloud ? remoteOnlyProfiles(localProfiles, cloud.profiles) : [];
   const knownProfiles = [...localProfiles, ...(cloud?.profiles ?? [])];
-  const profiles = [...localProfiles, ...remoteProfiles].filter(p => canSeeProfile(profile, p, assignments, knownProfiles)).sort((a, b) =>
+  const staffAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
+  const profileAliasesFor = (learner: Profile) => [...cloudProfileIds(learner, cloud)];
+  const assignedToLearner = (learner: Profile) => {
+    const ids = [...new Set([...profileAliasesFor(learner), learner.cloudUserId].filter((id): id is string => !!id))];
+    return staffAssignment.courseIds.includes(activeCourseId()) &&
+      ids.some(id => staffAssignment.learnerIds.includes(id));
+  };
+  const workflowForLearner = (learner: Profile) => profileAliasesFor(learner)
+    .map(id => deliveryRecords[id])
+    .filter(Boolean)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+  const profiles = [...localProfiles, ...remoteProfiles].filter(p => {
+    if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
+    if (isSuper || !isAssignedStaff(profile)) return true;
+    if (p.role !== "Learner" || !assignedToLearner(p)) return false;
+    if (staffRoleForCohort(profile, p.cohortId, assignments, knownProfiles) !== "Moderator") return true;
+    return ["awaiting-moderation", "moderated", "returned"].includes(workflowForLearner(p)?.status ?? "");
+  }).sort((a, b) =>
     a.id === profile.id
       ? -1
       : b.id === profile.id
@@ -92,11 +110,10 @@ export function PoePage({ profile }: { profile: Profile }) {
         : a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   );
   const [viewId, setViewId] = useState(profile.id);
-  const safeViewId = profiles.some(p => p.id === viewId) ? viewId : profile.id;
+  const safeViewId = profiles.some(p => p.id === viewId) ? viewId : profiles[0]?.id ?? profile.id;
   const viewing = profiles.find((p) => p.id === safeViewId) ?? profile;
   const canonicalViewId = canonicalProfileId(viewing, cloud);
-  const staffAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
-  const profileAliases = [...cloudProfileIds(viewing, cloud)];
+  const profileAliases = profileAliasesFor(viewing);
   if (!profileAliases.includes(safeViewId)) profileAliases.push(safeViewId);
   const viewingIds = [...new Set([...profileAliases, viewing.cloudUserId].filter((id): id is string => !!id))];
   const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
@@ -116,7 +133,6 @@ export function PoePage({ profile }: { profile: Profile }) {
   // own uploads keeps using the local copy (mirrors the People page).
   const docs: Record<string, PoeDoc> = { ...bestPoeDocs(viewing, cloud), ...ownDocs };
   const { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp } = usePoeReviews();
-  const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   // Assessment decisions belong to the assessor. Moderators review the
   // completed assessment from the Programme Delivery Tracker.
   const canReview = effectiveRole === "Assessor" && viewing.role === "Learner" &&
@@ -532,6 +548,10 @@ export function PoePage({ profile }: { profile: Profile }) {
       ? viewReviews[preview.itemId]?.moderationStamp
       : viewReviews[preview.itemId]?.assessmentStamp
   );
+
+  if (isAssignedStaff(profile) && !isSuper && profiles.length === 0) {
+    return <div className="card"><p>No learners are available for your assigned role. Moderators only see students who have been sent for moderation.</p></div>;
+  }
 
   return (
     <>
