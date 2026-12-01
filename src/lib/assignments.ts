@@ -106,9 +106,13 @@ export function staffRoleForCohort(
   knownProfiles: Profile[] = []
 ): Profile["role"] {
   const cohortRoles = assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {};
-  return cohortId && Object.prototype.hasOwnProperty.call(cohortRoles, cohortId)
-    ? cohortRoles[cohortId]
-    : staff.role;
+  const normalizedCohortId = cohortId?.trim();
+  if (!normalizedCohortId) return staff.role;
+  const cohortRole = Object.prototype.hasOwnProperty.call(cohortRoles, normalizedCohortId)
+    ? cohortRoles[normalizedCohortId]
+    : Object.entries(cohortRoles)
+        .find(([assignedCohortId]) => assignedCohortId.trim() === normalizedCohortId)?.[1];
+  return cohortRole ?? staff.role;
 }
 
 export function staffRolesForProfile(
