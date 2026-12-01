@@ -102,10 +102,17 @@ export function assignmentForKnownProfiles(
 ): StaffAssignment {
   const aliases = [viewer, ...knownProfiles.filter(candidate => sameAssignedPerson(viewer, candidate))];
   const resolved = aliases.map(alias => assignmentFor(alias, assignments));
+  const cohortRoles: Record<string, StaffAssignmentRole[]> = {};
+  for (const assignment of resolved) {
+    for (const [cohortId, roles] of Object.entries(assignment.cohortRoles ?? {})) {
+      const mergedRoles = [...new Set([...(cohortRoles[cohortId] ?? []), ...roles])];
+      if (staffRolesAreCompatible(mergedRoles)) cohortRoles[cohortId] = mergedRoles;
+    }
+  }
   return {
     courseIds: [...new Set(resolved.flatMap(item => item.courseIds))],
     learnerIds: [...new Set(resolved.flatMap(item => item.learnerIds))],
-    cohortRoles: Object.assign({}, ...resolved.map(item => item.cohortRoles ?? {})),
+    cohortRoles,
   };
 }
 
