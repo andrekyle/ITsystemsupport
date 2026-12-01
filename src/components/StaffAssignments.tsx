@@ -3,7 +3,16 @@ import type { Profile } from "../types";
 import { Avatar } from "./Avatar";
 import { Select } from "./Select";
 import { getCourses } from "../data/courses";
-import { assignmentFor, isAssignedStaff, saveStaffAssignment, useAssignments } from "../lib/assignments";
+import {
+  assignmentFor,
+  isAssignedStaff,
+  isStaffAssignmentRole,
+  saveStaffAssignment,
+  STAFF_ASSIGNMENT_ROLES,
+  useAssignments,
+  type StaffAssignment,
+  type StaffAssignmentRole,
+} from "../lib/assignments";
 import { flushKey } from "../lib/sync";
 import { ASSIGNMENTS_KEY } from "../lib/assignments";
 import { cloudEnabled, supabase } from "../lib/supabase";
@@ -57,16 +66,18 @@ function StaffOption({ profile }: { profile: Profile }) {
 }
 
 function AssignmentForm({ viewer, staff, people, current }: {
-  viewer: Profile; staff: Profile; people: Profile[]; current: { courseIds: string[]; learnerIds: string[] };
+  viewer: Profile; staff: Profile; people: Profile[]; current: StaffAssignment;
 }) {
   const [courseIds, setCourseIds] = useState(current.courseIds);
   const [learnerIds, setLearnerIds] = useState(current.learnerIds);
+  const [cohortRoles, setCohortRoles] = useState(current.cohortRoles ?? {});
   const [selectedCohort, setSelectedCohort] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const toggle = (values: string[], id: string, checked: boolean) => checked ? [...new Set([...values, id])] : values.filter(v => v !== id);
   const learners = people.filter(p => p.role === "Learner");
   const cohorts = [...new Set(learners.map(p => p.cohortId?.trim()).filter((id): id is string => !!id))].sort();
+  const defaultRole: StaffAssignmentRole = isStaffAssignmentRole(staff.role) ? staff.role : "Facilitator";
   const cohortLearners = learners.filter(p => p.cohortId?.trim() === selectedCohort);
   const cohortProfileIds = () => cohortLearners.flatMap(p => [p.id, p.cloudUserId].filter((id): id is string => !!id));
   const allLearnerProfileIds = learners.flatMap(p => [p.id, p.cloudUserId].filter((id): id is string => !!id));
@@ -87,7 +98,7 @@ function AssignmentForm({ viewer, staff, people, current }: {
         staffToSave = { ...staff, cloudUserId: data.user.id };
       }
       if (cloudEnabled && !staffToSave.cloudUserId) throw new Error("Link this staff member to a sign-in account before saving cloud assignments.");
-      saveStaffAssignment(viewer, staffToSave, { courseIds, learnerIds });
+      saveStaffAssignment(viewer, staffToSave, { courseIds, learnerIds, cohortRoles });
       if (cloudEnabled) await flushKey(ASSIGNMENTS_KEY, true);
       setMessage("Assignments saved.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save assignments."); }
@@ -97,6 +108,21 @@ function AssignmentForm({ viewer, staff, people, current }: {
       <div className="assignment-course-grid">{getCourses().map(course => <label key={course.id} className={courseIds.includes(course.id) ? "selected" : ""}>
         <input type="checkbox" checked={courseIds.includes(course.id)} onChange={e => setCourseIds(toggle(courseIds, course.id, e.target.checked))} /><span>{course.label}</span>
       </label>)}</div>
+    </fieldset>
+    <fieldset className="assignment-section" disabled={busy}><legend>Role by cohort <span>one role per cohort</span></legend>
+      {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => (
+        <div className="assignment-cohort-role" key={cohort}>
+          <strong>{cohort}</strong>
+          <Select
+            ariaLabel={`Role for ${staff.name} in ${cohort}`}
+            value={cohortRoles[cohort] ?? defaultRole}
+            options={STAFF_ASSIGNMENT_ROLES.map(role => ({ value: role, label: role }))}
+            onChange={value => {
+              if (isStaffAssignmentRole(value)) setCohortRoles(roles => ({ ...roles, [cohort]: value }));
+            }}
+          />
+        </div>
+      ))}</div> : <p className="mini-note">Add cohort IDs to learners before assigning staff roles by cohort.</p>}
     </fieldset>
     <fieldset className="assignment-section" disabled={busy}><legend>Assigned learners <span>{learners.filter(p => learnerIds.includes(p.id) || (!!p.cloudUserId && learnerIds.includes(p.cloudUserId))).length} of {learners.length}</span></legend>
       <div className="assignment-quick-actions"><button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>

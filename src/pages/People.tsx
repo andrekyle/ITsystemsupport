@@ -5,7 +5,7 @@ import { combineLessonQuizEvidence, hasSavedAcademicWork, localLessonQuizEvidenc
 import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
 import type { SavedLessonAnswer } from "../lib/academicEvidence";
 import { WORKBOOK_SPECS } from "../data/workbookSpecs";
-import { canSeeCourse, canSeeProfile, useAssignments } from "../lib/assignments";
+import { canSeeCourse, canSeeProfile, staffRolesForProfile, useAssignments } from "../lib/assignments";
 import { StaffAssignmentsPanel } from "../components/StaffAssignments";
 import { isAdminRole } from "../types";
 import { cohortIds } from "../lib/cohorts";
@@ -233,6 +233,8 @@ export function ProfilePage({
   profile: Profile;
   onUpdateProfile: (patch: Partial<Profile>) => void;
 }) {
+  const assignments = useAssignments();
+  const staffRoles = staffRolesForProfile(profile, assignments);
   const [editing, setEditing] = useState(false);
   const [profileTab, setProfileTab] = useState("details");
   const profileTabs = [
@@ -388,7 +390,7 @@ export function ProfilePage({
         </span>
         My signature
       </h2>
-      {(profile.role === "Assessor" || profile.role === "Moderator") && (
+      {(staffRoles.has("Assessor") || staffRoles.has("Moderator")) && (
         <StaffRegistrationEditor profile={profile} onUpdateProfile={onUpdateProfile} />
       )}
       <SignatureEditor profile={profile} onUpdateProfile={onUpdateProfile} />

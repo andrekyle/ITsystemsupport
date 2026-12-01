@@ -1,4 +1,5 @@
 import { isAdminRole } from "../types";
+import { staffRolesForProfile, useAssignments } from "../lib/assignments";
 import { Fragment, useMemo, useRef, useState } from "react";
 import JSZip from "jszip";
 import { Icon } from "../icons";
@@ -778,7 +779,9 @@ export function OnboardingPage({
   route: Route;
   navigate: (r: Route) => void;
 }) {
-  const canManage = isAdminRole(profile.role) || profile.role === "Facilitator";
+  const assignments = useAssignments();
+  const staffRoles = staffRolesForProfile(profile, assignments);
+  const canManage = isAdminRole(profile.role) || staffRoles.has("Facilitator");
   const { packs, createPack, renamePack, removePack, addFiles, removeFile } = useOnboardingPacks();
 
   const [dialog, setDialog] = useState<{ pack: OnboardingPack | null } | null>(null);
@@ -789,7 +792,7 @@ export function OnboardingPage({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const canAccessStaffPacks = isAdminRole(profile.role) || profile.role === "Facilitator";
+  const canAccessStaffPacks = isAdminRole(profile.role) || staffRoles.has("Facilitator");
   const visiblePacks = useMemo(
     () => packs.filter((pack) => pack.audience !== "staff" || canAccessStaffPacks),
     [packs, canAccessStaffPacks]

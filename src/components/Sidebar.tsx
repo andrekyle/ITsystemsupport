@@ -5,6 +5,7 @@ import { isAdminRole, isStaff } from "../types";
 import type { ProgressState } from "../types";
 import { isInstalled, installHelpMessage, onInstallChange, promptInstall } from "../lib/install";
 import { AlertModal } from "./Modal";
+import { isAssignedStaff, staffRolesForProfile, useAssignments } from "../lib/assignments";
 
 // Sentence case: first letter uppercased, subsequent words lowercased, but
 // leave all-uppercase tokens (acronyms like LAN, SAQA, IT) untouched.
@@ -39,6 +40,8 @@ interface Props {
 
 export function Sidebar({ collapsed, route, profile, navigate }: Props) {
   const isPrivileged = isStaff(profile.role);
+  const assignments = useAssignments();
+  const staffRoles = staffRolesForProfile(profile, assignments);
   const [installed, setInstalled] = useState(isInstalled);
   const [installMsg, setInstallMsg] = useState<string | null>(null);
   useEffect(() => onInstallChange(() => setInstalled(isInstalled())), []);
@@ -101,7 +104,14 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
     { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
     { page: "trackerReport" as const, icon: "chart", label: "Moderation Queue" },
   ];
-  const nav = profile.role === "Assessor" ? assessorNav : profile.role === "Moderator" ? moderatorNav : learningNav;
+  const navGroups = [
+    ...(staffRoles.has("Facilitator") || isAdminRole(profile.role) ? [learningNav] : []),
+    ...(staffRoles.has("Assessor") ? [assessorNav] : []),
+    ...(staffRoles.has("Moderator") ? [moderatorNav] : []),
+  ];
+  const nav = isAssignedStaff(profile) && navGroups.length
+    ? navGroups.flat().filter((item, index, items) => items.findIndex(candidate => candidate.page === item.page) === index)
+    : learningNav;
 
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">

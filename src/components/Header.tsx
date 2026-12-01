@@ -1,4 +1,4 @@
-import { canSeeCourse, useAssignments } from "../lib/assignments";
+import { canSeeCourse, staffRolesForProfile, useAssignments } from "../lib/assignments";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import type { Profile, Route } from "../types";
@@ -176,7 +176,9 @@ export function Header({
   navigate,
 }: Props) {
   const assignments = useAssignments();
-  const hideLearningHeader = profile.role === "Assessor" || profile.role === "Moderator";
+  const staffRoles = staffRolesForProfile(profile, assignments);
+  const hideLearningHeader = !staffRoles.has("Facilitator") &&
+    (staffRoles.has("Assessor") || staffRoles.has("Moderator"));
   const loadedQualification = getCourses().find((course) => course.id === activeCourseId())?.meta.title ?? "Qualification";
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -195,10 +197,10 @@ export function Header({
       .filter(item => matches(item.title))
       .map(item => item.learnerId ?? item.id)
   ).size;
-  const assessmentCount = profile.role === "Assessor"
+  const assessmentCount = staffRoles.has("Assessor")
     ? activeTaskCount(title => title === "Assessment ready" || title.startsWith("Moderation correction") || title === "Moderation returned for correction")
     : 0;
-  const moderationCount = profile.role === "Moderator"
+  const moderationCount = staffRoles.has("Moderator")
     ? activeTaskCount(title => title === "Moderation required")
     : 0;
   const notifs = useMemo(() => {

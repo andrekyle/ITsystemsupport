@@ -8,7 +8,15 @@ import type { Profile } from "../types";
 import { isAdminRole } from "../types";
 import { activeCourse, activeCourseId, getCourses, setActiveCourse } from "../data/courses";
 import { TENANT } from "../lib/tenant";
-import { assignmentForKnownProfiles, canSeeCourse, isAssignedStaff, sameAssignedPerson, useAssignments } from "../lib/assignments";
+import {
+  assignmentForKnownProfiles,
+  canSeeCourse,
+  isAssignedStaff,
+  sameAssignedPerson,
+  staffRoleForCohort,
+  staffRolesForProfile,
+  useAssignments,
+} from "../lib/assignments";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { dedupeProfiles, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
 import { makeHeadlessClient, supabase } from "../lib/supabase";
@@ -65,7 +73,8 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     isAdminRole(profile.role) || !isAssignedStaff(profile) || idsFor(item).some(id => viewerAssignment.learnerIds.includes(id))
   ));
   const staffForLearner = (learner: Profile, role: Profile["role"]) => staff.filter(person => {
-    const roleMatches = person.role === role || (role === "Facilitator" && isAdminRole(person.role));
+    const assignedRole = staffRoleForCohort(person, learner.cohortId, assignments, knownProfiles);
+    const roleMatches = assignedRole === role || (role === "Facilitator" && isAdminRole(assignedRole));
     if (!roleMatches) return false;
     const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
     return assigned.courseIds.includes(activeCourseId()) && idsFor(learner).some(id => assigned.learnerIds.includes(id));
@@ -115,8 +124,8 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   function perform(row: typeof rows[number], next: DeliveryWorkflowStatus, actionNote = "") {
     const assignedAsAssessor = row.assessors.some(person => sameAssignedPerson(profile, person));
     const assignedAsModerator = row.moderators.some(person => sameAssignedPerson(profile, person));
-    if (next === "awaiting-moderation" && (profile.role !== "Assessor" || !assignedAsAssessor)) return;
-    if (["moderated", "returned"].includes(next) && (profile.role !== "Moderator" || !assignedAsModerator)) return;
+    if (next === "awaiting-moderation" && !assignedAsAssessor) return;
+    if (["moderated", "returned"].includes(next) && !assignedAsModerator) return;
     const learnerName = row.learner.name; let recipients: Profile[] = []; let title = "Programme workflow updated"; let body = `${learnerName}'s workflow was updated.`;
     if (next === "awaiting-assessment") { recipients = row.assessors; title = "Assessment ready"; body = `${profile.name} submitted ${learnerName}'s work for assessment.`; }
     else if (next === "awaiting-moderation") { recipients = row.moderators; title = "Moderation required"; body = `${profile.name} completed ${learnerName}'s assessment for ${course.meta.title}. Review and moderate the submitted evidence.`; }
@@ -181,14 +190,14 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
     <div className="delivery-filters no-print"><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search learner or facilitator" />
       <Select className="delivery-filter-select" ariaLabel="Filter by cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map(value => ({ value, label: value }))]} />
-      <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => item.role === "Facilitator" || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
+      <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => staffRolesForProfile(item, assignments, knownProfiles).has("Facilitator") || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "needs-assessment", label: "Needs assessment" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
     </div>
     <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></tr></thead><tbody>{visible.map(row => {
       const workflowStatus = row.workflow?.status ?? "draft"; const open = expanded === row.learner.id;
-      const canFacilitate = profile.role === "Facilitator" || isAdminRole(profile.role);
-      const canAssess = profile.role === "Assessor" && row.assessors.some(person => sameAssignedPerson(profile, person));
-      const canModerate = profile.role === "Moderator" && row.moderators.some(person => sameAssignedPerson(profile, person));
+      const canFacilitate = isAdminRole(profile.role) || row.facilitators.some(person => sameAssignedPerson(profile, person));
+      const canAssess = row.assessors.some(person => sameAssignedPerson(profile, person));
+      const canModerate = row.moderators.some(person => sameAssignedPerson(profile, person));
       const assessedItems = row.reviewList.filter(review => !!review.assessmentStamp);
       const moderatedItems = assessedItems.filter(review => !!review.moderationStamp);
       const assessmentComplete = row.analytics.poeDone > 0 && assessedItems.length >= row.analytics.poeDone;

@@ -8,18 +8,45 @@ import { hasPendingCloudWrite, writeFromCloud } from "./sync";
 
 export const ASSIGNMENTS_KEY = "itss.staff-assignments.shared";
 const CHANGE_EVENT = "itss:staff-assignments";
-export interface StaffAssignment { courseIds: string[]; learnerIds: string[] }
+export const STAFF_ASSIGNMENT_ROLES = ["Facilitator", "Assessor", "Moderator"] as const;
+export type StaffAssignmentRole = typeof STAFF_ASSIGNMENT_ROLES[number];
+export interface StaffAssignment {
+  courseIds: string[];
+  learnerIds: string[];
+  cohortRoles?: Record<string, StaffAssignmentRole>;
+}
 export type StaffAssignments = Record<string, StaffAssignment>;
 export const isAssignedStaff = (profile: Profile) =>
   ["Facilitator", "Assessor", "Moderator"].includes(profile.role);
 
+export function isStaffAssignmentRole(role: unknown): role is StaffAssignmentRole {
+  return STAFF_ASSIGNMENT_ROLES.some(candidate => candidate === role);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
 function parseAssignments(value: string): StaffAssignments {
   try {
     const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(Object.entries(parsed).filter(([, entry]) =>
-      entry && Array.isArray(entry.courseIds) && entry.courseIds.every((id: unknown) => typeof id === "string") &&
-      Array.isArray(entry.learnerIds) && entry.learnerIds.every((id: unknown) => typeof id === "string")));
+    if (!isRecord(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).flatMap(([id, raw]) => {
+      if (!isRecord(raw) || !Array.isArray(raw.courseIds) ||
+        !raw.courseIds.every((courseId: unknown) => typeof courseId === "string") ||
+        !Array.isArray(raw.learnerIds) ||
+        !raw.learnerIds.every((learnerId: unknown) => typeof learnerId === "string")) return [];
+      const rawCohortRoles = raw.cohortRoles;
+      const cohortRoles = isRecord(rawCohortRoles) &&
+        Object.values(rawCohortRoles).every(isStaffAssignmentRole)
+        ? rawCohortRoles as Record<string, StaffAssignmentRole>
+        : undefined;
+      return [[id, {
+        courseIds: raw.courseIds as string[],
+        learnerIds: raw.learnerIds as string[],
+        ...(cohortRoles ? { cohortRoles } : {}),
+      }]];
+    }));
   } catch { return {}; }
 }
 
@@ -38,6 +65,7 @@ export function assignmentFor(viewer: Profile, assignments: StaffAssignments): S
   return {
     courseIds: [...new Set([...(local?.courseIds ?? []), ...(cloud?.courseIds ?? [])])],
     learnerIds: [...new Set([...(local?.learnerIds ?? []), ...(cloud?.learnerIds ?? [])])],
+    cohortRoles: { ...(local?.cohortRoles ?? {}), ...(cloud?.cohortRoles ?? {}) },
   };
 }
 
@@ -67,7 +95,33 @@ export function assignmentForKnownProfiles(
   return {
     courseIds: [...new Set(resolved.flatMap(item => item.courseIds))],
     learnerIds: [...new Set(resolved.flatMap(item => item.learnerIds))],
+    cohortRoles: Object.assign({}, ...resolved.map(item => item.cohortRoles ?? {})),
   };
+}
+
+export function staffRoleForCohort(
+  staff: Profile,
+  cohortId: string | undefined,
+  assignments: StaffAssignments,
+  knownProfiles: Profile[] = []
+): Profile["role"] {
+  const cohortRoles = assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {};
+  return cohortId && Object.prototype.hasOwnProperty.call(cohortRoles, cohortId)
+    ? cohortRoles[cohortId]
+    : staff.role;
+}
+
+export function staffRolesForProfile(
+  staff: Profile,
+  assignments: StaffAssignments,
+  knownProfiles: Profile[] = []
+): Set<StaffAssignmentRole> {
+  const roles = new Set<StaffAssignmentRole>();
+  if (isStaffAssignmentRole(staff.role)) roles.add(staff.role);
+  for (const role of Object.values(assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {})) {
+    roles.add(role);
+  }
+  return roles;
 }
 
 export function canSeeCourse(viewer: Profile, courseId: string, assignments: StaffAssignments, knownProfiles: Profile[] = []): boolean {

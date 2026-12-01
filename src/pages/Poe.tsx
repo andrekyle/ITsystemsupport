@@ -1,4 +1,10 @@
-import { assignmentFor, assignmentForKnownProfiles, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import {
+  assignmentForKnownProfiles,
+  canSeeProfile,
+  isAssignedStaff,
+  staffRoleForCohort,
+  useAssignments,
+} from "../lib/assignments";
 import { isAdminRole } from "../types";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
@@ -79,6 +85,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   const viewingIds = [viewing.id, viewing.cloudUserId].filter((id): id is string => !!id);
   const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
     viewingIds.some(id => staffAssignment.learnerIds.includes(id));
+  const effectiveRole = viewing.role === "Learner" && assignedToViewing
+    ? staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles)
+    : profile.role;
   const readOnly = safeViewId !== profile.id && !isSuper;
   const canEdit = safeViewId === profile.id || isSuper;
   // Assigned assessors and moderators must be able to inspect the source evidence.
@@ -94,9 +103,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   // Assessment decisions belong to the assessor. Moderators review the
   // completed assessment from the Programme Delivery Tracker.
-  const canReview = profile.role === "Assessor" && viewing.role === "Learner" &&
+  const canReview = effectiveRole === "Assessor" && viewing.role === "Learner" &&
     assignedToViewing;
-  const canModerate = profile.role === "Moderator" && viewing.role === "Learner" && assignedToViewing;
+  const canModerate = effectiveRole === "Moderator" && viewing.role === "Learner" && assignedToViewing;
   const profileAliases = [...cloudProfileIds(viewing, cloud)];
   if (!profileAliases.includes(safeViewId)) profileAliases.push(safeViewId);
   const viewReviews = Object.fromEntries(
@@ -163,15 +172,15 @@ export function PoePage({ profile }: { profile: Profile }) {
       const stampLearnerId = profileAliases.find(id => !!freshReviews[id]?.[preview.itemId]) ?? canonicalViewId;
       const review = profileAliases.map(id => freshReviews[id]?.[preview.itemId]).filter((value): value is NonNullable<typeof value> => !!value)
         .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
-      if (profile.role === "Moderator" && !review) throw new Error("The assessment decision is not available yet.");
+      if (effectiveRole === "Moderator" && !review) throw new Error("The assessment decision is not available yet.");
       const registrationNumber = profile.registrationNumber?.trim();
       if (!registrationNumber) {
         throw new Error("Add your registration number to your profile before placing the stamp.");
       }
-      if (profile.role === "Moderator" && !review?.assessmentStamp) {
+      if (effectiveRole === "Moderator" && !review?.assessmentStamp) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
-      const sourceDoc = profile.role === "Moderator"
+      const sourceDoc = effectiveRole === "Moderator"
         ? review!.assessmentStamp!
         : preview.originalDoc;
       const source = await getFileBlob(sourceDoc);
@@ -179,7 +188,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       const pdf = await PDFDocument.load(await source.arrayBuffer());
       const page = pdf.getPages()[pdf.getPageCount() - 1];
       const { width } = page.getSize();
-      const isModeratorStamp = profile.role === "Moderator";
+      const isModeratorStamp = effectiveRole === "Moderator";
       const stampGap = 12;
       const stampWidth = Math.min(250, (width - 48 - stampGap) / 2);
       const stampHeight = 98;
@@ -216,12 +225,12 @@ export function PoePage({ profile }: { profile: Profile }) {
       const output = new Uint8Array(bytes.byteLength);
       output.set(bytes);
       const blob = new Blob([output.buffer], { type: "application/pdf" });
-      const stampedName = preview.originalDoc.name.replace(/\.pdf$/i, profile.role === "Moderator" ? "-moderated.pdf" : "-assessed.pdf");
+      const stampedName = preview.originalDoc.name.replace(/\.pdf$/i, effectiveRole === "Moderator" ? "-moderated.pdf" : "-assessed.pdf");
       const sharedDoc = await uploadFile(
-        `shared/poe-stamps/${canonicalViewId}/${preview.itemId}/${profile.role.toLowerCase()}`,
+        `shared/poe-stamps/${canonicalViewId}/${preview.itemId}/${effectiveRole.toLowerCase()}`,
         new File([blob], stampedName, { type: "application/pdf" })
       );
-      await setStamp(profile, stampLearnerId, preview.itemId, profile.role === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
+      await setStamp(profile, stampLearnerId, preview.itemId, effectiveRole === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
       const url = URL.createObjectURL(blob);
       setStampedPreview({ blob, url });
     } catch (reason) {
@@ -245,7 +254,7 @@ export function PoePage({ profile }: { profile: Profile }) {
 
   async function removePreviewStamp() {
     if (!preview) return;
-    const role = profile.role === "Moderator" ? "Moderator" : "Assessor";
+    const role = effectiveRole === "Moderator" ? "Moderator" : "Assessor";
     await clearStamp(reviewLearnerId(preview.itemId), preview.itemId, role);
     const fallback = role === "Moderator"
       ? viewReviews[preview.itemId]?.assessmentStamp ?? preview.originalDoc
@@ -272,12 +281,14 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (!moderationEditable) return;
     const note = moderationNotes[itemId]?.trim() ?? "";
     if (status === "returned" && !note) { setError("Record the corrective action required before referring this result to the assessor."); return; }
-    const completionRecipients = localProfiles.filter(person => ["Facilitator", "Assessor"].includes(person.role) && (() => {
-      const assigned = assignmentFor(person, assignments);
+    const completionRecipients = knownProfiles.filter(person => {
+      const role = staffRoleForCohort(person, viewing.cohortId, assignments, knownProfiles);
+      if (role !== "Facilitator" && role !== "Assessor") return false;
+      const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
       const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
       return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
-    })());
-    const recipients = completionRecipients.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id));
+    });
+    const recipients = [...new Set(completionRecipients.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id)))];
     setModeration(profile, reviewLearnerId(itemId), itemId, status, note || undefined);
     if (status === "returned") notifyWorkflow(profile, canonicalViewId, recipients,
       `Moderation correction: ${itemLabel}`,
@@ -453,7 +464,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   }
 
   const previewHasSavedStamp = !!preview && !!(
-    profile.role === "Moderator"
+    effectiveRole === "Moderator"
       ? viewReviews[preview.itemId]?.moderationStamp
       : viewReviews[preview.itemId]?.assessmentStamp
   );
@@ -486,7 +497,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         <div className="poe-viewer card">
           <Icon name="shield" size={18} />
           <span>
-            {profile.role} — {isSuper ? "viewing and managing" : "viewing (read-only)"} POE for
+            {effectiveRole} — {isSuper ? "viewing and managing" : "viewing (read-only)"} POE for
           </span>
           <Select
             value={safeViewId}
@@ -593,13 +604,13 @@ export function PoePage({ profile }: { profile: Profile }) {
             {sec.heading}
           </h2>
           <div className="card poe-table-card">
-            <table className={`data poe-table${profile.role === "Moderator" ? " moderator-view" : ""}`}>
+            <table className={`data poe-table${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
               <thead>
                 <tr>
                   <th>Item</th>
                   <th>Evidence</th>
-                  {profile.role === "Moderator" && <th>Assessor decision</th>}
-                  {profile.role === "Moderator" && <th>Moderation decision</th>}
+                  {effectiveRole === "Moderator" && <th>Assessor decision</th>}
+                  {effectiveRole === "Moderator" && <th>Moderation decision</th>}
                 </tr>
               </thead>
               <tbody>
@@ -622,7 +633,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                   </span>
                   <span className="t">
                     {item.label}
-                    {profile.role !== "Moderator" && (() => {
+                    {effectiveRole !== "Moderator" && (() => {
                       const rev = viewReviews[item.id];
                       if (!rev) return null;
                       return (
@@ -634,7 +645,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                             {rev.status === "competent" ? "Competent" : "Not yet competent"}
                           </span>
                           {rev.note && <span className="mini-note">“{rev.note}”</span>}
-                          {profile.role === "Assessor" && rev.moderation && (
+                          {effectiveRole === "Assessor" && rev.moderation && (
                             <span className={`poe-moderator-feedback ${rev.moderation.status}`}>
                               <strong>{rev.moderation.status === "returned" ? "Returned by moderator" : "Moderation complete"}</strong>
                               {rev.moderation.note && <span>{rev.moderation.note}</span>}
@@ -755,12 +766,12 @@ export function PoePage({ profile }: { profile: Profile }) {
                   )}
                 </div>
                 </td>
-                {profile.role === "Moderator" && <td className="poe-assessor-decision">{(() => {
+                {effectiveRole === "Moderator" && <td className="poe-assessor-decision">{(() => {
                   const rev = viewReviews[item.id];
                   if (!rev) return <span className="muted">Not assessed</span>;
                   return <><span className={`status-chip ${rev.status === "competent" ? "ok" : "bad"}`}>{rev.status === "competent" ? "Competent" : "Not yet competent"}</span><small>{rev.by} · {new Date(rev.at).toLocaleString()}</small>{rev.note && <span className="mini-note">“{rev.note}”</span>}</>;
                 })()}</td>}
-                {profile.role === "Moderator" && <td className="poe-item-moderation">{(() => {
+                {effectiveRole === "Moderator" && <td className="poe-item-moderation">{(() => {
                   const rev = viewReviews[item.id];
                   if (!rev) return <span className="muted">Awaiting assessment</span>;
                   return <div className="poe-item-moderation-panel">
@@ -808,7 +819,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                 {(canReview || canModerate) && /\.pdf$/i.test(preview.doc.name) && (
                   <button
                     type="button"
-                    className={`poe-stamp-button ${profile.role === "Moderator" ? "moderator" : "assessor"}`}
+                    className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
                     disabled={stampBusy}
                     onClick={() => void stampPreviewPdf()}
                   >
