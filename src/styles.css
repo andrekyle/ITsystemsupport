@@ -8384,6 +8384,12 @@ table.data.kv tr:last-child td {
   color: var(--ink);
   cursor: pointer;
 }
+.poe-preview-actions button:focus,
+.poe-preview-actions button:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.poe-preview-actions button:active:not(:disabled) { transform: translateY(1px); }
 .poe-preview-actions button:first-child { display: inline-flex; align-items: center; justify-content: center; padding-inline: 10px; }
 .poe-preview-actions .poe-stamp-button {
   padding-inline:10px;
@@ -8428,6 +8434,9 @@ table.data.kv tr:last-child td {
   height: 100%;
   touch-action: none;
 }
+.poe-pdf-mark-visible { transition: stroke 0.12s ease; }
+.removing-checkmark .poe-pdf-mark:hover .poe-pdf-mark-visible { stroke: #d62828 !important; }
+.removing-checkmark .poe-pdf-mark:focus-visible { outline: none; }
 .poe-pdf-loading,
 .poe-pdf-error { flex: 1; padding: 24px; color: #fff; background: #2a2a2a; }
 .poe-pdf-page-error {
@@ -8448,21 +8457,28 @@ table.data.kv tr:last-child td {
   cursor: pointer;
   white-space: nowrap;
 }
-.poe-place-check-button.active { border-color: #123a9a; color: #123a9a; background: #edf2ff; }
+.poe-place-check-button.active { border-color: var(--border); color: #123a9a; background: #edf2ff; }
 .poe-place-check-button:disabled { cursor: wait; opacity: .72; }
 .poe-mark-colors { display: flex; align-items: center; gap: 5px; }
 .poe-mark-color {
-  width: 18px;
-  height: 18px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 30px;
   padding: 0;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--border);
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  color: #fff;
   cursor: pointer;
+  transition: filter 0.12s ease, transform 0.12s ease;
 }
-.poe-mark-color.selected { box-shadow: 0 0 0 2px var(--ink); }
+.poe-preview-actions .poe-mark-color:first-child { padding: 0; }
+.poe-mark-color:hover:not(:disabled) { filter: brightness(0.9); }
+.poe-mark-color.selected { filter: brightness(0.82); }
 .poe-mark-color:disabled { cursor: not-allowed; opacity: .55; }
 .poe-mark-instructions { padding: 8px 14px; }
+.poe-mark-feedback { padding: 2px 14px 8px; }
 
 body:has(.poe-preview-panel) .app > .editing-layout,
 body:has(.poe-preview-panel) .app > .body {

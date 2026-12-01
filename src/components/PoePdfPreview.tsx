@@ -239,7 +239,7 @@ function PoePdfPage({
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
           aria-label={`Checkmark editing layer for PDF page ${pageNumber}`}
           style={{
-            cursor: placementEnabled ? "crosshair" : "default",
+            cursor: placementEnabled ? "crosshair" : removalEnabled ? "pointer" : "default",
             pointerEvents: placementEnabled || removalEnabled ? "auto" : "none",
           }}
           onClick={placeCheckmark}
@@ -248,23 +248,44 @@ function PoePdfPage({
             const points = mark.points.map((point) => viewport.convertToViewportPoint(point.x, point.y));
             const path = points.map(([x, y], pointIndex) => `${pointIndex ? "L" : "M"}${x} ${y}`).join(" ");
             const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
-            return color && <path
+            return color && <g
               key={index}
-              d={path}
-              fill="none"
-              stroke={color.hex}
-              strokeWidth={mark.thickness * viewport.scale}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ cursor: removalEnabled ? "pointer" : "inherit" }}
+              className="poe-pdf-mark"
+              role={removalEnabled ? "button" : undefined}
+              tabIndex={removalEnabled ? 0 : -1}
+              aria-label={removalEnabled ? `Remove ${color.label.toLowerCase()} checkmark from page ${pageNumber}` : undefined}
               onClick={(event) => {
                 event.stopPropagation();
-                if (removalEnabled) {
-                  event.preventDefault();
-                  onRemoveMark(mark);
-                }
+                if (removalEnabled) onRemoveMark(mark);
               }}
-            />;
+              onKeyDown={(event) => {
+                if (!removalEnabled || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                event.stopPropagation();
+                onRemoveMark(mark);
+              }}
+            >
+              <path
+                className="poe-pdf-mark-hit-area"
+                d={path}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={Math.max(24, mark.thickness * viewport.scale * 4)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pointerEvents="stroke"
+              />
+              <path
+                className="poe-pdf-mark-visible"
+                d={path}
+                fill="none"
+                stroke={color.hex}
+                strokeWidth={mark.thickness * viewport.scale}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pointerEvents="none"
+              />
+            </g>;
           })}
         </svg>
       )}

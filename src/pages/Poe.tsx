@@ -164,6 +164,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [placingCheckmark, setPlacingCheckmark] = useState(false);
   const [removingCheckmark, setRemovingCheckmark] = useState(false);
   const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>("green");
+  const [markActionFeedback, setMarkActionFeedback] = useState("");
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
@@ -177,6 +178,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         setStampedPreview(null);
         setPlacingCheckmark(false);
         setRemovingCheckmark(false);
+        setMarkActionFeedback("");
         setPdfMarks([]);
       }
     };
@@ -200,6 +202,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setStampedPreview(null);
     setPlacingCheckmark(false);
     setRemovingCheckmark(false);
+    setMarkActionFeedback("");
     setPdfMarks([]);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
@@ -227,6 +230,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setStampBusy(true);
     setPlacingCheckmark(false);
     setRemovingCheckmark(false);
+    setMarkActionFeedback("");
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
@@ -917,8 +921,13 @@ export function PoePage({ profile }: { profile: Profile }) {
                           aria-label={`${color.label} checkmark`}
                           title={`${color.label} checkmark`}
                           disabled={stampBusy || !!stampedPreview}
-                          onClick={() => setSelectedMarkColor(color.id)}
-                        />
+                          onClick={() => {
+                            setSelectedMarkColor(color.id);
+                            setMarkActionFeedback(`${color.label} checkmark colour selected.`);
+                          }}
+                        >
+                          {selectedMarkColor === color.id && <Icon name="check" size={13} />}
+                        </button>
                       ))}
                     </div>
                     <button
@@ -928,8 +937,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                       disabled={stampBusy || !!stampedPreview}
                       title={stampedPreview ? "Remove the current stamp before placing more checkmarks" : "Place a large checkmark on the PDF"}
                       onClick={() => {
-                        setPlacingCheckmark((enabled) => !enabled);
+                        const enabled = !placingCheckmark;
+                        setPlacingCheckmark(enabled);
                         setRemovingCheckmark(false);
+                        setMarkActionFeedback(enabled ? "Placement mode on. Click the PDF to add a checkmark." : "Placement mode cancelled.");
                       }}
                     >
                       {placingCheckmark ? "Cancel placement" : "Place check"}
@@ -941,8 +952,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                       disabled={stampBusy || !!stampedPreview || (!removingCheckmark && pdfMarks.length === 0)}
                       title="Select a placed checkmark to remove it"
                       onClick={() => {
-                        setRemovingCheckmark((enabled) => !enabled);
+                        const enabled = !removingCheckmark;
+                        setRemovingCheckmark(enabled);
                         setPlacingCheckmark(false);
+                        setMarkActionFeedback(enabled ? "Removal mode on. Click a checkmark to remove it." : "Removal mode cancelled.");
                       }}
                     >
                       {removingCheckmark ? "Cancel removal" : "Remove check"}
@@ -952,7 +965,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                         type="button"
                         className="poe-remove-stamp"
                         disabled={stampBusy}
-                        onClick={() => setPdfMarks((current) => current.slice(0, -1))}
+                        onClick={() => {
+                          setPdfMarks((current) => current.slice(0, -1));
+                          setMarkActionFeedback("Last checkmark removed.");
+                        }}
                         title="Undo the last checkmark"
                       >
                         Undo
@@ -990,6 +1006,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                     setStampedPreview(null);
                     setPlacingCheckmark(false);
                     setRemovingCheckmark(false);
+                    setMarkActionFeedback("");
                     setPdfMarks([]);
                   }}
                 >×</button>
@@ -997,6 +1014,7 @@ export function PoePage({ profile }: { profile: Profile }) {
             </header>
             {placingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Choose a colour, then click where the large checkmark should appear. All checkmarks will be included in the stamped PDF.</p>}
             {removingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click the checkmark you want to remove.</p>}
+            {markActionFeedback && !stampedPreview && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
             {stampedPreview && <p className="mini-note" role="status">Stamp saved. The signed PDF is shown below.</p>}
             {/\.pdf$/i.test(preview.doc.name)
               ? <PoePdfPreview
@@ -1005,8 +1023,16 @@ export function PoePage({ profile }: { profile: Profile }) {
                 removalEnabled={removingCheckmark && !stampedPreview}
                 marks={stampedPreview ? [] : pdfMarks}
                 selectedColor={selectedMarkColor}
-                onPlaceMark={(mark) => setPdfMarks((current) => [...current, mark])}
-                onRemoveMark={(mark) => setPdfMarks((current) => current.filter((candidate) => candidate !== mark))}
+                onPlaceMark={(mark) => {
+                  setPdfMarks((current) => [...current, mark]);
+                  setRemovingCheckmark(false);
+                  setMarkActionFeedback(`${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added.`);
+                }}
+                onRemoveMark={(mark) => {
+                  setPdfMarks((current) => current.filter((candidate) => candidate !== mark));
+                  if (pdfMarks.length <= 1) setRemovingCheckmark(false);
+                  setMarkActionFeedback("Checkmark removed.");
+                }}
               />
               : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}
         </section>
