@@ -69,15 +69,16 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   ]);
   const staff = profiles.filter(item => ["Facilitator", "Assessor", "Moderator", "Admin", "Super User"].includes(item.role));
   const viewerAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
+  const learnerIds = (learner: Profile) => [...new Set([...cloudProfileIds(learner, cloud), ...idsFor(learner)])];
   const learners = profiles.filter(item => item.role === "Learner" && isEnrolledInCourse(item, course.id) && (
-    isAdminRole(profile.role) || !isAssignedStaff(profile) || idsFor(item).some(id => viewerAssignment.learnerIds.includes(id))
+    isAdminRole(profile.role) || !isAssignedStaff(profile) || learnerIds(item).some(id => viewerAssignment.learnerIds.includes(id))
   ));
   const staffForLearner = (learner: Profile, role: Profile["role"]) => staff.filter(person => {
     const assignedRole = staffRoleForCohort(person, learner.cohortId, assignments, knownProfiles);
     const roleMatches = assignedRole === role || (role === "Facilitator" && isAdminRole(assignedRole));
     if (!roleMatches) return false;
     const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
-    return assigned.courseIds.includes(activeCourseId()) && idsFor(learner).some(id => assigned.learnerIds.includes(id));
+    return assigned.courseIds.includes(activeCourseId()) && learnerIds(learner).some(id => assigned.learnerIds.includes(id));
   });
   const learnerKey = learners.map(item => item.id).join("|");
   const rows = useMemo(() => learners.map(learner => {

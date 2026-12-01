@@ -96,7 +96,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   const viewing = profiles.find((p) => p.id === safeViewId) ?? profile;
   const canonicalViewId = canonicalProfileId(viewing, cloud);
   const staffAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
-  const viewingIds = [viewing.id, viewing.cloudUserId].filter((id): id is string => !!id);
+  const profileAliases = [...cloudProfileIds(viewing, cloud)];
+  if (!profileAliases.includes(safeViewId)) profileAliases.push(safeViewId);
+  const viewingIds = [...new Set([...profileAliases, viewing.cloudUserId].filter((id): id is string => !!id))];
   const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
     viewingIds.some(id => staffAssignment.learnerIds.includes(id));
   const effectiveRole = viewing.role === "Learner" && assignedToViewing
@@ -120,8 +122,6 @@ export function PoePage({ profile }: { profile: Profile }) {
   const canReview = effectiveRole === "Assessor" && viewing.role === "Learner" &&
     assignedToViewing;
   const canModerate = effectiveRole === "Moderator" && viewing.role === "Learner" && assignedToViewing;
-  const profileAliases = [...cloudProfileIds(viewing, cloud)];
-  if (!profileAliases.includes(safeViewId)) profileAliases.push(safeViewId);
   const viewReviews = Object.fromEntries(
     profileAliases.flatMap(id => Object.entries(reviews[id] ?? {}))
       .sort(([, a], [, b]) => Date.parse(a.at) - Date.parse(b.at))
@@ -143,6 +143,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
   const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
   const [placingCheckmark, setPlacingCheckmark] = useState(false);
+  const [removingCheckmark, setRemovingCheckmark] = useState(false);
   const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>("green");
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
@@ -156,6 +157,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         setPreview(null);
         setStampedPreview(null);
         setPlacingCheckmark(false);
+        setRemovingCheckmark(false);
         setPdfMarks([]);
       }
     };
@@ -178,6 +180,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setError(null);
     setStampedPreview(null);
     setPlacingCheckmark(false);
+    setRemovingCheckmark(false);
     setPdfMarks([]);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
@@ -204,6 +207,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     }
     setStampBusy(true);
     setPlacingCheckmark(false);
+    setRemovingCheckmark(false);
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
@@ -839,6 +843,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       <button aria-pressed={rev.moderation?.status === "confirmed"} disabled={!moderationEditable} className={rev.moderation?.status === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, item.label, "confirmed")}>Uphold result</button>
                       <button aria-pressed={rev.moderation?.status === "returned"} disabled={!moderationEditable} className={rev.moderation?.status === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, item.label, "returned")}>Refer for corrective action</button>
                     </div>
+                    {!moderationEditable && <small className="mini-note" role="status">{!canModerate ? "You are not assigned to moderate this learner in this cohort and qualification." : "The assessor must submit this learner's assessment for moderation in the Programme Delivery Tracker first."}</small>}
                     <div className="poe-moderation-note-field">
                       <span>Moderator note {rev.moderation?.status === "returned" && <em>Required</em>}</span>
                       <textarea
@@ -899,9 +904,25 @@ export function PoePage({ profile }: { profile: Profile }) {
                       aria-pressed={placingCheckmark}
                       disabled={stampBusy || !!stampedPreview}
                       title={stampedPreview ? "Remove the current stamp before placing more checkmarks" : "Place a large checkmark on the PDF"}
-                      onClick={() => setPlacingCheckmark((enabled) => !enabled)}
+                      onClick={() => {
+                        setPlacingCheckmark((enabled) => !enabled);
+                        setRemovingCheckmark(false);
+                      }}
                     >
                       {placingCheckmark ? "Cancel placement" : "Place check"}
+                    </button>
+                    <button
+                      type="button"
+                      className={`poe-place-check-button${removingCheckmark ? " active" : ""}`}
+                      aria-pressed={removingCheckmark}
+                      disabled={stampBusy || !!stampedPreview || (!removingCheckmark && pdfMarks.length === 0)}
+                      title="Select a placed checkmark to remove it"
+                      onClick={() => {
+                        setRemovingCheckmark((enabled) => !enabled);
+                        setPlacingCheckmark(false);
+                      }}
+                    >
+                      {removingCheckmark ? "Cancel removal" : "Remove check"}
                     </button>
                     {pdfMarks.length > 0 && !stampedPreview && (
                       <button
@@ -945,20 +966,24 @@ export function PoePage({ profile }: { profile: Profile }) {
                     setPreview(null);
                     setStampedPreview(null);
                     setPlacingCheckmark(false);
+                    setRemovingCheckmark(false);
                     setPdfMarks([]);
                   }}
                 >×</button>
               </div>
             </header>
             {placingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Choose a colour, then click where the large checkmark should appear. All checkmarks will be included in the stamped PDF.</p>}
+            {removingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click the checkmark you want to remove.</p>}
             {stampedPreview && <p className="mini-note" role="status">Stamp saved. The signed PDF is shown below.</p>}
             {/\.pdf$/i.test(preview.doc.name)
               ? <PoePdfPreview
                 src={stampedPreview?.url ?? preview.url}
                 placementEnabled={placingCheckmark && !stampedPreview}
+                removalEnabled={removingCheckmark && !stampedPreview}
                 marks={stampedPreview ? [] : pdfMarks}
                 selectedColor={selectedMarkColor}
                 onPlaceMark={(mark) => setPdfMarks((current) => [...current, mark])}
+                onRemoveMark={(mark) => setPdfMarks((current) => current.filter((candidate) => candidate !== mark))}
               />
               : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}
         </section>

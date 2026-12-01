@@ -40,15 +40,19 @@ function errorText(error: unknown) {
 export function PoePdfPreview({
   src,
   placementEnabled,
+  removalEnabled,
   marks,
   selectedColor,
   onPlaceMark,
+  onRemoveMark,
 }: {
   src: string;
   placementEnabled: boolean;
+  removalEnabled: boolean;
   marks: PoePdfMark[];
   selectedColor: PoeMarkColorId;
   onPlaceMark: (mark: PoePdfMark) => void;
+  onRemoveMark: (mark: PoePdfMark) => void;
 }) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
@@ -74,16 +78,18 @@ export function PoePdfPreview({
   if (!document) return <div className="poe-pdf-loading" role="status">Loading PDF…</div>;
 
   return (
-    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}`}>
+    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}${removalEnabled ? " removing-checkmark" : ""}`}>
       {Array.from({ length: document.numPages }, (_, index) => (
         <PoePdfPage
           key={`${src}-${index + 1}`}
           document={document}
           pageNumber={index + 1}
           placementEnabled={placementEnabled}
+          removalEnabled={removalEnabled}
           marks={marks.filter((mark) => mark.pageNumber === index + 1)}
           selectedColor={selectedColor}
           onPlaceMark={onPlaceMark}
+          onRemoveMark={onRemoveMark}
         />
       ))}
     </div>
@@ -94,16 +100,20 @@ function PoePdfPage({
   document,
   pageNumber,
   placementEnabled,
+  removalEnabled,
   marks,
   selectedColor,
   onPlaceMark,
+  onRemoveMark,
 }: {
   document: PDFDocumentProxy;
   pageNumber: number;
   placementEnabled: boolean;
+  removalEnabled: boolean;
   marks: PoePdfMark[];
   selectedColor: PoeMarkColorId;
   onPlaceMark: (mark: PoePdfMark) => void;
+  onRemoveMark: (mark: PoePdfMark) => void;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -227,8 +237,11 @@ function PoePdfPage({
         <svg
           className="poe-pdf-draw-layer"
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
-          aria-label={`Checkmark placement layer for PDF page ${pageNumber}`}
-          style={{ cursor: placementEnabled ? "crosshair" : "default", pointerEvents: placementEnabled ? "auto" : "none" }}
+          aria-label={`Checkmark editing layer for PDF page ${pageNumber}`}
+          style={{
+            cursor: placementEnabled ? "crosshair" : "default",
+            pointerEvents: placementEnabled || removalEnabled ? "auto" : "none",
+          }}
           onClick={placeCheckmark}
         >
           {marks.map((mark, index) => {
@@ -243,6 +256,14 @@ function PoePdfPage({
               strokeWidth={mark.thickness * viewport.scale}
               strokeLinecap="round"
               strokeLinejoin="round"
+              style={{ cursor: removalEnabled ? "pointer" : "inherit" }}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (removalEnabled) {
+                  event.preventDefault();
+                  onRemoveMark(mark);
+                }
+              }}
             />;
           })}
         </svg>
