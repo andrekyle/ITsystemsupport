@@ -7053,6 +7053,12 @@ textarea:focus {
 .assignment-course-grid label,.assignment-learner-grid label { display:flex; align-items:center; gap:7px; min-width:0; padding:4px 2px; border:0; border-radius:0; background:none!important; cursor:pointer; }
 .assignment-course-grid label:hover,.assignment-learner-grid label:hover,.assignment-course-grid label.selected,.assignment-learner-grid label.selected { border:0; background:none; }
 .assignment-course-grid input,.assignment-learner-grid input { width:14px; height:14px; flex:none; accent-color:var(--primary); }
+.assignment-cohort-roles { display:grid; gap:8px; }
+.assignment-cohort-role { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.assignment-cohort-role > strong { min-width:120px; font-size:12px; }
+.assignment-role-options { display:flex; flex-wrap:wrap; gap:6px 14px; }
+.assignment-role-options label { display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; }
+.assignment-role-options input { width:14px; height:14px; accent-color:var(--primary); }
 .assignment-quick-actions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
 .assignment-cohort-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; padding:0; border-radius:0; background:none; }
 .assignment-cohort-bar > label { font-size:12px; font-weight:700; }

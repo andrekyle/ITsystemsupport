@@ -3,6 +3,7 @@ import {
   canSeeProfile,
   isAssignedStaff,
   staffRoleForCohort,
+  staffRolesForCohort,
   useAssignments,
 } from "../lib/assignments";
 import { isAdminRole } from "../types";
@@ -100,10 +101,11 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
-    const role = staffRoleForCohort(profile, p.cohortId, assignments, knownProfiles);
+    const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
     const status = workflowForLearner(p)?.status ?? "";
-    if (role === "Moderator") return ["awaiting-moderation", "moderated", "returned"].includes(status);
-    if (role === "Assessor") return ["awaiting-assessment", "returned"].includes(status);
+    if (roles.has("Facilitator")) return true;
+    if (roles.has("Moderator")) return ["awaiting-moderation", "moderated", "returned"].includes(status);
+    if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(status);
     return true;
   }).sort((a, b) =>
     a.id === profile.id
@@ -121,8 +123,13 @@ export function PoePage({ profile }: { profile: Profile }) {
   const viewingIds = [...new Set([...profileAliases, viewing.cloudUserId].filter((id): id is string => !!id))];
   const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
     viewingIds.some(id => staffAssignment.learnerIds.includes(id));
+  const viewingRoles = staffRolesForCohort(profile, viewing.cohortId, assignments, knownProfiles);
   const effectiveRole = viewing.role === "Learner" && assignedToViewing
-    ? staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles)
+    ? viewingRoles.has("Moderator")
+      ? "Moderator"
+      : viewingRoles.has("Assessor")
+        ? "Assessor"
+        : staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles)
     : profile.role;
   const readOnly = safeViewId !== profile.id && !isSuper;
   const canEdit = safeViewId === profile.id || isSuper;
@@ -138,9 +145,10 @@ export function PoePage({ profile }: { profile: Profile }) {
   const { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp } = usePoeReviews();
   // Assessment decisions belong to the assessor. Moderators review the
   // completed assessment from the Programme Delivery Tracker.
-  const canReview = effectiveRole === "Assessor" && viewing.role === "Learner" &&
+  const canReview = viewingRoles.has("Assessor") && effectiveRole === "Assessor" && viewing.role === "Learner" &&
     assignedToViewing;
-  const canModerate = effectiveRole === "Moderator" && viewing.role === "Learner" && assignedToViewing;
+  const canModerate = viewingRoles.has("Moderator") && effectiveRole === "Moderator" &&
+    viewing.role === "Learner" && assignedToViewing;
   const viewReviews = Object.fromEntries(
     profileAliases.flatMap(id => Object.entries(reviews[id] ?? {}))
       .sort(([, a], [, b]) => Date.parse(a.at) - Date.parse(b.at))
@@ -369,8 +377,8 @@ export function PoePage({ profile }: { profile: Profile }) {
     const note = moderationNotes[itemId]?.trim() ?? "";
     if (status === "returned" && !note) { setError("Record the corrective action required before referring this result to the assessor."); return; }
     const completionRecipients = knownProfiles.filter(person => {
-      const role = staffRoleForCohort(person, viewing.cohortId, assignments, knownProfiles);
-      if (role !== "Facilitator" && role !== "Assessor") return false;
+      const roles = staffRolesForCohort(person, viewing.cohortId, assignments, knownProfiles);
+      if (!roles.has("Facilitator") && !roles.has("Assessor")) return false;
       const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
       const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
       return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;

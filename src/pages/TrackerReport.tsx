@@ -13,7 +13,7 @@ import {
   canSeeCourse,
   isAssignedStaff,
   sameAssignedPerson,
-  staffRoleForCohort,
+  staffRolesForCohort,
   staffRolesForProfile,
   useAssignments,
 } from "../lib/assignments";
@@ -74,8 +74,8 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     isAdminRole(profile.role) || !isAssignedStaff(profile) || learnerIds(item).some(id => viewerAssignment.learnerIds.includes(id))
   ));
   const staffForLearner = (learner: Profile, role: Profile["role"]) => staff.filter(person => {
-    const assignedRole = staffRoleForCohort(person, learner.cohortId, assignments, knownProfiles);
-    const roleMatches = assignedRole === role || (role === "Facilitator" && isAdminRole(assignedRole));
+    const assignedRoles = staffRolesForCohort(person, learner.cohortId, assignments, knownProfiles);
+    const roleMatches = assignedRoles.has(role) || (role === "Facilitator" && [...assignedRoles].some(isAdminRole));
     if (!roleMatches) return false;
     const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
     return assigned.courseIds.includes(activeCourseId()) && learnerIds(learner).some(id => assigned.learnerIds.includes(id));
@@ -102,10 +102,11 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   }).map(row => ({ ...row, behind: row.analytics.atRisk }))
     .filter(row => {
       if (isAdminRole(profile.role) || !isAssignedStaff(profile)) return true;
-      const role = staffRoleForCohort(profile, row.learner.cohortId, assignments, knownProfiles);
+      const roles = staffRolesForCohort(profile, row.learner.cohortId, assignments, knownProfiles);
       const workflowStatus = row.workflow?.status ?? "";
-      if (role === "Moderator") return ["awaiting-moderation", "moderated", "returned"].includes(workflowStatus);
-      if (role === "Assessor") return ["awaiting-assessment", "returned"].includes(workflowStatus);
+      if (roles.has("Facilitator")) return true;
+      if (roles.has("Moderator")) return ["awaiting-moderation", "moderated", "returned"].includes(workflowStatus);
+      if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(workflowStatus);
       return true;
     }),
   [learnerKey, records, reviews, assignments, cloud, profile]);

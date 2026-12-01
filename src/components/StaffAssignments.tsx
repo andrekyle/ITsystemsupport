@@ -8,6 +8,7 @@ import {
   isAssignedStaff,
   isStaffAssignmentRole,
   saveStaffAssignment,
+  staffRolesAreCompatible,
   STAFF_ASSIGNMENT_ROLES,
   useAssignments,
   type StaffAssignment,
@@ -109,20 +110,35 @@ function AssignmentForm({ viewer, staff, people, current }: {
         <input type="checkbox" checked={courseIds.includes(course.id)} onChange={e => setCourseIds(toggle(courseIds, course.id, e.target.checked))} /><span>{course.label}</span>
       </label>)}</div>
     </fieldset>
-    <fieldset className="assignment-section" disabled={busy}><legend>Role by cohort <span>one role per cohort</span></legend>
-      {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => (
-        <div className="assignment-cohort-role" key={cohort}>
+    <fieldset className="assignment-section" disabled={busy}><legend>Roles by cohort <span>select all that apply</span></legend>
+      {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => {
+        const selected = cohortRoles[cohort] ?? [defaultRole];
+        return <div className="assignment-cohort-role" key={cohort}>
           <strong>{cohort}</strong>
-          <Select
-            ariaLabel={`Role for ${staff.name} in ${cohort}`}
-            value={cohortRoles[cohort] ?? defaultRole}
-            options={STAFF_ASSIGNMENT_ROLES.map(role => ({ value: role, label: role }))}
-            onChange={value => {
-              if (isStaffAssignmentRole(value)) setCohortRoles(roles => ({ ...roles, [cohort]: value }));
-            }}
-          />
-        </div>
-      ))}</div> : <p className="mini-note">Add cohort IDs to learners before assigning staff roles by cohort.</p>}
+          <div className="assignment-role-options" role="group" aria-label={`Roles for ${staff.name} in ${cohort}`}>
+            {STAFF_ASSIGNMENT_ROLES.map(role => (
+              <label key={role}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(role)}
+                  disabled={!selected.includes(role) && !staffRolesAreCompatible([...selected, role])}
+                  onChange={event => setCohortRoles(roles => {
+                    const current = roles[cohort] ?? [defaultRole];
+                    return {
+                      ...roles,
+                      [cohort]: event.target.checked
+                        ? [...new Set([...current, role])]
+                        : current.filter(item => item !== role),
+                    };
+                  })}
+                />
+                <span>{role}</span>
+              </label>
+            ))}
+          </div>
+        </div>;
+      })}</div> : <p className="mini-note">Add cohort IDs to learners before assigning staff roles by cohort.</p>}
+      {cohorts.length > 0 && <p className="mini-note">A staff member can be a Facilitator and Assessor in the same cohort, but cannot be both an Assessor and Moderator.</p>}
     </fieldset>
     <fieldset className="assignment-section" disabled={busy}><legend>Assigned learners <span>{learners.filter(p => learnerIds.includes(p.id) || (!!p.cloudUserId && learnerIds.includes(p.cloudUserId))).length} of {learners.length}</span></legend>
       <div className="assignment-quick-actions"><button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>

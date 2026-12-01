@@ -13,7 +13,7 @@ export type StaffAssignmentRole = typeof STAFF_ASSIGNMENT_ROLES[number];
 export interface StaffAssignment {
   courseIds: string[];
   learnerIds: string[];
-  cohortRoles?: Record<string, StaffAssignmentRole>;
+  cohortRoles?: Record<string, StaffAssignmentRole[]>;
 }
 export type StaffAssignments = Record<string, StaffAssignment>;
 export const isAssignedStaff = (profile: Profile) =>
@@ -21,6 +21,10 @@ export const isAssignedStaff = (profile: Profile) =>
 
 export function isStaffAssignmentRole(role: unknown): role is StaffAssignmentRole {
   return STAFF_ASSIGNMENT_ROLES.some(candidate => candidate === role);
+}
+
+export function staffRolesAreCompatible(roles: readonly StaffAssignmentRole[]): boolean {
+  return !(roles.includes("Assessor") && roles.includes("Moderator"));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,8 +42,14 @@ function parseAssignments(value: string): StaffAssignments {
         !raw.learnerIds.every((learnerId: unknown) => typeof learnerId === "string")) return [];
       const rawCohortRoles = raw.cohortRoles;
       const cohortRoles = isRecord(rawCohortRoles) &&
-        Object.values(rawCohortRoles).every(isStaffAssignmentRole)
-        ? rawCohortRoles as Record<string, StaffAssignmentRole>
+        Object.values(rawCohortRoles).every(value =>
+          isStaffAssignmentRole(value) ||
+          (Array.isArray(value) && value.every(isStaffAssignmentRole) && staffRolesAreCompatible(value))
+        )
+        ? Object.fromEntries(Object.entries(rawCohortRoles).map(([cohort, value]) => [
+          cohort,
+          Array.isArray(value) ? [...new Set(value)] : [value],
+        ])) as Record<string, StaffAssignmentRole[]>
         : undefined;
       return [[id, {
         courseIds: raw.courseIds as string[],
@@ -99,20 +109,31 @@ export function assignmentForKnownProfiles(
   };
 }
 
+export function staffRolesForCohort(
+  staff: Profile,
+  cohortId: string | undefined,
+  assignments: StaffAssignments,
+  knownProfiles: Profile[] = []
+): Set<Profile["role"]> {
+  const cohortRoles = assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {};
+  const normalizedCohortId = cohortId?.trim();
+  const cohortEntry = normalizedCohortId && Object.prototype.hasOwnProperty.call(cohortRoles, normalizedCohortId)
+    ? cohortRoles[normalizedCohortId]
+    : normalizedCohortId
+      ? Object.entries(cohortRoles).find(([assignedCohortId]) => assignedCohortId.trim() === normalizedCohortId)?.[1]
+      : undefined;
+  if (cohortEntry !== undefined) return new Set(cohortEntry);
+  return isAssignedStaff(staff) ? new Set([staff.role]) : new Set();
+}
+
 export function staffRoleForCohort(
   staff: Profile,
   cohortId: string | undefined,
   assignments: StaffAssignments,
   knownProfiles: Profile[] = []
 ): Profile["role"] {
-  const cohortRoles = assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {};
-  const normalizedCohortId = cohortId?.trim();
-  if (!normalizedCohortId) return staff.role;
-  const cohortRole = Object.prototype.hasOwnProperty.call(cohortRoles, normalizedCohortId)
-    ? cohortRoles[normalizedCohortId]
-    : Object.entries(cohortRoles)
-        .find(([assignedCohortId]) => assignedCohortId.trim() === normalizedCohortId)?.[1];
-  return cohortRole ?? staff.role;
+  const roles = staffRolesForCohort(staff, cohortId, assignments, knownProfiles);
+  return roles.has(staff.role) ? staff.role : roles.values().next().value ?? staff.role;
 }
 
 export function staffRolesForProfile(
@@ -122,8 +143,8 @@ export function staffRolesForProfile(
 ): Set<StaffAssignmentRole> {
   const roles = new Set<StaffAssignmentRole>();
   if (isStaffAssignmentRole(staff.role)) roles.add(staff.role);
-  for (const role of Object.values(assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {})) {
-    roles.add(role);
+  for (const cohortRoleSet of Object.values(assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {})) {
+    for (const role of cohortRoleSet) roles.add(role);
   }
   return roles;
 }
@@ -198,6 +219,11 @@ export function useAssignments(): StaffAssignments {
 
 export function saveStaffAssignment(viewer: Profile, staff: Profile, assignment: StaffAssignment) {
   if (!isAdminRole(viewer.role)) throw new Error("Only administrators can change assignments.");
+  for (const [cohortId, roles] of Object.entries(assignment.cohortRoles ?? {})) {
+    if (!staffRolesAreCompatible(roles)) {
+      throw new Error(`A staff member cannot be both an assessor and moderator for ${cohortId}.`);
+    }
+  }
   const next = readAssignments();
   // Retain both identifiers so seeded and signed-in copies resolve consistently.
   next[staff.id] = assignment;
