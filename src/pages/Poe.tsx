@@ -100,8 +100,11 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
-    if (staffRoleForCohort(profile, p.cohortId, assignments, knownProfiles) !== "Moderator") return true;
-    return ["awaiting-moderation", "moderated", "returned"].includes(workflowForLearner(p)?.status ?? "");
+    const role = staffRoleForCohort(profile, p.cohortId, assignments, knownProfiles);
+    const status = workflowForLearner(p)?.status ?? "";
+    if (role === "Moderator") return ["awaiting-moderation", "moderated", "returned"].includes(status);
+    if (role === "Assessor") return ["awaiting-assessment", "returned"].includes(status);
+    return true;
   }).sort((a, b) =>
     a.id === profile.id
       ? -1

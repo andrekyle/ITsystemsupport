@@ -8107,6 +8107,13 @@ table.data.kv tr:last-child td {
   color: var(--azure);
 }
 
+.poe-viewer .nice-select-panel {
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .poe-progress {
   max-width: 1200px;
   padding: 20px 16px 20px 24px;
@@ -8337,8 +8344,9 @@ table.data.kv tr:last-child td {
 }
 .poe-preview-panel > header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   min-height: 48px;
   padding: 6px 10px;
@@ -8346,6 +8354,7 @@ table.data.kv tr:last-child td {
 }
 .poe-preview-panel > header > div:first-child {
   display: flex;
+  flex: 1 1 100%;
   flex-direction: column;
   min-width: 0;
 }
@@ -8357,7 +8366,15 @@ table.data.kv tr:last-child td {
   line-height:1.2;
 }
 .poe-preview-panel > header span { color: var(--ink-3); font-size: 10px; line-height:1.2; }
-.poe-preview-actions { display: flex; flex:0 0 auto; align-items: center; gap: 5px; }
+.poe-preview-actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
 .poe-preview-actions button {
   min-height: 30px;
   padding: 4px 9px;

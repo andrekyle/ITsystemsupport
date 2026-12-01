@@ -100,8 +100,14 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       moderators: staffForLearner(learner, "Moderator"),
     };
   }).map(row => ({ ...row, behind: row.analytics.atRisk }))
-    .filter(row => !row.moderators.some(person => sameAssignedPerson(profile, person)) ||
-      ["awaiting-moderation", "moderated", "returned"].includes(row.workflow?.status ?? "")),
+    .filter(row => {
+      if (isAdminRole(profile.role) || !isAssignedStaff(profile)) return true;
+      const role = staffRoleForCohort(profile, row.learner.cohortId, assignments, knownProfiles);
+      const workflowStatus = row.workflow?.status ?? "";
+      if (role === "Moderator") return ["awaiting-moderation", "moderated", "returned"].includes(workflowStatus);
+      if (role === "Assessor") return ["awaiting-assessment", "returned"].includes(workflowStatus);
+      return true;
+    }),
   [learnerKey, records, reviews, assignments, cloud, profile]);
   const assessedCount = (row: typeof rows[number]) => row.reviewList.filter(review => !!review.assessmentStamp).length;
   const isAssessmentComplete = (row: typeof rows[number]) => row.analytics.poeDone > 0 && assessedCount(row) >= row.analytics.poeDone;
