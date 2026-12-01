@@ -25,6 +25,7 @@ import { fetchAccountProfiles, fetchCloudDirectory } from "../lib/directory";
 import { ConfirmModal } from "./Modal";
 import { isSuperUserIdentity, profileMatchesCloudIdentity, resolveCloudProfile, resolveOwnedCloudProfile } from "../lib/cloudProfile";
 import { TENANT } from "../lib/tenant";
+import { flushKey } from "../lib/sync";
 
 type CloudIdentity = { userId: string; email: string | null };
 
@@ -84,6 +85,7 @@ export function SignIn({
   const [checkingCloudProfile, setCheckingCloudProfile] = useState(!!cloudIdentity);
   const [cloudProfileError, setCloudProfileError] = useState("");
   const [lookupAttempt, setLookupAttempt] = useState(0);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
     if (!cloudIdentity) return;
@@ -218,6 +220,25 @@ export function SignIn({
     }
   }
 
+  async function saveProfileToCloud(p: Profile): Promise<boolean> {
+    if (!cloudIdentity || !profileMatchesCloudIdentity(p, cloudIdentity)) return true;
+    setSavingProfile(true);
+    try {
+      await flushKey("itss.profiles", true);
+      const savedProfiles = await fetchAccountProfiles(cloudIdentity.userId);
+      if (!savedProfiles?.some(profile => profile.id === p.id)) {
+        throw new Error("Supabase did not return this profile from the signed-in account’s profile list. Check that the app and dashboard use the same Supabase project and Investec tenant.");
+      }
+      return true;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "The cloud save failed.";
+      setDupError(`The profile is saved on this device, but Supabase did not confirm the save. ${detail}`);
+      return false;
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
   // The account owner (or the last person who used this device) should show
   // at the top of the picker so a super/facilitator with a large list of
   // seeded student profiles doesn't accidentally sign in as a student.
@@ -289,6 +310,7 @@ export function SignIn({
     const existing = await findExisting({ name });
     if (existing) {
       if (!existing.isLocal) adoptCloudProfile(existing.match);
+      if (!(await saveProfileToCloud(existing.match))) return;
       // A profile already exists for this person — sign them in with it
       // instead of forcing a duplicate. Password prompt handled by pickProfile.
       pickProfile(existing.match);
@@ -319,6 +341,7 @@ export function SignIn({
         ? updateProfile(p.id, { cloudUserId: cloudIdentity.userId }) ?? p
         : p;
       setProfiles(loadProfiles());
+      if (!(await saveProfileToCloud(linked))) return;
       logAudit(p, "account.create", `Created ${role} account at sign-in`);
       logAudit(p, "auth.signin", "Signed in");
       onSignIn(linked);
@@ -549,9 +572,9 @@ export function SignIn({
                 placeholder="Protects your profile on this device"
               />
             </div>
-            <button className="btn block" type="submit" disabled={role === "Learner"}>
+            <button className="btn block" type="submit" disabled={role === "Learner" || savingProfile}>
               <Icon name="signout" size={17} style={{ transform: "rotate(180deg)" }} />
-              Continue
+              {savingProfile ? "Saving profile…" : "Continue"}
             </button>
             {dupError && <p className="auth-error" style={{ marginTop: 8 }}>{dupError}</p>}
             {(profiles.length > 0 || cloudEnabled) && <div className="divider">or</div>}

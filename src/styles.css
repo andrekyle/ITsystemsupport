@@ -3478,6 +3478,31 @@ td .with-ico .ico {
 .investec-gate .gate-card form button[type="submit"] { color: #fff; background: #303749 !important; border-color: #303749 !important; box-shadow: none; }
 .investec-gate .gate-card .logo { color: #303749; }
 .investec-gate .gate-card { position: relative; overflow: hidden; }
+.investec-gate {
+  color-scheme: light;
+  color: #252a34;
+  background: #f7f7f5;
+}
+.investec-gate .gate-card {
+  color: #252a34;
+  background: #fff;
+  border-color: #dededc;
+}
+.investec-gate .gate-card h1 { color: #173f38; }
+.investec-gate .gate-card .sub,
+.investec-gate .gate-card .muted { color: #5c6d68; }
+.investec-gate .field label { color: #252a34; }
+.investec-gate .field input {
+  color: #252a34;
+  background: #fff;
+  border-color: #c9cdd3;
+  color-scheme: light;
+}
+.investec-gate .field input::placeholder { color: #737984; opacity: 1; }
+.investec-gate .pw-toggle { color: #626a75; }
+.investec-gate .auth-error { color: #b42332; }
+.investec-gate .gate-card .btn.ghost { color: #303749; }
+.investec-gate .gate-card .btn.ghost:hover { color: #202638; }
 .investec-auth-zebra { position: absolute; top: 22px; right: 24px; display: block; width: 155px; height: 105px; object-fit: contain; object-position: center bottom; margin: 0; opacity: .9; }
 
 .tenant-logo { display:block; max-width:220px; max-height:58px; object-fit:contain; }
