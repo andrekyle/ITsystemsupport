@@ -1,18 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-export const POE_MARKUP_RGB = [0.07, 0.22, 0.62] as const;
-const MARKUP_COLOR = "rgb(18, 56, 158)";
+export const POE_MARK_COLORS = [
+  { id: "red", label: "Red", hex: "#d62828", rgb: [0.84, 0.16, 0.16] as const },
+  { id: "green", label: "Green", hex: "#218c4b", rgb: [0.13, 0.55, 0.29] as const },
+  { id: "pink", label: "Pink", hex: "#e84393", rgb: [0.91, 0.26, 0.58] as const },
+  { id: "purple", label: "Purple", hex: "#7651c9", rgb: [0.46, 0.32, 0.79] as const },
+] as const;
 
-export interface PoePdfStroke {
+export type PoeMarkColorId = typeof POE_MARK_COLORS[number]["id"];
+
+export interface PoePdfMark {
   pageNumber: number;
   points: { x: number; y: number }[];
-  width: number;
+  thickness: number;
+  colorId: PoeMarkColorId;
 }
 
 type Viewport = ReturnType<PDFPageProxy["getViewport"]>;
@@ -32,14 +39,16 @@ function errorText(error: unknown) {
 
 export function PoePdfPreview({
   src,
-  drawingEnabled,
-  strokes,
-  onAddStroke,
+  placementEnabled,
+  marks,
+  selectedColor,
+  onPlaceMark,
 }: {
   src: string;
-  drawingEnabled: boolean;
-  strokes: PoePdfStroke[];
-  onAddStroke: (stroke: PoePdfStroke) => void;
+  placementEnabled: boolean;
+  marks: PoePdfMark[];
+  selectedColor: PoeMarkColorId;
+  onPlaceMark: (mark: PoePdfMark) => void;
 }) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
@@ -65,15 +74,16 @@ export function PoePdfPreview({
   if (!document) return <div className="poe-pdf-loading" role="status">Loading PDF…</div>;
 
   return (
-    <div className={`poe-pdf-viewer${drawingEnabled ? " drawing-enabled" : ""}`}>
+    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}`}>
       {Array.from({ length: document.numPages }, (_, index) => (
         <PoePdfPage
           key={`${src}-${index + 1}`}
           document={document}
           pageNumber={index + 1}
-          drawingEnabled={drawingEnabled}
-          strokes={strokes.filter((stroke) => stroke.pageNumber === index + 1)}
-          onAddStroke={onAddStroke}
+          placementEnabled={placementEnabled}
+          marks={marks.filter((mark) => mark.pageNumber === index + 1)}
+          selectedColor={selectedColor}
+          onPlaceMark={onPlaceMark}
         />
       ))}
     </div>
@@ -83,15 +93,17 @@ export function PoePdfPreview({
 function PoePdfPage({
   document,
   pageNumber,
-  drawingEnabled,
-  strokes,
-  onAddStroke,
+  placementEnabled,
+  marks,
+  selectedColor,
+  onPlaceMark,
 }: {
   document: PDFDocumentProxy;
   pageNumber: number;
-  drawingEnabled: boolean;
-  strokes: PoePdfStroke[];
-  onAddStroke: (stroke: PoePdfStroke) => void;
+  placementEnabled: boolean;
+  marks: PoePdfMark[];
+  selectedColor: PoeMarkColorId;
+  onPlaceMark: (mark: PoePdfMark) => void;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -99,7 +111,6 @@ function PoePdfPage({
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [pageSize, setPageSize] = useState<{ width: number; height: number } | null>(null);
   const [visible, setVisible] = useState(false);
-  const [activeStroke, setActiveStroke] = useState<PoePdfStroke | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -178,40 +189,32 @@ function PoePdfPage({
     };
   }, [document, pageNumber, visible, width]);
 
-  function pdfPoint(event: ReactPointerEvent<SVGSVGElement>): { x: number; y: number } {
-    if (!viewport) return { x: 0, y: 0 };
+  function placeCheckmark(event: ReactMouseEvent<SVGSVGElement>) {
+    if (!placementEnabled || !viewport) return;
+    event.preventDefault();
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * viewport.width / bounds.width;
     const y = (event.clientY - bounds.top) * viewport.height / bounds.height;
-    const [pdfX, pdfY] = viewport.convertToPdfPoint(x, y);
-    return { x: pdfX, y: pdfY };
+    const markWidth = viewport.width * 0.82;
+    const markHeight = viewport.height * 0.3;
+    const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
+    const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
+    const screenPoints: [number, number][] = [
+      [left, top + markHeight * 0.52],
+      [left + markWidth * 0.2, top + markHeight],
+      [left + markWidth, top],
+    ];
+    const points = screenPoints.map(([screenX, screenY]) => {
+      const [pdfX, pdfY] = viewport.convertToPdfPoint(screenX, screenY);
+      return { x: pdfX, y: pdfY };
+    });
+    onPlaceMark({
+      pageNumber,
+      points,
+      thickness: Math.max(3, (viewport.width / viewport.scale) * 0.009),
+      colorId: selectedColor,
+    });
   }
-
-  function startStroke(event: ReactPointerEvent<SVGSVGElement>) {
-    if (!drawingEnabled || !viewport) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setActiveStroke({ pageNumber, points: [pdfPoint(event)], width: 2.5 });
-  }
-
-  function extendStroke(event: ReactPointerEvent<SVGSVGElement>) {
-    if (!activeStroke) return;
-    const point = pdfPoint(event);
-    setActiveStroke((current) => current ? { ...current, points: [...current.points, point] } : current);
-  }
-
-  function finishStroke(event: ReactPointerEvent<SVGSVGElement>) {
-    if (!activeStroke) return;
-    const point = pdfPoint(event);
-    const last = activeStroke.points[activeStroke.points.length - 1];
-    const points = last && Math.hypot(last.x - point.x, last.y - point.y) < 0.5
-      ? activeStroke.points
-      : [...activeStroke.points, point];
-    onAddStroke({ ...activeStroke, points });
-    setActiveStroke(null);
-  }
-
-  const visibleStrokes = activeStroke ? [...strokes, activeStroke] : strokes;
 
   return (
     <div
@@ -224,19 +227,23 @@ function PoePdfPage({
         <svg
           className="poe-pdf-draw-layer"
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
-          aria-label={`Drawing layer for PDF page ${pageNumber}`}
-          style={{ cursor: drawingEnabled ? "crosshair" : "default", pointerEvents: drawingEnabled ? "auto" : "none" }}
-          onPointerDown={startStroke}
-          onPointerMove={extendStroke}
-          onPointerUp={finishStroke}
-          onPointerCancel={finishStroke}
+          aria-label={`Checkmark placement layer for PDF page ${pageNumber}`}
+          style={{ cursor: placementEnabled ? "crosshair" : "default", pointerEvents: placementEnabled ? "auto" : "none" }}
+          onClick={placeCheckmark}
         >
-          {visibleStrokes.map((stroke, index) => {
-            const points = stroke.points.map((point) => viewport.convertToViewportPoint(point.x, point.y));
+          {marks.map((mark, index) => {
+            const points = mark.points.map((point) => viewport.convertToViewportPoint(point.x, point.y));
             const path = points.map(([x, y], pointIndex) => `${pointIndex ? "L" : "M"}${x} ${y}`).join(" ");
-            return points.length === 1
-              ? <circle key={index} cx={points[0][0]} cy={points[0][1]} r={stroke.width * viewport.scale / 2} fill={MARKUP_COLOR} />
-              : <path key={index} d={path} fill="none" stroke={MARKUP_COLOR} strokeWidth={stroke.width * viewport.scale} strokeLinecap="round" strokeLinejoin="round" />;
+            const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
+            return color && <path
+              key={index}
+              d={path}
+              fill="none"
+              stroke={color.hex}
+              strokeWidth={mark.thickness * viewport.scale}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />;
           })}
         </svg>
       )}

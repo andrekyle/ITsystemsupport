@@ -8421,7 +8421,7 @@ table.data.kv tr:last-child td {
   color: #8a1717;
   background: #fff;
 }
-.poe-draw-button {
+.poe-place-check-button {
   min-height: 30px;
   padding: 4px 9px;
   border: 1px solid var(--border);
@@ -8431,9 +8431,21 @@ table.data.kv tr:last-child td {
   cursor: pointer;
   white-space: nowrap;
 }
-.poe-draw-button.active { border-color: #123a9a; color: #123a9a; background: #edf2ff; }
-.poe-draw-button:disabled { cursor: wait; opacity: .72; }
-.poe-draw-instructions { padding: 8px 14px; }
+.poe-place-check-button.active { border-color: #123a9a; color: #123a9a; background: #edf2ff; }
+.poe-place-check-button:disabled { cursor: wait; opacity: .72; }
+.poe-mark-colors { display: flex; align-items: center; gap: 5px; }
+.poe-mark-color {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+}
+.poe-mark-color.selected { box-shadow: 0 0 0 2px var(--ink); }
+.poe-mark-color:disabled { cursor: not-allowed; opacity: .55; }
+.poe-mark-instructions { padding: 8px 14px; }
 
 body:has(.poe-preview-panel) .app > .editing-layout,
 body:has(.poe-preview-panel) .app > .body {

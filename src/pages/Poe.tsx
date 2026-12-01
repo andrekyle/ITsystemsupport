@@ -30,7 +30,12 @@ import { Ring } from "../components/Ring";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
 import { ConfirmModal, PromptModal } from "../components/Modal";
-import { PoePdfPreview, POE_MARKUP_RGB, type PoePdfStroke } from "../components/PoePdfPreview";
+import {
+  PoePdfPreview,
+  POE_MARK_COLORS,
+  type PoeMarkColorId,
+  type PoePdfMark,
+} from "../components/PoePdfPreview";
 
 const MAX_FILE_MB = 10;
 
@@ -137,8 +142,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
   const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
-  const [drawingEnabled, setDrawingEnabled] = useState(false);
-  const [pdfStrokes, setPdfStrokes] = useState<PoePdfStroke[]>([]);
+  const [placingCheckmark, setPlacingCheckmark] = useState(false);
+  const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>("green");
+  const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
@@ -149,8 +155,8 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (event.key === "Escape") {
         setPreview(null);
         setStampedPreview(null);
-        setDrawingEnabled(false);
-        setPdfStrokes([]);
+        setPlacingCheckmark(false);
+        setPdfMarks([]);
       }
     };
     window.addEventListener("keydown", close);
@@ -171,8 +177,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   async function previewDoc(doc: PoeDoc, itemId: string) {
     setError(null);
     setStampedPreview(null);
-    setDrawingEnabled(false);
-    setPdfStrokes([]);
+    setPlacingCheckmark(false);
+    setPdfMarks([]);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
@@ -197,7 +203,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       return;
     }
     setStampBusy(true);
-    setDrawingEnabled(false);
+    setPlacingCheckmark(false);
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
@@ -219,25 +225,18 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (!source) throw new Error("The PDF could not be loaded.");
       const pdf = await PDFDocument.load(await source.arrayBuffer());
       const pdfPages = pdf.getPages();
-      const markupColor = rgb(...POE_MARKUP_RGB);
-      for (const stroke of pdfStrokes) {
-        const page = pdfPages[stroke.pageNumber - 1];
-        if (!page) throw new Error("The annotated PDF pages do not match. Reopen the document and try again.");
-        if (stroke.points.length === 1) {
-          const point = stroke.points[0];
+      for (const mark of pdfMarks) {
+        const page = pdfPages[mark.pageNumber - 1];
+        const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
+        if (!page) throw new Error("The marked PDF pages do not match. Reopen the document and try again.");
+        if (!color) throw new Error("The selected checkmark colour is not available.");
+        const [red, green, blue] = color.rgb;
+        for (let index = 1; index < mark.points.length; index += 1) {
           page.drawLine({
-            start: point,
-            end: { x: point.x + 0.1, y: point.y + 0.1 },
-            thickness: stroke.width,
-            color: markupColor,
-          });
-        }
-        for (let index = 1; index < stroke.points.length; index += 1) {
-          page.drawLine({
-            start: stroke.points[index - 1],
-            end: stroke.points[index],
-            thickness: stroke.width,
-            color: markupColor,
+            start: mark.points[index - 1],
+            end: mark.points[index],
+            thickness: mark.thickness,
+            color: rgb(red, green, blue),
           });
         }
       }
@@ -879,23 +878,38 @@ export function PoePage({ profile }: { profile: Profile }) {
               <div className="poe-preview-actions">
                 {(canReview || canModerate) && /\.pdf$/i.test(preview.doc.name) && (
                   <>
+                    <div className="poe-mark-colors" role="group" aria-label="Checkmark colour">
+                      {POE_MARK_COLORS.map((color) => (
+                        <button
+                          key={color.id}
+                          type="button"
+                          className={`poe-mark-color${selectedMarkColor === color.id ? " selected" : ""}`}
+                          style={{ backgroundColor: color.hex }}
+                          aria-pressed={selectedMarkColor === color.id}
+                          aria-label={`${color.label} checkmark`}
+                          title={`${color.label} checkmark`}
+                          disabled={stampBusy || !!stampedPreview}
+                          onClick={() => setSelectedMarkColor(color.id)}
+                        />
+                      ))}
+                    </div>
                     <button
                       type="button"
-                      className={`poe-draw-button${drawingEnabled ? " active" : ""}`}
-                      aria-pressed={drawingEnabled}
+                      className={`poe-place-check-button${placingCheckmark ? " active" : ""}`}
+                      aria-pressed={placingCheckmark}
                       disabled={stampBusy || !!stampedPreview}
-                      title={stampedPreview ? "Remove the current stamp before adding more drawings" : "Draw on this PDF"}
-                      onClick={() => setDrawingEnabled((enabled) => !enabled)}
+                      title={stampedPreview ? "Remove the current stamp before placing more checkmarks" : "Place a large checkmark on the PDF"}
+                      onClick={() => setPlacingCheckmark((enabled) => !enabled)}
                     >
-                      {drawingEnabled ? "Done drawing" : "Draw"}
+                      {placingCheckmark ? "Cancel placement" : "Place check"}
                     </button>
-                    {pdfStrokes.length > 0 && !stampedPreview && (
+                    {pdfMarks.length > 0 && !stampedPreview && (
                       <button
                         type="button"
                         className="poe-remove-stamp"
                         disabled={stampBusy}
-                        onClick={() => setPdfStrokes((current) => current.slice(0, -1))}
-                        title="Undo the last drawing stroke"
+                        onClick={() => setPdfMarks((current) => current.slice(0, -1))}
+                        title="Undo the last checkmark"
                       >
                         Undo
                       </button>
@@ -930,20 +944,21 @@ export function PoePage({ profile }: { profile: Profile }) {
                   onClick={() => {
                     setPreview(null);
                     setStampedPreview(null);
-                    setDrawingEnabled(false);
-                    setPdfStrokes([]);
+                    setPlacingCheckmark(false);
+                    setPdfMarks([]);
                   }}
                 >×</button>
               </div>
             </header>
-            {drawingEnabled && !stampedPreview && <p className="mini-note poe-draw-instructions" role="status">Draw on the pages with your mouse or touch. Your drawing will be included in the stamped PDF.</p>}
+            {placingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Choose a colour, then click where the large checkmark should appear. All checkmarks will be included in the stamped PDF.</p>}
             {stampedPreview && <p className="mini-note" role="status">Stamp saved. The signed PDF is shown below.</p>}
             {/\.pdf$/i.test(preview.doc.name)
               ? <PoePdfPreview
                 src={stampedPreview?.url ?? preview.url}
-                drawingEnabled={drawingEnabled && !stampedPreview}
-                strokes={stampedPreview ? [] : pdfStrokes}
-                onAddStroke={(stroke) => setPdfStrokes((current) => [...current, stroke])}
+                placementEnabled={placingCheckmark && !stampedPreview}
+                marks={stampedPreview ? [] : pdfMarks}
+                selectedColor={selectedMarkColor}
+                onPlaceMark={(mark) => setPdfMarks((current) => [...current, mark])}
               />
               : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}
         </section>
