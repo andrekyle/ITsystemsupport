@@ -935,11 +935,13 @@ function BulkCohortAssignment({ viewer, people, cloud, onChanged }: {
 }
 
 function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Profile[]; onAdded: () => void }) {
+  const NEW_COHORT_OPTION = "__new_cohort__";
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("Learner");
   const [cohortId, setCohortId] = useState("");
+  const [creatingCohort, setCreatingCohort] = useState(false);
   const [pw, setPw] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -1052,6 +1054,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
       setEmail("");
       setRole("Learner");
       setCohortId("");
+      setCreatingCohort(false);
       setPw("");
       if (cloudNotice) setNotice(cloudNotice.trim());
       else setOpen(false);
@@ -1106,17 +1109,30 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
         {role === "Learner" && (
           <div className="field" style={{ flex: 2, marginBottom: 0 }}>
             <label htmlFor="au-cohort">Cohort / intake</label>
-            <input
+            {cohorts.length > 0 && <Select
               id="au-cohort"
-              list="au-cohort-options"
+              ariaLabel="Cohort or intake"
+              value={creatingCohort ? NEW_COHORT_OPTION : cohortId}
+              placeholder="Choose a cohort"
+              required={!creatingCohort}
+              options={[
+                ...cohorts.map(cohort => ({ value: cohort, label: cohort })),
+                { value: NEW_COHORT_OPTION, label: "Enter a new cohort…" },
+              ]}
+              onChange={value => {
+                const isNew = value === NEW_COHORT_OPTION;
+                setCreatingCohort(isNew);
+                setCohortId(isNew ? "" : value);
+              }}
+            />}
+            {(creatingCohort || cohorts.length === 0) && <input
+              id={cohorts.length > 0 ? "au-new-cohort" : "au-cohort"}
+              aria-label={cohorts.length > 0 ? "New cohort or intake" : undefined}
               value={cohortId}
               onChange={(e) => setCohortId(e.target.value)}
-              placeholder="Choose an existing cohort or enter a new one"
+              placeholder="e.g. ITSS-2026"
               required
-            />
-            <datalist id="au-cohort-options">
-              {cohorts.map(cohort => <option key={cohort} value={cohort} />)}
-            </datalist>
+            />}
           </div>
         )}
         <div className="field" style={{ flex: 1, marginBottom: 0 }}>
