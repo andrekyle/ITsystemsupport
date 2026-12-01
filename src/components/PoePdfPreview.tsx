@@ -22,6 +22,14 @@ export interface PoePdfMark {
   colorId: PoeMarkColorId;
 }
 
+export interface PoePdfComment {
+  pageNumber: number;
+  x: number;
+  y: number;
+  text: string;
+  colorId: PoeMarkColorId;
+}
+
 type Viewport = ReturnType<PDFPageProxy["getViewport"]>;
 
 function srcToParams(src: string) {
@@ -40,19 +48,29 @@ function errorText(error: unknown) {
 export function PoePdfPreview({
   src,
   placementEnabled,
+  commentPlacementEnabled,
+  pendingComment,
   removalEnabled,
   marks,
+  comments,
   selectedColor,
   onPlaceMark,
+  onPlaceComment,
   onRemoveMark,
+  onRemoveComment,
 }: {
   src: string;
   placementEnabled: boolean;
+  commentPlacementEnabled: boolean;
+  pendingComment: string;
   removalEnabled: boolean;
   marks: PoePdfMark[];
+  comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
   onPlaceMark: (mark: PoePdfMark) => void;
+  onPlaceComment: (comment: PoePdfComment) => void;
   onRemoveMark: (mark: PoePdfMark) => void;
+  onRemoveComment: (comment: PoePdfComment) => void;
 }) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
@@ -78,18 +96,23 @@ export function PoePdfPreview({
   if (!document) return <div className="poe-pdf-loading" role="status">Loading PDF…</div>;
 
   return (
-    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}${removalEnabled ? " removing-checkmark" : ""}`}>
+    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}${commentPlacementEnabled ? " placing-comment" : ""}${removalEnabled ? " removing-checkmark" : ""}`}>
       {Array.from({ length: document.numPages }, (_, index) => (
         <PoePdfPage
           key={`${src}-${index + 1}`}
           document={document}
           pageNumber={index + 1}
           placementEnabled={placementEnabled}
+          commentPlacementEnabled={commentPlacementEnabled}
+          pendingComment={pendingComment}
           removalEnabled={removalEnabled}
           marks={marks.filter((mark) => mark.pageNumber === index + 1)}
+          comments={comments.filter((comment) => comment.pageNumber === index + 1)}
           selectedColor={selectedColor}
           onPlaceMark={onPlaceMark}
+          onPlaceComment={onPlaceComment}
           onRemoveMark={onRemoveMark}
+          onRemoveComment={onRemoveComment}
         />
       ))}
     </div>
@@ -100,20 +123,30 @@ function PoePdfPage({
   document,
   pageNumber,
   placementEnabled,
+  commentPlacementEnabled,
+  pendingComment,
   removalEnabled,
   marks,
+  comments,
   selectedColor,
   onPlaceMark,
+  onPlaceComment,
   onRemoveMark,
+  onRemoveComment,
 }: {
   document: PDFDocumentProxy;
   pageNumber: number;
   placementEnabled: boolean;
+  commentPlacementEnabled: boolean;
+  pendingComment: string;
   removalEnabled: boolean;
   marks: PoePdfMark[];
+  comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
   onPlaceMark: (mark: PoePdfMark) => void;
+  onPlaceComment: (comment: PoePdfComment) => void;
   onRemoveMark: (mark: PoePdfMark) => void;
+  onRemoveComment: (comment: PoePdfComment) => void;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -199,29 +232,44 @@ function PoePdfPage({
     };
   }, [document, pageNumber, visible, width]);
 
-  function placeCheckmark(event: ReactMouseEvent<SVGSVGElement>) {
-    if (!placementEnabled || !viewport) return;
+  function placeAnnotation(event: ReactMouseEvent<SVGSVGElement>) {
+    if ((!placementEnabled && !commentPlacementEnabled) || !viewport) return;
     event.preventDefault();
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * viewport.width / bounds.width;
     const y = (event.clientY - bounds.top) * viewport.height / bounds.height;
-    const markWidth = viewport.width * 0.52;
-    const markHeight = viewport.height * 0.18;
-    const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
-    const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
-    const screenPoints: [number, number][] = [
-      [left, top + markHeight * 0.52],
-      [left + markWidth * 0.2, top + markHeight],
-      [left + markWidth, top],
-    ];
-    const points = screenPoints.map(([screenX, screenY]) => {
-      const [pdfX, pdfY] = viewport.convertToPdfPoint(screenX, screenY);
-      return { x: pdfX, y: pdfY };
-    });
-    onPlaceMark({
+    if (placementEnabled) {
+      const markWidth = viewport.width * 0.26;
+      const markHeight = viewport.height * 0.09;
+      const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
+      const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
+      const screenPoints: [number, number][] = [
+        [left, top + markHeight * 0.52],
+        [left + markWidth * 0.2, top + markHeight],
+        [left + markWidth, top],
+      ];
+      const points = screenPoints.map(([screenX, screenY]) => {
+        const [pdfX, pdfY] = viewport.convertToPdfPoint(screenX, screenY);
+        return { x: pdfX, y: pdfY };
+      });
+      onPlaceMark({
+        pageNumber,
+        points,
+        thickness: Math.max(1, (viewport.width / viewport.scale) * 0.0025),
+        colorId: selectedColor,
+      });
+      return;
+    }
+
+    if (!pendingComment.trim()) return;
+    const [pdfX, pdfY] = viewport.convertToPdfPoint(x, y);
+    const pageWidth = viewport.width / viewport.scale;
+    const pageHeight = viewport.height / viewport.scale;
+    onPlaceComment({
       pageNumber,
-      points,
-      thickness: Math.max(1.5, (viewport.width / viewport.scale) * 0.005),
+      x: Math.max(12, Math.min(Math.max(12, pageWidth - 160), pdfX)),
+      y: Math.max(40, Math.min(pageHeight - 16, pdfY)),
+      text: pendingComment,
       colorId: selectedColor,
     });
   }
@@ -237,12 +285,12 @@ function PoePdfPage({
         <svg
           className="poe-pdf-draw-layer"
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
-          aria-label={`Checkmark editing layer for PDF page ${pageNumber}`}
+          aria-label={`Annotation editing layer for PDF page ${pageNumber}`}
           style={{
-            cursor: placementEnabled ? "crosshair" : removalEnabled ? "pointer" : "default",
-            pointerEvents: placementEnabled || removalEnabled ? "auto" : "none",
+            cursor: placementEnabled || commentPlacementEnabled ? "crosshair" : removalEnabled ? "pointer" : "default",
+            pointerEvents: placementEnabled || commentPlacementEnabled || removalEnabled ? "auto" : "none",
           }}
-          onClick={placeCheckmark}
+          onClick={placeAnnotation}
         >
           {marks.map((mark, index) => {
             const points = mark.points.map((point) => viewport.convertToViewportPoint(point.x, point.y));
@@ -289,6 +337,36 @@ function PoePdfPage({
           })}
         </svg>
       )}
+      {viewport && comments.map((comment, index) => {
+        const color = POE_MARK_COLORS.find((option) => option.id === comment.colorId);
+        if (!color) return null;
+        const [x, y] = viewport.convertToViewportPoint(comment.x, comment.y);
+        return <div
+          key={`${comment.pageNumber}-${index}`}
+          className="poe-pdf-comment"
+          style={{
+            left: `${x / viewport.width * 100}%`,
+            top: `${y / viewport.height * 100}%`,
+            color: color.hex,
+            borderColor: color.hex,
+            pointerEvents: removalEnabled ? "auto" : "none",
+          }}
+          role={removalEnabled ? "button" : undefined}
+          tabIndex={removalEnabled ? 0 : -1}
+          aria-label={removalEnabled ? `Remove ${color.label.toLowerCase()} comment from page ${pageNumber}` : undefined}
+          onClick={(event) => {
+            if (!removalEnabled) return;
+            event.stopPropagation();
+            onRemoveComment(comment);
+          }}
+          onKeyDown={(event) => {
+            if (!removalEnabled || (event.key !== "Enter" && event.key !== " ")) return;
+            event.preventDefault();
+            event.stopPropagation();
+            onRemoveComment(comment);
+          }}
+        >{comment.text}</div>;
+      })}
       {error && <p className="poe-pdf-page-error" role="alert">Page {pageNumber}: {error}</p>}
     </div>
   );

@@ -34,6 +34,7 @@ import { ConfirmModal, PromptModal } from "../components/Modal";
 import {
   PoePdfPreview,
   POE_MARK_COLORS,
+  type PoePdfComment,
   type PoeMarkColorId,
   type PoePdfMark,
 } from "../components/PoePdfPreview";
@@ -171,10 +172,14 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
   const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
   const [placingCheckmark, setPlacingCheckmark] = useState(false);
+  const [placingComment, setPlacingComment] = useState(false);
+  const [commentComposerOpen, setCommentComposerOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState("");
   const [removingCheckmark, setRemovingCheckmark] = useState(false);
   const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>("green");
   const [markActionFeedback, setMarkActionFeedback] = useState("");
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
+  const [pdfComments, setPdfComments] = useState<PoePdfComment[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
@@ -186,9 +191,13 @@ export function PoePage({ profile }: { profile: Profile }) {
         setPreview(null);
         setStampedPreview(null);
         setPlacingCheckmark(false);
+        setPlacingComment(false);
+        setCommentComposerOpen(false);
+        setCommentDraft("");
         setRemovingCheckmark(false);
         setMarkActionFeedback("");
         setPdfMarks([]);
+        setPdfComments([]);
       }
     };
     window.addEventListener("keydown", close);
@@ -210,9 +219,13 @@ export function PoePage({ profile }: { profile: Profile }) {
     setError(null);
     setStampedPreview(null);
     setPlacingCheckmark(false);
+    setPlacingComment(false);
+    setCommentComposerOpen(false);
+    setCommentDraft("");
     setRemovingCheckmark(false);
     setMarkActionFeedback("");
     setPdfMarks([]);
+    setPdfComments([]);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
@@ -238,6 +251,8 @@ export function PoePage({ profile }: { profile: Profile }) {
     }
     setStampBusy(true);
     setPlacingCheckmark(false);
+    setPlacingComment(false);
+    setCommentComposerOpen(false);
     setRemovingCheckmark(false);
     setMarkActionFeedback("");
     setError(null);
@@ -261,6 +276,23 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (!source) throw new Error("The PDF could not be loaded.");
       const pdf = await PDFDocument.load(await source.arrayBuffer());
       const pdfPages = pdf.getPages();
+      const commentFont = await pdf.embedFont(StandardFonts.Helvetica);
+      for (const comment of pdfComments) {
+        const page = pdfPages[comment.pageNumber - 1];
+        const color = POE_MARK_COLORS.find((option) => option.id === comment.colorId);
+        if (!page) throw new Error("The marked PDF pages do not match. Reopen the document and try again.");
+        if (!color) throw new Error("The selected comment colour is not available.");
+        const [red, green, blue] = color.rgb;
+        page.drawText(comment.text, {
+          x: comment.x,
+          y: comment.y,
+          size: 11,
+          font: commentFont,
+          color: rgb(red, green, blue),
+          maxWidth: Math.max(40, Math.min(220, page.getWidth() - comment.x - 12)),
+          lineHeight: 14,
+        });
+      }
       for (const mark of pdfMarks) {
         const page = pdfPages[mark.pageNumber - 1];
         const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
@@ -919,7 +951,7 @@ export function PoePage({ profile }: { profile: Profile }) {
               <div className="poe-preview-actions">
                 {(canReview || canModerate) && /\.pdf$/i.test(preview.doc.name) && (
                   <>
-                    <div className="poe-mark-colors" role="group" aria-label="Checkmark colour">
+                    <div className="poe-mark-colors" role="group" aria-label="Annotation colour">
                       {POE_MARK_COLORS.map((color) => (
                         <button
                           key={color.id}
@@ -927,12 +959,12 @@ export function PoePage({ profile }: { profile: Profile }) {
                           className={`poe-mark-color${selectedMarkColor === color.id ? " selected" : ""}`}
                           style={{ backgroundColor: color.hex }}
                           aria-pressed={selectedMarkColor === color.id}
-                          aria-label={`${color.label} checkmark`}
-                          title={`${color.label} checkmark`}
+                          aria-label={`${color.label} annotation colour`}
+                          title={`${color.label} annotation colour`}
                           disabled={stampBusy || !!stampedPreview}
                           onClick={() => {
                             setSelectedMarkColor(color.id);
-                            setMarkActionFeedback(`${color.label} checkmark colour selected.`);
+                            setMarkActionFeedback(`${color.label} annotation colour selected.`);
                           }}
                         >
                           {selectedMarkColor === color.id && <Icon name="check" size={13} />}
@@ -941,15 +973,36 @@ export function PoePage({ profile }: { profile: Profile }) {
                     </div>
                     <button
                       type="button"
+                      className="poe-place-check-button"
+                      aria-pressed={commentComposerOpen || placingComment}
+                      disabled={stampBusy || !!stampedPreview}
+                      onClick={() => {
+                        if (placingComment) {
+                          setPlacingComment(false);
+                          setCommentComposerOpen(true);
+                          return;
+                        }
+                        setCommentComposerOpen(true);
+                        setPlacingCheckmark(false);
+                        setRemovingCheckmark(false);
+                        setMarkActionFeedback("");
+                      }}
+                    >
+                      {placingComment ? "Cancel comment placement" : "Add comment"}
+                    </button>
+                    <button
+                      type="button"
                       className={`poe-place-check-button${placingCheckmark ? " active" : ""}`}
                       aria-pressed={placingCheckmark}
                       disabled={stampBusy || !!stampedPreview}
-                      title={stampedPreview ? "Remove the current stamp before placing more checkmarks" : "Place a large checkmark on the PDF"}
+                      title={stampedPreview ? "Remove the current stamp before placing more checkmarks" : "Place a smaller checkmark on the PDF"}
                       onClick={() => {
                         const enabled = !placingCheckmark;
                         setPlacingCheckmark(enabled);
+                        setPlacingComment(false);
+                        setCommentComposerOpen(false);
                         setRemovingCheckmark(false);
-                        setMarkActionFeedback(enabled ? "Placement mode on. Click the PDF to add a checkmark." : "Placement mode cancelled.");
+                        setMarkActionFeedback(enabled ? "Placement mode on. Click the PDF to add a smaller checkmark." : "Placement mode cancelled.");
                       }}
                     >
                       {placingCheckmark ? "Cancel placement" : "Place check"}
@@ -958,16 +1011,18 @@ export function PoePage({ profile }: { profile: Profile }) {
                       type="button"
                       className={`poe-place-check-button${removingCheckmark ? " active" : ""}`}
                       aria-pressed={removingCheckmark}
-                      disabled={stampBusy || !!stampedPreview || (!removingCheckmark && pdfMarks.length === 0)}
-                      title="Select a placed checkmark to remove it"
+                      disabled={stampBusy || !!stampedPreview || (!removingCheckmark && pdfMarks.length + pdfComments.length === 0)}
+                      title="Select a placed checkmark or comment to remove it"
                       onClick={() => {
                         const enabled = !removingCheckmark;
                         setRemovingCheckmark(enabled);
                         setPlacingCheckmark(false);
-                        setMarkActionFeedback(enabled ? "Removal mode on. Click a checkmark to remove it." : "Removal mode cancelled.");
+                        setPlacingComment(false);
+                        setCommentComposerOpen(false);
+                        setMarkActionFeedback(enabled ? "Removal mode on. Click a checkmark or comment to remove it." : "Removal mode cancelled.");
                       }}
                     >
-                      {removingCheckmark ? "Cancel removal" : "Remove check"}
+                      {removingCheckmark ? "Cancel removal" : "Remove mark"}
                     </button>
                     {pdfMarks.length > 0 && !stampedPreview && (
                       <button
@@ -986,7 +1041,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                     <button
                       type="button"
                       className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
-                      disabled={stampBusy}
+                      disabled={stampBusy || placingCheckmark || placingComment || commentComposerOpen}
                       onClick={() => void stampPreviewPdf()}
                     >
                       {stampBusy ? "Stamping…" : stampedPreview || previewHasSavedStamp ? "Stamped" : "Add stamp"}
@@ -1014,33 +1069,66 @@ export function PoePage({ profile }: { profile: Profile }) {
                     setPreview(null);
                     setStampedPreview(null);
                     setPlacingCheckmark(false);
+                    setPlacingComment(false);
+                    setCommentComposerOpen(false);
+                    setCommentDraft("");
                     setRemovingCheckmark(false);
                     setMarkActionFeedback("");
                     setPdfMarks([]);
+                    setPdfComments([]);
                   }}
                 >×</button>
               </div>
             </header>
-            {placingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Choose a colour, then click where the large checkmark should appear. All checkmarks will be included in the stamped PDF.</p>}
-            {removingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click the checkmark you want to remove.</p>}
+            {commentComposerOpen && !stampedPreview && <div className="poe-comment-composer">
+              <label htmlFor="poe-pdf-comment">Comment on this page <span>{commentDraft.length}/300</span></label>
+              <textarea id="poe-pdf-comment" rows={3} maxLength={300} value={commentDraft} placeholder="Write feedback to place on the PDF…" onChange={(event) => setCommentDraft(event.target.value)} />
+              <div className="poe-comment-composer-actions">
+                <button type="button" className="poe-place-check-button" disabled={!commentDraft.trim()} onClick={() => {
+                  setCommentComposerOpen(false);
+                  setPlacingComment(true);
+                  setPlacingCheckmark(false);
+                  setRemovingCheckmark(false);
+                  setMarkActionFeedback("");
+                }}>Choose position</button>
+                <button type="button" className="poe-remove-stamp" onClick={() => { setCommentComposerOpen(false); setCommentDraft(""); }}>Cancel</button>
+              </div>
+            </div>}
+            {placingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Choose a colour, then click where the smaller checkmark should appear. All marks will be included in the stamped PDF.</p>}
+            {placingComment && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click the PDF where the {POE_MARK_COLORS.find((color) => color.id === selectedMarkColor)?.label.toLowerCase()} comment should appear.</p>}
+            {removingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click a checkmark or comment to remove it.</p>}
             {markActionFeedback && !stampedPreview && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
             {stampedPreview && <p className="mini-note" role="status">Stamp saved. The signed PDF is shown below.</p>}
             {/\.pdf$/i.test(preview.doc.name)
               ? <PoePdfPreview
                 src={stampedPreview?.url ?? preview.url}
                 placementEnabled={placingCheckmark && !stampedPreview}
+                commentPlacementEnabled={placingComment && !stampedPreview}
+                pendingComment={commentDraft}
                 removalEnabled={removingCheckmark && !stampedPreview}
                 marks={stampedPreview ? [] : pdfMarks}
+                comments={stampedPreview ? [] : pdfComments}
                 selectedColor={selectedMarkColor}
                 onPlaceMark={(mark) => {
                   setPdfMarks((current) => [...current, mark]);
                   setRemovingCheckmark(false);
                   setMarkActionFeedback(`${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added.`);
                 }}
+                onPlaceComment={(comment) => {
+                  setPdfComments((current) => [...current, comment]);
+                  setCommentDraft("");
+                  setPlacingComment(false);
+                  setMarkActionFeedback(`${POE_MARK_COLORS.find((color) => color.id === comment.colorId)?.label ?? "Selected"} comment added.`);
+                }}
                 onRemoveMark={(mark) => {
                   setPdfMarks((current) => current.filter((candidate) => candidate !== mark));
-                  if (pdfMarks.length <= 1) setRemovingCheckmark(false);
+                  if (pdfMarks.length + pdfComments.length <= 1) setRemovingCheckmark(false);
                   setMarkActionFeedback("Checkmark removed.");
+                }}
+                onRemoveComment={(comment) => {
+                  setPdfComments((current) => current.filter((candidate) => candidate !== comment));
+                  if (pdfMarks.length + pdfComments.length <= 1) setRemovingCheckmark(false);
+                  setMarkActionFeedback("Comment removed.");
                 }}
               />
               : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}
