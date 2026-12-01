@@ -2613,6 +2613,70 @@ function ExerciseAnswers({
   );
 }
 
+function StudentEnrolmentEditor({
+  student,
+  onSave,
+  onCancel,
+}: {
+  student: Profile;
+  onSave: (patch: Partial<Profile>) => Promise<boolean>;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(student));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const nextEnrol = { ...draft, signedDate: new Date().toISOString() };
+    const derived = [nextEnrol.firstNames?.trim(), nextEnrol.surname?.trim()]
+      .filter(Boolean)
+      .join(" ");
+    const patch: Partial<Profile> = { enrolment: nextEnrol };
+    if (derived && derived !== student.name) patch.name = derived;
+    if (await onSave(patch)) onCancel();
+  }
+
+  return (
+    <form id="student-enrol-edit" className="card profile-enrol-card" onSubmit={save}>
+      <EnrolmentForm value={draft} onChange={setDraft} required={student.role === "Learner"} />
+      <EditingTools
+        active
+        title={student.role === "Learner" ? "Student enrolment" : `${student.role} profile details`}
+      >
+        <div className="profile-edit-actions">
+          <button className="btn" type="submit" form="student-enrol-edit">
+            <Icon name="checkCircle" size={15} />
+            Save
+          </button>
+          <button className="btn ghost" type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </EditingTools>
+    </form>
+  );
+}
+
+function CohortEditor({
+  value,
+  onSave,
+}: {
+  value: string;
+  onSave: (cohortId?: string) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState(value);
+
+  return (
+    <div className="card" style={{ marginTop: 14, padding: 16 }}>
+      <label className="field" style={{ margin: 0 }}>
+        <span>Chat cohort / intake</span>
+        <input value={draft} placeholder="e.g. 2026-january" onChange={event => setDraft(event.target.value)} />
+      </label>
+      <button className="btn ghost sm" style={{ marginTop: 10 }} onClick={() => void onSave(draft.trim() || undefined)}>Save cohort</button>
+      <p className="mini-note" style={{ margin: "8px 0 0" }}>Learners with the same course and cohort can see one another’s chat. Leave blank to use the default cohort.</p>
+    </div>
+  );
+}
+
 function StudentDetail({
   student,
   viewer,
@@ -2656,7 +2720,6 @@ function StudentDetail({
       ? localDocs
       : (cloudDocs ?? localDocs);
   const canManage = isSuper;
-  const [cohortDraft, setCohortDraft] = useState(student.cohortId ?? "");
   const [detailTab, setDetailTab] = useState("enrolment");
   const detailTabs = [
     { id: "enrolment", label: student.role === "Learner" ? "Enrolment" : "Profile details" },
@@ -2671,7 +2734,6 @@ function StudentDetail({
   const [confirmLocal, setConfirmLocal] = useState(false);
   const [alertMsg, setAlertMsg] = useState("");
   const [zipping, setZipping] = useState(false);
-  const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(student));
   const uploaded = POE_SECTIONS.flatMap((sec) =>
     sec.items.flatMap((item) =>
       Object.entries(docs)
@@ -2786,18 +2848,6 @@ function StudentDetail({
     }
     onChanged();
     return true;
-  }
-
-  async function saveEnrol(e: React.FormEvent) {
-    e.preventDefault();
-    const nextEnrol = { ...draft, signedDate: new Date().toISOString() };
-    const derived = [nextEnrol.firstNames?.trim(), nextEnrol.surname?.trim()]
-      .filter(Boolean)
-      .join(" ");
-    const patch: Partial<Profile> = { enrolment: nextEnrol };
-    if (derived && derived !== student.name) patch.name = derived;
-    const okSave = await patchStudent(patch);
-    if (okSave) setEditingEnrol(false);
   }
 
   /** Local-only removal: deletes this device's copy of the profile and its
@@ -3010,10 +3060,7 @@ function StudentDetail({
           <button
             className="btn ghost profile-edit"
             style={{ marginRight: 23 }} /* align with the Delete user button inside the card above */
-            onClick={() => {
-              setDraft(enrolmentDraftFor(student));
-              setEditingEnrol(true);
-            }}
+            onClick={() => setEditingEnrol(true)}
           >
             <Icon name="design" size={15} />
             {student.enrolment ? "Edit" : student.role === "Learner" ? "Complete on their behalf" : "Add details"}
@@ -3021,23 +3068,12 @@ function StudentDetail({
         )}
       </h2>
       {editingEnrol ? (
-        <form id="student-enrol-edit" className="card profile-enrol-card" onSubmit={saveEnrol}>
-          <EnrolmentForm value={draft} onChange={setDraft} required={student.role === "Learner"} />
-          <EditingTools
-            active={editingEnrol}
-            title={student.role === "Learner" ? "Student enrolment" : `${student.role} profile details`}
-          >
-          <div className="profile-edit-actions">
-            <button className="btn" type="submit" form="student-enrol-edit">
-              <Icon name="checkCircle" size={15} />
-              Save
-            </button>
-            <button className="btn ghost" type="button" onClick={() => setEditingEnrol(false)}>
-              Cancel
-            </button>
-          </div>
-          </EditingTools>
-        </form>
+        <StudentEnrolmentEditor
+          key={student.id}
+          student={student}
+          onSave={patchStudent}
+          onCancel={() => setEditingEnrol(false)}
+        />
       ) : student.enrolment ? (
         <EnrolmentDetails enrolment={student.enrolment} redact={!staffViewer} />
       ) : (
@@ -3048,14 +3084,11 @@ function StudentDetail({
           <span>This {student.role === "Learner" ? "student" : "user"} has not completed the biographical enrolment form yet.</span>
         </div>
       )}
-      {canManage && <div className="card" style={{ marginTop: 14, padding: 16 }}>
-        <label className="field" style={{ margin: 0 }}>
-          <span>Chat cohort / intake</span>
-          <input value={cohortDraft} placeholder="e.g. 2026-january" onChange={event => setCohortDraft(event.target.value)} />
-        </label>
-        <button className="btn ghost sm" style={{ marginTop: 10 }} onClick={() => void patchStudent({ cohortId: cohortDraft.trim() || undefined })}>Save cohort</button>
-        <p className="mini-note" style={{ margin: "8px 0 0" }}>Learners with the same course and cohort can see one another’s chat. Leave blank to use the default cohort.</p>
-      </div>}
+      {canManage && <CohortEditor
+        key={student.id}
+        value={student.cohortId ?? ""}
+        onSave={cohortId => patchStudent({ cohortId })}
+      />}
 
       </section>
 
