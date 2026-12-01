@@ -953,10 +953,18 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
       setError("Assign the learner to a cohort before creating the account.");
       return;
     }
+    if (cloudEnabled && !pw.trim()) {
+      setError("Set an initial password so the new account can sign in.");
+      return;
+    }
     setError("");
     setNotice("");
     setBusy(true);
     try {
+      const trimmedEmail = email.trim().toLowerCase();
+      const enrolment = trimmedEmail
+        ? ({ ...EMPTY_ENROLMENT, email: trimmedEmail } as EnrolmentInfo)
+        : undefined;
       // Duplicate check against local + cloud so a second copy of a real
       // learner never gets created here.
       const local = loadProfiles();
@@ -971,7 +979,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
         /* offline / RLS: local check still enforced */
       }
       try {
-        assertNoDuplicateProfile(candidates, { name });
+        assertNoDuplicateProfile(candidates, { name, enrolment });
       } catch (err) {
         if (err instanceof DuplicateProfileError) {
           setError(err.message);
@@ -980,46 +988,48 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
         throw err;
       }
 
-      // Provision a real Supabase auth account so the learner appears in the
-      // dashboard and can sign in with their own credentials from any device.
+      // Provision a real Supabase auth account so the new user can sign in
+      // with the credentials set by the administrator from any device.
       // A headless client keeps the admin's own session untouched.
       let cloudNotice = "";
       let cloudUserId: string | undefined;
-      const trimmedEmail = email.trim().toLowerCase();
       if (cloudEnabled && trimmedEmail) {
-        const password = pw.trim() || generateTempPassword();
         const headless = makeHeadlessClient();
-        if (headless) {
-          const { data, error: signUpErr } = await headless.auth.signUp({
-            email: trimmedEmail,
-            password,
-            options: { data: { tenant_id: TENANT_ID } },
-          });
-          if (signUpErr) {
-            const msg = signUpErr.message.toLowerCase();
-            if (msg.includes("already registered") || msg.includes("already been registered")) {
-              cloudNotice =
-                " An account with this email already exists in Supabase — this local profile is linked to it.";
-            } else {
-              setError(`Could not create the Supabase account: ${signUpErr.message}`);
-              return;
-            }
-          } else if (!data.session) {
-            cloudNotice =
-              ` Sign-up email sent to ${trimmedEmail} — the learner must confirm it before signing in.`;
-            cloudUserId = data.user?.id;
+        if (!headless) {
+          setError("Could not initialize cloud account creation. Check the Supabase configuration and try again.");
+          return;
+        }
+        const { data, error: signUpErr } = await headless.auth.signUp({
+          email: trimmedEmail,
+          password: pw.trim(),
+          options: { data: { tenant_id: TENANT_ID } },
+        });
+        if (signUpErr) {
+          const msg = signUpErr.message.toLowerCase();
+          if (msg.includes("already registered") || msg.includes("already been registered")) {
+            setError(`A sign-in account already exists for ${trimmedEmail}. Ask the account holder to sign in or use Forgot password; no new profile was created.`);
           } else {
-            cloudNotice = ` Supabase account created for ${trimmedEmail}.`;
-            cloudUserId = data.user?.id;
+            setError(`Could not create the Supabase account: ${signUpErr.message}`);
           }
+          return;
+        }
+        if (!data.user) {
+          setError("Supabase did not return the new account. No profile was created; try again.");
+          return;
+        }
+        if (data.user.identities?.length === 0) {
+          setError(`A sign-in account already exists for ${trimmedEmail}. Ask the account holder to sign in or use Forgot password; no new profile was created.`);
+          return;
+        }
+        cloudUserId = data.user.id;
+        if (!data.session) {
+          cloudNotice =
+            ` Confirmation email sent to ${trimmedEmail}. The account holder must confirm it before signing in.`;
+        } else {
+          cloudNotice = ` Sign-in account created for ${trimmedEmail}. Give the account holder the initial password you set.`;
         }
       }
 
-      // Build the local profile with the email baked into enrolment so later
-      // sign-ups match by identity.
-      const enrolment = trimmedEmail
-        ? ({ ...EMPTY_ENROLMENT, email: trimmedEmail } as EnrolmentInfo)
-        : undefined;
       const created = createProfile(
         name,
         role,
@@ -1110,8 +1120,8 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
           </div>
         )}
         <div className="field" style={{ flex: 1, marginBottom: 0 }}>
-          <label htmlFor="au-pw">Password (optional)</label>
-          <input id="au-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <label htmlFor="au-pw">{cloudEnabled ? "Initial password" : "Password (optional)"}</label>
+          <input id="au-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} required={cloudEnabled} minLength={cloudEnabled ? 6 : undefined} />
         </div>
         <button className="btn" type="submit" disabled={busy}>
           <Icon name="checkCircle" size={15} />
@@ -1123,7 +1133,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
       </div>
       <p className="muted" style={{ margin: "8px 0 0" }}>
         {cloudEnabled
-          ? "A Supabase account is created for the email address so the learner can sign in from any device. Leave the password blank to auto-generate a temporary one — email confirmation may still be required."
+          ? "A sign-in account is created with this email and initial password. Give the password to the account holder; email confirmation may be required."
           : "Learners added here can complete their biographical enrolment form from “My profile” after their first sign-in."}
       </p>
       {error && <p className="auth-error" style={{ marginTop: 8 }}>{error}</p>}
@@ -1137,12 +1147,6 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
       )}
     </form>
   );
-}
-
-/** Random URL-safe password used when the admin doesn't set one at Add User time. */
-function generateTempPassword(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return Array.from(bytes, (b) => b.toString(36)).join("").slice(0, 14);
 }
 
 function AdminPanel({

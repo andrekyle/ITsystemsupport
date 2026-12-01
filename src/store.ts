@@ -722,16 +722,13 @@ export function useProgress(profileId: string) {
 
 /* ---------- shared app settings (controlled by the super user) ---------- */
 
-const TENANT_SETTINGS_KEY = "itss.settings.shared";
-const SHARED_SETTINGS_KEY = courseScopedKey(TENANT_SETTINGS_KEY);
+const SHARED_SETTINGS_KEY = courseScopedKey("itss.settings.shared");
 
 export interface SharedSettings {
   /** allow non-super users to download shared/staff-uploaded content */
   allowSharedDownloads: boolean;
   /** link to the lesson evaluation form (set by the super user) */
   evaluationUrl: string;
-  /** access code new sign-ups must enter to register a staff role (empty = staff self-signup disabled) */
-  staffCode: string;
   /** link to the cohort's Wayground (Quizizz) space for live gamified quizzes */
   waygroundUrl: string;
   /** support mailbox learners can contact (mailto / Outlook links) */
@@ -743,14 +740,13 @@ export interface SharedSettings {
 const DEFAULT_SHARED_SETTINGS: SharedSettings = {
   allowSharedDownloads: false,
   evaluationUrl: "",
-  staffCode: "",
   waygroundUrl: "",
   supportEmail: "",
   teamsUrl: "",
 };
 
 function readSharedSettings(): SharedSettings {
-  return { ...DEFAULT_SHARED_SETTINGS, ...read<Partial<SharedSettings>>(SHARED_SETTINGS_KEY, {}), staffCode: read<Partial<SharedSettings>>(TENANT_SETTINGS_KEY, {}).staffCode ?? "" };
+  return { ...DEFAULT_SHARED_SETTINGS, ...read<Partial<SharedSettings>>(SHARED_SETTINGS_KEY, {}) };
 }
 
 export function useSharedSettings(): [SharedSettings, (patch: Partial<SharedSettings>) => void] {
@@ -758,17 +754,15 @@ export function useSharedSettings(): [SharedSettings, (patch: Partial<SharedSett
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === SHARED_SETTINGS_KEY || e.key === TENANT_SETTINGS_KEY) setSettings(readSharedSettings());
+      if (e.key === SHARED_SETTINGS_KEY) setSettings(readSharedSettings());
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const update = useCallback((patch: Partial<SharedSettings>) => {
-    const { staffCode, ...coursePatch } = patch;
-    if (staffCode !== undefined) write(TENANT_SETTINGS_KEY, { ...read<Partial<SharedSettings>>(TENANT_SETTINGS_KEY, {}), staffCode });
-    const next = { ...readSharedSettings(), ...coursePatch };
-    if (Object.keys(coursePatch).length) write(SHARED_SETTINGS_KEY, next);
+    const next = { ...readSharedSettings(), ...patch };
+    if (Object.keys(patch).length) write(SHARED_SETTINGS_KEY, next);
     setSettings(next);
   }, []);
 

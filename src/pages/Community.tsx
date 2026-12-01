@@ -72,14 +72,13 @@ function EngagementLinks({
 }: {
   profile: Profile;
   isSuper: boolean;
-  settings: { waygroundUrl: string; teamsUrl: string; supportEmail: string; staffCode: string };
-  updateSettings: (patch: Partial<{ waygroundUrl: string; teamsUrl: string; supportEmail: string; staffCode: string }>) => void;
+  settings: { waygroundUrl: string; teamsUrl: string; supportEmail: string };
+  updateSettings: (patch: Partial<{ waygroundUrl: string; teamsUrl: string; supportEmail: string }>) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [wg, setWg] = useState(settings.waygroundUrl);
   const [teams, setTeams] = useState(settings.teamsUrl);
   const [email, setEmail] = useState(settings.supportEmail);
-  const [code, setCode] = useState(settings.staffCode);
 
   const supportSubject = `ITSS Learn support — ${profile.name}`;
 
@@ -139,10 +138,6 @@ function EngagementLinks({
             <label>Support email</label>
             <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="support@example.co.za" />
           </div>
-          <div className="field">
-            <label>Staff access code (needed to register staff accounts)</label>
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. ITSS-STAFF-2026" />
-          </div>
           <button
             className="btn sm"
             onClick={() => {
@@ -150,7 +145,6 @@ function EngagementLinks({
                 waygroundUrl: wg.trim(),
                 teamsUrl: teams.trim(),
                 supportEmail: email.trim(),
-                staffCode: code.trim(),
               });
               setEditing(false);
             }}

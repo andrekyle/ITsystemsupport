@@ -97,7 +97,7 @@ export function CloudAuth() {
     if (m.includes("invalid login credentials"))
       return "Incorrect email or password. Check your details and try again. New learners should ask their facilitator to create an account.";
     if (m.includes("email not confirmed"))
-      return "This email address hasn't been confirmed yet. Ask your facilitator to confirm the account, then sign in again.";
+      return "This email address hasn't been confirmed yet. Open the confirmation link sent to the account email, then sign in again. Ask your administrator if you need help.";
     if (m.includes("already registered") || m.includes("already been registered"))
       return "An account with this email already exists. Sign in or ask your facilitator for help.";
     if (m.includes("at least 6 characters") || m.includes("password should be"))

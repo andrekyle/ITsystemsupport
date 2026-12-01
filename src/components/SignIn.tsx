@@ -12,14 +12,12 @@ import {
   isDesignatedSuperUser,
   loadProfiles,
   updateProfile,
-  useSharedSettings,
   verifyPassword,
 } from "../store";
 import { logAudit } from "../lib/audit";
 import { COURSE_META } from "../data/course";
 import { Avatar } from "./Avatar";
 import { PasswordInput } from "./PasswordInput";
-import { Select } from "./Select";
 import { cloudEnabled, supabase } from "../lib/supabase";
 import { fetchAccountProfiles, fetchCloudDirectory } from "../lib/directory";
 import { ConfirmModal } from "./Modal";
@@ -69,10 +67,7 @@ export function SignIn({
   }, []);
 
   const [name, setName] = useState("");
-  const [role, setRole] = useState<Role>("Learner");
   const [password, setPassword] = useState("");
-  const [staffCode, setStaffCode] = useState("");
-  const [sharedSettings] = useSharedSettings();
   const [authFor, setAuthFor] = useState<Profile | null>(null);
   const [authPw, setAuthPw] = useState("");
   const [authError, setAuthError] = useState(false);
@@ -316,33 +311,18 @@ export function SignIn({
       pickProfile(existing.match);
       return;
     }
-    if (role === "Learner") {
-      setDupError("Learner accounts must be created by your facilitator, who will assign your cohort. Ask them to add you under People → Add user.");
+    if (!isDesignatedSuperUser(name)) {
+      setDupError("Staff accounts are created by the Super User under People → Add user. Ask your facilitator to create your account.");
       return;
     }
-    // Staff roles require the staff access code set by the Super User —
-    // learners must never be able to self-elevate to a staff account.
-    if (!isDesignatedSuperUser(name)) {
-      const expected = sharedSettings.staffCode.trim();
-      if (!expected) {
-        setDupError(
-          "Staff sign-up is disabled. Ask your administrator to add you under People → Add User, or to set a staff access code."
-        );
-        return;
-      }
-      if (staffCode.trim() !== expected) {
-        setDupError("The staff access code is incorrect. Ask your administrator for the current code.");
-        return;
-      }
-    }
     try {
-      const p = createProfile(name, role, undefined, password ? await hashPassword(password) : undefined);
+      const p = createProfile(name, "Facilitator", undefined, password ? await hashPassword(password) : undefined);
       const linked = cloudIdentity
         ? updateProfile(p.id, { cloudUserId: cloudIdentity.userId }) ?? p
         : p;
       setProfiles(loadProfiles());
       if (!(await saveProfileToCloud(linked))) return;
-      logAudit(p, "account.create", `Created ${role} account at sign-in`);
+      logAudit(p, "account.create", "Created Super User profile at sign-in");
       logAudit(p, "auth.signin", "Signed in");
       onSignIn(linked);
     } catch (err) {
@@ -531,36 +511,12 @@ export function SignIn({
                 autoFocus
               />
             </div>
-            <div className="field">
-              <label>Role</label>
-              <Select
-                value={role}
-                onChange={(v) => setRole(v as Role)}
-                ariaLabel="Role"
-                options={[
-                  { value: "Learner", label: "Learner — staff-created" },
-                  { value: "Facilitator", label: "Facilitator" },
-                  { value: "Assessor", label: "Assessor" },
-                  { value: "Moderator", label: "Moderator" },
-                ]}
-              />
-            </div>
-            {role === "Learner" && (
+            {isDesignatedSuperUser(name) ? (
+              <p className="muted" role="status">Your Super User profile will be created automatically.</p>
+            ) : (
               <p className="muted" role="status">
-                Learner accounts must be created by your facilitator so they can assign your cohort before you sign in. Ask them to add you under People → Add user.
+                Staff accounts are created by the Super User under People → Add user. Learners are added by their facilitator.
               </p>
-            )}
-            {role !== "Learner" && !isDesignatedSuperUser(name) && (
-              <div className="field">
-                <label htmlFor="scode">Staff access code</label>
-                <PasswordInput
-                  id="scode"
-                  value={staffCode}
-                  onChange={setStaffCode}
-                  autoComplete="off"
-                  placeholder="Provided by your administrator"
-                />
-              </div>
             )}
             <div className="field">
               <label htmlFor="npw">Password (optional)</label>
@@ -572,7 +528,7 @@ export function SignIn({
                 placeholder="Protects your profile on this device"
               />
             </div>
-            <button className="btn block" type="submit" disabled={role === "Learner" || savingProfile}>
+            <button className="btn block" type="submit" disabled={!isDesignatedSuperUser(name) || savingProfile}>
               <Icon name="signout" size={17} style={{ transform: "rotate(180deg)" }} />
               {savingProfile ? "Saving profile…" : "Continue"}
             </button>
