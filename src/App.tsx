@@ -522,7 +522,10 @@ function LocalApp({
       const profiles = loadProfiles();
       const match = resolveCloudProfile(profiles, cloudIdentity);
       if (!match) return;
-      setSession(match.id);
+      // This recovery poll runs every second while cloud identity data settles.
+      // Re-setting the same session calls touchLastOnline(), which rewrites
+      // itss.profiles and can keep sign-out's pending-save drain perpetually busy.
+      if (getSession() !== match.id) setSession(match.id);
       if (match.cloudUserId !== cloudIdentity.userId) {
         const patched = updateProfile(match.id, { cloudUserId: cloudIdentity.userId });
         setProfile(current => patched ?? current ?? match);
