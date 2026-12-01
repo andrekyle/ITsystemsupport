@@ -121,7 +121,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   const profileAliases = profileAliasesFor(viewing);
   if (!profileAliases.includes(safeViewId)) profileAliases.push(safeViewId);
   const viewingIds = [...new Set([...profileAliases, viewing.cloudUserId].filter((id): id is string => !!id))];
-  const assignedToViewing = isAssignedStaff(profile) && staffAssignment.courseIds.includes(activeCourseId()) &&
+  const assignedToViewing = (isAssignedStaff(profile) || isSuper) &&
+    staffAssignment.courseIds.includes(activeCourseId()) &&
     viewingIds.some(id => staffAssignment.learnerIds.includes(id));
   const viewingRoles = staffRolesForCohort(profile, viewing.cohortId, assignments, knownProfiles);
   const effectiveRole = viewing.role === "Learner" && assignedToViewing
