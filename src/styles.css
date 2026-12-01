@@ -6950,7 +6950,28 @@ textarea:focus {
 .delivery-detail p { margin:0 0 7px; font-size:13px; color:var(--muted); }
 .delivery-detail a { display:block; margin:0 0 8px; color:var(--primary); font-size:13px; }
 .delivery-actions { display:flex; align-items:center; gap:8px; padding:0 20px 18px; }
-.workflow-note { display:grid; grid-template-columns:1fr auto auto; gap:8px; padding:0 20px 20px; }
+.workflow-note {
+  display:grid;
+  gap:12px;
+  margin:0 20px 20px;
+  padding:16px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:var(--surface);
+}
+.workflow-note-field { display:grid; gap:7px; color:var(--text); font-size:12px; font-weight:650; }
+.workflow-note textarea {
+  min-height:96px;
+  padding:11px 13px;
+  border-radius:10px;
+  line-height:1.5;
+  resize:vertical;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.workflow-note textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,115,198,.16); }
+.workflow-note textarea::placeholder { color:var(--muted); opacity:.85; }
+.workflow-note-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.workflow-note-actions .btn { min-height:40px; }
 
 /* Tracker dark mode: remove hard-coded light surfaces while retaining clear
    workflow colours and table hierarchy. */
@@ -6972,7 +6993,8 @@ textarea:focus {
 }
 [data-theme="dark"] .delivery-plan-banner span { color: #b7bbc2; }
 [data-theme="dark"] .delivery-kpis,
-[data-theme="dark"] .delivery-table-wrap {
+[data-theme="dark"] .delivery-table-wrap,
+[data-theme="dark"] .workflow-note {
   border-color: #373a3f;
   background: #232426;
 }
@@ -7014,7 +7036,6 @@ textarea:focus {
 [data-theme="dark"] .delivery-health.pending { background:#e3e5e8; color:rgba(0,0,0,.9)!important; }
 [data-theme="dark"] .delivery-export .btn { color: #d7dbe1; }
 [data-theme="dark"] .delivery-export .btn.primary { color: #75baff; }
-.workflow-note textarea { min-height:64px; resize:vertical; }
 .delivery-empty { padding:40px; text-align:center; color:var(--muted); }
 .notif-item.unread { background:#f2f7ff; }
 .bulk-cohort-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
@@ -7076,7 +7097,7 @@ textarea:focus {
 .assignment-save-bar p { margin:0; color:var(--muted); }
 @media (max-width:1100px) { .delivery-kpis { grid-template-columns:repeat(3,1fr); }.delivery-kpis > div:nth-child(3) { border-right:0; }.delivery-filters { grid-template-columns:1fr 1fr; } }
 @media (max-width:900px) { .assignment-learner-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:700px) { .delivery-head { align-items:flex-start; flex-direction:column; }.delivery-kpis { grid-template-columns:repeat(2,1fr); }.delivery-kpis > div:nth-child(3) { border-right:1px solid var(--border); }.delivery-kpis > div:nth-child(even) { border-right:0; }.delivery-filters,.bulk-cohort-controls,.assignment-learner-grid { grid-template-columns:1fr; }.delivery-detail-grid { grid-template-columns:1fr; }.workflow-note { grid-template-columns:1fr; }.bulk-cohort-list { grid-template-columns:1fr; }.bulk-cohort-list label { border-right:0; }.staff-picker { align-items:flex-start; flex-direction:column; }.staff-picker .nice-select { width:100%; }.assignment-cohort-bar { align-items:flex-start; flex-direction:column; }.assignment-cohort-select { width:100%; }.staff-assignments-card { padding:14px; } }
+@media (max-width:700px) { .delivery-head { align-items:flex-start; flex-direction:column; }.delivery-kpis { grid-template-columns:repeat(2,1fr); }.delivery-kpis > div:nth-child(3) { border-right:1px solid var(--border); }.delivery-kpis > div:nth-child(even) { border-right:0; }.delivery-filters,.bulk-cohort-controls,.assignment-learner-grid { grid-template-columns:1fr; }.delivery-detail-grid { grid-template-columns:1fr; }.workflow-note { margin:0 12px 14px; padding:12px; }.bulk-cohort-list { grid-template-columns:1fr; }.bulk-cohort-list label { border-right:0; }.staff-picker { align-items:flex-start; flex-direction:column; }.staff-picker .nice-select { width:100%; }.assignment-cohort-bar { align-items:flex-start; flex-direction:column; }.assignment-cohort-select { width:100%; }.staff-assignments-card { padding:14px; } }
 @media print { .delivery-tracker { font-size:10px; }.delivery-head h1 { font-size:24px; }.delivery-table-wrap { overflow:visible; }.delivery-table { min-width:0; }.delivery-table th,.delivery-table td { padding:7px; }.delivery-detail { display:none; } }
 
 .report-toolbar {
