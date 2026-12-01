@@ -8392,7 +8392,48 @@ table.data.kv tr:last-child td {
   font-size:20px;
   line-height:1;
 }
-.poe-preview-panel iframe { flex: 1; width: 100%; border: 0; background: #2a2a2a; }
+.poe-preview-panel iframe,
+.poe-pdf-viewer { flex: 1; min-height: 0; width: 100%; border: 0; background: #2a2a2a; }
+.poe-pdf-viewer { overflow: auto; padding: 18px; }
+.poe-pdf-page-shell {
+  position: relative;
+  width: min(100%, 1100px);
+  min-height: 180px;
+  margin: 0 auto 18px;
+  background: #fff;
+  box-shadow: 0 2px 12px #0005;
+}
+.poe-pdf-page-shell canvas { display: block; max-width: 100%; }
+.poe-pdf-draw-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.poe-pdf-loading,
+.poe-pdf-error { flex: 1; padding: 24px; color: #fff; background: #2a2a2a; }
+.poe-pdf-page-error {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: 8px;
+  color: #8a1717;
+  background: #fff;
+}
+.poe-draw-button {
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  background: var(--surface);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.poe-draw-button.active { border-color: #123a9a; color: #123a9a; background: #edf2ff; }
+.poe-draw-button:disabled { cursor: wait; opacity: .72; }
+.poe-draw-instructions { padding: 8px 14px; }
 
 body:has(.poe-preview-panel) .app > .editing-layout,
 body:has(.poe-preview-panel) .app > .body {

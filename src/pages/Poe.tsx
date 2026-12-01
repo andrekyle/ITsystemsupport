@@ -30,6 +30,7 @@ import { Ring } from "../components/Ring";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
 import { ConfirmModal, PromptModal } from "../components/Modal";
+import { PoePdfPreview, POE_MARKUP_RGB, type PoePdfStroke } from "../components/PoePdfPreview";
 
 const MAX_FILE_MB = 10;
 
@@ -40,6 +41,14 @@ const ALLOWED_EXTENSIONS = [
   "txt", "csv", "zip",
 ];
 const ACCEPT_ATTR = ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(",");
+
+async function previewUrl(doc: PoeDoc): Promise<string | null> {
+  if (/\.pdf$/i.test(doc.name)) {
+    const blob = await getFileBlob(doc);
+    return blob ? URL.createObjectURL(blob) : null;
+  }
+  return getFileUrl(doc);
+}
 
 function fmtSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -128,6 +137,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
   const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
+  const [drawingEnabled, setDrawingEnabled] = useState(false);
+  const [pdfStrokes, setPdfStrokes] = useState<PoePdfStroke[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
@@ -135,7 +146,12 @@ export function PoePage({ profile }: { profile: Profile }) {
   useEffect(() => {
     if (!preview) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPreview(null);
+      if (event.key === "Escape") {
+        setPreview(null);
+        setStampedPreview(null);
+        setDrawingEnabled(false);
+        setPdfStrokes([]);
+      }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -145,19 +161,34 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (stampedPreview) URL.revokeObjectURL(stampedPreview.url);
   }, [stampedPreview]);
 
+  useEffect(() => {
+    const url = preview?.url;
+    return () => {
+      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+    };
+  }, [preview?.url]);
+
   async function previewDoc(doc: PoeDoc, itemId: string) {
     setError(null);
     setStampedPreview(null);
+    setDrawingEnabled(false);
+    setPdfStrokes([]);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
     const displayDoc = review?.moderationStamp ?? review?.assessmentStamp ?? doc;
-    const url = await getFileUrl(displayDoc);
-    if (!url) {
+    let resolvedUrl: string | null;
+    try {
+      resolvedUrl = await previewUrl(displayDoc);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The PDF could not be loaded.");
+      return;
+    }
+    if (!resolvedUrl) {
       setError(`Could not open ${doc.name}. Please try downloading it instead.`);
       return;
     }
-    setPreview({ doc: displayDoc, originalDoc: doc, itemId, url });
+    setPreview({ doc: displayDoc, originalDoc: doc, itemId, url: resolvedUrl });
   }
 
   async function stampPreviewPdf() {
@@ -166,6 +197,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       return;
     }
     setStampBusy(true);
+    setDrawingEnabled(false);
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
@@ -186,6 +218,29 @@ export function PoePage({ profile }: { profile: Profile }) {
       const source = await getFileBlob(sourceDoc);
       if (!source) throw new Error("The PDF could not be loaded.");
       const pdf = await PDFDocument.load(await source.arrayBuffer());
+      const pdfPages = pdf.getPages();
+      const markupColor = rgb(...POE_MARKUP_RGB);
+      for (const stroke of pdfStrokes) {
+        const page = pdfPages[stroke.pageNumber - 1];
+        if (!page) throw new Error("The annotated PDF pages do not match. Reopen the document and try again.");
+        if (stroke.points.length === 1) {
+          const point = stroke.points[0];
+          page.drawLine({
+            start: point,
+            end: { x: point.x + 0.1, y: point.y + 0.1 },
+            thickness: stroke.width,
+            color: markupColor,
+          });
+        }
+        for (let index = 1; index < stroke.points.length; index += 1) {
+          page.drawLine({
+            start: stroke.points[index - 1],
+            end: stroke.points[index],
+            thickness: stroke.width,
+            color: markupColor,
+          });
+        }
+      }
       const page = pdf.getPages()[pdf.getPageCount() - 1];
       const { width } = page.getSize();
       const isModeratorStamp = effectiveRole === "Moderator";
@@ -259,7 +314,13 @@ export function PoePage({ profile }: { profile: Profile }) {
     const fallback = role === "Moderator"
       ? viewReviews[preview.itemId]?.assessmentStamp ?? preview.originalDoc
       : preview.originalDoc;
-    const url = await getFileUrl(fallback);
+    let url: string | null;
+    try {
+      url = await previewUrl(fallback);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The PDF could not be loaded.");
+      return;
+    }
     setStampedPreview(null);
     if (url) setPreview({ ...preview, doc: fallback, url });
   }
@@ -817,14 +878,37 @@ export function PoePage({ profile }: { profile: Profile }) {
               </div>
               <div className="poe-preview-actions">
                 {(canReview || canModerate) && /\.pdf$/i.test(preview.doc.name) && (
-                  <button
-                    type="button"
-                    className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
-                    disabled={stampBusy}
-                    onClick={() => void stampPreviewPdf()}
-                  >
-                    {stampBusy ? "Stamping…" : stampedPreview || previewHasSavedStamp ? "Stamped" : "Add stamp"}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className={`poe-draw-button${drawingEnabled ? " active" : ""}`}
+                      aria-pressed={drawingEnabled}
+                      disabled={stampBusy || !!stampedPreview}
+                      title={stampedPreview ? "Remove the current stamp before adding more drawings" : "Draw on this PDF"}
+                      onClick={() => setDrawingEnabled((enabled) => !enabled)}
+                    >
+                      {drawingEnabled ? "Done drawing" : "Draw"}
+                    </button>
+                    {pdfStrokes.length > 0 && !stampedPreview && (
+                      <button
+                        type="button"
+                        className="poe-remove-stamp"
+                        disabled={stampBusy}
+                        onClick={() => setPdfStrokes((current) => current.slice(0, -1))}
+                        title="Undo the last drawing stroke"
+                      >
+                        Undo
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
+                      disabled={stampBusy}
+                      onClick={() => void stampPreviewPdf()}
+                    >
+                      {stampBusy ? "Stamping…" : stampedPreview || previewHasSavedStamp ? "Stamped" : "Add stamp"}
+                    </button>
+                  </>
                 )}
                 {(stampedPreview || previewHasSavedStamp) && (
                   <button
@@ -843,11 +927,25 @@ export function PoePage({ profile }: { profile: Profile }) {
                   className="poe-preview-close"
                   aria-label="Close PDF preview"
                   title="Close"
-                  onClick={() => { setPreview(null); setStampedPreview(null); }}
+                  onClick={() => {
+                    setPreview(null);
+                    setStampedPreview(null);
+                    setDrawingEnabled(false);
+                    setPdfStrokes([]);
+                  }}
                 >×</button>
               </div>
             </header>
-            <iframe src={stampedPreview?.url ?? preview.url} title={`Preview of ${preview.doc.name}`} />
+            {drawingEnabled && !stampedPreview && <p className="mini-note poe-draw-instructions" role="status">Draw on the pages with your mouse or touch. Your drawing will be included in the stamped PDF.</p>}
+            {stampedPreview && <p className="mini-note" role="status">Stamp saved. The signed PDF is shown below.</p>}
+            {/\.pdf$/i.test(preview.doc.name)
+              ? <PoePdfPreview
+                src={stampedPreview?.url ?? preview.url}
+                drawingEnabled={drawingEnabled && !stampedPreview}
+                strokes={stampedPreview ? [] : pdfStrokes}
+                onAddStroke={(stroke) => setPdfStrokes((current) => [...current, stroke])}
+              />
+              : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}
         </section>
       )}
 
