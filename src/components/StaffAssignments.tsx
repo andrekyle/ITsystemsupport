@@ -70,7 +70,6 @@ function AssignmentForm({ viewer, staff, people, current }: {
   const cohortLearners = learners.filter(p => p.cohortId?.trim() === selectedCohort);
   const cohortProfileIds = () => cohortLearners.flatMap(p => [p.id, p.cloudUserId].filter((id): id is string => !!id));
   const allLearnerProfileIds = learners.flatMap(p => [p.id, p.cloudUserId].filter((id): id is string => !!id));
-  const isViewerAssignment = staff.id === viewer.id || (!!viewer.cloudUserId && staff.cloudUserId === viewer.cloudUserId);
   const addCohort = () => setLearnerIds(ids => [...new Set([...ids, ...cohortProfileIds()])]);
   const removeCohort = () => {
     const cohortIds = new Set(cohortProfileIds());
@@ -100,9 +99,9 @@ function AssignmentForm({ viewer, staff, people, current }: {
       </label>)}</div>
     </fieldset>
     <fieldset className="assignment-section" disabled={busy}><legend>Assigned learners <span>{learners.filter(p => learnerIds.includes(p.id) || (!!p.cloudUserId && learnerIds.includes(p.cloudUserId))).length} of {learners.length}</span></legend>
-      <div className="assignment-quick-actions">{isViewerAssignment && viewer.role === "Super User" && <button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>
-        Add all listed learners ({learners.length})
-      </button>}<button className="btn ghost sm" type="button" disabled={!learnerIds.length} onClick={() => setLearnerIds([])}>Clear selection</button></div>
+      <div className="assignment-quick-actions"><button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>
+        Select all listed learners ({learners.length})
+      </button><button className="btn ghost sm" type="button" disabled={!learnerIds.length} onClick={() => setLearnerIds([])}>Clear selection</button></div>
       {cohorts.length > 0 && <div className="assignment-cohort-bar">
         <label htmlFor="assignment-cohort">Assign by cohort</label>
         <Select id="assignment-cohort" className="assignment-cohort-select" ariaLabel="Assign by cohort"
