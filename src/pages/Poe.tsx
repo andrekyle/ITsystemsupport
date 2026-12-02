@@ -143,7 +143,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       ? "Moderator"
       : viewingRoles.has("Assessor")
         ? "Assessor"
-        : staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles)
+        : staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles) ?? "Facilitator"
     : profile.role;
   const readOnly = safeViewId !== profile.id && !isSuper;
   const canEdit = safeViewId === profile.id || isSuper;
