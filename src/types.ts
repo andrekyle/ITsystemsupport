@@ -1,9 +1,10 @@
 export type Role = "Learner" | "Facilitator" | "Assessor" | "Moderator" | "Admin" | "Super User";
 
-/** Staff roles see facilitation content (lesson plans, model answers) and the student list. */
+/** Roles treated as staff accounts for assignment and navigation checks. */
 export const STAFF_ROLES: readonly Role[] = ["Facilitator", "Assessor", "Moderator", "Admin", "Super User"];
 export const isStaff = (role: Role) => STAFF_ROLES.includes(role);
 export const isAdminRole = (role: Role) => role === "Admin" || role === "Super User";
+export const isAssessmentRole = (role: Role) => role === "Assessor" || role === "Moderator";
 
 /* ---------- biographical enrolment information ---------- */
 

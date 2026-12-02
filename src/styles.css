@@ -6900,6 +6900,9 @@ textarea:focus {
 .delivery-kpis strong { font-size:28px; font-weight:650; }
 .delivery-kpis .risk strong { color:#c53d3d; }
 .delivery-filters { display:grid; grid-template-columns:minmax(220px,1fr) repeat(3,minmax(150px,210px)); gap:10px; }
+.delivery-filters.assessment-only { grid-template-columns:minmax(220px,1fr); }
+.delivery-tracker.assessment-queue .delivery-table { min-width:560px; }
+.delivery-detail-grid.assessment-only { grid-template-columns:1fr; }
 .delivery-filters input,.delivery-filters select,.workflow-note textarea { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); font:inherit; }
 .delivery-filter-select { width:100%; min-width:0; }
 .delivery-filter-select .nice-select-btn { width:100%; min-height:42px; padding:7px 11px; border-radius:9px; background:transparent; justify-content:space-between; }

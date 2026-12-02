@@ -6,7 +6,7 @@ import {
   staffRolesForCohort,
   useAssignments,
 } from "../lib/assignments";
-import { isAdminRole } from "../types";
+import { isAdminRole, isAssessmentRole } from "../types";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -100,12 +100,21 @@ export function PoePage({ profile }: { profile: Profile }) {
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const profiles = [...localProfiles, ...remoteProfiles].filter(p => {
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
+    if (isAssessmentRole(profile.role) && !isSuper) {
+      if (p.role !== "Learner" || !assignedToLearner(p)) return false;
+      const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
+      if (!roles.has(profile.role)) return false;
+      const status = workflowForLearner(p)?.status ?? "";
+      return profile.role === "Moderator"
+        ? status === "awaiting-moderation"
+        : ["awaiting-assessment", "returned"].includes(status);
+    }
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
     const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
     const status = workflowForLearner(p)?.status ?? "";
     if (roles.has("Facilitator")) return true;
-    if (roles.has("Moderator")) return ["awaiting-moderation", "moderated", "returned"].includes(status);
+    if (roles.has("Moderator")) return status === "awaiting-moderation";
     if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(status);
     return true;
   }).sort((a, b) =>
@@ -136,7 +145,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const readOnly = safeViewId !== profile.id && !isSuper;
   const canEdit = safeViewId === profile.id || isSuper;
   // Assigned assessors and moderators must be able to inspect the source evidence.
-  const canDownload = safeViewId === profile.id || isSuper || assignedToViewing;
+  const canDownload = safeViewId === profile.id || isSuper || (assignedToViewing && !isAssessmentRole(profile.role));
 
   const { docs: ownDocs, saveDoc, removeDoc } = usePoe(safeViewId);
   // Documents a cloud-account student uploaded under their own account are
@@ -598,7 +607,12 @@ export function PoePage({ profile }: { profile: Profile }) {
   );
 
   if (isAssignedStaff(profile) && !isSuper && profiles.length === 0) {
-    return <div className="card"><p>No learners are available for your assigned role. Moderators only see students who have been sent for moderation.</p></div>;
+    const emptyMessage = profile.role === "Moderator"
+      ? "No learners have been sent for moderation."
+      : isAssessmentRole(profile.role)
+        ? "No learners have been sent for assessment or returned for correction."
+        : "No learners are available for your assigned role.";
+    return <div className="card"><p>{emptyMessage}</p></div>;
   }
 
   return (
@@ -641,7 +655,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         </div>
       )}
 
-      <div className="card poe-progress">
+      {!isAssessmentRole(profile.role) && <div className="card poe-progress">
         <Ring value={done / POE_TOTAL} size={110} stroke={9} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
           <div className="lbl">
@@ -673,7 +687,7 @@ export function PoePage({ profile }: { profile: Profile }) {
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
       {canModerate && deliveryRecord?.status === "awaiting-moderation" && (
         <div className="poe-moderation-bar">

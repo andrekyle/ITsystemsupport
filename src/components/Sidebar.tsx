@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
 import type { Profile, Route } from "../types";
-import { isAdminRole, isStaff } from "../types";
+import { isAdminRole, isAssessmentRole, isStaff } from "../types";
 import type { ProgressState } from "../types";
 import { isInstalled, installHelpMessage, onInstallChange, promptInstall } from "../lib/install";
 import { AlertModal } from "./Modal";
@@ -96,7 +96,6 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
       { page: "voting" as const, icon: "chart", label: "Voting Station" },
   ];
   const assessorNav = [
-    { page: "dashboard" as const, icon: "dashboard", label: "Dashboard" },
     { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
     { page: "trackerReport" as const, icon: "chart", label: "Programme Delivery Tracker" },
   ];
@@ -109,9 +108,14 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
     ...(staffRoles.has("Assessor") ? [assessorNav] : []),
     ...(staffRoles.has("Moderator") ? [moderatorNav] : []),
   ];
-  const nav = isAssignedStaff(profile) && navGroups.length
-    ? navGroups.flat().filter((item, index, items) => items.findIndex(candidate => candidate.page === item.page) === index)
-    : learningNav;
+  const nav = isAssessmentRole(profile.role)
+    ? [
+        ...(staffRoles.has("Assessor") || profile.role === "Assessor" ? assessorNav : []),
+        ...(staffRoles.has("Moderator") || profile.role === "Moderator" ? moderatorNav : []),
+      ].filter((item, index, items) => items.findIndex(candidate => candidate.page === item.page) === index)
+    : isAssignedStaff(profile) && navGroups.length
+      ? navGroups.flat().filter((item, index, items) => items.findIndex(candidate => candidate.page === item.page) === index)
+      : learningNav;
 
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">

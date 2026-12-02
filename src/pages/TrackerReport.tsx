@@ -5,7 +5,7 @@ import { Modal } from "../components/Modal";
 import { PasswordInput } from "../components/PasswordInput";
 import { Select } from "../components/Select";
 import type { Profile } from "../types";
-import { isAdminRole } from "../types";
+import { isAdminRole, isAssessmentRole } from "../types";
 import { activeCourse, activeCourseId, getCourses, setActiveCourse } from "../data/courses";
 import { TENANT } from "../lib/tenant";
 import {
@@ -32,6 +32,7 @@ const pct = (value: number | null) => value === null ? "—" : `${Math.round(val
 const idsFor = (person: Profile) => [person.id, person.cloudUserId].filter(Boolean) as string[];
 
 export function TrackerReportPage({ profile, learnerId }: { profile: Profile; learnerId?: string }) {
+  const assessmentOnly = isAssessmentRole(profile.role);
   const assignments = useAssignments();
   const { reviews } = usePoeReviews();
   const { records, transition, resetWorkflow } = useDeliveryWorkflow();
@@ -101,25 +102,31 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     };
   }).map(row => ({ ...row, behind: row.analytics.atRisk }))
     .filter(row => {
-      if (isAdminRole(profile.role) || !isAssignedStaff(profile)) return true;
       const roles = staffRolesForCohort(profile, row.learner.cohortId, assignments, knownProfiles);
       const workflowStatus = row.workflow?.status ?? "";
+      if (assessmentOnly) {
+        if (!roles.has(profile.role)) return false;
+        return profile.role === "Moderator"
+          ? workflowStatus === "awaiting-moderation"
+          : ["awaiting-assessment", "returned"].includes(workflowStatus);
+      }
+      if (isAdminRole(profile.role) || !isAssignedStaff(profile)) return true;
       if (roles.has("Facilitator")) return true;
-      if (roles.has("Moderator")) return ["awaiting-moderation", "moderated", "returned"].includes(workflowStatus);
+      if (roles.has("Moderator")) return workflowStatus === "awaiting-moderation";
       if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(workflowStatus);
       return true;
     }),
-  [learnerKey, records, reviews, assignments, cloud, profile]);
+  [learnerKey, records, reviews, assignments, cloud, profile, assessmentOnly]);
   const assessedCount = (row: typeof rows[number]) => row.reviewList.filter(review => !!review.assessmentStamp).length;
   const isAssessmentComplete = (row: typeof rows[number]) => row.analytics.poeDone > 0 && assessedCount(row) >= row.analytics.poeDone;
   const isModerationComplete = (row: typeof rows[number]) => isAssessmentComplete(row)
     && row.reviewList.filter(review => !!review.assessmentStamp && !!review.moderationStamp).length >= row.analytics.poeDone;
   const cohorts = [...new Set(rows.map(row => row.learner.cohortId || "Unassigned"))].sort();
   const visible = rows.filter(row => {
-    const haystack = `${row.learner.name} ${row.facilitators.map(item => item.name).join(" ")}`.toLowerCase();
+    const haystack = `${row.learner.name}${assessmentOnly ? "" : ` ${row.facilitators.map(item => item.name).join(" ")}`}`.toLowerCase();
     const rowStatus = row.workflow?.status ?? "draft";
     const needsAssessment = row.analytics.poeDone > row.reviewList.length;
-    return (!query || haystack.includes(query.toLowerCase())) && (cohort === "all" || (row.learner.cohortId || "Unassigned") === cohort)
+    return (!query || haystack.includes(query.toLowerCase())) && (assessmentOnly || cohort === "all" || (row.learner.cohortId || "Unassigned") === cohort)
       && (facilitator === "all" || row.facilitators.some(item => item.id === facilitator))
       && (status === "all" || rowStatus === status || (status === "needs-assessment" && needsAssessment) || (status === "at-risk" && row.behind));
   });
@@ -206,19 +213,23 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     }
   }
 
-  return <div className="delivery-tracker">
-    <div className="delivery-head"><div className="delivery-title"><span className="eyebrow">Programme monitoring</span><h1>Programme Delivery Tracker</h1><p><strong>{course.meta.title}</strong><span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span></p></div>
+  return <div className={`delivery-tracker${assessmentOnly ? " assessment-queue" : ""}`}>
+    <div className="delivery-head"><div className="delivery-title"><span className="eyebrow">{assessmentOnly ? profile.role === "Moderator" ? "Moderation queue" : "Assessment queue" : "Programme monitoring"}</span><h1>{assessmentOnly ? profile.role === "Moderator" ? "Moderation queue" : "Assessment queue" : "Programme Delivery Tracker"}</h1><p><strong>{course.meta.title}</strong>{!assessmentOnly && <span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span>}</p></div>
       <div className="delivery-head-actions no-print"><Select className="delivery-qualification-select" ariaLabel="Select qualification" value={course.id} onChange={setActiveCourse} options={qualifications.map(item => ({ value: item.id, label: item.meta.title }))} />
-      <div className="delivery-export no-print"><button className="btn ghost" onClick={exportExcel}><Icon name="download" size={16} /> Export Excel</button><button className="btn primary" onClick={() => window.print()}><Icon name="download" size={16} /> Export PDF</button></div></div>
+      {!assessmentOnly && <div className="delivery-export no-print"><button className="btn ghost" onClick={exportExcel}><Icon name="download" size={16} /> Export Excel</button><button className="btn primary" onClick={() => window.print()}><Icon name="download" size={16} /> Export PDF</button></div>}</div>
     </div>
-    <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
-    <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
-    <div className="delivery-filters no-print"><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search learner or facilitator" />
+    {!assessmentOnly && <>
+      <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
+      <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
+    </>}
+    <div className={`delivery-filters no-print${assessmentOnly ? " assessment-only" : ""}`}><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder={assessmentOnly ? "Search assigned learners" : "Search learner or facilitator"} />
+      {!assessmentOnly && <>
       <Select className="delivery-filter-select" ariaLabel="Filter by cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map(value => ({ value, label: value }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => staffRolesForProfile(item, assignments, knownProfiles).has("Facilitator") || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "needs-assessment", label: "Needs assessment" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
+      </>}
     </div>
-    <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></tr></thead><tbody>{visible.map(row => {
+    <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th>{assessmentOnly ? <><th>Queue status</th><th></th></> : <><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></>}</tr></thead><tbody>{visible.map(row => {
       const workflowStatus = row.workflow?.status ?? "draft"; const open = expanded === row.learner.id;
       const canFacilitate = isAdminRole(profile.role) || row.facilitators.some(person => sameAssignedPerson(profile, person));
       const canAssess = row.assessors.some(person => sameAssignedPerson(profile, person));
@@ -231,10 +242,16 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       const moderationLabel = !assessmentComplete ? "Not assessed" : !moderationComplete ? "Not moderated" : statusLabel[workflowStatus];
       const moderatorName = moderationComplete ? row.workflow?.moderatedBy : undefined;
       return <Fragment key={row.learner.id}><tr className={open ? "open" : ""}>
-        <td><strong>{row.learner.name}</strong><span>{row.learner.cohortId || "No cohort"}</span></td><td><div className="delivery-team-inline"><span><b>F:</b> {row.facilitators.map(item => item.name).join(", ") || "Unassigned"}</span><span><b>A:</b> {row.assessors.map(item => item.name).join(", ") || "Unassigned"}</span><span><b>M:</b> {row.moderators.map(item => item.name).join(", ") || "Unassigned"}</span></div></td>
-        <td><strong>{pct(row.analytics.completion)}</strong><span>Attendance {pct(row.analytics.attendanceRate)} · POE {row.analytics.poeDone}</span></td><td><span className={`workflow-chip ${workflowStatus}${assessmentComplete ? " assessment-complete" : ""}`}>{assessmentComplete ? "Assessment complete" : assessedItems.length ? `${assessedItems.length} of ${row.analytics.poeDone} assessed` : "Not assessed"}</span><span>{decisionsRemaining ? `${decisionsRemaining} stamped decision${decisionsRemaining === 1 ? "" : "s"} remaining` : "All uploaded evidence assessed"}</span></td>
-        <td><span className={`workflow-chip ${moderationComplete ? workflowStatus : "draft"}`}>{moderationLabel}</span><span>{moderatorName || "—"}</span></td><td><span className={`delivery-health ${row.behind ? "risk" : "pending"}`}>{row.behind ? "At risk" : "Plan pending"}</span><span>{row.analytics.riskReasons.join(" · ") || "No current risk signals"}</span></td><td><button className="icon-btn" onClick={() => setExpanded(open ? null : row.learner.id)} aria-label="View learner details"><Icon name="chevronDown" size={17} /></button></td>
-      </tr>{open && <tr className="delivery-detail"><td colSpan={7}><div className="delivery-detail-grid"><div><h3>Live learner progress</h3><p>Learning completion <strong>{pct(row.analytics.completion)}</strong></p><p>Attendance <strong>{row.analytics.attendance}/{row.analytics.attendanceExpected}</strong></p><p>POE evidence <strong>{row.analytics.poeDone}</strong></p><p>Assessor decisions <strong>{row.reviewList.length}</strong></p></div>
+        <td><strong>{row.learner.name}</strong>{!assessmentOnly && <span>{row.learner.cohortId || "No cohort"}</span>}</td>
+        {assessmentOnly ? <>
+          <td><span className={`workflow-chip ${workflowStatus}`}>{statusLabel[workflowStatus as DeliveryWorkflowStatus]}</span><span>{row.analytics.poeDone} evidence item{row.analytics.poeDone === 1 ? "" : "s"} · {assessedItems.length} assessed</span></td>
+          <td><button className="icon-btn" onClick={() => setExpanded(open ? null : row.learner.id)} aria-label="View assessment workflow"><Icon name="chevronDown" size={17} /></button></td>
+        </> : <>
+          <td><div className="delivery-team-inline"><span><b>F:</b> {row.facilitators.map(item => item.name).join(", ") || "Unassigned"}</span><span><b>A:</b> {row.assessors.map(item => item.name).join(", ") || "Unassigned"}</span><span><b>M:</b> {row.moderators.map(item => item.name).join(", ") || "Unassigned"}</span></div></td>
+          <td><strong>{pct(row.analytics.completion)}</strong><span>Attendance {pct(row.analytics.attendanceRate)} · POE {row.analytics.poeDone}</span></td><td><span className={`workflow-chip ${workflowStatus}${assessmentComplete ? " assessment-complete" : ""}`}>{assessmentComplete ? "Assessment complete" : assessedItems.length ? `${assessedItems.length} of ${row.analytics.poeDone} assessed` : "Not assessed"}</span><span>{decisionsRemaining ? `${decisionsRemaining} stamped decision${decisionsRemaining === 1 ? "" : "s"} remaining` : "All uploaded evidence assessed"}</span></td>
+          <td><span className={`workflow-chip ${moderationComplete ? workflowStatus : "draft"}`}>{moderationLabel}</span><span>{moderatorName || "—"}</span></td><td><span className={`delivery-health ${row.behind ? "risk" : "pending"}`}>{row.behind ? "At risk" : "Plan pending"}</span><span>{row.analytics.riskReasons.join(" · ") || "No current risk signals"}</span></td><td><button className="icon-btn" onClick={() => setExpanded(open ? null : row.learner.id)} aria-label="View learner details"><Icon name="chevronDown" size={17} /></button></td>
+        </>}
+      </tr>{open && <tr className="delivery-detail"><td colSpan={assessmentOnly ? 3 : 7}><div className={`delivery-detail-grid${assessmentOnly ? " assessment-only" : ""}`}>{!assessmentOnly && <div><h3>Live learner progress</h3><p>Learning completion <strong>{pct(row.analytics.completion)}</strong></p><p>Attendance <strong>{row.analytics.attendance}/{row.analytics.attendanceExpected}</strong></p><p>POE evidence <strong>{row.analytics.poeDone}</strong></p><p>Assessor decisions <strong>{row.reviewList.length}</strong></p></div>}
         <div><h3>Workflow history</h3>{row.workflow?.history.length ? [...row.workflow.history].reverse().map((item, index) => <p key={index}><strong>{statusLabel[item.status]}</strong> · {item.by}<br/><span>{new Date(item.at).toLocaleString()}{item.note ? ` · ${item.note}` : ""}</span></p>) : <p>No workflow activity yet.</p>}</div></div>
         <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>Submit for assessment</button>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>Submit for moderation</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => requestReset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && assessmentComplete && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
         {noteFor === row.learner.id && pendingAction && <div className="workflow-note">
@@ -249,14 +266,14 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
         </div>}
       </td></tr>}</Fragment>;
     })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? "Loading learner records…" : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : staffRolesForProfile(profile, assignments, knownProfiles).has("Moderator") && !isAdminRole(profile.role) ? "No learners have been sent for moderation." : "No learner profiles are available for this account."}</div>}</div>
-    <section className="delivery-documents" aria-labelledby="delivery-documents-title">
+    {!assessmentOnly && <section className="delivery-documents" aria-labelledby="delivery-documents-title">
       <div className="delivery-documents-copy"><h2 id="delivery-documents-title">Workflow documents</h2><p>Open the programme reports and supporting documents.</p></div>
       <div className="delivery-document-links">
         <a href={ASSESSOR_REPORT} target="_blank" rel="noreferrer">Assessor report</a>
         <a href={MODERATOR_REPORT} target="_blank" rel="noreferrer">Moderator report</a>
         <a href={CLOSURE_REPORT} target="_blank" rel="noreferrer">Project closure report</a>
       </div>
-    </section>
+    </section>}
     {resetTarget && <Modal title="Reset learner workflow" onClose={closeReset} actions={<>
       <button type="button" className="btn ghost" disabled={resetBusy} onClick={closeReset}>Cancel</button>
       <button type="button" className="btn danger" disabled={resetBusy || !resetPassword} onClick={() => void confirmReset()}>{resetBusy ? "Verifying…" : "Verify and reset"}</button>
