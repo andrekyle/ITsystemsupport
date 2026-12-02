@@ -145,7 +145,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const readOnly = safeViewId !== profile.id && !isSuper;
   const canEdit = safeViewId === profile.id || isSuper;
   // Assigned assessors and moderators must be able to inspect the source evidence.
-  const canDownload = safeViewId === profile.id || isSuper || (assignedToViewing && !isAssessmentRole(profile.role));
+  const canDownload = safeViewId === profile.id || isSuper || assignedToViewing;
 
   const { docs: ownDocs, saveDoc, removeDoc } = usePoe(safeViewId);
   // Documents a cloud-account student uploaded under their own account are
