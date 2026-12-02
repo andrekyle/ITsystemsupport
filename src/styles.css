@@ -6959,6 +6959,10 @@ textarea:focus {
 .delivery-document-links { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .delivery-document-links a { display:inline-flex; align-items:center; min-height:40px; padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--primary); font-size:13px; font-weight:600; text-decoration:none; }
 .delivery-document-links a:hover { background:var(--surface-2,#f7f8fa); }
+.delivery-refresh-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:8px 12px; border:1px solid #d5a900; border-radius:9px; background:#ffd54a; color:#111!important; font-size:13px; font-weight:700; cursor:pointer; }
+.delivery-refresh-btn:hover:not(:disabled) { background:#ffca28; }
+.delivery-refresh-btn:disabled { opacity:.65; cursor:wait; }
+.delivery-refresh-status { flex-basis:100%; color:var(--muted); font-size:12px; text-align:right; }
 .delivery-actions { display:flex; align-items:center; gap:8px; padding:0 20px 18px; }
 .workflow-note {
   display:grid;

@@ -3,7 +3,7 @@ import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity,
 import { UNIT_ACTIVITIES } from "./types";
 import { MODULES, POE_SECTIONS } from "./data/course";
 import { cloudEnabled, supabase } from "./lib/supabase";
-import { flushKey, flushValue, writeFromCloud } from "./lib/sync";
+import { flushKey, flushValue, refreshSharedKeys, writeFromCloud } from "./lib/sync";
 import { logAudit } from "./lib/audit";
 import { courseScopedKey, courseScopedUnit, qualificationScopedKey } from "./lib/courseScope";
 import { TENANT, TENANT_ID } from "./lib/tenant";
@@ -1921,6 +1921,7 @@ export interface WorkflowNotification {
 export function useDeliveryWorkflow() {
   const [records, updateRecords] = useSharedState<Record<string, DeliveryWorkflowRecord>>(DELIVERY_WORKFLOW_KEY, {});
   const [, updateNotifications] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
+  const refresh = useCallback(() => refreshSharedKeys([DELIVERY_WORKFLOW_KEY, WORKFLOW_NOTIFICATIONS_KEY]), []);
   const transition = useCallback((actor: Profile, learnerId: string, status: DeliveryWorkflowStatus, note: string | undefined,
     notifyIds: string[], title: string, body: string, options?: { preserveAssessmentDetails?: boolean }) => {
     const now = new Date().toISOString();
@@ -1973,7 +1974,7 @@ export function useDeliveryWorkflow() {
     await flushKey(DELIVERY_WORKFLOW_KEY, !!supabase);
     await flushKey(WORKFLOW_NOTIFICATIONS_KEY, !!supabase);
   }, [updateNotifications, updateRecords]);
-  return { records, transition, notify, reopenModeration, resetWorkflow };
+  return { records, transition, notify, reopenModeration, resetWorkflow, refresh };
 }
 
 export function useWorkflowNotifications(profileId: string) {

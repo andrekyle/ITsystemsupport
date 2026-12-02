@@ -128,6 +128,25 @@ export function writeFromCloud(key: string, value: string): void | Promise<void>
   if (key === "itss.staff-assignments.shared") window.dispatchEvent(new Event("itss:staff-assignments"));
 }
 
+export async function refreshSharedKeys(keys: readonly string[]): Promise<void> {
+  if (supabase && keys.length) {
+    const { data, error } = await supabase
+      .from("shared_state")
+      .select("key,value")
+      .eq("tenant_id", TENANT_ID)
+      .in("key", [...keys]);
+    if (error) throw new Error(`Could not refresh shared workflow data: ${error.message}`);
+    for (const row of data ?? []) await writeFromCloud(row.key, row.value);
+  }
+  for (const key of keys) {
+    try {
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    } catch {
+      window.dispatchEvent(new Event("storage"));
+    }
+  }
+}
+
 async function reconcileCloudProgress(key: string, value: string): Promise<void> {
   const owner = userId;
   const cloud = parseProgressSnapshot(value);

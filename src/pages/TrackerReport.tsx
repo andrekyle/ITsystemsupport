@@ -35,7 +35,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   const assessmentOnly = isAssessmentRole(profile.role);
   const assignments = useAssignments();
   const { reviews } = usePoeReviews();
-  const { records, transition, resetWorkflow } = useDeliveryWorkflow();
+  const { records, transition, resetWorkflow, refresh: refreshWorkflow } = useDeliveryWorkflow();
   const [query, setQuery] = useState("");
   const [cohort, setCohort] = useState("all");
   const [facilitator, setFacilitator] = useState("all");
@@ -50,6 +50,8 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   const [resetError, setResetError] = useState("");
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [loadingLearners, setLoadingLearners] = useState(true);
+  const [refreshingWorkflow, setRefreshingWorkflow] = useState(false);
+  const [workflowRefreshMessage, setWorkflowRefreshMessage] = useState("");
   useEffect(() => {
     let alive = true;
     void fetchCloudLearnerData().then(data => { if (alive) setCloud(data); })
@@ -183,6 +185,20 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     setNoteFor(null); setPendingAction(null); setNote("");
   }
 
+  async function handleWorkflowRefresh() {
+    if (refreshingWorkflow) return;
+    setRefreshingWorkflow(true);
+    setWorkflowRefreshMessage("");
+    try {
+      await refreshWorkflow();
+      setWorkflowRefreshMessage("Workflow refreshed.");
+    } catch (error) {
+      setWorkflowRefreshMessage(error instanceof Error ? error.message : "Could not refresh workflow. Please try again.");
+    } finally {
+      setRefreshingWorkflow(false);
+    }
+  }
+
   function requestReset(row: typeof rows[number]) {
     if (profile.role !== "Super User") return;
     setResetTarget({ id: row.workflowLearnerId, name: row.learner.name });
@@ -287,9 +303,13 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     {!assessmentOnly && <section className="delivery-documents" aria-labelledby="delivery-documents-title">
       <div className="delivery-documents-copy"><h2 id="delivery-documents-title">Workflow documents</h2><p>Open the programme reports and supporting documents.</p></div>
       <div className="delivery-document-links">
+        <button type="button" className="delivery-refresh-btn" onClick={() => void handleWorkflowRefresh()} disabled={refreshingWorkflow}>
+          <Icon name="refresh" size={16} /> {refreshingWorkflow ? "Refreshing…" : "Refresh workflow"}
+        </button>
         <a href={ASSESSOR_REPORT} target="_blank" rel="noreferrer">Assessor report</a>
         <a href={MODERATOR_REPORT} target="_blank" rel="noreferrer">Moderator report</a>
         <a href={CLOSURE_REPORT} target="_blank" rel="noreferrer">Project closure report</a>
+        {workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
       </div>
     </section>}
     {resetTarget && <Modal title="Reset learner workflow" onClose={closeReset} actions={<>
