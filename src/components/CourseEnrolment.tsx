@@ -12,7 +12,6 @@ export function CourseEnrolment({ candidates, onSaved }: { candidates: Profile[]
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const course = activeCourse();
-  if (!course.id.startsWith("custom-")) return null;
   const available = candidates.filter(profile => profile.role === "Learner" && !isEnrolledInCourse(profile));
   async function save() {
     setSaving(true); setError("");
@@ -24,8 +23,8 @@ export function CourseEnrolment({ candidates, onSaved }: { candidates: Profile[]
     finally { setSaving(false); }
   }
   return <>
-    <p>Students shown here are enrolled in {course.meta.title}.</p>
-    <button type="button" className="btn" onClick={() => { setOpen(true); setError(""); }}>Enrol students</button>
+    <p>Manage the learner roster for {course.meta.title}.</p>
+    <button type="button" className="btn" onClick={() => { setOpen(true); setError(""); }}>Manage enrolment</button>
     {open && <Modal title="Enrol students in this qualification" onClose={() => { if (!saving) setOpen(false); }} actions={<>
       <button className="btn ghost" disabled={saving} onClick={() => setOpen(false)}>Cancel</button>
       <button className="btn solid" disabled={saving || !selected.length} onClick={() => void save()}>{saving ? "Saving enrolment..." : "Enrol selected students"}</button>

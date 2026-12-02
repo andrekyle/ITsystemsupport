@@ -97,7 +97,8 @@ export function ChatPage({
     setClassmates([]);
     setClassmatesLoading(true);
     setClassmatesError("");
-    void fetchChatPeers()
+    const chatCourseId = courseId === "itss" ? "itssinvestec2026" : courseId;
+    void fetchChatPeers(chatCourseId)
       .then((peers) => {
         if (alive) setClassmates(peers);
       })
@@ -109,7 +110,7 @@ export function ChatPage({
         if (alive) setClassmatesLoading(false);
       });
     return () => { alive = false; };
-  }, [profile.id, profile.cloudUserId, profile.role]);
+  }, [profile.id, profile.cloudUserId, profile.role, courseId]);
 
   // Someone is "online now" if their last-online stamp landed in the last 5
   // minutes (App.tsx re-touches it every 4 minutes while the app is open).

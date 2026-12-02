@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Profile } from "../types";
 import { Avatar } from "./Avatar";
 import { Select } from "./Select";
-import { getCourses } from "../data/courses";
+import { activeCourse, activeCourseId } from "../data/courses";
 import {
   assignmentFor,
   isAssignedStaff,
@@ -53,8 +53,8 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
       {viewer.role === "Super User" && !hasOtherStaff && <p className="mini-note" style={{ marginTop: 8 }}>
         No other facilitator accounts are registered yet. Add them above with the Facilitator, Assessor, or Moderator role to include them here.
       </p>}
-      {person && <AssignmentForm key={person.id}
-        viewer={viewer} staff={person} people={people} current={assignmentFor(person, assignments)} />}
+      {person && <AssignmentForm key={`${person.id}-${activeCourseId()}`}
+        viewer={viewer} staff={person} people={people} current={assignmentFor(person, assignments)} courseId={activeCourseId()} />}
     </> : <p>No facilitators, assessors, or moderators are available yet.</p>}
   </section>;
 }
@@ -66,12 +66,13 @@ function StaffOption({ profile }: { profile: Profile }) {
   </span>;
 }
 
-function AssignmentForm({ viewer, staff, people, current }: {
-  viewer: Profile; staff: Profile; people: Profile[]; current: StaffAssignment;
+function AssignmentForm({ viewer, staff, people, current, courseId }: {
+  viewer: Profile; staff: Profile; people: Profile[]; current: StaffAssignment; courseId: string;
 }) {
-  const [courseIds, setCourseIds] = useState(current.courseIds);
-  const [learnerIds, setLearnerIds] = useState(current.learnerIds);
-  const [cohortRoles, setCohortRoles] = useState(current.cohortRoles ?? {});
+  const [courseAssigned, setCourseAssigned] = useState(current.courseIds.includes(courseId) || !!current.courseAssignments?.[courseId]);
+  const currentCourse = current.courseAssignments?.[courseId];
+  const [learnerIds, setLearnerIds] = useState(currentCourse?.learnerIds ?? []);
+  const [cohortRoles, setCohortRoles] = useState(currentCourse?.cohortRoles ?? {});
   const [selectedCohort, setSelectedCohort] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -99,16 +100,25 @@ function AssignmentForm({ viewer, staff, people, current }: {
         staffToSave = { ...staff, cloudUserId: data.user.id };
       }
       if (cloudEnabled && !staffToSave.cloudUserId) throw new Error("Link this staff member to a sign-in account before saving cloud assignments.");
-      saveStaffAssignment(viewer, staffToSave, { courseIds, learnerIds, cohortRoles });
+      const courseIds = courseAssigned
+        ? [...new Set([...current.courseIds, courseId])]
+        : current.courseIds.filter(id => id !== courseId);
+      const courseAssignments = { ...(current.courseAssignments ?? {}) };
+      const scopedCohortRoles = Object.fromEntries(cohorts.map(cohort => [cohort, cohortRoles[cohort] ?? [defaultRole]]));
+      if (courseAssigned) courseAssignments[courseId] = { learnerIds, cohortRoles: scopedCohortRoles };
+      else delete courseAssignments[courseId];
+      saveStaffAssignment(viewer, staffToSave, { ...current, courseIds, courseAssignments });
       if (cloudEnabled) await flushKey(ASSIGNMENTS_KEY, true);
       setMessage("Assignments saved.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save assignments."); }
     finally { setBusy(false); }
   }}>
-    <fieldset className="assignment-section" disabled={busy}><legend>Assigned courses <span>{courseIds.length} selected</span></legend>
-      <div className="assignment-course-grid">{getCourses().map(course => <label key={course.id} className={courseIds.includes(course.id) ? "selected" : ""}>
-        <input type="checkbox" checked={courseIds.includes(course.id)} onChange={e => setCourseIds(toggle(courseIds, course.id, e.target.checked))} /><span>{course.label}</span>
-      </label>)}</div>
+    <fieldset className="assignment-section" disabled={busy}><legend>Qualification access</legend>
+      <label className={`assignment-course-option${courseAssigned ? " selected" : ""}`}>
+        <input type="checkbox" checked={courseAssigned} onChange={event => setCourseAssigned(event.target.checked)} />
+        <span>Assign to {activeCourse().label}</span>
+      </label>
+      <p className="mini-note">Assignments are edited one qualification at a time. Select a different qualification in the header to manage its learners and roles.</p>
     </fieldset>
     <fieldset className="assignment-section" disabled={busy}><legend>Roles by cohort <span>select all that apply</span></legend>
       {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => {

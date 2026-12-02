@@ -14,6 +14,7 @@ export interface StaffAssignment {
   courseIds: string[];
   learnerIds: string[];
   cohortRoles?: Record<string, StaffAssignmentRole[]>;
+  courseAssignments?: Record<string, { learnerIds: string[]; cohortRoles?: Record<string, StaffAssignmentRole[]> }>;
 }
 export type StaffAssignments = Record<string, StaffAssignment>;
 export const isAssignedStaff = (profile: Profile) =>
@@ -51,10 +52,21 @@ function parseAssignments(value: string): StaffAssignments {
           Array.isArray(value) ? [...new Set(value)] : [value],
         ])) as Record<string, StaffAssignmentRole[]>
         : undefined;
+      const courseAssignments = isRecord(raw.courseAssignments)
+        ? Object.fromEntries(Object.entries(raw.courseAssignments).flatMap(([courseId, value]) => {
+          if (!isRecord(value) || !Array.isArray(value.learnerIds) || !value.learnerIds.every((id: unknown) => typeof id === "string")) return [];
+          const roles = value.cohortRoles;
+          const validRoles = isRecord(roles) && Object.values(roles).every(items =>
+            Array.isArray(items) && items.every(isStaffAssignmentRole) && staffRolesAreCompatible(items)
+          ) ? roles as Record<string, StaffAssignmentRole[]> : undefined;
+          return [[courseId, { learnerIds: value.learnerIds as string[], ...(validRoles ? { cohortRoles: validRoles } : {}) }]];
+        }))
+        : undefined;
       return [[id, {
         courseIds: raw.courseIds as string[],
         learnerIds: raw.learnerIds as string[],
         ...(cohortRoles ? { cohortRoles } : {}),
+        ...(courseAssignments ? { courseAssignments } : {}),
       }]];
     }));
   } catch { return {}; }
@@ -76,7 +88,29 @@ export function assignmentFor(viewer: Profile, assignments: StaffAssignments): S
     courseIds: [...new Set([...(local?.courseIds ?? []), ...(cloud?.courseIds ?? [])])],
     learnerIds: [...new Set([...(local?.learnerIds ?? []), ...(cloud?.learnerIds ?? [])])],
     cohortRoles: { ...(local?.cohortRoles ?? {}), ...(cloud?.cohortRoles ?? {}) },
+    courseAssignments: mergeCourseAssignments(local?.courseAssignments, cloud?.courseAssignments),
   };
+}
+
+function mergeCourseAssignments(
+  ...sources: Array<StaffAssignment["courseAssignments"]>
+): StaffAssignment["courseAssignments"] {
+  const merged: NonNullable<StaffAssignment["courseAssignments"]> = {};
+  for (const source of sources) {
+    for (const [courseId, scoped] of Object.entries(source ?? {})) {
+      const existing = merged[courseId];
+      const cohortRoles = { ...(existing?.cohortRoles ?? {}) };
+      for (const [cohortId, roles] of Object.entries(scoped.cohortRoles ?? {})) {
+        const combined = [...new Set([...(cohortRoles[cohortId] ?? []), ...roles])];
+        if (staffRolesAreCompatible(combined)) cohortRoles[cohortId] = combined;
+      }
+      merged[courseId] = {
+        learnerIds: [...new Set([...(existing?.learnerIds ?? []), ...scoped.learnerIds])],
+        cohortRoles,
+      };
+    }
+  }
+  return merged;
 }
 
 /** Match duplicate/relinked profile records that represent the same person. */
@@ -113,16 +147,33 @@ export function assignmentForKnownProfiles(
     courseIds: [...new Set(resolved.flatMap(item => item.courseIds))],
     learnerIds: [...new Set(resolved.flatMap(item => item.learnerIds))],
     cohortRoles,
+    courseAssignments: mergeCourseAssignments(...resolved.map(item => item.courseAssignments)),
   };
+}
+
+export function assignmentForCourse(
+  viewer: Profile,
+  assignments: StaffAssignments,
+  courseId: string,
+  knownProfiles: Profile[] = []
+): StaffAssignment {
+  const assignment = assignmentForKnownProfiles(viewer, assignments, knownProfiles);
+  const scoped = assignment.courseAssignments?.[courseId];
+  if (scoped) return { courseIds: [courseId], learnerIds: scoped.learnerIds, cohortRoles: scoped.cohortRoles ?? {}, courseAssignments: assignment.courseAssignments };
+  // Legacy global assignments cannot be safely mapped to one qualification.
+  // Require an explicit per-course assignment to avoid carrying learners or
+  // cohort roles across qualifications.
+  return { courseIds: [], learnerIds: [], cohortRoles: {}, courseAssignments: assignment.courseAssignments };
 }
 
 export function staffRolesForCohort(
   staff: Profile,
   cohortId: string | undefined,
   assignments: StaffAssignments,
-  knownProfiles: Profile[] = []
+  knownProfiles: Profile[] = [],
+  courseId = activeCourseId()
 ): Set<Profile["role"]> {
-  const cohortRoles = assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {};
+  const cohortRoles = assignmentForCourse(staff, assignments, courseId, knownProfiles).cohortRoles ?? {};
   const normalizedCohortId = cohortId?.trim();
   const cohortEntry = normalizedCohortId && Object.prototype.hasOwnProperty.call(cohortRoles, normalizedCohortId)
     ? cohortRoles[normalizedCohortId]
@@ -130,17 +181,18 @@ export function staffRolesForCohort(
       ? Object.entries(cohortRoles).find(([assignedCohortId]) => assignedCohortId.trim() === normalizedCohortId)?.[1]
       : undefined;
   if (cohortEntry !== undefined) return new Set(cohortEntry);
-  return isAssignedStaff(staff) ? new Set([staff.role]) : new Set();
+  return new Set();
 }
 
 export function staffRoleForCohort(
   staff: Profile,
   cohortId: string | undefined,
   assignments: StaffAssignments,
-  knownProfiles: Profile[] = []
-): Profile["role"] {
-  const roles = staffRolesForCohort(staff, cohortId, assignments, knownProfiles);
-  return roles.has(staff.role) ? staff.role : roles.values().next().value ?? staff.role;
+  knownProfiles: Profile[] = [],
+  courseId = activeCourseId()
+): Profile["role"] | undefined {
+  const roles = staffRolesForCohort(staff, cohortId, assignments, knownProfiles, courseId);
+  return roles.has(staff.role) ? staff.role : roles.values().next().value;
 }
 
 export function staffRolesForProfile(
@@ -149,8 +201,9 @@ export function staffRolesForProfile(
   knownProfiles: Profile[] = []
 ): Set<StaffAssignmentRole> {
   const roles = new Set<StaffAssignmentRole>();
-  if (isStaffAssignmentRole(staff.role)) roles.add(staff.role);
-  for (const cohortRoleSet of Object.values(assignmentForKnownProfiles(staff, assignments, knownProfiles).cohortRoles ?? {})) {
+  const assignment = assignmentForCourse(staff, assignments, activeCourseId(), knownProfiles);
+  if (assignment.courseIds.includes(activeCourseId()) && isStaffAssignmentRole(staff.role)) roles.add(staff.role);
+  for (const cohortRoleSet of Object.values(assignment.cohortRoles ?? {})) {
     for (const role of cohortRoleSet) roles.add(role);
   }
   return roles;
@@ -158,27 +211,28 @@ export function staffRolesForProfile(
 
 export function canSeeCourse(viewer: Profile, courseId: string, assignments: StaffAssignments, knownProfiles: Profile[] = []): boolean {
   if (viewer.role === "Learner" && !isEnrolledInCourse(viewer, courseId)) return false;
-  return !isAssignedStaff(viewer) || assignmentForKnownProfiles(viewer, assignments, knownProfiles).courseIds.includes(courseId);
+  return !isAssignedStaff(viewer) || assignmentForCourse(viewer, assignments, courseId, knownProfiles).courseIds.includes(courseId);
 }
 
 export function canSeeProfile(viewer: Profile, target: Profile, assignments: StaffAssignments, knownProfiles: Profile[] = []): boolean {
-  if (!isEnrolledInCourse(target)) return false;
+  const courseId = activeCourseId();
+  if (!isEnrolledInCourse(target, courseId)) return false;
   if (isAdminRole(viewer.role) || viewer.id === target.id ||
     (!!viewer.cloudUserId && viewer.cloudUserId === target.cloudUserId)) return true;
   if (viewer.role === "Learner") {
     if (target.role === "Learner") return true;
     if (target.role !== "Facilitator") return false;
-    const facilitatorAssignment = assignmentFor(target, assignments);
+    const facilitatorAssignment = assignmentForCourse(target, assignments, courseId, knownProfiles);
     const viewerIds = [viewer.id, viewer.cloudUserId].filter((id): id is string => !!id);
-    return facilitatorAssignment.courseIds.includes(activeCourseId()) &&
+    return facilitatorAssignment.courseIds.includes(courseId) &&
       viewerIds.some(id => facilitatorAssignment.learnerIds.includes(id));
   }
   if (!isAssignedStaff(viewer)) return target.role === "Learner";
-  const viewerAssignment = assignmentForKnownProfiles(viewer, assignments, knownProfiles);
+  const viewerAssignment = assignmentForCourse(viewer, assignments, courseId, knownProfiles);
   if (isAssignedStaff(target)) {
-    const targetAssignment = assignmentFor(target, assignments);
-    const sharesCourse = viewerAssignment.courseIds.includes(activeCourseId()) &&
-      targetAssignment.courseIds.includes(activeCourseId());
+    const targetAssignment = assignmentForCourse(target, assignments, courseId, knownProfiles);
+    const sharesCourse = viewerAssignment.courseIds.includes(courseId) &&
+      targetAssignment.courseIds.includes(courseId);
     const viewerLearners = new Set(viewerAssignment.learnerIds);
     return sharesCourse && targetAssignment.learnerIds.some(id => viewerLearners.has(id));
   }
@@ -229,6 +283,11 @@ export function saveStaffAssignment(viewer: Profile, staff: Profile, assignment:
   for (const [cohortId, roles] of Object.entries(assignment.cohortRoles ?? {})) {
     if (!staffRolesAreCompatible(roles)) {
       throw new Error(`A staff member cannot be both an assessor and moderator for ${cohortId}.`);
+    }
+  }
+  for (const [courseId, scoped] of Object.entries(assignment.courseAssignments ?? {})) {
+    for (const [cohortId, roles] of Object.entries(scoped.cohortRoles ?? {})) {
+      if (!staffRolesAreCompatible(roles)) throw new Error(`A staff member cannot be both an assessor and moderator for ${cohortId} in ${courseId}.`);
     }
   }
   const next = readAssignments();

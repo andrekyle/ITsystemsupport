@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity, UnitProgress } from "./types";
 import { UNIT_ACTIVITIES } from "./types";
 import { MODULES, POE_SECTIONS } from "./data/course";
+import { activeCourseId } from "./data/courses";
 import { cloudEnabled, supabase } from "./lib/supabase";
 import { flushKey, flushValue, refreshSharedKeys, writeFromCloud } from "./lib/sync";
 import { logAudit } from "./lib/audit";
@@ -1884,7 +1885,7 @@ export function loadPoeReviews(): PoeReviewMap {
 /* ---------- programme assessment / moderation workflow ---------- */
 
 const DELIVERY_WORKFLOW_KEY = qualificationScopedKey("itss.delivery-workflow.shared");
-const WORKFLOW_NOTIFICATIONS_KEY = "itss.workflow-notifications.shared";
+const WORKFLOW_NOTIFICATIONS_KEY = qualificationScopedKey("itss.workflow-notifications.shared");
 
 export type DeliveryWorkflowStatus =
   | "draft"
@@ -1899,6 +1900,9 @@ export interface DeliveryWorkflowRecord {
   updatedAt: string;
   updatedById: string;
   updatedBy: string;
+  archivedAt?: string;
+  archivedById?: string;
+  archivedBy?: string;
   assessorNote?: string;
   moderatorNote?: string;
   assessedAt?: string;
@@ -1914,6 +1918,7 @@ export interface WorkflowNotification {
   title: string;
   body: string;
   learnerId?: string;
+  courseId?: string;
   at: string;
   readBy: string[];
 }
@@ -1921,7 +1926,8 @@ export interface WorkflowNotification {
 export function useDeliveryWorkflow() {
   const [records, updateRecords] = useSharedState<Record<string, DeliveryWorkflowRecord>>(DELIVERY_WORKFLOW_KEY, {});
   const [, updateNotifications] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
-  const refresh = useCallback(() => refreshSharedKeys([DELIVERY_WORKFLOW_KEY, WORKFLOW_NOTIFICATIONS_KEY]), []);
+  const [, updatePoeReviews] = useSharedState<PoeReviewMap>(POE_REVIEW_KEY, {});
+  const refresh = useCallback(() => refreshSharedKeys([DELIVERY_WORKFLOW_KEY, WORKFLOW_NOTIFICATIONS_KEY, POE_REVIEW_KEY]), []);
   const transition = useCallback((actor: Profile, learnerId: string, status: DeliveryWorkflowStatus, note: string | undefined,
     notifyIds: string[], title: string, body: string, options?: { preserveAssessmentDetails?: boolean }) => {
     const now = new Date().toISOString();
@@ -1942,12 +1948,12 @@ export function useDeliveryWorkflow() {
       return { ...fresh, [learnerId]: next };
     });
     const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
-    if (recipients.length) updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, at: now, readBy: [] }, ...fresh].slice(0, 300));
+    if (recipients.length) updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, courseId: activeCourseId(), at: now, readBy: [] }, ...fresh].slice(0, 300));
   }, [updateNotifications, updateRecords]);
   const notify = useCallback((actor: Profile, learnerId: string, notifyIds: string[], title: string, body: string) => {
     const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
     if (!recipients.length) return;
-    updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, at: new Date().toISOString(), readBy: [] }, ...fresh].slice(0, 300));
+    updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, courseId: activeCourseId(), at: new Date().toISOString(), readBy: [] }, ...fresh].slice(0, 300));
   }, [updateNotifications]);
   const reopenModeration = useCallback((actor: Profile, learnerId: string) => updateRecords(fresh => {
     const current = fresh[learnerId];
@@ -1959,22 +1965,59 @@ export function useDeliveryWorkflow() {
       updatedAt: now,
       updatedById: actor.id,
       updatedBy: actor.name,
+      archivedAt: undefined,
+      archivedById: undefined,
+      archivedBy: undefined,
       history: [...current.history, { status: "awaiting-moderation", at: now, byId: actor.id, by: actor.name, note: "Moderation decision reopened" }],
     } };
   }), [updateRecords]);
-  const resetWorkflow = useCallback(async (actor: Profile, learnerId: string) => {
-    if (actor.role !== "Super User") return;
+  const archiveCompleted = useCallback(async (actor: Profile, learnerIds: string[]) => {
+    if (actor.role !== "Super User") throw new Error("Only a Super User can archive completed submissions.");
+    const now = new Date().toISOString();
     updateRecords(fresh => {
-      if (!fresh[learnerId]) return fresh;
       const next = { ...fresh };
-      delete next[learnerId];
+      let archived = false;
+      for (const id of new Set(learnerIds)) {
+        const current = fresh[id];
+        if (current?.status !== "moderated" || current.archivedAt) continue;
+        next[id] = { ...current, archivedAt: now, archivedById: actor.id, archivedBy: actor.name };
+        archived = true;
+      }
+      if (!archived) throw new Error("No unarchived completed submission was found.");
       return next;
     });
-    updateNotifications(fresh => fresh.filter(item => item.learnerId !== learnerId));
+    await flushKey(DELIVERY_WORKFLOW_KEY, !!supabase);
+  }, [updateRecords]);
+  const resetWorkflow = useCallback(async (actor: Profile, learnerIds: string[]) => {
+    if (actor.role !== "Super User") return;
+    const learnerIdSet = new Set(learnerIds);
+    const reviews = read<PoeReviewMap>(POE_REVIEW_KEY, {});
+    const stampPaths = [...new Set([...learnerIdSet].flatMap(id =>
+      Object.values(reviews[id] ?? [])
+        .flatMap(review => [review.assessmentStamp?.path, review.moderationStamp?.path])
+        .filter((path): path is string => !!path)
+    ))];
+    if (stampPaths.length && supabase) {
+      const { error } = await supabase.storage.from("files").remove(stampPaths);
+      if (error) throw new Error(`Stamped assessment PDFs could not be removed: ${error.message}`);
+    }
+    updatePoeReviews(fresh => {
+      const next = { ...fresh };
+      for (const id of learnerIdSet) delete next[id];
+      return next;
+    });
+    updateRecords(fresh => {
+      const next = { ...fresh };
+      for (const id of learnerIdSet) delete next[id];
+      return next;
+    });
+    const courseId = activeCourseId();
+    updateNotifications(fresh => fresh.filter(item => item.courseId !== courseId || !item.learnerId || !learnerIdSet.has(item.learnerId)));
+    await flushKey(POE_REVIEW_KEY, !!supabase);
     await flushKey(DELIVERY_WORKFLOW_KEY, !!supabase);
     await flushKey(WORKFLOW_NOTIFICATIONS_KEY, !!supabase);
-  }, [updateNotifications, updateRecords]);
-  return { records, transition, notify, reopenModeration, resetWorkflow, refresh };
+  }, [updateNotifications, updateRecords, updatePoeReviews]);
+  return { records, transition, notify, reopenModeration, archiveCompleted, resetWorkflow, refresh };
 }
 
 export function useWorkflowNotifications(profileId: string) {
@@ -1993,15 +2036,17 @@ export function useWorkflowNotifications(profileId: string) {
   // Action notifications remain visible until their workflow moves to the
   // next stage. Completed task alerts disappear automatically; ordinary
   // informational notifications retain the normal read/unread behaviour.
+  const courseId = activeCourseId();
   const notifications = all.filter(item => {
+    if ((item.courseId ?? "itss") !== courseId) return false;
     if (!item.recipientIds.includes(profileId)) return false;
     return requiredStatus(item) ? isActive(item) : true;
   });
   const isUnread = (item: WorkflowNotification) => isActive(item) || !item.readBy.includes(profileId);
   const markRead = useCallback((id: string) => update(fresh => fresh.map(item => item.id === id && !item.readBy.includes(profileId)
     ? { ...item, readBy: [...item.readBy, profileId] } : item)), [profileId, update]);
-  const markAllRead = useCallback(() => update(fresh => fresh.map(item => item.recipientIds.includes(profileId) && !item.readBy.includes(profileId)
-    ? { ...item, readBy: [...item.readBy, profileId] } : item)), [profileId, update]);
+  const markAllRead = useCallback(() => update(fresh => fresh.map(item => (item.courseId ?? "itss") === courseId && item.recipientIds.includes(profileId) && !item.readBy.includes(profileId)
+    ? { ...item, readBy: [...item.readBy, profileId] } : item)), [courseId, profileId, update]);
   return { notifications, unread: notifications.filter(isUnread).length, isUnread, markRead, markAllRead };
 }
 

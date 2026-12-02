@@ -1,5 +1,5 @@
 import {
-  assignmentForKnownProfiles,
+  assignmentForCourse,
   canSeeProfile,
   isAssignedStaff,
   staffRoleForCohort,
@@ -15,6 +15,7 @@ import type { PoeDoc, Profile } from "../types";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
 import { loadPoeDocs, loadProfiles, poeItemCount, refreshPoeReviews, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
 import { activeCourseId } from "../data/courses";
+import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
   bestPoeDocs,
@@ -30,7 +31,7 @@ import { Avatar } from "../components/Avatar";
 import { Ring } from "../components/Ring";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
-import { ConfirmModal, PromptModal } from "../components/Modal";
+import { ConfirmModal, Modal, PromptModal } from "../components/Modal";
 import {
   PoePdfPreview,
   POE_MARK_COLORS,
@@ -88,9 +89,10 @@ export function PoePage({ profile }: { profile: Profile }) {
   const localProfiles = loadProfiles();
   const remoteProfiles = canBrowse && cloud ? remoteOnlyProfiles(localProfiles, cloud.profiles) : [];
   const knownProfiles = [...localProfiles, ...(cloud?.profiles ?? [])];
-  const staffAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
+  const staffAssignment = assignmentForCourse(profile, assignments, activeCourseId(), knownProfiles);
   const profileAliasesFor = (learner: Profile) => [...cloudProfileIds(learner, cloud)];
   const assignedToLearner = (learner: Profile) => {
+    if (!isEnrolledInCourse(learner, activeCourseId())) return false;
     const ids = [...new Set([...profileAliasesFor(learner), learner.cloudUserId].filter((id): id is string => !!id))];
     return staffAssignment.courseIds.includes(activeCourseId()) &&
       ids.some(id => staffAssignment.learnerIds.includes(id));
@@ -170,7 +172,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const deliveryRecord = profileAliases.map(id => deliveryRecords[id]).filter(Boolean)
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const workflowLearnerId = deliveryRecord?.learnerId ?? canonicalViewId;
-  const moderationEditable = canModerate && ["awaiting-moderation", "moderated", "returned"].includes(deliveryRecord?.status ?? "");
+  const moderationEditable = canModerate && ["awaiting-moderation", "returned"].includes(deliveryRecord?.status ?? "");
   const reviewedCount = Object.values(viewReviews).filter((r) => !!r.status).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -179,20 +181,28 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null);
   const [nycItem, setNycItem] = useState<string | null>(null);
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
+  const [pendingModeration, setPendingModeration] = useState<Record<string, "confirmed" | "returned" | null>>({});
+  const [moderationSubmitConfirmOpen, setModerationSubmitConfirmOpen] = useState(false);
   const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
   const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
   const [placingCheckmark, setPlacingCheckmark] = useState(false);
   const [placingComment, setPlacingComment] = useState(false);
   const [commentComposerOpen, setCommentComposerOpen] = useState(false);
   const [commentDraft, setCommentDraft] = useState("");
-  const [removingCheckmark, setRemovingCheckmark] = useState(false);
-  const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>("ink");
+  const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>(
+    effectiveRole === "Moderator" ? "qmsModerator" : "qmsAssessor"
+  );
   const [markActionFeedback, setMarkActionFeedback] = useState("");
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [pdfComments, setPdfComments] = useState<PoePdfComment[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
+
+  useEffect(() => {
+    setPendingModeration({});
+    setModerationSubmitConfirmOpen(false);
+  }, [viewing.id]);
 
   useEffect(() => {
     if (!preview) return;
@@ -204,7 +214,6 @@ export function PoePage({ profile }: { profile: Profile }) {
         setPlacingComment(false);
         setCommentComposerOpen(false);
         setCommentDraft("");
-        setRemovingCheckmark(false);
         setMarkActionFeedback("");
         setPdfMarks([]);
         setPdfComments([]);
@@ -232,7 +241,6 @@ export function PoePage({ profile }: { profile: Profile }) {
     setPlacingComment(false);
     setCommentComposerOpen(false);
     setCommentDraft("");
-    setRemovingCheckmark(false);
     setMarkActionFeedback("");
     setPdfMarks([]);
     setPdfComments([]);
@@ -254,17 +262,13 @@ export function PoePage({ profile }: { profile: Profile }) {
     setPreview({ doc: displayDoc, originalDoc: doc, itemId, url: resolvedUrl });
   }
 
-  async function stampPreviewPdf() {
+  async function stampPreviewPdf(marksToStamp = pdfMarks, commentsToStamp = pdfComments, updateExistingStamp = false) {
     if (!preview || !/\.pdf$/i.test(preview.doc.name)) {
       setError("Signature stamps can only be placed on PDF documents.");
       return;
     }
     setStampBusy(true);
-    setPlacingCheckmark(false);
-    setPlacingComment(false);
-    setCommentComposerOpen(false);
-    setRemovingCheckmark(false);
-    setMarkActionFeedback("");
+    setMarkActionFeedback(updateExistingStamp ? "Saving annotations to the stamped PDF…" : "");
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
@@ -282,12 +286,14 @@ export function PoePage({ profile }: { profile: Profile }) {
       const sourceDoc = effectiveRole === "Moderator"
         ? review!.assessmentStamp!
         : preview.originalDoc;
-      const source = await getFileBlob(sourceDoc);
+      const source = updateExistingStamp && stampedPreview
+        ? stampedPreview.blob
+        : await getFileBlob(updateExistingStamp ? preview.doc : sourceDoc);
       if (!source) throw new Error("The PDF could not be loaded.");
       const pdf = await PDFDocument.load(await source.arrayBuffer());
       const pdfPages = pdf.getPages();
       const commentFont = await pdf.embedFont(StandardFonts.Helvetica);
-      for (const comment of pdfComments) {
+      for (const comment of commentsToStamp) {
         const page = pdfPages[comment.pageNumber - 1];
         const color = POE_MARK_COLORS.find((option) => option.id === comment.colorId);
         if (!page) throw new Error("The marked PDF pages do not match. Reopen the document and try again.");
@@ -303,7 +309,7 @@ export function PoePage({ profile }: { profile: Profile }) {
           lineHeight: 14,
         });
       }
-      for (const mark of pdfMarks) {
+      for (const mark of marksToStamp) {
         const page = pdfPages[mark.pageNumber - 1];
         const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
         if (!page) throw new Error("The marked PDF pages do not match. Reopen the document and try again.");
@@ -318,40 +324,42 @@ export function PoePage({ profile }: { profile: Profile }) {
           });
         }
       }
-      const page = pdf.getPages()[pdf.getPageCount() - 1];
-      const { width } = page.getSize();
-      const isModeratorStamp = effectiveRole === "Moderator";
-      const stampGap = 12;
-      const stampWidth = Math.min(250, (width - 48 - stampGap) / 2);
-      const stampHeight = 98;
-      const assessorX = 24;
-      const x = isModeratorStamp ? assessorX + stampWidth + stampGap : assessorX;
-      const y = 24;
-      const stampColor = isModeratorStamp ? rgb(0.08, 0.45, 0.22) : rgb(0.78, 0.08, 0.08);
-      const stampHeading = isModeratorStamp ? "INTERNALLY MODERATED" : "ASSESSED AND VERIFIED";
-      const stampRole = isModeratorStamp ? "Internal moderator signature" : "Assessor signature";
-      const bodyFont = await pdf.embedFont(StandardFonts.Helvetica);
-      const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold);
+      if (!updateExistingStamp) {
+        const page = pdf.getPages()[pdf.getPageCount() - 1];
+        const { width } = page.getSize();
+        const isModeratorStamp = effectiveRole === "Moderator";
+        const stampGap = 12;
+        const stampWidth = Math.min(250, (width - 48 - stampGap) / 2);
+        const stampHeight = 98;
+        const assessorX = 24;
+        const x = isModeratorStamp ? assessorX + stampWidth + stampGap : assessorX;
+        const y = 24;
+        const stampColor = isModeratorStamp ? rgb(0.08, 0.45, 0.22) : rgb(0.78, 0.08, 0.08);
+        const stampHeading = isModeratorStamp ? "INTERNALLY MODERATED" : "ASSESSED AND VERIFIED";
+        const stampRole = isModeratorStamp ? "Internal moderator signature" : "Assessor signature";
+        const bodyFont = await pdf.embedFont(StandardFonts.Helvetica);
+        const boldFont = await pdf.embedFont(StandardFonts.HelveticaBold);
 
-      page.drawRectangle({ x, y, width: stampWidth, height: stampHeight, color: rgb(1, 1, 1), borderColor: stampColor, borderWidth: 1.4, opacity: 0.94 });
-      page.drawText(stampHeading, { x: x + 12, y: y + 78, size: 10.5, font: boldFont, color: stampColor });
+        page.drawRectangle({ x, y, width: stampWidth, height: stampHeight, color: rgb(1, 1, 1), borderColor: stampColor, borderWidth: 1.4, opacity: 0.94 });
+        page.drawText(stampHeading, { x: x + 12, y: y + 78, size: 10.5, font: boldFont, color: stampColor });
 
-      if (profile.signatureImage) {
-        const signatureBytes = await fetch(profile.signatureImage).then((response) => response.arrayBuffer());
-        const signature = /^data:image\/jpe?g/i.test(profile.signatureImage)
-          ? await pdf.embedJpg(signatureBytes)
-          : await pdf.embedPng(signatureBytes);
-        const scaled = signature.scaleToFit(108, 42);
-        page.drawImage(signature, { x: x + 11, y: y + 27, width: scaled.width, height: scaled.height });
-      } else {
-        page.drawText(profile.name, { x: x + 12, y: y + 42, size: 14, font: boldFont, color: rgb(0.12, 0.12, 0.12), maxWidth: 105 });
+        if (profile.signatureImage) {
+          const signatureBytes = await fetch(profile.signatureImage).then((response) => response.arrayBuffer());
+          const signature = /^data:image\/jpe?g/i.test(profile.signatureImage)
+            ? await pdf.embedJpg(signatureBytes)
+            : await pdf.embedPng(signatureBytes);
+          const scaled = signature.scaleToFit(108, 42);
+          page.drawImage(signature, { x: x + 11, y: y + 27, width: scaled.width, height: scaled.height });
+        } else {
+          page.drawText(profile.name, { x: x + 12, y: y + 42, size: 14, font: boldFont, color: rgb(0.12, 0.12, 0.12), maxWidth: 105 });
+        }
+
+        const stampDate = new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
+        page.drawText(`Signed by: ${profile.name}`, { x: x + 132, y: y + 48, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
+        page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 34, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
+        page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 20, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
+        page.drawText(stampRole, { x: x + 12, y: y + 10, size: 7, font: bodyFont, color: rgb(0.35, 0.35, 0.35) });
       }
-
-      const stampDate = new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
-      page.drawText(`Signed by: ${profile.name}`, { x: x + 132, y: y + 48, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
-      page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 34, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
-      page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 20, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
-      page.drawText(stampRole, { x: x + 12, y: y + 10, size: 7, font: bodyFont, color: rgb(0.35, 0.35, 0.35) });
 
       const bytes = await pdf.save();
       const output = new Uint8Array(bytes.byteLength);
@@ -365,6 +373,9 @@ export function PoePage({ profile }: { profile: Profile }) {
       await setStamp(profile, stampLearnerId, preview.itemId, effectiveRole === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
       const url = URL.createObjectURL(blob);
       setStampedPreview({ blob, url });
+      setPdfMarks([]);
+      setPdfComments([]);
+      setMarkActionFeedback(updateExistingStamp ? "Annotations saved to the stamped PDF." : "Stamp saved. The signed PDF is shown below.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The PDF stamp could not be created.");
     } finally {
@@ -385,21 +396,25 @@ export function PoePage({ profile }: { profile: Profile }) {
   }
 
   async function removePreviewStamp() {
-    if (!preview) return;
-    const role = effectiveRole === "Moderator" ? "Moderator" : "Assessor";
-    await clearStamp(reviewLearnerId(preview.itemId), preview.itemId, role);
-    const fallback = role === "Moderator"
-      ? viewReviews[preview.itemId]?.assessmentStamp ?? preview.originalDoc
-      : preview.originalDoc;
-    let url: string | null;
+    if (!preview || stampBusy) return;
+    setStampBusy(true);
+    setError(null);
     try {
-      url = await previewUrl(fallback);
+      const role = effectiveRole === "Moderator" ? "Moderator" : "Assessor";
+      await clearStamp(reviewLearnerId(preview.itemId), preview.itemId, role);
+      const fallback = role === "Moderator"
+        ? viewReviews[preview.itemId]?.assessmentStamp ?? preview.originalDoc
+        : preview.originalDoc;
+      const url = await previewUrl(fallback);
+      if (!url) throw new Error("The PDF could not be loaded.");
+      setStampedPreview(null);
+      setPreview({ ...preview, doc: fallback, url });
+      setMarkActionFeedback(`${role} stamp removed.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The PDF could not be loaded.");
-      return;
+      setError(reason instanceof Error ? reason.message : "The PDF stamp could not be removed.");
+    } finally {
+      setStampBusy(false);
     }
-    setStampedPreview(null);
-    if (url) setPreview({ ...preview, doc: fallback, url });
   }
 
   const done = poeItemCount(docs);
@@ -415,34 +430,84 @@ export function PoePage({ profile }: { profile: Profile }) {
     setReview(profile, reviewLearnerId(itemId), itemId, status, note);
   }
 
-  function recordItemModeration(itemId: string, itemLabel: string, status: "confirmed" | "returned") {
+  function toggleItemModeration(itemId: string, status: "confirmed" | "returned") {
     if (!moderationEditable) return;
-    const note = moderationNotes[itemId]?.trim() ?? "";
-    if (status === "returned" && !note) { setError("Record the corrective action required before referring this result to the assessor."); return; }
+    const savedStatus = viewReviews[itemId]?.moderation?.status ?? null;
+    setPendingModeration(current => {
+      const hasPending = Object.prototype.hasOwnProperty.call(current, itemId);
+      const selectedStatus = hasPending ? current[itemId] : savedStatus;
+      const next = { ...current };
+      if (selectedStatus === status) {
+        if (hasPending && savedStatus !== status) delete next[itemId];
+        else next[itemId] = null;
+      } else {
+        next[itemId] = status;
+      }
+      return next;
+    });
+    setError(null);
+  }
+
+  function openModerationSubmitConfirmation() {
+    const changes = Object.entries(pendingModeration);
+    if (!changes.length) return;
+    const missingNote = changes.find(([itemId, status]) =>
+      status === "returned" && !(moderationNotes[itemId]?.trim() ?? viewReviews[itemId]?.moderation?.note?.trim() ?? "")
+    );
+    if (missingNote) {
+      const itemLabel = POE_SECTIONS.flatMap(section => section.items).find(item => item.id === missingNote[0])?.label ?? missingNote[0];
+      setError(`Record the corrective action required for ${itemLabel} before submitting moderation.`);
+      return;
+    }
+    setError(null);
+    setModerationSubmitConfirmOpen(true);
+  }
+
+  function submitPendingModeration() {
+    if (!moderationEditable || !Object.keys(pendingModeration).length) return;
     const completionRecipients = knownProfiles.filter(person => {
       const roles = staffRolesForCohort(person, viewing.cohortId, assignments, knownProfiles);
       if (!roles.has("Facilitator") && !roles.has("Assessor")) return false;
-      const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
+      const assigned = assignmentForCourse(person, assignments, activeCourseId(), knownProfiles);
       const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
       return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
     });
     const recipients = [...new Set(completionRecipients.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id)))];
-    setModeration(profile, reviewLearnerId(itemId), itemId, status, note || undefined);
-    if (status === "returned") notifyWorkflow(profile, canonicalViewId, recipients,
-      `Moderation correction: ${itemLabel}`,
-      `${profile.name} returned ${viewing.name}'s evidence item to the assessor: ${note}`);
+    let clearedExistingDecision = false;
+    const returnedNotes: string[] = [];
+    for (const [itemId, status] of Object.entries(pendingModeration)) {
+      if (status === null) {
+        if (viewReviews[itemId]?.moderation) {
+          clearModeration(reviewLearnerId(itemId), itemId);
+          clearedExistingDecision = true;
+        }
+        continue;
+      }
+      const note = moderationNotes[itemId]?.trim() ?? viewReviews[itemId]?.moderation?.note?.trim() ?? "";
+      const itemLabel = POE_SECTIONS.flatMap(section => section.items).find(item => item.id === itemId)?.label ?? itemId;
+      setModeration(profile, reviewLearnerId(itemId), itemId, status, note || undefined);
+      if (status === "returned") {
+        notifyWorkflow(profile, canonicalViewId, recipients,
+          `Moderation correction: ${itemLabel}`,
+          `${profile.name} returned ${viewing.name}'s evidence item to the assessor: ${note}`);
+        returnedNotes.push(`${itemLabel}: ${note}`);
+      }
+    }
     const assessedItemIds = POE_SECTIONS.flatMap(section => section.items)
       .filter(item => filesFor(item.id).length > 0 && !!viewReviews[item.id])
       .map(item => item.id);
-    const outcomes = assessedItemIds.map(id => id === itemId ? status : viewReviews[id]?.moderation?.status);
-    if (outcomes.length > 0 && outcomes.every(Boolean)) {
-      const hasReturns = outcomes.includes("returned");
-      transitionDelivery(profile, workflowLearnerId, hasReturns ? "returned" : "moderated", note || undefined, recipients,
-        hasReturns ? "Moderation returned for correction" : "Internal moderation complete",
-        hasReturns
-          ? `${profile.name} completed moderation for ${viewing.name}. One or more evidence items require correction.`
-          : `${profile.name} confirmed all assessment results for ${viewing.name}.`);
+    const outcomes = assessedItemIds.map(id => Object.prototype.hasOwnProperty.call(pendingModeration, id)
+      ? pendingModeration[id]
+      : viewReviews[id]?.moderation?.status);
+    if (clearedExistingDecision) {
+      reopenModeration(profile, workflowLearnerId);
+    } else if (outcomes.length > 0 && outcomes.every(Boolean) && outcomes.includes("returned")) {
+      transitionDelivery(profile, workflowLearnerId, "returned", returnedNotes.join("\n") || undefined, recipients,
+        "Moderation returned for correction",
+        `${profile.name} completed moderation for ${viewing.name}. One or more evidence items require correction.`);
     }
+    setPendingModeration({});
+    setModerationSubmitConfirmOpen(false);
     setError(null);
   }
 
@@ -453,21 +518,6 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (moderation.status === "returned" && !note) { setError("A corrective-action note is required for a referred result."); return; }
     setModeration(profile, reviewLearnerId(itemId), itemId, moderation.status, note || undefined);
     setError(null);
-  }
-
-  function toggleItemModeration(itemId: string, itemLabel: string, status: "confirmed" | "returned") {
-    if (viewReviews[itemId]?.moderation?.status === status) {
-      clearModeration(reviewLearnerId(itemId), itemId);
-      reopenModeration(profile, workflowLearnerId);
-      setModerationNotes(current => {
-        const next = { ...current };
-        delete next[itemId];
-        return next;
-      });
-      setError(null);
-      return;
-    }
-    recordItemModeration(itemId, itemLabel, status);
   }
 
   async function downloadAll() {
@@ -606,6 +656,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       ? viewReviews[preview.itemId]?.moderationStamp
       : viewReviews[preview.itemId]?.assessmentStamp
   );
+  const previewHasCurrentStamp = !!stampedPreview || previewHasSavedStamp;
 
   if (isAssignedStaff(profile) && !isSuper && profiles.length === 0) {
     const emptyMessage = profile.role === "Moderator"
@@ -681,7 +732,8 @@ export function PoePage({ profile }: { profile: Profile }) {
               className="btn ghost poe-upload"
               onClick={downloadAll}
               disabled={done === 0}
-              title={done === 0 ? `No documents uploaded for ${viewing.name}` : `Download all of ${viewing.name}'s POE documents as a ZIP`}
+              data-tooltip={done === 0 ? `No documents uploaded for ${viewing.name}` : `Download all of ${viewing.name}'s POE documents as a ZIP`}
+              aria-label={done === 0 ? `No documents uploaded for ${viewing.name}` : `Download all of ${viewing.name}'s POE documents as a ZIP`}
             >
               <Icon name="download" size={15} />
               Download all
@@ -693,6 +745,14 @@ export function PoePage({ profile }: { profile: Profile }) {
       {canModerate && deliveryRecord?.status === "awaiting-moderation" && (
         <div className="poe-moderation-bar">
           <div><strong>Internal moderation required</strong><span>Confirm whether each assessment result can be upheld. Record the required corrective action when referring a result to the assessor.</span></div>
+          <button
+            type="button"
+            className="btn primary poe-moderation-submit-trigger"
+            disabled={!Object.keys(pendingModeration).length}
+            onClick={openModerationSubmitConfirmation}
+          >
+            Submit moderation{Object.keys(pendingModeration).length ? ` (${Object.keys(pendingModeration).length})` : ""}
+          </button>
         </div>
       )}
 
@@ -711,12 +771,12 @@ export function PoePage({ profile }: { profile: Profile }) {
             key={sec.heading}
             type="button"
             role="tab"
-            title={sec.heading}
+            className={`tab poe-tooltip${selectedSection === sec.heading ? " active" : ""}`}
+            data-tooltip={sec.heading}
             id={`poe-tab-${index}`}
             aria-controls={`poe-panel-${index}`}
             aria-selected={selectedSection === sec.heading}
             tabIndex={selectedSection === sec.heading ? 0 : -1}
-            className={`tab${selectedSection === sec.heading ? " active" : ""}`}
             onClick={() => setSelectedSection(sec.heading)}
             onKeyDown={(event) => {
               let nextIndex = index;
@@ -733,7 +793,7 @@ export function PoePage({ profile }: { profile: Profile }) {
             <Icon name={sec.icon} size={14} />
             {sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
             {sec.items.filter(item => filesFor(item.id).length > 0).length > 0 && (
-              <span className="poe-tab-count" title={`${sec.items.filter(item => filesFor(item.id).length > 0).length} uploaded items in this section`}>
+              <span className="poe-tab-count poe-tooltip" data-tooltip={`${sec.items.filter(item => filesFor(item.id).length > 0).length} uploaded items in this section`}>
                 {sec.items.filter(item => filesFor(item.id).length > 0).length}
               </span>
             )}
@@ -786,8 +846,8 @@ export function PoePage({ profile }: { profile: Profile }) {
                       return (
                         <span className="poe-review-line">
                           <span
-                            className={`status-chip ${rev.status === "competent" ? "ok" : "bad"}`}
-                            title={`Reviewed by ${rev.by} on ${new Date(rev.at).toLocaleDateString()}`}
+                            className={`status-chip poe-tooltip ${rev.status === "competent" ? "ok" : "bad"}`}
+                            data-tooltip={`Reviewed by ${rev.by} on ${new Date(rev.at).toLocaleDateString()}`}
                           >
                             {rev.status === "competent" ? "Competent" : "Not yet competent"}
                           </span>
@@ -810,11 +870,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                     <div className="poe-doc-line" key={key}>
                       <Icon name="document" size={17} />
                       <span className="fileinfo">
-                        <span className="poe-file" title={doc.name}>
+                        <span className="poe-file poe-tooltip" data-tooltip={doc.name}>
                           {doc.name}
                         </span>
                         <span className="meta">
-                          {fmtSize(doc.size)} ·{" "}
                           {new Date(doc.uploadedAt).toLocaleDateString(undefined, {
                             day: "numeric",
                             month: "short",
@@ -827,7 +886,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                         <button
                           className="poe-view"
                           onClick={() => void previewDoc(doc, item.id)}
-                          title="View document"
+                          data-tooltip="View document"
                           aria-label={`View ${doc.name}`}
                         >
                           <Icon name="eye" size={17} />
@@ -837,7 +896,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                         <button
                           className="poe-dl"
                           onClick={() => void downloadDoc(doc)}
-                          title="Download"
+                          data-tooltip="Download"
                           aria-label={`Download ${doc.name}`}
                         >
                           <Icon name="download" size={17} />
@@ -855,7 +914,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                               name: viewing.name,
                             });
                           }}
-                          title="Remove document"
+                          data-tooltip="Remove document"
                           aria-label={`Remove ${doc.name}`}
                         >
                           ✕
@@ -921,14 +980,16 @@ export function PoePage({ profile }: { profile: Profile }) {
                 {effectiveRole === "Moderator" && <td className="poe-item-moderation">{(() => {
                   const rev = viewReviews[item.id];
                   if (!rev) return <span className="muted">Awaiting assessment</span>;
+                  const hasPendingDecision = Object.prototype.hasOwnProperty.call(pendingModeration, item.id);
+                  const selectedModerationStatus = hasPendingDecision ? pendingModeration[item.id] : rev.moderation?.status;
                   return <div className="poe-item-moderation-panel">
                     <div className="poe-item-moderation-actions" role="group" aria-label={`Moderation decision for ${item.label}`}>
-                      <button aria-pressed={rev.moderation?.status === "confirmed"} disabled={!moderationEditable} className={rev.moderation?.status === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, item.label, "confirmed")}>Uphold result</button>
-                      <button aria-pressed={rev.moderation?.status === "returned"} disabled={!moderationEditable} className={rev.moderation?.status === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, item.label, "returned")}>Refer for corrective action</button>
+                      <button aria-pressed={selectedModerationStatus === "confirmed"} disabled={!moderationEditable} className={selectedModerationStatus === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, "confirmed")}>Uphold result</button>
+                      <button aria-pressed={selectedModerationStatus === "returned"} disabled={!moderationEditable} className={selectedModerationStatus === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, "returned")}>Refer for corrective action</button>
                     </div>
                     {!moderationEditable && <small className="mini-note" role="status">{!canModerate ? "You are not assigned to moderate this learner in this cohort and qualification." : "The assessor must submit this learner's assessment for moderation in the Programme Delivery Tracker first."}</small>}
                     <div className="poe-moderation-note-field">
-                      <span>Moderator note {rev.moderation?.status === "returned" && <em>Required</em>}</span>
+                      <span>Moderator note {selectedModerationStatus === "returned" && <em>Required</em>}</span>
                       <textarea
                         value={moderationNotes[item.id] ?? rev.moderation?.note ?? ""}
                         onChange={event => setModerationNotes(current => ({ ...current, [item.id]: event.target.value }))}
@@ -936,9 +997,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                         rows={2}
                         disabled={!moderationEditable}
                       />
-                      {rev.moderation && moderationEditable && <button className="poe-save-moderation-note" onClick={() => saveModerationNote(item.id)}>Save note</button>}
+                      {rev.moderation && moderationEditable && !hasPendingDecision && <button className="poe-save-moderation-note" onClick={() => saveModerationNote(item.id)}>Save note</button>}
                     </div>
-                    {rev.moderation && <small className="poe-moderation-audit"><strong>{rev.moderation.status === "confirmed" ? "Result upheld" : "Referred to assessor"}</strong><span>{rev.moderation.by} · {new Date(rev.moderation.at).toLocaleString()}</span></small>}
+                    {rev.moderation && !hasPendingDecision && <small className="poe-moderation-audit"><strong>{rev.moderation.status === "confirmed" ? "Result upheld" : "Referred to assessor"}</strong><span>{rev.moderation.by} · {new Date(rev.moderation.at).toLocaleString()}</span></small>}
+                    {hasPendingDecision && <small className="mini-note" role="status">Decision pending submission.</small>}
                   </div>;
                 })()}</td>}
               </tr>
@@ -975,8 +1037,8 @@ export function PoePage({ profile }: { profile: Profile }) {
                           style={{ backgroundColor: color.hex }}
                           aria-pressed={selectedMarkColor === color.id}
                           aria-label={`${color.label} annotation colour`}
-                          title={`${color.label} annotation colour`}
-                          disabled={stampBusy || !!stampedPreview}
+                          data-tooltip={`${color.label} annotation colour`}
+                          disabled={stampBusy}
                           onClick={() => {
                             setSelectedMarkColor(color.id);
                             setMarkActionFeedback(`${color.label} annotation colour selected.`);
@@ -991,8 +1053,8 @@ export function PoePage({ profile }: { profile: Profile }) {
                       className="poe-place-check-button"
                       aria-pressed={commentComposerOpen || placingComment}
                       aria-label={placingComment ? "Cancel comment placement" : "Add comment"}
-                      title={placingComment ? "Cancel comment placement" : "Add comment"}
-                      disabled={stampBusy || !!stampedPreview}
+                      data-tooltip={placingComment ? "Cancel comment placement" : "Add comment"}
+                      disabled={stampBusy}
                       onClick={() => {
                         if (placingComment) {
                           setPlacingComment(false);
@@ -1001,7 +1063,6 @@ export function PoePage({ profile }: { profile: Profile }) {
                         }
                         setCommentComposerOpen(true);
                         setPlacingCheckmark(false);
-                        setRemovingCheckmark(false);
                         setMarkActionFeedback("");
                       }}
                     >
@@ -1011,47 +1072,33 @@ export function PoePage({ profile }: { profile: Profile }) {
                       type="button"
                       className={`poe-place-check-button${placingCheckmark ? " active" : ""}`}
                       aria-pressed={placingCheckmark}
-                      aria-label={placingCheckmark ? "Cancel check placement" : "Place check"}
-                      title={placingCheckmark ? "Cancel check placement" : "Place check"}
-                      disabled={stampBusy || !!stampedPreview}
+                      aria-label={placingCheckmark ? "Finish check placement" : "Place check"}
+                      data-tooltip={placingCheckmark ? "Finish check placement" : "Place check"}
+                      disabled={stampBusy}
                       onClick={() => {
                         const enabled = !placingCheckmark;
                         setPlacingCheckmark(enabled);
                         setPlacingComment(false);
                         setCommentComposerOpen(false);
-                        setRemovingCheckmark(false);
-                        setMarkActionFeedback(enabled ? "Placement mode on. Click the PDF to add a smaller checkmark." : "Placement mode cancelled.");
+                        if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
+                          void stampPreviewPdf(pdfMarks, pdfComments, true);
+                        } else {
+                          setMarkActionFeedback(enabled ? "Placement mode on. Click the PDF to add a smaller checkmark." : "Placement mode finished.");
+                        }
                       }}
                     >
                       <Icon name="check" size={16} />
                     </button>
-                    <button
-                      type="button"
-                      className={`poe-place-check-button${removingCheckmark ? " active" : ""}`}
-                      aria-pressed={removingCheckmark}
-                      aria-label={removingCheckmark ? "Cancel mark removal" : "Remove mark"}
-                      title={removingCheckmark ? "Cancel mark removal" : "Remove mark"}
-                      disabled={stampBusy || !!stampedPreview || (!removingCheckmark && pdfMarks.length + pdfComments.length === 0)}
-                      onClick={() => {
-                        const enabled = !removingCheckmark;
-                        setRemovingCheckmark(enabled);
-                        setPlacingCheckmark(false);
-                        setPlacingComment(false);
-                        setCommentComposerOpen(false);
-                        setMarkActionFeedback(enabled ? "Removal mode on. Click a checkmark or comment to remove it." : "Removal mode cancelled.");
-                      }}
-                    >
-                      <Icon name="trash" size={15} />
-                    </button>
-                    {pdfMarks.length > 0 && !stampedPreview && (
+                    {pdfMarks.length > 0 && (
                       <button
                         type="button"
                         className="poe-remove-stamp"
                         aria-label="Undo last checkmark"
-                        title="Undo the last checkmark"
+                        data-tooltip="Undo the last checkmark"
                         disabled={stampBusy}
                         onClick={() => {
-                          setPdfMarks((current) => current.slice(0, -1));
+                          const nextMarks = pdfMarks.slice(0, -1);
+                          setPdfMarks(nextMarks);
                           setMarkActionFeedback("Last checkmark removed.");
                         }}
                       >
@@ -1061,33 +1108,24 @@ export function PoePage({ profile }: { profile: Profile }) {
                     <button
                       type="button"
                       className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
-                      aria-label={stampBusy ? "Creating stamp" : stampedPreview || previewHasSavedStamp ? `${effectiveRole} stamp saved` : `Add ${effectiveRole.toLowerCase()} stamp`}
-                      aria-pressed={!!(stampedPreview || previewHasSavedStamp)}
-                      title={stampBusy ? "Creating stamp" : stampedPreview || previewHasSavedStamp ? `${effectiveRole} stamp saved` : `Add ${effectiveRole.toLowerCase()} stamp`}
-                      disabled={stampBusy || placingCheckmark || placingComment || commentComposerOpen}
-                      onClick={() => void stampPreviewPdf()}
+                      aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+                      aria-pressed={previewHasCurrentStamp}
+                      data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+                      disabled={stampBusy}
+                      onClick={() => void (previewHasCurrentStamp ? removePreviewStamp() : stampPreviewPdf())}
                     >
                       <Icon name="stamp" size={17} />
                     </button>
                   </>
                 )}
-                {(stampedPreview || previewHasSavedStamp) && (
-                  <button
-                    type="button"
-                    className="poe-remove-stamp poe-toolbar-icon"
-                    aria-label="Remove stamp"
-                    title="Remove stamp"
-                    onClick={() => void removePreviewStamp()}
-                  ><Icon name="trash" size={15} /></button>
-                )}
-                <button type="button" onClick={downloadPreview} title={stampedPreview || previewHasSavedStamp ? "Download signed PDF" : "Download document"} aria-label={`Download ${preview.doc.name}`}>
+                <button type="button" onClick={downloadPreview} data-tooltip={stampedPreview || previewHasSavedStamp ? "Download signed PDF" : "Download document"} aria-label={`Download ${preview.doc.name}`}>
                   <Icon name="download" size={17} />
                 </button>
                 <button
                   type="button"
                   className="poe-preview-close"
                   aria-label="Close PDF preview"
-                  title="Close"
+                  data-tooltip="Close"
                   onClick={() => {
                     setPreview(null);
                     setStampedPreview(null);
@@ -1095,7 +1133,6 @@ export function PoePage({ profile }: { profile: Profile }) {
                     setPlacingComment(false);
                     setCommentComposerOpen(false);
                     setCommentDraft("");
-                    setRemovingCheckmark(false);
                     setMarkActionFeedback("");
                     setPdfMarks([]);
                     setPdfComments([]);
@@ -1103,7 +1140,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                 ><Icon name="close" size={17} /></button>
               </div>
             </header>
-            {commentComposerOpen && !stampedPreview && <div className="poe-comment-composer">
+            {commentComposerOpen && <div className="poe-comment-composer">
               <label htmlFor="poe-pdf-comment">Comment on this page <span>{commentDraft.length}/300</span></label>
               <textarea id="poe-pdf-comment" rows={3} maxLength={300} value={commentDraft} placeholder="Write feedback to place on the PDF…" onChange={(event) => setCommentDraft(event.target.value)} />
               <div className="poe-comment-composer-actions">
@@ -1111,52 +1148,55 @@ export function PoePage({ profile }: { profile: Profile }) {
                   setCommentComposerOpen(false);
                   setPlacingComment(true);
                   setPlacingCheckmark(false);
-                  setRemovingCheckmark(false);
                   setMarkActionFeedback("");
-                }} aria-label="Place comment on PDF" title="Place comment on PDF"><Icon name="check" size={16} /></button>
-                <button type="button" className="poe-remove-stamp poe-toolbar-icon" aria-label="Cancel comment" title="Cancel comment" onClick={() => { setCommentComposerOpen(false); setCommentDraft(""); }}><Icon name="close" size={15} /></button>
+                }} aria-label="Place comment on PDF" data-tooltip="Place comment on PDF"><Icon name="check" size={16} /></button>
+                <button type="button" className="poe-remove-stamp poe-toolbar-icon" aria-label="Cancel comment" data-tooltip="Cancel comment" onClick={() => { setCommentComposerOpen(false); setCommentDraft(""); }}><Icon name="close" size={15} /></button>
               </div>
             </div>}
-            {placingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Choose a colour, then click where the smaller checkmark should appear. All marks will be included in the stamped PDF.</p>}
-            {placingComment && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click the PDF where the {POE_MARK_COLORS.find((color) => color.id === selectedMarkColor)?.label.toLowerCase()} comment should appear.</p>}
-            {removingCheckmark && !stampedPreview && <p className="mini-note poe-mark-instructions" role="status">Click a checkmark or comment to remove it.</p>}
-            {markActionFeedback && !stampedPreview && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
-            {stampedPreview && <p className="mini-note" role="status">Stamp saved. The signed PDF is shown below.</p>}
+            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Place as many checkmarks as needed, then turn this tool off to save them{previewHasCurrentStamp ? " to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
+            {placingComment && <p className="mini-note poe-mark-instructions" role="status">Click the PDF where the {POE_MARK_COLORS.find((color) => color.id === selectedMarkColor)?.label.toLowerCase()} comment should appear.</p>}
+            {markActionFeedback && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
             {/\.pdf$/i.test(preview.doc.name)
               ? <PoePdfPreview
                 src={stampedPreview?.url ?? preview.url}
-                placementEnabled={placingCheckmark && !stampedPreview}
-                commentPlacementEnabled={placingComment && !stampedPreview}
+                placementEnabled={placingCheckmark && !stampBusy}
+                commentPlacementEnabled={placingComment && !stampBusy}
                 pendingComment={commentDraft}
-                removalEnabled={removingCheckmark && !stampedPreview}
-                marks={stampedPreview ? [] : pdfMarks}
-                comments={stampedPreview ? [] : pdfComments}
+                marks={pdfMarks}
+                comments={pdfComments}
                 selectedColor={selectedMarkColor}
                 onPlaceMark={(mark) => {
-                  setPdfMarks((current) => [...current, mark]);
-                  setRemovingCheckmark(false);
-                  setMarkActionFeedback(`${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added.`);
+                  const nextMarks = [...pdfMarks, mark];
+                  setPdfMarks(nextMarks);
+                  setMarkActionFeedback(previewHasCurrentStamp
+                    ? `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added. Finish placement to save.`
+                    : `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added.`);
                 }}
                 onPlaceComment={(comment) => {
-                  setPdfComments((current) => [...current, comment]);
+                  const nextComments = [...pdfComments, comment];
+                  setPdfComments(nextComments);
                   setCommentDraft("");
                   setPlacingComment(false);
                   setMarkActionFeedback(`${POE_MARK_COLORS.find((color) => color.id === comment.colorId)?.label ?? "Selected"} comment added.`);
-                }}
-                onRemoveMark={(mark) => {
-                  setPdfMarks((current) => current.filter((candidate) => candidate !== mark));
-                  if (pdfMarks.length + pdfComments.length <= 1) setRemovingCheckmark(false);
-                  setMarkActionFeedback("Checkmark removed.");
-                }}
-                onRemoveComment={(comment) => {
-                  setPdfComments((current) => current.filter((candidate) => candidate !== comment));
-                  if (pdfMarks.length + pdfComments.length <= 1) setRemovingCheckmark(false);
-                  setMarkActionFeedback("Comment removed.");
+                  if (previewHasCurrentStamp) void stampPreviewPdf(pdfMarks, nextComments, true);
                 }}
               />
               : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}
         </section>
       )}
+
+      {moderationSubmitConfirmOpen && <Modal
+        title="Submit moderation decisions?"
+        className="poe-moderation-confirm"
+        onClose={() => setModerationSubmitConfirmOpen(false)}
+        actions={<>
+          <button type="button" className="btn ghost" onClick={() => setModerationSubmitConfirmOpen(false)}>Cancel</button>
+          <button type="button" className="btn poe-moderation-submit-confirm" onClick={submitPendingModeration}>Submit moderation</button>
+        </>}
+      >
+        <p>Submit {Object.keys(pendingModeration).length} pending decision{Object.keys(pendingModeration).length === 1 ? "" : "s"} for <strong>{viewing.name}</strong>?</p>
+        <p>Confirm that you reviewed the assessment evidence and followed the required moderation procedures. Upholding all results will complete moderation; any referrals will be returned for corrective action.</p>
+      </Modal>}
 
       {confirmCohortDownload && (
         <ConfirmModal

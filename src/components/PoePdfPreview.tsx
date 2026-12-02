@@ -7,25 +7,31 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 export const POE_MARK_PALETTE = [
-  { id: "ink", label: "Ink", hex: "#101f24", rgb: [0.06, 0.12, 0.14] as const, checkColor: "#fff" },
-  { id: "deepTeal", label: "Deep teal", hex: "#086978", rgb: [0.03, 0.41, 0.47] as const, checkColor: "#fff" },
-  { id: "teal", label: "Teal", hex: "#0b9294", rgb: [0.04, 0.57, 0.58] as const, checkColor: "#fff" },
-  { id: "mint", label: "Mint", hex: "#91cdbd", rgb: [0.57, 0.80, 0.73] as const, checkColor: "#173d3a" },
-  { id: "sand", label: "Sand", hex: "#ead9a2", rgb: [0.92, 0.85, 0.64] as const, checkColor: "#493b1c" },
-  { id: "amber", label: "Amber", hex: "#e99b00", rgb: [0.91, 0.61, 0] as const, checkColor: "#442900" },
-  { id: "orange", label: "Orange", hex: "#c96900", rgb: [0.79, 0.41, 0] as const, checkColor: "#fff" },
-  { id: "rust", label: "Rust", hex: "#b94c0b", rgb: [0.73, 0.30, 0.04] as const, checkColor: "#fff" },
-  { id: "crimson", label: "Crimson", hex: "#bd2923", rgb: [0.74, 0.16, 0.14] as const, checkColor: "#fff" },
-  { id: "wine", label: "Wine", hex: "#a3202a", rgb: [0.64, 0.13, 0.16] as const, checkColor: "#fff" },
+  { id: "qmsAssessor", label: "Assessor (Red)", hex: "#c62828", rgb: [0.78, 0.16, 0.16] as const, checkColor: "#fff" },
+  { id: "qmsFacilitator", label: "Facilitator (Blue)", hex: "#1976d2", rgb: [0.10, 0.46, 0.82] as const, checkColor: "#fff" },
+  { id: "qmsModerator", label: "Moderator (Green)", hex: "#2e7d32", rgb: [0.18, 0.49, 0.20] as const, checkColor: "#fff" },
+  { id: "qmsLearner", label: "Learner (Black)", hex: "#111111", rgb: [0.07, 0.07, 0.07] as const, checkColor: "#fff" },
+  { id: "qmsReassessment", label: "Re-assessment (Pink/Purple)", hex: "#c2185b", rgb: [0.76, 0.09, 0.36] as const, checkColor: "#fff" },
 ] as const;
 
-export const POE_MARK_COLORS = [
-  ...POE_MARK_PALETTE,
+const POE_MARK_LEGACY_COLORS = [
+  { id: "ink", label: "Ink", hex: "#101f24", rgb: [0.06, 0.12, 0.14] as const },
+  { id: "deepTeal", label: "Deep teal", hex: "#086978", rgb: [0.03, 0.41, 0.47] as const },
+  { id: "teal", label: "Teal", hex: "#0b9294", rgb: [0.04, 0.57, 0.58] as const },
+  { id: "mint", label: "Mint", hex: "#91cdbd", rgb: [0.57, 0.80, 0.73] as const },
+  { id: "sand", label: "Sand", hex: "#ead9a2", rgb: [0.92, 0.85, 0.64] as const },
+  { id: "amber", label: "Amber", hex: "#e99b00", rgb: [0.91, 0.61, 0] as const },
+  { id: "orange", label: "Orange", hex: "#c96900", rgb: [0.79, 0.41, 0] as const },
+  { id: "rust", label: "Rust", hex: "#b94c0b", rgb: [0.73, 0.30, 0.04] as const },
+  { id: "crimson", label: "Crimson", hex: "#bd2923", rgb: [0.74, 0.16, 0.14] as const },
+  { id: "wine", label: "Wine", hex: "#a3202a", rgb: [0.64, 0.13, 0.16] as const },
   { id: "red", label: "Red", hex: "#d62828", rgb: [0.84, 0.16, 0.16] as const },
   { id: "green", label: "Green", hex: "#218c4b", rgb: [0.13, 0.55, 0.29] as const },
   { id: "pink", label: "Pink", hex: "#e84393", rgb: [0.91, 0.26, 0.58] as const },
   { id: "purple", label: "Purple", hex: "#7651c9", rgb: [0.46, 0.32, 0.79] as const },
 ] as const;
+
+export const POE_MARK_COLORS = [...POE_MARK_PALETTE, ...POE_MARK_LEGACY_COLORS] as const;
 
 export type PoeMarkColorId = typeof POE_MARK_COLORS[number]["id"];
 
@@ -64,34 +70,27 @@ export function PoePdfPreview({
   placementEnabled,
   commentPlacementEnabled,
   pendingComment,
-  removalEnabled,
   marks,
   comments,
   selectedColor,
   onPlaceMark,
   onPlaceComment,
-  onRemoveMark,
-  onRemoveComment,
 }: {
   src: string;
   placementEnabled: boolean;
   commentPlacementEnabled: boolean;
   pendingComment: string;
-  removalEnabled: boolean;
   marks: PoePdfMark[];
   comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
-  onRemoveMark: (mark: PoePdfMark) => void;
-  onRemoveComment: (comment: PoePdfComment) => void;
 }) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    setDocument(null);
     setError("");
     const task = pdfjs.getDocument(srcToParams(src));
     task.promise.then((loaded) => {
@@ -106,27 +105,23 @@ export function PoePdfPreview({
     };
   }, [src]);
 
-  if (error) return <div className="poe-pdf-error" role="alert">Could not display this PDF: {error}</div>;
-  if (!document) return <div className="poe-pdf-loading" role="status">Loading PDF…</div>;
-
   return (
-    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}${commentPlacementEnabled ? " placing-comment" : ""}${removalEnabled ? " removing-checkmark" : ""}`}>
-      {Array.from({ length: document.numPages }, (_, index) => (
+    <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}${commentPlacementEnabled ? " placing-comment" : ""}`}>
+      {error && <div className="poe-pdf-error" role="alert">Could not display this PDF: {error}</div>}
+      {!document && !error && <div className="poe-pdf-loading" role="status">Loading PDF…</div>}
+      {document && Array.from({ length: document.numPages }, (_, index) => (
         <PoePdfPage
-          key={`${src}-${index + 1}`}
+          key={index + 1}
           document={document}
           pageNumber={index + 1}
           placementEnabled={placementEnabled}
           commentPlacementEnabled={commentPlacementEnabled}
           pendingComment={pendingComment}
-          removalEnabled={removalEnabled}
           marks={marks.filter((mark) => mark.pageNumber === index + 1)}
           comments={comments.filter((comment) => comment.pageNumber === index + 1)}
           selectedColor={selectedColor}
           onPlaceMark={onPlaceMark}
           onPlaceComment={onPlaceComment}
-          onRemoveMark={onRemoveMark}
-          onRemoveComment={onRemoveComment}
         />
       ))}
     </div>
@@ -139,28 +134,22 @@ function PoePdfPage({
   placementEnabled,
   commentPlacementEnabled,
   pendingComment,
-  removalEnabled,
   marks,
   comments,
   selectedColor,
   onPlaceMark,
   onPlaceComment,
-  onRemoveMark,
-  onRemoveComment,
 }: {
   document: PDFDocumentProxy;
   pageNumber: number;
   placementEnabled: boolean;
   commentPlacementEnabled: boolean;
   pendingComment: string;
-  removalEnabled: boolean;
   marks: PoePdfMark[];
   comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
-  onRemoveMark: (mark: PoePdfMark) => void;
-  onRemoveComment: (comment: PoePdfComment) => void;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -301,8 +290,8 @@ function PoePdfPage({
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
           aria-label={`Annotation editing layer for PDF page ${pageNumber}`}
           style={{
-            cursor: placementEnabled || commentPlacementEnabled ? "crosshair" : removalEnabled ? "pointer" : "default",
-            pointerEvents: placementEnabled || commentPlacementEnabled || removalEnabled ? "auto" : "none",
+            cursor: placementEnabled || commentPlacementEnabled ? "crosshair" : "default",
+            pointerEvents: placementEnabled || commentPlacementEnabled ? "auto" : "none",
           }}
           onClick={placeAnnotation}
         >
@@ -313,19 +302,6 @@ function PoePdfPage({
             return color && <g
               key={index}
               className="poe-pdf-mark"
-              role={removalEnabled ? "button" : undefined}
-              tabIndex={removalEnabled ? 0 : -1}
-              aria-label={removalEnabled ? `Remove ${color.label.toLowerCase()} checkmark from page ${pageNumber}` : undefined}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (removalEnabled) onRemoveMark(mark);
-              }}
-              onKeyDown={(event) => {
-                if (!removalEnabled || (event.key !== "Enter" && event.key !== " ")) return;
-                event.preventDefault();
-                event.stopPropagation();
-                onRemoveMark(mark);
-              }}
             >
               <path
                 className="poe-pdf-mark-hit-area"
@@ -363,21 +339,6 @@ function PoePdfPage({
             top: `${y / viewport.height * 100}%`,
             color: color.hex,
             borderColor: color.hex,
-            pointerEvents: removalEnabled ? "auto" : "none",
-          }}
-          role={removalEnabled ? "button" : undefined}
-          tabIndex={removalEnabled ? 0 : -1}
-          aria-label={removalEnabled ? `Remove ${color.label.toLowerCase()} comment from page ${pageNumber}` : undefined}
-          onClick={(event) => {
-            if (!removalEnabled) return;
-            event.stopPropagation();
-            onRemoveComment(comment);
-          }}
-          onKeyDown={(event) => {
-            if (!removalEnabled || (event.key !== "Enter" && event.key !== " ")) return;
-            event.preventDefault();
-            event.stopPropagation();
-            onRemoveComment(comment);
           }}
         >{comment.text}</div>;
       })}

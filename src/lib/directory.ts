@@ -1,5 +1,6 @@
 import { courseScopedKey } from "./courseScope";
-import { assignmentFor, canSeeProfile, isAssignedStaff, readAssignments } from "./assignments";
+import { assignmentForCourse, canSeeProfile, isAssignedStaff, readAssignments } from "./assignments";
+import { activeCourseId } from "../data/courses";
 import { parseLessonQuizState } from "./lessonQuizProgress";
 import { hasVerifiedLegacyQuizContext, recoverLegacyQuizContext, verifyLegacyQuizSource } from "./legacyQuizRecovery";
 import type { LessonQuizEvidence } from "./academicEvidence";
@@ -124,7 +125,7 @@ function scopeStaffDirectory(directory: CloudDirectory): CloudDirectory {
     (!!directory.owners[p.id] && assignedOwners.has(directory.owners[p.id])) ||
     identityKeys(p).some(key => assignedIdentityKeys.has(key))
   );
-  const assignment = assignmentFor(viewer, assignments);
+  const assignment = assignmentForCourse(viewer, assignments, activeCourseId());
   const ids = new Set([
     ...profiles.map(p => p.id),
     ...assignedLocalProfiles.map(p => p.id),
@@ -151,9 +152,9 @@ export function getCachedSuperUserAuthId(): string | undefined {
 }
 
 /** Minimal same-cohort learner identities for the New Chat picker. */
-export async function fetchChatPeers(): Promise<Profile[]> {
+export async function fetchChatPeers(courseId: string): Promise<Profile[]> {
   if (!supabase) throw new Error("Cloud chat is unavailable.");
-  const { data, error } = await supabase.rpc("chat_peers");
+  const { data, error } = await supabase.rpc("chat_peers", { requested_course_id: courseId });
   if (error) throw new Error(`Could not load classmates: ${error.message}`);
   if (!Array.isArray(data)) throw new Error("The classmate directory returned an invalid response.");
   return data.flatMap((row): Profile[] => {
@@ -232,7 +233,7 @@ export async function fetchCloudDirectory(): Promise<CloudDirectory | null> {
   if (!supabase) return null;
 
   async function readVisibleProfiles() {
-    const response = await supabase!.rpc("visible_profiles");
+    const response = await supabase!.rpc("visible_profiles", { requested_course_id: activeCourseId() });
     if (!response.error) return response as { data: { user_id: string; value: string }[]; error: null };
     const viewer = loadProfiles().find(p => p.id === getSession());
     // Fail closed for assigned staff until the database migration is installed.

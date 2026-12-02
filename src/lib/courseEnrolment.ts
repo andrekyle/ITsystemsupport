@@ -1,14 +1,12 @@
 import type { Profile } from "../types";
 import { activeCourse, getCourses, saveCourse } from "../data/courses";
 
-/** Each qualification owns its learner roster. The original IT qualification
- * keeps its legacy all-learner behaviour until an explicit roster is saved. */
+/** Every learner must be explicitly enrolled in each qualification. */
 export function isEnrolledInCourse(profile: Profile, courseId?: string): boolean {
   if (profile.role !== "Learner") return true;
   const course = courseId ? getCourses().find(item => item.id === courseId) : activeCourse();
   if (!course) return false;
   const ids = course.learnerIds ?? [];
-  if (course.id === "itss" && ids.length === 0) return true;
   return ids.includes(profile.id) || (!!profile.cloudUserId && ids.includes(profile.cloudUserId));
 }
 export function enrolCourseLearners(profiles: Profile[]) {

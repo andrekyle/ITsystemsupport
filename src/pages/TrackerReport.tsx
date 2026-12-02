@@ -9,7 +9,7 @@ import { isAdminRole, isAssessmentRole } from "../types";
 import { activeCourse, activeCourseId, getCourses, setActiveCourse } from "../data/courses";
 import { TENANT } from "../lib/tenant";
 import {
-  assignmentForKnownProfiles,
+  assignmentForCourse,
   canSeeCourse,
   isAssignedStaff,
   sameAssignedPerson,
@@ -33,21 +33,27 @@ const idsFor = (person: Profile) => [person.id, person.cloudUserId].filter(Boole
 
 export function TrackerReportPage({ profile, learnerId }: { profile: Profile; learnerId?: string }) {
   const assessmentOnly = isAssessmentRole(profile.role);
+  const hasQueueTabs = assessmentOnly || profile.role === "Super User";
   const assignments = useAssignments();
   const { reviews } = usePoeReviews();
-  const { records, transition, resetWorkflow, refresh: refreshWorkflow } = useDeliveryWorkflow();
+  const { records, transition, archiveCompleted, resetWorkflow, refresh: refreshWorkflow } = useDeliveryWorkflow();
   const [query, setQuery] = useState("");
   const [cohort, setCohort] = useState("all");
   const [facilitator, setFacilitator] = useState("all");
   const [status, setStatus] = useState("all");
+  const [queueTab, setQueueTab] = useState<"active" | "completed">("active");
   const [expanded, setExpanded] = useState<string | null>(learnerId ?? null);
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [pendingAction, setPendingAction] = useState<DeliveryWorkflowStatus | null>(null);
-  const [resetTarget, setResetTarget] = useState<{ id: string; name: string } | null>(null);
+  const [moderationConfirmationFor, setModerationConfirmationFor] = useState<string | null>(null);
+  const [resetTarget, setResetTarget] = useState<{ learnerIds: string[]; name: string } | null>(null);
   const [resetPassword, setResetPassword] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState("");
+  const [archiveTarget, setArchiveTarget] = useState<{ learnerIds: string[]; name: string } | null>(null);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [loadingLearners, setLoadingLearners] = useState(true);
   const [refreshingWorkflow, setRefreshingWorkflow] = useState(false);
@@ -71,16 +77,16 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     ...remoteOnlyProfiles(localProfiles, cloud?.profiles ?? []),
   ]);
   const staff = profiles.filter(item => ["Facilitator", "Assessor", "Moderator", "Admin", "Super User"].includes(item.role));
-  const viewerAssignment = assignmentForKnownProfiles(profile, assignments, knownProfiles);
+  const viewerAssignment = assignmentForCourse(profile, assignments, course.id, knownProfiles);
   const learnerIds = (learner: Profile) => [...new Set([...cloudProfileIds(learner, cloud), ...idsFor(learner)])];
   const learners = profiles.filter(item => item.role === "Learner" && isEnrolledInCourse(item, course.id) && (
     isAdminRole(profile.role) || !isAssignedStaff(profile) || learnerIds(item).some(id => viewerAssignment.learnerIds.includes(id))
   ));
   const staffForLearner = (learner: Profile, role: Profile["role"]) => staff.filter(person => {
-    const assignedRoles = staffRolesForCohort(person, learner.cohortId, assignments, knownProfiles);
+    const assignedRoles = staffRolesForCohort(person, learner.cohortId, assignments, knownProfiles, course.id);
     const roleMatches = assignedRoles.has(role) || (role === "Facilitator" && [...assignedRoles].some(isAdminRole));
     if (!roleMatches) return false;
-    const assigned = assignmentForKnownProfiles(person, assignments, knownProfiles);
+    const assigned = assignmentForCourse(person, assignments, course.id, knownProfiles);
     return assigned.courseIds.includes(activeCourseId()) && learnerIds(learner).some(id => assigned.learnerIds.includes(id));
   });
   const learnerKey = learners.map(item => item.id).join("|");
@@ -104,13 +110,24 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     };
   }).map(row => ({ ...row, behind: row.analytics.atRisk }))
     .filter(row => {
-      const roles = staffRolesForCohort(profile, row.learner.cohortId, assignments, knownProfiles);
+      const roles = staffRolesForCohort(profile, row.learner.cohortId, assignments, knownProfiles, course.id);
       const workflowStatus = row.workflow?.status ?? "";
       if (assessmentOnly) {
         if (!roles.has(profile.role)) return false;
+        if (queueTab === "completed") {
+          const completedForRole = profile.role === "Moderator"
+            ? workflowStatus === "moderated"
+            : ["awaiting-moderation", "moderated"].includes(workflowStatus);
+          return completedForRole && !row.workflow?.archivedAt;
+        }
         return profile.role === "Moderator"
           ? workflowStatus === "awaiting-moderation"
           : ["awaiting-assessment", "returned"].includes(workflowStatus);
+      }
+      if (profile.role === "Super User") {
+        return queueTab === "completed"
+          ? workflowStatus === "moderated" && !row.workflow?.archivedAt
+          : workflowStatus !== "moderated";
       }
       if (isAdminRole(profile.role) || !isAssignedStaff(profile)) return true;
       if (roles.has("Facilitator")) return true;
@@ -118,11 +135,14 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(workflowStatus);
       return true;
     }),
-  [learnerKey, records, reviews, assignments, cloud, profile, assessmentOnly]);
+  [learnerKey, records, reviews, assignments, cloud, profile, assessmentOnly, queueTab]);
   const assessedCount = (row: typeof rows[number]) => row.reviewList.filter(review => !!review.assessmentStamp).length;
   const isAssessmentComplete = (row: typeof rows[number]) => row.analytics.poeDone > 0 && assessedCount(row) >= row.analytics.poeDone;
   const isModerationComplete = (row: typeof rows[number]) => isAssessmentComplete(row)
-    && row.reviewList.filter(review => !!review.assessmentStamp && !!review.moderationStamp).length >= row.analytics.poeDone;
+    && row.reviewList.filter(review => !!review.assessmentStamp
+      && review.status === "competent"
+      && review.moderation?.status === "confirmed"
+      && !!review.moderationStamp).length >= row.analytics.poeDone;
   const cohorts = [...new Set(rows.map(row => row.learner.cohortId || "Unassigned"))].sort();
   const visible = rows.filter(row => {
     const haystack = `${row.learner.name}${assessmentOnly ? "" : ` ${row.facilitators.map(item => item.name).join(" ")}`}`.toLowerCase();
@@ -132,6 +152,10 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       && (facilitator === "all" || row.facilitators.some(item => item.id === facilitator))
       && (status === "all" || rowStatus === status || (status === "needs-assessment" && needsAssessment) || (status === "at-risk" && row.behind));
   });
+  const displayRows = queueTab === "completed"
+    ? [...visible].sort((a, b) => (a.learner.cohortId || "Unassigned").localeCompare(b.learner.cohortId || "Unassigned")
+      || a.learner.name.localeCompare(b.learner.name))
+    : visible;
 
   if (profile.role === "Learner") return <div className="card"><p>The Programme Delivery Tracker is available to delivery staff and administrators.</p></div>;
   if (!courseAllowed) return <div className="card"><p>{qualifications.length ? "Opening your assigned qualification…" : "No qualifications have been assigned to this account."}</p></div>;
@@ -141,6 +165,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   const waitingAssessment = rows.filter(row => row.workflow?.status === "awaiting-assessment" && !isAssessmentComplete(row)).length;
   const waitingModeration = rows.filter(row => row.workflow?.status === "awaiting-moderation" && !isModerationComplete(row)).length;
   const atRisk = rows.filter(row => row.behind).length;
+  const moderationConfirmationRow = rows.find(row => row.learner.id === moderationConfirmationFor);
 
   function exportExcel() {
     const data = visible.map(row => ({ Learner: row.learner.name, Cohort: row.learner.cohortId || "Unassigned", Client: TENANT.name,
@@ -161,6 +186,10 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     const assignedAsFacilitator = isAdminRole(profile.role) || row.facilitators.some(person => sameAssignedPerson(profile, person));
     const assessmentComplete = row.analytics.poeDone > 0
       && row.reviewList.filter(review => !!review.assessmentStamp).length >= row.analytics.poeDone;
+    const moderationComplete = assessmentComplete && row.reviewList.filter(review => !!review.assessmentStamp
+      && review.status === "competent"
+      && review.moderation?.status === "confirmed"
+      && !!review.moderationStamp).length >= row.analytics.poeDone;
     const facilitatorModerationResubmission = assignedAsFacilitator
       && row.workflow?.status === "returned"
       && assessmentComplete
@@ -169,6 +198,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     if (next === "awaiting-moderation" && !row.moderators.length) return;
     if (next === "awaiting-moderation" && !assignedAsAssessor && !facilitatorModerationResubmission) return;
     if (["moderated", "returned"].includes(next) && !assignedAsModerator) return;
+    if (next === "moderated" && !moderationComplete) return;
     const learnerName = row.learner.name; let recipients: Profile[] = []; let title = "Programme workflow updated"; let body = `${learnerName}'s workflow was updated.`;
     if (next === "awaiting-assessment") { recipients = row.assessors; title = "Assessment ready"; body = `${profile.name} submitted ${learnerName}'s work for assessment.`; }
     else if (next === "awaiting-moderation") {
@@ -182,6 +212,10 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     transition(profile, row.workflowLearnerId, next, actionNote, recipients.flatMap(idsFor), title, body, {
       preserveAssessmentDetails: next === "awaiting-moderation" && !assignedAsAssessor,
     });
+    if (hasQueueTabs && (next === "moderated" || (profile.role === "Assessor" && next === "awaiting-moderation"))) {
+      setQueueTab("completed");
+      setStatus("all");
+    }
     setNoteFor(null); setPendingAction(null); setNote("");
   }
 
@@ -201,9 +235,36 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
 
   function requestReset(row: typeof rows[number]) {
     if (profile.role !== "Super User") return;
-    setResetTarget({ id: row.workflowLearnerId, name: row.learner.name });
+    setResetTarget({
+      learnerIds: [...new Set([row.workflowLearnerId, ...learnerIds(row.learner)])],
+      name: row.learner.name,
+    });
     setResetPassword("");
     setResetError("");
+  }
+
+  function requestArchive(row: typeof rows[number]) {
+    if (profile.role !== "Super User" || row.workflow?.status !== "moderated" || row.workflow.archivedAt) return;
+    setArchiveTarget({
+      learnerIds: [...new Set([row.workflowLearnerId, ...learnerIds(row.learner)])],
+      name: row.learner.name,
+    });
+    setArchiveError("");
+  }
+
+  async function confirmArchive() {
+    if (!archiveTarget || archiveBusy || profile.role !== "Super User") return;
+    setArchiveBusy(true);
+    setArchiveError("");
+    try {
+      await archiveCompleted(profile, archiveTarget.learnerIds);
+      setExpanded(null);
+      setArchiveTarget(null);
+    } catch (reason) {
+      setArchiveError(reason instanceof Error ? reason.message : "The completed submission could not be archived.");
+    } finally {
+      setArchiveBusy(false);
+    }
   }
 
   function closeReset() {
@@ -234,9 +295,10 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
         setResetError("Incorrect Super User password. The workflow was not reset.");
         return;
       }
-      await resetWorkflow(profile, resetTarget.id);
+      await resetWorkflow(profile, resetTarget.learnerIds);
       setNoteFor(null); setPendingAction(null); setNote("");
-      setQuery("");
+      setExpanded(null);
+      setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all");
       setResetTarget(null); setResetPassword("");
     } catch (reason) {
       setResetError(reason instanceof Error ? reason.message : "The password could not be verified. Try again.");
@@ -248,8 +310,16 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   return <div className={`delivery-tracker${assessmentOnly ? " assessment-queue" : ""}`}>
     <div className="delivery-head"><div className="delivery-title"><span className="eyebrow">{assessmentOnly ? profile.role === "Moderator" ? "Moderation queue" : "Assessment queue" : "Programme monitoring"}</span><h1>{assessmentOnly ? profile.role === "Moderator" ? "Moderation queue" : "Assessment queue" : "Programme Delivery Tracker"}</h1><p><strong>{course.meta.title}</strong>{!assessmentOnly && <span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span>}</p></div>
       <div className="delivery-head-actions no-print"><Select className="delivery-qualification-select" ariaLabel="Select qualification" value={course.id} onChange={setActiveCourse} options={qualifications.map(item => ({ value: item.id, label: item.meta.title }))} />
+      {assessmentOnly && <button type="button" className="delivery-refresh-btn" onClick={() => void handleWorkflowRefresh()} disabled={refreshingWorkflow}>
+        <Icon name="refresh" size={16} /> {refreshingWorkflow ? "Refreshing…" : "Refresh workflow"}
+      </button>}
       {!assessmentOnly && <div className="delivery-export no-print"><button className="btn ghost" onClick={exportExcel}><Icon name="download" size={16} /> Export Excel</button><button className="btn primary" onClick={() => window.print()}><Icon name="download" size={16} /> Export PDF</button></div>}</div>
     </div>
+    {hasQueueTabs && <div className="tabs delivery-queue-tabs" role="group" aria-label="Submission status">
+      <button type="button" className={`tab${queueTab === "active" ? " active" : ""}`} aria-pressed={queueTab === "active"} onClick={() => { setQueueTab("active"); setStatus("all"); }}>In progress</button>
+      <button type="button" className={`tab${queueTab === "completed" ? " active" : ""}`} aria-pressed={queueTab === "completed"} onClick={() => { setQueueTab("completed"); setStatus("all"); }}>Completed</button>
+    </div>}
+    {assessmentOnly && workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
     {!assessmentOnly && <>
       <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
       <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
@@ -261,13 +331,19 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "needs-assessment", label: "Needs assessment" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
       </>}
     </div>
-    <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th>{assessmentOnly ? <><th>Queue status</th><th></th></> : <><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></>}</tr></thead><tbody>{visible.map(row => {
+    <div className="delivery-table-wrap"><table className="delivery-table"><thead><tr><th>Learner</th>{assessmentOnly ? <><th>Queue status</th><th></th></> : <><th>Delivery team</th><th>Progress</th><th>Assessment</th><th>Moderation</th><th>Programme status</th><th></th></>}</tr></thead><tbody>{displayRows.map((row, index) => {
       const workflowStatus = row.workflow?.status ?? "draft"; const open = expanded === row.learner.id;
+      const cohortLabel = row.learner.cohortId || "Unassigned";
+      const previousCohort = index > 0 ? displayRows[index - 1].learner.cohortId || "Unassigned" : "";
+      const showCohortHeader = queueTab === "completed" && cohortLabel !== previousCohort;
       const canFacilitate = isAdminRole(profile.role) || row.facilitators.some(person => sameAssignedPerson(profile, person));
       const canAssess = row.assessors.some(person => sameAssignedPerson(profile, person));
       const canModerate = row.moderators.some(person => sameAssignedPerson(profile, person));
       const assessedItems = row.reviewList.filter(review => !!review.assessmentStamp);
-      const moderatedItems = assessedItems.filter(review => !!review.moderationStamp);
+      const moderatedItems = row.reviewList.filter(review => !!review.assessmentStamp
+        && review.status === "competent"
+        && review.moderation?.status === "confirmed"
+        && !!review.moderationStamp);
       const assessmentComplete = row.analytics.poeDone > 0 && assessedItems.length >= row.analytics.poeDone;
       const moderationComplete = assessmentComplete && moderatedItems.length >= row.analytics.poeDone;
       const canSubmitModeration = (canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus))
@@ -275,8 +351,40 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       const decisionsRemaining = Math.max(0, row.analytics.poeDone - assessedItems.length);
       const moderationLabel = !assessmentComplete ? "Not assessed" : !moderationComplete ? "Not moderated" : statusLabel[workflowStatus];
       const moderatorName = moderationComplete ? row.workflow?.moderatedBy : undefined;
-      return <Fragment key={row.learner.id}><tr className={open ? "open" : ""}>
-        <td><strong>{row.learner.name}</strong>{!assessmentOnly && <span>{row.learner.cohortId || "No cohort"}</span>}</td>
+      const lastAssessmentStamp = row.reviewList
+        .filter(review => review.assessmentStamp)
+        .map(review => ({ at: review.assessmentStamp!.uploadedAt, by: review.by }))
+        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+      const workflowEvents = [
+        ...(row.workflow?.history ?? []).map((item, index) => ({ key: `workflow-${index}`, at: item.at, by: item.by, title: item.status === "awaiting-assessment" ? "Submitted for assessment" : item.status === "awaiting-moderation" ? "Submitted for moderation" : statusLabel[item.status], note: item.note })),
+        ...row.reviewList.flatMap((review, index) => [
+          ...(review.moderation ? [{ key: `moderation-decision-${index}`, at: review.moderation.at, by: review.moderation.by, title: review.moderation.status === "confirmed" ? "Moderation confirmed" : "Moderation referred", note: review.moderation.note }] : []),
+          ...(review.moderationStamp ? [{ key: `moderation-stamp-${index}`, at: review.moderationStamp.uploadedAt, by: review.moderation?.by ?? "Moderator", title: "Moderation stamp saved", note: undefined }] : []),
+        ]),
+        ...(lastAssessmentStamp ? [{ key: "assessment-latest", at: lastAssessmentStamp.at, by: lastAssessmentStamp.by, title: "Assessment completed", note: undefined }] : []),
+      ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+        .filter((item, index, events) => {
+          if (item.title === "Internal moderation complete" || item.title === "Moderation confirmed" || item.title === "Moderation referred") {
+            return events.findIndex(event => event.title === item.title) === index;
+          }
+          if (item.title === "Moderation stamp saved") {
+            return events.findIndex(event => event.title === item.title) === index;
+          }
+          return true;
+        });
+      return <Fragment key={row.learner.id}>{showCohortHeader && <tr className="delivery-cohort-heading"><th colSpan={assessmentOnly ? 3 : 7} scope="rowgroup">{cohortLabel}</th></tr>}<tr className={open ? "open" : ""}>
+        <td>
+          <button
+            type="button"
+            className="delivery-learner-open"
+            aria-expanded={open}
+            aria-label={`${open ? "Hide" : "View"} details for ${row.learner.name}`}
+            onClick={() => setExpanded(open ? null : row.learner.id)}
+          >
+            <strong>{row.learner.name}</strong>
+          </button>
+          {!assessmentOnly && <span>{row.learner.cohortId || "No cohort"}</span>}
+        </td>
         {assessmentOnly ? <>
           <td><span className={`workflow-chip ${workflowStatus}`}>{statusLabel[workflowStatus as DeliveryWorkflowStatus]}</span><span>{row.analytics.poeDone} evidence item{row.analytics.poeDone === 1 ? "" : "s"} · {assessedItems.length} assessed</span></td>
           <td><button className="icon-btn" onClick={() => setExpanded(open ? null : row.learner.id)} aria-label="View assessment workflow"><Icon name="chevronDown" size={17} /></button></td>
@@ -285,9 +393,14 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
           <td><strong>{pct(row.analytics.completion)}</strong><span>Attendance {pct(row.analytics.attendanceRate)} · POE {row.analytics.poeDone}</span></td><td><span className={`workflow-chip ${workflowStatus}${assessmentComplete ? " assessment-complete" : ""}`}>{assessmentComplete ? "Assessment complete" : assessedItems.length ? `${assessedItems.length} of ${row.analytics.poeDone} assessed` : "Not assessed"}</span><span>{decisionsRemaining ? `${decisionsRemaining} stamped decision${decisionsRemaining === 1 ? "" : "s"} remaining` : "All uploaded evidence assessed"}</span></td>
           <td><span className={`workflow-chip ${moderationComplete ? workflowStatus : "draft"}`}>{moderationLabel}</span><span>{moderatorName || "—"}</span></td><td><span className={`delivery-health ${row.behind ? "risk" : "pending"}`}>{row.behind ? "At risk" : "Plan pending"}</span><span>{row.analytics.riskReasons.join(" · ") || "No current risk signals"}</span></td><td><button className="icon-btn" onClick={() => setExpanded(open ? null : row.learner.id)} aria-label="View learner details"><Icon name="chevronDown" size={17} /></button></td>
         </>}
-      </tr>{open && <tr className="delivery-detail"><td colSpan={assessmentOnly ? 3 : 7}><div className={`delivery-detail-grid${assessmentOnly ? " assessment-only" : ""}`}>{!assessmentOnly && <div><h3>Live learner progress</h3><p>Learning completion <strong>{pct(row.analytics.completion)}</strong></p><p>Attendance <strong>{row.analytics.attendance}/{row.analytics.attendanceExpected}</strong></p><p>POE evidence <strong>{row.analytics.poeDone}</strong></p><p>Assessor decisions <strong>{row.reviewList.length}</strong></p></div>}
-        <div><h3>Workflow history</h3>{row.workflow?.history.length ? [...row.workflow.history].reverse().map((item, index) => <p key={index}><strong>{statusLabel[item.status]}</strong> · {item.by}<br/><span>{new Date(item.at).toLocaleString()}{item.note ? ` · ${item.note}` : ""}</span></p>) : <p>No workflow activity yet.</p>}</div></div>
-        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>{workflowStatus === "returned" ? "Resubmit for assessment" : "Submit for assessment"}</button>}{canSubmitModeration && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>{workflowStatus === "returned" ? "Resubmit for moderation" : "Submit for moderation"}</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => requestReset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{canSubmitModeration && !assessmentComplete && <span className="mini-note">Complete assessment of all uploaded evidence before submitting for moderation.</span>}{canSubmitModeration && assessmentComplete && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
+      </tr>{open && <tr className="delivery-detail"><td colSpan={assessmentOnly ? 3 : 7}><div className={`delivery-detail-grid${assessmentOnly ? " assessment-only" : ""}`}>{!assessmentOnly && <section className="delivery-detail-panel"><h3>Live learner progress</h3><table className="delivery-detail-table"><tbody>
+        <tr><th scope="row">Learning completion</th><td>{pct(row.analytics.completion)}</td></tr>
+        <tr><th scope="row">Attendance</th><td>{row.analytics.attendance}/{row.analytics.attendanceExpected}</td></tr>
+        <tr><th scope="row">POE evidence</th><td>{row.analytics.poeDone}</td></tr>
+        <tr><th scope="row">Assessor decisions</th><td>{row.reviewList.length}</td></tr>
+        </tbody></table></section>}
+        <section className="delivery-detail-panel"><h3>Workflow history</h3><table className="delivery-detail-table workflow-history-table"><thead><tr><th scope="col">Activity</th><th scope="col">Completed by</th><th scope="col">Date and time</th></tr></thead><tbody>{workflowEvents.length ? workflowEvents.map(item => <tr key={item.key}><td>{item.title}{item.note && <small>{item.note}</small>}</td><td>{item.by}</td><td>{new Date(item.at).toLocaleString()}</td></tr>) : <tr><td colSpan={3}>No workflow activity yet.</td></tr>}</tbody></table></section></div>
+        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>{workflowStatus === "returned" ? "Resubmit for assessment" : "Submit for assessment"}</button>}{canSubmitModeration && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNote(""); setModerationConfirmationFor(row.learner.id); }}>{workflowStatus === "returned" ? "Resubmit for moderation" : "Submit for moderation"}</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" disabled={!moderationComplete} title={!moderationComplete ? "Confirm and stamp every evidence item before completing moderation." : undefined} onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && workflowStatus === "moderated" && !row.workflow?.archivedAt && <button className="btn ghost" onClick={() => requestArchive(row)}>Remove from completed</button>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => requestReset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{canSubmitModeration && !assessmentComplete && <span className="mini-note">Complete assessment of all uploaded evidence before submitting for moderation.</span>}{canSubmitModeration && assessmentComplete && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
         {noteFor === row.learner.id && pendingAction && <div className="workflow-note">
           <label className="workflow-note-field">
             <span>{pendingAction === "returned" ? "Reason for return (required)" : "Comments (optional)"}</span>
@@ -299,7 +412,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
           </div>
         </div>}
       </td></tr>}</Fragment>;
-    })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? "Loading learner records…" : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : staffRolesForProfile(profile, assignments, knownProfiles).has("Moderator") && !isAdminRole(profile.role) ? "No learners have been sent for moderation." : "No learner profiles are available for this account."}</div>}</div>
+    })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? "Loading learner records…" : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : queueTab === "completed" ? "No completed submissions to display." : staffRolesForProfile(profile, assignments, knownProfiles).has("Moderator") && !isAdminRole(profile.role) ? "No learners have been sent for moderation." : "No learner profiles are available for this account."}</div>}</div>
     {!assessmentOnly && <section className="delivery-documents" aria-labelledby="delivery-documents-title">
       <div className="delivery-documents-copy"><h2 id="delivery-documents-title">Workflow documents</h2><p>Open the programme reports and supporting documents.</p></div>
       <div className="delivery-document-links">
@@ -312,17 +425,48 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
         {workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
       </div>
     </section>}
+    {moderationConfirmationRow && <Modal
+      title="Confirm moderation submission"
+      className="moderation-submit-confirm"
+      onClose={() => { setModerationConfirmationFor(null); setNote(""); }}
+      actions={<>
+        <button type="button" className="btn ghost" onClick={() => { setModerationConfirmationFor(null); setNote(""); }}>Cancel</button>
+        <button type="button" className="btn moderation-submit-danger" onClick={() => {
+          setModerationConfirmationFor(null);
+          perform(moderationConfirmationRow, "awaiting-moderation", note);
+        }}>I confirm and submit</button>
+      </>}
+    >
+      <p>Are you sure you want to submit <strong>{moderationConfirmationRow.learner.name}</strong>&apos;s work for moderation?</p>
+      <p>Confirm that you have followed the required marking procedures, checked the submitted evidence, and completed every assessment decision.</p>
+      <label className="workflow-note-field moderation-submit-note">
+        <span>Comments (optional)</span>
+        <textarea rows={3} value={note} onChange={event => setNote(event.target.value)} placeholder="Add assessment or moderation comments" />
+      </label>
+    </Modal>}
     {resetTarget && <Modal title="Reset learner workflow" onClose={closeReset} actions={<>
       <button type="button" className="btn ghost" disabled={resetBusy} onClick={closeReset}>Cancel</button>
       <button type="button" className="btn danger" disabled={resetBusy || !resetPassword} onClick={() => void confirmReset()}>{resetBusy ? "Verifying…" : "Verify and reset"}</button>
     </>}>
       <p>Reset the workflow for <strong>{resetTarget.name}</strong>?</p>
-      <p>This clears the workflow status, history, and notifications. Uploaded evidence and assessment records are kept.</p>
+      <p>This clears assessment and moderation decisions, stamps and checkmarks, workflow history, and notifications. Uploaded evidence is kept so the assessment can be completed again.</p>
       <div className="field">
         <label htmlFor="workflow-reset-password">Super User password</label>
         <PasswordInput id="workflow-reset-password" value={resetPassword} onChange={setResetPassword} autoComplete="current-password" autoFocus required />
       </div>
       {resetError && <p className="auth-error" role="alert">{resetError}</p>}
+    </Modal>}
+    {archiveTarget && <Modal
+      title="Remove completed submission?"
+      onClose={() => { if (!archiveBusy) setArchiveTarget(null); }}
+      actions={<>
+        <button type="button" className="btn ghost" disabled={archiveBusy} onClick={() => setArchiveTarget(null)}>Cancel</button>
+        <button type="button" className="btn primary" disabled={archiveBusy} onClick={() => void confirmArchive()}>{archiveBusy ? "Archiving…" : "Archive submission"}</button>
+      </>}
+    >
+      <p>Remove <strong>{archiveTarget.name}</strong>&apos;s submission from the assessor and moderator completed tabs?</p>
+      <p>The evidence, stamps, decisions and workflow history will be kept.</p>
+      {archiveError && <p className="auth-error" role="alert">{archiveError}</p>}
     </Modal>}
   </div>;
 }

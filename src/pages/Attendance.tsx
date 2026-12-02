@@ -1,5 +1,6 @@
 import { courseScopedKey, courseScopedUnit } from "../lib/courseScope";
-import { assignmentFor, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { activeCourseId } from "../data/courses";
+import { assignmentForCourse, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
 import { isAdminRole } from "../types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -562,7 +563,7 @@ export function AttendancePage({
   const storageKey = attKey(dateIso);
   const allowedProfileIds = new Set([
     profile.id,
-    ...assignmentFor(profile, assignments).learnerIds,
+    ...assignmentForCourse(profile, assignments, activeCourseId()).learnerIds,
     ...[...loadProfiles(), ...directoryProfiles].filter(p => canSeeProfile(profile, p, assignments)).map(p => p.id),
   ]);
   const visibleRegister = (data: AttData): AttData => {

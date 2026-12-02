@@ -197,11 +197,18 @@ export function Header({
       .filter(item => matches(item.title))
       .map(item => item.learnerId ?? item.id)
   ).size;
+  const firstActiveTaskLearner = (matches: (title: string) => boolean) => workflowNotices.notifications
+    .find(item => matches(item.title) && item.learnerId)?.learnerId;
+  const openTaskQueue = (matches: (title: string) => boolean) => {
+    navigate?.({ page: "trackerReport", studentId: firstActiveTaskLearner(matches) });
+  };
+  const assessmentTask = (title: string) => title === "Assessment ready" || title.startsWith("Moderation correction") || title === "Moderation returned for correction";
+  const moderationTask = (title: string) => title === "Moderation required";
   const assessmentCount = staffRoles.has("Assessor")
-    ? activeTaskCount(title => title === "Assessment ready" || title.startsWith("Moderation correction") || title === "Moderation returned for correction")
+    ? activeTaskCount(assessmentTask)
     : 0;
   const moderationCount = staffRoles.has("Moderator")
-    ? activeTaskCount(title => title === "Moderation required")
+    ? activeTaskCount(moderationTask)
     : 0;
   const notifs = useMemo(() => {
     const viewerIds = new Set([profile.id, profile.cloudUserId].filter((id): id is string => !!id));
@@ -306,14 +313,14 @@ export function Header({
           <div className="header-task-banner assessment" role="status">
             <span className="header-task-copy"><strong>Assessment</strong><small>Outstanding</small></span>
             <span className="header-task-count" aria-label={`${assessmentCount} outstanding`}>{assessmentCount > 99 ? "99+" : assessmentCount}</span>
-            <button className="header-task-view" onClick={() => navigate?.({ page: "trackerReport" })} aria-label="View outstanding assessments">View</button>
+            <button className="header-task-view" onClick={() => openTaskQueue(assessmentTask)} aria-label="View outstanding assessments">View</button>
           </div>
         )}
         {moderationCount > 0 && (
           <div className="header-task-banner moderation" role="status">
             <span className="header-task-copy"><strong>Moderation</strong><small>Outstanding</small></span>
             <span className="header-task-count" aria-label={`${moderationCount} outstanding`}>{moderationCount > 99 ? "99+" : moderationCount}</span>
-            <button className="header-task-view" onClick={() => navigate?.({ page: "trackerReport" })} aria-label="View outstanding moderation">View</button>
+            <button className="header-task-view" onClick={() => openTaskQueue(moderationTask)} aria-label="View outstanding moderation">View</button>
           </div>
         )}
         <div className="notif-wrap" ref={notifRef}>

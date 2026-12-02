@@ -51,7 +51,7 @@ export const PATHS: Record<string, React.ReactNode> = {
   stamp: (
     <>
       <path d="M9 5a3 3 0 0 1 6 0c0 1-.3 2-.9 2.8L13 9.5h-2L9.9 7.8A4.8 4.8 0 0 1 9 5Z" />
-      <path d="M9.5 9.5h5l1 4h-7zM6 13.5h12v3H6zM4 20.5h16" />
+      <path d="M9.5 9.5h5l1 4h-7zM6 13.5h12v3H6z" />
     </>
   ),
   pencil: (
