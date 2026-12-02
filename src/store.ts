@@ -1922,7 +1922,7 @@ export function useDeliveryWorkflow() {
   const [records, updateRecords] = useSharedState<Record<string, DeliveryWorkflowRecord>>(DELIVERY_WORKFLOW_KEY, {});
   const [, updateNotifications] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
   const transition = useCallback((actor: Profile, learnerId: string, status: DeliveryWorkflowStatus, note: string | undefined,
-    notifyIds: string[], title: string, body: string) => {
+    notifyIds: string[], title: string, body: string, options?: { preserveAssessmentDetails?: boolean }) => {
     const now = new Date().toISOString();
     updateRecords(fresh => {
       const current = fresh[learnerId];
@@ -1936,7 +1936,7 @@ export function useDeliveryWorkflow() {
         ...(current?.moderatedAt ? { moderatedAt: current.moderatedAt } : {}),
         ...(current?.moderatedBy ? { moderatedBy: current.moderatedBy } : {}),
       };
-      if (status === "awaiting-moderation") Object.assign(next, { assessedAt: now, assessedBy: actor.name, assessorNote: note?.trim() || undefined });
+      if (status === "awaiting-moderation" && !options?.preserveAssessmentDetails) Object.assign(next, { assessedAt: now, assessedBy: actor.name, assessorNote: note?.trim() || undefined });
       if (status === "moderated" || status === "returned") Object.assign(next, { moderatedAt: now, moderatedBy: actor.name, moderatorNote: note?.trim() || undefined });
       return { ...fresh, [learnerId]: next };
     });

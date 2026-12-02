@@ -156,14 +156,30 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   function perform(row: typeof rows[number], next: DeliveryWorkflowStatus, actionNote = "") {
     const assignedAsAssessor = row.assessors.some(person => sameAssignedPerson(profile, person));
     const assignedAsModerator = row.moderators.some(person => sameAssignedPerson(profile, person));
-    if (next === "awaiting-moderation" && !assignedAsAssessor) return;
+    const assignedAsFacilitator = isAdminRole(profile.role) || row.facilitators.some(person => sameAssignedPerson(profile, person));
+    const assessmentComplete = row.analytics.poeDone > 0
+      && row.reviewList.filter(review => !!review.assessmentStamp).length >= row.analytics.poeDone;
+    const facilitatorModerationResubmission = assignedAsFacilitator
+      && row.workflow?.status === "returned"
+      && assessmentComplete
+      && row.moderators.length > 0;
+    if (next === "awaiting-assessment" && (!assignedAsFacilitator || !row.assessors.length)) return;
+    if (next === "awaiting-moderation" && !row.moderators.length) return;
+    if (next === "awaiting-moderation" && !assignedAsAssessor && !facilitatorModerationResubmission) return;
     if (["moderated", "returned"].includes(next) && !assignedAsModerator) return;
     const learnerName = row.learner.name; let recipients: Profile[] = []; let title = "Programme workflow updated"; let body = `${learnerName}'s workflow was updated.`;
     if (next === "awaiting-assessment") { recipients = row.assessors; title = "Assessment ready"; body = `${profile.name} submitted ${learnerName}'s work for assessment.`; }
-    else if (next === "awaiting-moderation") { recipients = row.moderators; title = "Moderation required"; body = `${profile.name} completed ${learnerName}'s assessment for ${course.meta.title}. Review and moderate the submitted evidence.`; }
+    else if (next === "awaiting-moderation") {
+      recipients = row.moderators; title = "Moderation required";
+      body = assignedAsAssessor
+        ? `${profile.name} completed ${learnerName}'s assessment for ${course.meta.title}. Review and moderate the submitted evidence.`
+        : `${profile.name} resubmitted ${learnerName}'s work for internal moderation. Review the submitted evidence.`;
+    }
     else if (next === "moderated") { recipients = [...row.assessors, ...row.facilitators]; title = "Internal moderation complete"; body = `${profile.name} confirmed the assessment results for ${learnerName}.`; }
     else if (next === "returned") { recipients = row.assessors; title = "Moderation returned for correction"; body = `${profile.name} returned ${learnerName}'s assessment for correction${actionNote.trim() ? `: ${actionNote.trim()}` : "."}`; }
-    transition(profile, row.workflowLearnerId, next, actionNote, recipients.flatMap(idsFor), title, body);
+    transition(profile, row.workflowLearnerId, next, actionNote, recipients.flatMap(idsFor), title, body, {
+      preserveAssessmentDetails: next === "awaiting-moderation" && !assignedAsAssessor,
+    });
     setNoteFor(null); setPendingAction(null); setNote("");
   }
 
@@ -238,6 +254,8 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       const moderatedItems = assessedItems.filter(review => !!review.moderationStamp);
       const assessmentComplete = row.analytics.poeDone > 0 && assessedItems.length >= row.analytics.poeDone;
       const moderationComplete = assessmentComplete && moderatedItems.length >= row.analytics.poeDone;
+      const canSubmitModeration = (canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus))
+        || (canFacilitate && workflowStatus === "returned");
       const decisionsRemaining = Math.max(0, row.analytics.poeDone - assessedItems.length);
       const moderationLabel = !assessmentComplete ? "Not assessed" : !moderationComplete ? "Not moderated" : statusLabel[workflowStatus];
       const moderatorName = moderationComplete ? row.workflow?.moderatedBy : undefined;
@@ -253,7 +271,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
         </>}
       </tr>{open && <tr className="delivery-detail"><td colSpan={assessmentOnly ? 3 : 7}><div className={`delivery-detail-grid${assessmentOnly ? " assessment-only" : ""}`}>{!assessmentOnly && <div><h3>Live learner progress</h3><p>Learning completion <strong>{pct(row.analytics.completion)}</strong></p><p>Attendance <strong>{row.analytics.attendance}/{row.analytics.attendanceExpected}</strong></p><p>POE evidence <strong>{row.analytics.poeDone}</strong></p><p>Assessor decisions <strong>{row.reviewList.length}</strong></p></div>}
         <div><h3>Workflow history</h3>{row.workflow?.history.length ? [...row.workflow.history].reverse().map((item, index) => <p key={index}><strong>{statusLabel[item.status]}</strong> · {item.by}<br/><span>{new Date(item.at).toLocaleString()}{item.note ? ` · ${item.note}` : ""}</span></p>) : <p>No workflow activity yet.</p>}</div></div>
-        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>Submit for assessment</button>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>Submit for moderation</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => requestReset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && assessmentComplete && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
+        <div className="delivery-actions no-print">{canFacilitate && ["draft", "returned"].includes(workflowStatus) && <button className="btn primary" disabled={!row.assessors.length} onClick={() => perform(row, "awaiting-assessment")}>{workflowStatus === "returned" ? "Resubmit for assessment" : "Submit for assessment"}</button>}{canSubmitModeration && <button className="btn primary" disabled={!assessmentComplete || !row.moderators.length} onClick={() => { setNoteFor(row.learner.id); setPendingAction("awaiting-moderation"); }}>{workflowStatus === "returned" ? "Resubmit for moderation" : "Submit for moderation"}</button>}{canModerate && workflowStatus === "awaiting-moderation" && <><button className="btn primary" onClick={() => { setNoteFor(row.learner.id); setPendingAction("moderated"); }}>Complete internal moderation</button><button className="btn ghost" onClick={() => { setNoteFor(row.learner.id); setPendingAction("returned"); }}>Return to assessor</button></>}{profile.role === "Super User" && <button className="btn ghost" onClick={() => requestReset(row)}>Reset workflow</button>}{!row.assessors.length && ["draft", "returned"].includes(workflowStatus) && <span className="mini-note">Assign an assessor before submission.</span>}{canAssess && ["draft", "awaiting-assessment", "returned"].includes(workflowStatus) && decisionsRemaining > 0 && <span className="mini-note">Assess and stamp the remaining {decisionsRemaining} uploaded POE item{decisionsRemaining === 1 ? "" : "s"}.</span>}{canSubmitModeration && !assessmentComplete && <span className="mini-note">Complete assessment of all uploaded evidence before submitting for moderation.</span>}{canSubmitModeration && assessmentComplete && !row.moderators.length && <span className="mini-note">Assign a moderator before submitting for moderation.</span>}</div>
         {noteFor === row.learner.id && pendingAction && <div className="workflow-note">
           <label className="workflow-note-field">
             <span>{pendingAction === "returned" ? "Reason for return (required)" : "Comments (optional)"}</span>
