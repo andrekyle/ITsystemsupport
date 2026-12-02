@@ -6,7 +6,21 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
+export const POE_MARK_PALETTE = [
+  { id: "ink", label: "Ink", hex: "#101f24", rgb: [0.06, 0.12, 0.14] as const, checkColor: "#fff" },
+  { id: "deepTeal", label: "Deep teal", hex: "#086978", rgb: [0.03, 0.41, 0.47] as const, checkColor: "#fff" },
+  { id: "teal", label: "Teal", hex: "#0b9294", rgb: [0.04, 0.57, 0.58] as const, checkColor: "#fff" },
+  { id: "mint", label: "Mint", hex: "#91cdbd", rgb: [0.57, 0.80, 0.73] as const, checkColor: "#173d3a" },
+  { id: "sand", label: "Sand", hex: "#ead9a2", rgb: [0.92, 0.85, 0.64] as const, checkColor: "#493b1c" },
+  { id: "amber", label: "Amber", hex: "#e99b00", rgb: [0.91, 0.61, 0] as const, checkColor: "#442900" },
+  { id: "orange", label: "Orange", hex: "#c96900", rgb: [0.79, 0.41, 0] as const, checkColor: "#fff" },
+  { id: "rust", label: "Rust", hex: "#b94c0b", rgb: [0.73, 0.30, 0.04] as const, checkColor: "#fff" },
+  { id: "crimson", label: "Crimson", hex: "#bd2923", rgb: [0.74, 0.16, 0.14] as const, checkColor: "#fff" },
+  { id: "wine", label: "Wine", hex: "#a3202a", rgb: [0.64, 0.13, 0.16] as const, checkColor: "#fff" },
+] as const;
+
 export const POE_MARK_COLORS = [
+  ...POE_MARK_PALETTE,
   { id: "red", label: "Red", hex: "#d62828", rgb: [0.84, 0.16, 0.16] as const },
   { id: "green", label: "Green", hex: "#218c4b", rgb: [0.13, 0.55, 0.29] as const },
   { id: "pink", label: "Pink", hex: "#e84393", rgb: [0.91, 0.26, 0.58] as const },
