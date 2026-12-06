@@ -133,7 +133,9 @@ export function PoePage({ profile }: { profile: Profile }) {
     viewingIds.some(id => staffAssignment.learnerIds.includes(id));
   const viewingRoles = staffRolesForCohort(profile, viewing.cohortId, assignments, knownProfiles);
   const effectiveRole = viewing.role === "Learner" && assignedToViewing
-    ? viewingRoles.has("Moderator")
+    ? viewingRoles.has(profile.role) && (profile.role === "Assessor" || profile.role === "Moderator")
+      ? profile.role
+      : viewingRoles.has("Moderator")
       ? "Moderator"
       : viewingRoles.has("Assessor")
         ? "Assessor"
@@ -160,10 +162,14 @@ export function PoePage({ profile }: { profile: Profile }) {
       .sort(([, a], [, b]) => Date.parse(a.at) - Date.parse(b.at))
   );
   const reviewLearnerId = (itemId: string) =>
-    profileAliases.find(id => !!reviews[id]?.[itemId]) ?? canonicalViewId;
+    profileAliases.filter(id => !!reviews[id]?.[itemId]).sort((a, b) => Date.parse(reviews[b][itemId].at) - Date.parse(reviews[a][itemId].at))[0] ?? canonicalViewId;
   const deliveryRecord = profileAliases.map(id => deliveryRecords[id]).filter(Boolean)
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const workflowLearnerId = deliveryRecord?.learnerId ?? canonicalViewId;
+  const needsCorrection = (itemId: string) => {
+    const review = viewReviews[itemId];
+    return deliveryRecord?.status === "returned" && !!review?.correction && !review.correction.resolvedAt;
+  };
   const canReview = assignedAssessor && (deliveryRecord?.status === "awaiting-assessment" || (deliveryRecord?.status === "returned" && deliveryRecord.returnedTo !== "Facilitator"));
   const moderationEditable = canModerate && deliveryRecord?.status === "awaiting-moderation";
   const facilitatorCorrection = (isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && deliveryRecord?.status === "returned" && deliveryRecord.returnedTo === "Facilitator";
@@ -277,7 +283,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setError(null);
     try {
       const freshReviews = await refreshPoeReviews();
-      const stampLearnerId = profileAliases.find(id => !!freshReviews[id]?.[preview.itemId]) ?? canonicalViewId;
+      const stampLearnerId = profileAliases.filter(id => !!freshReviews[id]?.[preview.itemId]).sort((a, b) => Date.parse(freshReviews[b][preview.itemId].at) - Date.parse(freshReviews[a][preview.itemId].at))[0] ?? canonicalViewId;
       const review = profileAliases.map(id => freshReviews[id]?.[preview.itemId]).filter((value): value is NonNullable<typeof value> => !!value)
         .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
       if (effectiveRole === "Moderator" && !review) throw new Error("The assessment decision is not available yet.");
@@ -787,6 +793,19 @@ export function PoePage({ profile }: { profile: Profile }) {
         </div>
       )}
 
+      {POE_SECTIONS.some(sec => sec.items.some(item => needsCorrection(item.id))) && (
+        <div className="card poe-correction-summary">
+          <strong>Submissions requiring correction</strong>
+          <p>Select a submission to open its current working version. The saved feedback remains available under Document version.</p>
+          {POE_SECTIONS.flatMap(sec => sec.items.filter(item => needsCorrection(item.id)).map(item => (
+            <button key={item.id} className="btn ghost sm" onClick={() => {
+              setSelectedSection(sec.heading);
+              const file = filesFor(item.id)[0];
+              if (file) void previewDoc(file.doc, item.id, undefined, file.key);
+            }}>{item.label}</button>
+          )))}
+        </div>
+      )}
       <div className="tabs poe-section-tabs" role="tablist" aria-label="Portfolio evidence sections">
         {POE_SECTIONS.map((sec, index) => (
           <button
@@ -862,9 +881,13 @@ export function PoePage({ profile }: { profile: Profile }) {
                   </span>
                   <span className="t">
                     {item.label}
+                    {needsCorrection(item.id) && <span className="poe-moderator-feedback returned">
+                      <strong>Correction required</strong>
+                      <span>{viewReviews[item.id].correction?.note || "Review the feedback in the saved document version."}</span>
+                    </span>}
                     {effectiveRole !== "Moderator" && (() => {
                       const rev = viewReviews[item.id];
-                      if (!rev) return null;
+                      if (!rev?.status) return null;
                       return (
                         <span className="poe-review-line">
                           <span
@@ -944,6 +967,11 @@ export function PoePage({ profile }: { profile: Profile }) {
                       )}
                       </span>
                       {facilitatorCorrection && <button className="btn ghost sm" disabled={uploadPct !== null} onClick={() => pickFor(key)}>Upload correction</button>}
+                      {canReview && needsCorrection(item.id) && <button className="btn ghost sm" onClick={() => void previewDoc(doc, item.id, undefined, key)}>Make corrections</button>}
+                      {needsCorrection(item.id) && (() => {
+                        const feedback = documentVersions(viewReviews[item.id], doc, item.id, key).filter(version => version.role === (viewReviews[item.id].correction?.to === "Assessor" ? "Moderator" : "Assessor")).at(-1);
+                        return feedback ? <button className="btn ghost sm" onClick={() => void previewDoc(doc, item.id, feedback.doc, key)}>View feedback</button> : null;
+                      })()}
                     </div>
                   ))}
                   {canEdit && !readOnly && !facilitatorCorrection && files.length < max && (
@@ -1152,18 +1180,24 @@ export function PoePage({ profile }: { profile: Profile }) {
               </div>
             </header>
             <div className="poe-version-switcher">
-              <label>Document version
-                <select aria-label="Document version" disabled={stampBusy || pdfMarks.length > 0 || pdfComments.length > 0}
+              <label htmlFor="poe-document-version">Document version</label>
+                <Select id="poe-document-version" ariaLabel="Document version" disabled={stampBusy || pdfMarks.length > 0 || pdfComments.length > 0}
                   value={preview.historical ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(version => version.doc.path ? version.doc.path === preview.doc.path : version.doc.uploadedAt === preview.doc.uploadedAt && version.doc.name === preview.doc.name)?.id ?? "current" : "current"}
-                  onChange={event => {
-                    const version = documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(item => item.id === event.target.value);
+                  onChange={value => {
+                    const version = documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(item => item.id === value);
                     void previewDoc(preview.originalDoc, preview.itemId, version?.doc, preview.documentKey);
-                  }}>
-                  <option value="current">Current working version</option>
-                  {documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).map((version, index, versions) => <option key={version.id} value={version.id}>{version.role} V{versions.slice(0, index + 1).filter(item => item.role === version.role).length} · {version.by} · {new Date(version.at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</option>)}
-                </select>
-              </label>
+                  }}
+                  options={[
+                    { value: "current", label: "Current working version" },
+                    ...documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).map((version, index, versions) => ({
+                      value: version.id,
+                      label: `${version.role} V${versions.slice(0, index + 1).filter(item => item.role === version.role).length}`,
+                      hint: `${version.by} · ${new Date(version.at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}`,
+                    })),
+                  ]}
+                />
               {preview.historical && <small>Saved version · read-only. Select the current working version to make corrections.</small>}
+              {preview.historical && (canReview || moderationEditable) && <button className="btn primary sm" onClick={() => void previewDoc(preview.originalDoc, preview.itemId, undefined, preview.documentKey)}>Edit current working version</button>}
               {viewReviews[preview.itemId]?.correction?.note && <p>Correction requested: {viewReviews[preview.itemId].correction!.note}</p>}
             </div>
             {commentComposerOpen && <div className="poe-comment-composer">

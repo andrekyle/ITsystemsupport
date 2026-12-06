@@ -29,7 +29,7 @@ export function returnEvidence(review: PoeReview, to: "Facilitator" | "Assessor"
   return {
     ...review, at, versions: evidenceVersions(review),
     status: undefined, assessmentStamp: undefined, moderationStamp: undefined, moderation: undefined,
-    correction: { to, requestedAt: at, note, resolvedAt: undefined },
+    correction: { to, requestedAt: at, note: (to === "Assessor" ? review.moderation?.note : review.note) || note, resolvedAt: undefined },
   };
 }
 
