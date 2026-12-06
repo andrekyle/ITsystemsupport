@@ -866,32 +866,32 @@ export function StudentsPage({
       )}
 
       {directoryLearners.length > 0 && (
-        <section className="people-directory-group" aria-label="Learners by cohort">
-          <h3 className="people-directory-group-title">Learners by Cohort <span>({directoryLearners.length})</span></h3>
+        <details className="people-directory-group" aria-label="Learners by cohort">
+          <summary className="people-directory-group-title">Learners by Cohort <span>({directoryLearners.length})</span></summary>
           {learnerCohorts.map(cohort => {
             const cohortLearners = directoryLearners.filter(person =>
               cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort
             );
             return (
-              <section className="people-directory-cohort" key={cohort} aria-label={`${cohort} learners`}>
-                <h4>{cohort}</h4>
+              <details className="people-directory-cohort" key={cohort} aria-label={`${cohort} learners`}>
+                <summary className="people-directory-cohort-title">{cohort} <span>({cohortLearners.length})</span></summary>
                 {cohortLearners.map(renderDirectoryPerson)}
-              </section>
+              </details>
             );
           })}
-        </section>
+        </details>
       )}
       {directoryStaff.length > 0 && (
-        <section className="people-directory-group" aria-label="Staff">
-          <h3 className="people-directory-group-title">Staff <span>({directoryStaff.length})</span></h3>
+        <details className="people-directory-group" aria-label="Staff">
+          <summary className="people-directory-group-title">Staff <span>({directoryStaff.length})</span></summary>
           {directoryStaff.map(renderDirectoryPerson)}
-        </section>
+        </details>
       )}
       {directoryAdmins.length > 0 && (
-        <section className="people-directory-group" aria-label="Admins">
-          <h3 className="people-directory-group-title">Admins <span>({directoryAdmins.length})</span></h3>
+        <details className="people-directory-group" aria-label="Admins">
+          <summary className="people-directory-group-title">Admins <span>({directoryAdmins.length})</span></summary>
           {directoryAdmins.map(renderDirectoryPerson)}
-        </section>
+        </details>
       )}
       </section>
       {isPrivileged && (

@@ -3808,7 +3808,7 @@ td .with-ico .ico {
 }
 
 .people-directory-group-title,
-.people-directory-cohort h4 {
+.people-directory-cohort-title {
   margin: 0;
   padding: 12px 18px;
   border-bottom: 1px solid var(--border);
@@ -3828,7 +3828,7 @@ td .with-ico .ico {
   font-weight: 400;
 }
 
-.people-directory-cohort h4 {
+.people-directory-cohort-title {
   padding-left: 28px;
   font-size: 14px;
 }
@@ -21832,3 +21832,9 @@ body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wra
 .poe-pdf-handwritten[data-movable]:hover,.poe-pdf-handwritten[data-movable]:focus-visible { outline:1px dashed currentColor; outline-offset:3px; }
 
 .poe-note-remove { position:absolute; right:-24px; top:0; width:22px; min-width:22px; height:22px; min-height:22px; padding:0; pointer-events:auto; background:var(--surface); border:1px solid var(--border); border-radius:5px; color:var(--red); }
+
+.people-directory-group > summary, .people-directory-cohort > summary { cursor: pointer; list-style: none; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.people-directory-group > summary::-webkit-details-marker, .people-directory-cohort > summary::-webkit-details-marker { display: none; }
+.people-directory-group > summary::after, .people-directory-cohort > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+.people-directory-group[open] > summary::after, .people-directory-cohort[open] > summary::after { transform: rotate(45deg); }
+.people-directory-group:not([open]) > summary { border-bottom: 0; }
