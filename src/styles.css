@@ -21747,3 +21747,29 @@ body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wra
 .poe-grade-editor label { display:flex; align-items:center; gap:5px; }
 .poe-grade-editor input { width:60px; min-height:26px; padding:2px 5px; border:1px solid var(--border); border-radius:5px; background:var(--surface); color:var(--ink); font:inherit; }
 .poe-grade-editor output { font-weight:600; min-width:38px; }
+
+/* One compact control style throughout the PDF toolbar. */
+.poe-preview-panel .poe-version-switcher,
+.poe-preview-panel .poe-grade-editor { padding:3px 8px; gap:4px 6px; font-size:11px; line-height:1.2; }
+.poe-preview-panel .poe-version-switcher label,
+.poe-preview-panel .poe-grade-editor label { font-size:11px; font-weight:500; }
+.poe-preview-panel .poe-version-switcher .nice-select-btn,
+.poe-preview-panel .poe-grade-editor input,
+.poe-preview-panel .poe-version-edit {
+  box-sizing:border-box;
+  height:24px;
+  min-height:24px;
+  padding:2px 6px;
+  border:1px solid var(--border);
+  border-radius:5px;
+  background:var(--surface);
+  font-family:inherit;
+  font-size:11px;
+  line-height:18px;
+  box-shadow:none;
+}
+.poe-preview-panel .poe-grade-editor input { width:48px; appearance:textfield; -moz-appearance:textfield; }
+.poe-grade-editor input::-webkit-inner-spin-button,
+.poe-grade-editor input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.poe-preview-panel > .poe-mark-feedback,
+.poe-preview-panel > .poe-mark-instructions { padding:3px 8px; font-size:11px; line-height:1.3; }
