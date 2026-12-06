@@ -21817,7 +21817,7 @@ body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wra
 .poe-preview-panel .poe-version-switcher .poe-version-actions { margin-left:auto; }
 
 @font-face { font-family:"Poe Handwriting"; src:url("/fonts/Caveat.ttf") format("truetype"); font-display:swap; }
-.poe-pdf-handwritten { position:absolute; z-index:3; font-family:"Poe Handwriting",cursive; white-space:pre-wrap; overflow-wrap:anywhere; pointer-events:none; }
+.poe-pdf-handwritten { position:absolute; z-index:3; font-family:"Poe Handwriting",cursive; white-space:pre-wrap; overflow-wrap:normal; word-break:normal; pointer-events:none; }
 .poe-handwriting-composer { position:absolute; z-index:5; padding:5px; background:var(--surface); border:1px solid var(--border); border-radius:5px; box-sizing:border-box; }
 .poe-handwriting-composer textarea { width:100%; min-height:60px; font:20px "Poe Handwriting",cursive; box-sizing:border-box; }
 .poe-handwriting-composer button { font-size:11px; padding:3px 6px; margin-right:4px; }

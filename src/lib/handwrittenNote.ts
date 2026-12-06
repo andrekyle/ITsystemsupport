@@ -13,13 +13,20 @@ export async function handwrittenNoteImage(text: string, color: string, width: n
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
     let line = "";
-    for (const character of paragraph) {
-      if (line && context.measureText(line + character).width > width - 4) { lines.push(line); line = ""; }
-      line += character;
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && context.measureText(next).width > width - 4) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
     }
     lines.push(line);
   }
   const height = lines.length * 24 + 6;
+  // Keep even a word wider than the note intact instead of clipping its image.
+  width = Math.max(width, ...lines.map(line => context.measureText(line).width + 4));
   canvas.width = Math.ceil(width * 2); canvas.height = height * 2;
   context.scale(2, 2); context.font = '18px "Poe Handwriting"';
   context.fillStyle = color; context.textBaseline = "top";
