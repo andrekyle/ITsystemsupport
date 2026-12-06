@@ -281,6 +281,11 @@ export interface QuizAttempt {
 
 /** An uploaded Portfolio of Evidence document */
 export interface PoeDoc {
+  annotations?: {
+    source: PoeDoc;
+    marks: import("./components/PoePdfPreview").PoePdfMark[];
+    comments: import("./components/PoePdfPreview").PoePdfComment[];
+  };
   name: string;
   type: string;
   size: number;

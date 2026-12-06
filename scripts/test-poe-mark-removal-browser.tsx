@@ -1,0 +1,156 @@
+import { PDFDocument } from "pdf-lib";
+import * as pdfjs from "pdfjs-dist";
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { useDeliveryWorkflow, usePoeReviews } from "../src/store";
+import { TrackerReportPage } from "../src/pages/TrackerReport";
+import { PoePage } from "../src/pages/Poe";
+import { activeCourse, saveCourse } from "../src/data/courses";
+import { POE_SECTIONS } from "../src/data/course";
+import type { Profile, PoeDoc } from "../src/types";
+import { documentVersions } from "../src/lib/poeVersions";
+
+const tick = () => new Promise(resolve => setTimeout(resolve, 80));
+const assert = (condition: unknown, message: string) => { if (!condition) throw new Error(message); };
+const makePerson = (role: Profile["role"]): Profile => ({ id: role.toLowerCase(), role, name: role, cohortId: "A", createdAt: "2026-12-06" });
+const facilitator = makePerson("Facilitator"), assessor = makePerson("Assessor"), moderator = makePerson("Moderator"), learner = makePerson("Learner");
+const item = POE_SECTIONS[0].items[0].id;
+let sequence = 0;
+const doc = (name: string): PoeDoc => ({ name, type: "text/plain", size: 4, data: "data:text/plain;base64,dGVzdA==", uploadedAt: new Date(Date.UTC(2026, 11, 6, 10, 0, sequence++)).toISOString() });
+let reviews: ReturnType<typeof usePoeReviews>;
+let workflow: ReturnType<typeof useDeliveryWorkflow>;
+function Harness({ actor, page = false }: { actor: Profile; page?: boolean }) {
+  reviews = usePoeReviews(); workflow = useDeliveryWorkflow();
+  return page ? <PoePage profile={actor} /> : <TrackerReportPage profile={actor} learnerId={learner.id} compact />;
+}
+const root = createRoot(document.getElementById("fixture")!);
+async function render(actor: Profile, page = false) { flushSync(() => root.render(<Harness key={`${actor.id}-${page}`} actor={actor} page={page} />)); await tick(); }
+function button(label: string) { const found = [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === label); if (!found) throw new Error(`Missing button: ${label}`); return found; }
+async function click(label: string) { const target = button(label); assert(!target.disabled, `${label} must be enabled`); target.click(); await tick(); }
+async function returnWork(label: string) {
+  await click(label);
+  const area = document.querySelector<HTMLTextAreaElement>(".workflow-note textarea")!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(area, "Please correct the highlighted evidence.");
+  area.dispatchEvent(new Event("input", { bubbles: true })); await tick();
+  await click("Return for correction");
+}
+const current = () => reviews.reviews[learner.id]?.[item];
+async function assess(name: string) {
+  await reviews.setStamp(assessor, learner.id, item, "Assessor", doc(name), current()?.evidence ?? original);
+  reviews.setReview(assessor, learner.id, item, "competent"); await tick();
+}
+let original = doc("original.txt");
+
+async function until(check: () => unknown, label: string) {
+  for (let n = 0; n < 100; n++) { if (check()) return; await tick(); }
+  throw new Error("Timed out: " + label + " " + document.body.textContent?.slice(-1000));
+}
+async function aria(label: string) {
+  const b = document.querySelector<HTMLButtonElement>('button[aria-label="' + label + '"]');
+  assert(b && !b.disabled, "Enabled control: " + label); b!.click(); await tick();
+}
+async function open(actor: Profile) {
+  await render(actor, true);
+  const eye = document.querySelector<HTMLButtonElement>('button[aria-label="View script.pdf"]')!;
+  assert(eye, "Script is visible"); eye.click();
+  await until(() => document.querySelector(".poe-pdf-draw-layer"), "PDF rendered");
+  document.querySelector(".poe-pdf-draw-layer")!.scrollIntoView();
+}
+async function place(x: number, y: number) {
+  const layer = document.querySelector(".poe-pdf-draw-layer")!;
+  const r = layer.getBoundingClientRect();
+  layer.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width*x, clientY:r.top+r.height*y }));
+  await tick();
+}
+async function save(label: string, role: "Assessor" | "Moderator") {
+  const before = role === "Assessor" ? current().assessmentStamp : current().moderationStamp;
+  await aria(label);
+  await until(() => (role === "Assessor" ? current().assessmentStamp : current().moderationStamp) !== before, "saved PDF");
+}
+async function pixels(doc: PoeDoc, channel: "red" | "green") {
+  const bytes = await fetch(doc.data!).then(r => r.arrayBuffer());
+  const pdf = await pdfjs.getDocument({data: bytes}).promise;
+  const page = await pdf.getPage(1), viewport = page.getViewport({scale:1});
+  const canvas = document.createElement("canvas"); canvas.width=viewport.width; canvas.height=viewport.height;
+  await page.render({canvas,viewport}).promise;
+  const image=canvas.getContext("2d")!.getImageData(0,0,canvas.width,500).data;
+  let count=0;
+  for(let i=0;i<image.length;i+=4) if(channel==="red" ? image[i]>image[i+1]*1.4 && image[i]>image[i+2]*1.4 : image[i+1]>image[i]*1.4 && image[i+1]>image[i+2]*1.4) count++;
+  await pdf.cleanup(); return count;
+}
+async function test() {
+  localStorage.clear();
+  assessor.registrationNumber="TEST-A"; moderator.registrationNumber="TEST-M";
+  localStorage.setItem("itss.profiles",JSON.stringify([facilitator,assessor,moderator,learner]));
+  saveCourse({...activeCourse(),learnerIds:[learner.id]});
+  localStorage.setItem("itss.staff-assignments.shared",JSON.stringify(Object.fromEntries([facilitator,assessor,moderator].map(p=>[p.id,{courseIds:[activeCourse().id],learnerIds:[learner.id],courseAssignments:{[activeCourse().id]:{learnerIds:[learner.id],cohortRoles:{A:[p.role]}}}}]))));
+  const pdf=await PDFDocument.create(); pdf.addPage([600,800]).drawText("Original learner answer",{x:40,y:760,size:12});
+  original={name:"script.pdf",type:"application/pdf",size:100,uploadedAt:new Date().toISOString(),data:await pdf.saveAsBase64({dataUri:true})};
+  await render(facilitator);
+  await reviews.saveEvidenceVersion(facilitator,learner.id,item,original);
+  await workflow.transition(facilitator,learner.id,"awaiting-assessment", undefined, [], "Assessment ready", "Ready"); await tick();
+  await open(assessor);
+  await aria("Place Assessor (Red) checkmarks"); await place(.3,.2);
+  await aria("Switch to crosses for wrong answers"); await place(.6,.4);
+  assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Check and cross placed");
+  await aria("Undo last mark");
+  assert(document.querySelectorAll(".poe-pdf-mark").length===1,"Undo removes the latest cross only");
+  await place(.6,.4);
+  await save("Add assessor stamp","Assessor");
+  const first=current().assessmentStamp!;
+  assert(first.annotations?.marks.length===2,"Saved both editable marks");
+  const before=await pixels(first,"red"); assert(before>100,"Exported PDF contains real red marks");
+  await render(facilitator); await open(assessor);
+  await aria("Remove marks");
+  await until(()=>document.querySelectorAll(".poe-pdf-mark").length===2,"restored saved marks");
+  document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
+  await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"Selected check removed, cross retained");
+  await save("Save mark corrections","Assessor");
+  const second=current().assessmentStamp!;
+  assert(second.annotations?.marks[0].kind==="cross","Cross remains after saving");
+  const after=await pixels(second,"red"); assert(after>0 && after<before,"Export actually removes selected mark");
+  assert(await pixels(first,"red")===before,"Earlier signed PDF unchanged");
+  reviews.setReview(assessor,learner.id,item,"competent"); await tick();
+  await render(assessor); await click("Send to moderator");
+  await open(moderator);
+  await aria("Remove marks");
+  assert(document.querySelectorAll(".poe-pdf-mark").length===0,"Moderator cannot edit assessor saved annotations");
+  assert(!document.querySelector('button[aria-label="Save mark corrections"]'),"Assessor source is not opened for moderator editing");
+  await aria("Place Moderator (Green) checkmarks"); await place(.5,.25);
+  await save("Add moderator stamp","Moderator");
+  const mod=current().moderationStamp!;
+  assert(await pixels(mod,"red")===after,"Moderator retains assessor marks");
+  assert(await pixels(mod,"green")>0,"Moderator annotation exported");
+  await aria("Remove marks");
+  await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"moderator own mark restored");
+  document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
+  await save("Save mark corrections","Moderator");
+  assert(await pixels(current().moderationStamp!,"red")===after,"Removing moderator marks preserves assessor markings");
+  assert(await pixels(current().moderationStamp!,"green")===await pixels(second,"green"),"Moderator removal returns to assessor PDF pixels");
+  reviews.setModeration(moderator,learner.id,item,"returned","Remove the incorrect cross"); await tick();
+  await render(moderator); await returnWork("Return to assessor");
+  await open(assessor); await aria("Remove marks");
+  await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"returned assessor marks recovered");
+  document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
+  await save("Save mark corrections","Assessor");
+  const third=current().assessmentStamp!;
+  assert(third.annotations?.marks.length===0,"Removing every mark persists");
+  assert(await pixels(third,"red")===await pixels(original,"red"),"Export returns to original pixels after deleting all marks");
+  assert(await pixels(mod,"green")>0,"Moderator feedback version unchanged");
+  reviews.setReview(assessor,learner.id,item,"competent"); await tick();
+  await render(assessor); await click("Send to moderator");
+  await open(moderator); await save("Add moderator stamp","Moderator");
+  reviews.setModeration(moderator,learner.id,item,"confirmed"); await tick();
+  await render(moderator); await click("Complete moderation");
+  assert(workflow.records[learner.id].status==="moderated","Full round completes");
+  await open(moderator);
+  await aria("Document version");
+  const historical = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(e=>e.textContent?.includes("Moderator V1"));
+  assert(historical,"Prior moderation version available"); historical!.click(); await tick();
+  assert(!document.querySelector('button[aria-label="Remove marks"]'),"Historical versions cannot be erased");
+  document.body.dataset.result="passed";
+  document.getElementById("result")!.textContent="PASS: real PDF checks/crosses, save/reopen, selective removal, zero-mark save, rendered export pixel verification, immutable history, moderator feedback, assessor correction and resubmission, final moderation.";
+}
+test().catch(error=>{document.body.dataset.result="failed";document.getElementById("result")!.textContent=error.stack??String(error);});
+
+

@@ -212,6 +212,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   const markLabel = markKind === "cross" ? "crosses" : "checkmarks";
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [pdfComments, setPdfComments] = useState<PoePdfComment[]>([]);
+  const [removingMarks, setRemovingMarks] = useState(false);
+  const [annotationSource, setAnnotationSource] = useState<PoeDoc | null>(null);
   const [stampBusy, setStampBusy] = useState(false);
   const [confirmCohortDownload, setConfirmCohortDownload] = useState(false);
   const [cohortDownloadBusy, setCohortDownloadBusy] = useState(false);
@@ -252,7 +254,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   }, [preview?.url]);
 
   async function previewDoc(doc: PoeDoc, itemId: string, versionDoc?: PoeDoc, documentKey = itemId) {
-    if (pdfMarks.length || pdfComments.length) {
+    if (annotationSource || pdfMarks.length || pdfComments.length) {
       setError("Finish and save your annotations before switching versions.");
       return;
     }
@@ -265,6 +267,8 @@ export function PoePage({ profile }: { profile: Profile }) {
     setMarkActionFeedback("");
     setPdfMarks([]);
     setPdfComments([]);
+    setRemovingMarks(false);
+    setAnnotationSource(null);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
@@ -291,6 +295,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       setError("Signature stamps can only be placed on PDF documents.");
       return;
     }
+    if (annotationSource) updateExistingStamp = false;
     setStampBusy(true);
     setMarkActionFeedback(updateExistingStamp ? "Saving annotations to the stamped PDF…" : "");
     setError(null);
@@ -307,9 +312,9 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (effectiveRole === "Moderator" && (!review?.assessmentStamp || (review.stampDocumentKey ?? preview.itemId) !== preview.documentKey)) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
-      const sourceDoc = effectiveRole === "Moderator"
+      const sourceDoc = annotationSource ?? (effectiveRole === "Moderator"
         ? review!.assessmentStamp!
-        : preview.originalDoc;
+        : preview.originalDoc);
       const source = updateExistingStamp && stampedPreview
         ? stampedPreview.blob
         : await getFileBlob(updateExistingStamp ? preview.doc : sourceDoc);
@@ -398,12 +403,20 @@ export function PoePage({ profile }: { profile: Profile }) {
         `shared/poe-stamps/${canonicalViewId}/${preview.itemId}/${effectiveRole.toLowerCase()}`,
         new File([blob], stampedName, { type: "application/pdf" })
       );
+      const previousAnnotations = updateExistingStamp ? preview.doc.annotations : undefined;
+      sharedDoc.annotations = {
+        source: previousAnnotations?.source ?? (updateExistingStamp ? preview.doc : sourceDoc),
+        marks: [...(previousAnnotations?.marks ?? []), ...marksToStamp],
+        comments: [...(previousAnnotations?.comments ?? []), ...commentsToStamp],
+      };
       await setStamp(profile, stampLearnerId, preview.itemId, effectiveRole === "Moderator" ? "Moderator" : "Assessor", sharedDoc, preview.originalDoc, preview.documentKey);
       setPreview(current => current ? { ...current, doc: sharedDoc } : current);
       const url = URL.createObjectURL(blob);
       setStampedPreview({ blob, url });
       setPdfMarks([]);
       setPdfComments([]);
+      setAnnotationSource(null);
+      setRemovingMarks(false);
       setMarkActionFeedback(updateExistingStamp ? "Annotations saved to the stamped PDF." : "Stamp saved. The signed PDF is shown below.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The PDF stamp could not be created.");
@@ -1094,7 +1107,32 @@ export function PoePage({ profile }: { profile: Profile }) {
               <div className="poe-preview-actions">
                 {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
                   <>
+                    <button type="button" className="poe-toolbar-icon" aria-label="Remove marks" aria-pressed={removingMarks} data-tooltip="Remove marks" disabled={stampBusy} onClick={async () => {
+                      if (removingMarks) { setRemovingMarks(false); return; }
+                      setPlacingCheckmark(false);
+                      setPlacingComment(false);
+                      const prior = viewReviews[preview.itemId]?.correction?.to === effectiveRole && !viewReviews[preview.itemId]?.correction?.resolvedAt
+                        ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey)
+                          .filter(version => version.role === effectiveRole && version.doc.annotations).at(-1)?.doc
+                        : undefined;
+                      const saved = (previewHasCurrentStamp ? preview.doc.annotations : undefined) ?? prior?.annotations;
+                      if (saved && !annotationSource) {
+                        try {
+                          const url = await previewUrl(saved.source);
+                          if (!url) throw new Error("The original PDF could not be loaded.");
+                          setAnnotationSource(saved.source);
+                          setStampedPreview(null);
+                          setPreview(current => current ? { ...current, url } : current);
+                          setPdfMarks([...saved.marks, ...pdfMarks]);
+                          setPdfComments([...saved.comments, ...pdfComments]);
+                        } catch (error) { setError(error instanceof Error ? error.message : "Could not open editable marks."); return; }
+                      }
+                      setRemovingMarks(true);
+                      setMarkActionFeedback("Click a checkmark or cross to remove it, then save changes. Marks flattened into older PDFs cannot be selected.");
+                    }}><Icon name="undo" size={16} /></button>
+                    {annotationSource && <button type="button" className="poe-toolbar-icon" aria-label="Save mark corrections" data-tooltip="Save mark corrections" disabled={stampBusy} onClick={() => void stampPreviewPdf()}><Icon name="check" size={16} /></button>}
                     <button type="button" className="poe-mark-kind" aria-label={markKind === "check" ? "Switch to crosses for wrong answers" : "Switch to checkmarks"} data-tooltip={markKind === "check" ? "Use crosses" : "Use checkmarks"} disabled={stampBusy} onClick={() => {
+                      setRemovingMarks(false);
                       setMarkKind(markKind === "check" ? "cross" : "check");
                       setPlacingCheckmark(true);
                       setPlacingComment(false);
@@ -1114,6 +1152,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                           disabled={stampBusy}
                           onClick={() => {
                             const enabled = !placingCheckmark || selectedMarkColor !== color.id;
+                            setRemovingMarks(false);
                             setSelectedMarkColor(color.id);
                             setPlacingCheckmark(enabled);
                             setPlacingComment(false);
@@ -1137,6 +1176,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       data-tooltip={placingComment ? "Cancel comment placement" : "Add comment"}
                       disabled={stampBusy}
                       onClick={() => {
+                        setRemovingMarks(false);
                         if (placingComment) {
                           setPlacingComment(false);
                           setCommentComposerOpen(true);
@@ -1168,11 +1208,11 @@ export function PoePage({ profile }: { profile: Profile }) {
                     <button
                       type="button"
                       className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
-                      aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+                      aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
                       aria-pressed={previewHasCurrentStamp}
-                      data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+                      data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
                       disabled={stampBusy}
-                      onClick={() => void (previewHasCurrentStamp ? removePreviewStamp() : stampPreviewPdf())}
+                      onClick={() => void (previewHasCurrentStamp && !annotationSource ? removePreviewStamp() : stampPreviewPdf())}
                     >
                       <svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M22 10V2H6L2 6v24h15M2 6h4V2M5 18h13M5 22h9M5 26h8" />
@@ -1209,7 +1249,7 @@ export function PoePage({ profile }: { profile: Profile }) {
             </header>
             <div className="poe-version-switcher">
               <label htmlFor="poe-document-version">Version</label>
-                <Select id="poe-document-version" ariaLabel="Document version" disabled={stampBusy || pdfMarks.length > 0 || pdfComments.length > 0}
+                <Select id="poe-document-version" ariaLabel="Document version" disabled={stampBusy || !!annotationSource || pdfMarks.length > 0 || pdfComments.length > 0}
                   value={preview.historical ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(version => version.doc.path ? version.doc.path === preview.doc.path : version.doc.uploadedAt === preview.doc.uploadedAt && version.doc.name === preview.doc.name)?.id ?? "current" : "current"}
                   onChange={value => {
                     const version = documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(item => item.id === value);
@@ -1256,6 +1296,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                 comments={pdfComments}
                 selectedColor={selectedMarkColor}
                 markKind={markKind}
+                onRemoveMark={!preview.historical && (canReview || moderationEditable) && removingMarks && !stampBusy ? mark => {
+                  setPdfMarks(current => current.filter(item => item !== mark));
+                  setMarkActionFeedback("Mark removed. Save your corrections when finished.");
+                } : undefined}
                 onPlaceMark={(mark) => {
                   const nextMarks = [...pdfMarks, mark];
                   setPdfMarks(nextMarks);

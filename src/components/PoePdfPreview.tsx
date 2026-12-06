@@ -75,6 +75,7 @@ export function PoePdfPreview({
   comments,
   selectedColor,
   markKind,
+  onRemoveMark,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -86,6 +87,7 @@ export function PoePdfPreview({
   comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
   markKind?: "check" | "cross";
+  onRemoveMark?: (mark: PoePdfMark) => void;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -124,6 +126,7 @@ export function PoePdfPreview({
           comments={comments.filter((comment) => comment.pageNumber === index + 1)}
           selectedColor={selectedColor}
           markKind={markKind}
+          onRemoveMark={onRemoveMark}
           onPlaceMark={onPlaceMark}
           onPlaceComment={onPlaceComment}
         />
@@ -142,6 +145,7 @@ function PoePdfPage({
   comments,
   selectedColor,
   markKind,
+  onRemoveMark,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -154,6 +158,7 @@ function PoePdfPage({
   comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
   markKind?: "check" | "cross";
+  onRemoveMark?: (mark: PoePdfMark) => void;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -301,7 +306,7 @@ function PoePdfPage({
           aria-label={`Annotation editing layer for PDF page ${pageNumber}`}
           style={{
             cursor: placementEnabled || commentPlacementEnabled ? "crosshair" : "default",
-            pointerEvents: placementEnabled || commentPlacementEnabled ? "auto" : "none",
+            pointerEvents: placementEnabled || commentPlacementEnabled || onRemoveMark ? "auto" : "none",
           }}
           onClick={placeAnnotation}
         >
@@ -321,7 +326,9 @@ function PoePdfPage({
                 strokeWidth={Math.max(24, mark.thickness * viewport.scale * 4)}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                pointerEvents="stroke"
+                pointerEvents={onRemoveMark ? "stroke" : "none"}
+                style={{ cursor: onRemoveMark ? "pointer" : undefined }}
+                onClick={event => { if (onRemoveMark) { event.stopPropagation(); onRemoveMark(mark); } }}
               />
               <path
                 className="poe-pdf-mark-visible"
