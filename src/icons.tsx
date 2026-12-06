@@ -48,6 +48,18 @@ export const PATHS: Record<string, React.ReactNode> = {
       <path d="M4.5 11H14a5.5 5.5 0 0 1 0 11h-2" />
     </>
   ),
+  redo: (
+    <g transform="translate(24 0) scale(-1 1)">
+      <path d="m8.5 7-4.5 4 4.5 4" />
+      <path d="M4.5 11H14a5.5 5.5 0 0 1 0 11h-2" />
+    </g>
+  ),
+  eraser: (
+    <>
+      <path d="m3 14 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-8 8H8l-5-5a1 1 0 0 1 0-1Z" />
+      <path d="m8 9 8 8M13 20h8" />
+    </>
+  ),
   stamp: (
     <>
       <path d="M9 5a3 3 0 0 1 6 0c0 1-.3 2-.9 2.8L13 9.5h-2L9.9 7.8A4.8 4.8 0 0 1 9 5Z" />

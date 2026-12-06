@@ -95,7 +95,10 @@ async function test() {
   assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Check and cross placed");
   await aria("Undo last mark");
   assert(document.querySelectorAll(".poe-pdf-mark").length===1,"Undo removes the latest cross only");
-  await place(.6,.4);
+  await aria("Redo last mark");
+  assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Redo restores undone cross");
+  await aria("Undo last mark"); await place(.6,.4);
+  assert(document.querySelector<HTMLButtonElement>('button[aria-label="Redo last mark"]')!.disabled,"New mark clears redo history");
   async function gradeInput(label: string, value: string) {
     const input=document.querySelector<HTMLInputElement>('input[aria-label="'+label+'"]')!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,value);
@@ -124,6 +127,10 @@ async function test() {
   await until(()=>document.querySelectorAll(".poe-pdf-mark").length===2,"restored saved marks");
   document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
   await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"Selected check removed, cross retained");
+  await aria("Undo last mark");
+  assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Undo restores erased check");
+  await aria("Redo last mark");
+  assert(document.querySelectorAll(".poe-pdf-mark").length===1,"Redo reapplies erasure");
   await save("Save mark corrections","Assessor");
   const second=current().assessmentStamp!;
   assert(second.annotations?.marks[0].kind==="cross","Cross remains after saving");
