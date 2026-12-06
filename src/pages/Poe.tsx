@@ -1153,7 +1153,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       disabled={stampBusy}
                       onClick={() => void (previewHasCurrentStamp ? removePreviewStamp() : stampPreviewPdf())}
                     >
-                      <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M22 10V2H6L2 6v24h15M2 6h4V2M5 18h13M5 22h9M5 26h8" />
                         <circle cx="13" cy="10" r="4.5" />
                         {previewHasCurrentStamp
