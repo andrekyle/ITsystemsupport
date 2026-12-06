@@ -209,6 +209,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [selectedMarkColor, setSelectedMarkColor] = useState<PoeMarkColorId>(
     effectiveRole === "Moderator" ? "qmsModerator" : "qmsAssessor"
   );
+  useEffect(() => {
+    setSelectedMarkColor(effectiveRole === "Moderator" ? "qmsModerator" : "qmsAssessor");
+  }, [effectiveRole]);
   const [markActionFeedback, setMarkActionFeedback] = useState("");
   const [markKind, setMarkKind] = useState<"check" | "cross">("check");
   const markLabel = markKind === "cross" ? "crosses" : "checkmarks";
@@ -1163,9 +1166,20 @@ export function PoePage({ profile }: { profile: Profile }) {
               <div className="poe-preview-actions">
                 {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
                   <>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Handwritten note" aria-pressed={handwritingEnabled} data-tooltip="Handwritten note" disabled={stampBusy} onClick={() => {
+                    <button type="button" className="poe-toolbar-icon" aria-label="Handwritten note" aria-pressed={handwritingEnabled} data-tooltip="Handwritten note" disabled={stampBusy} onClick={async () => {
+                      if (!handwritingEnabled && previewHasCurrentStamp && preview.doc.annotations && !annotationSource) {
+                        try {
+                          const saved=preview.doc.annotations;
+                          const url=await previewUrl(saved.source);
+                          if (!url) throw new Error("The original PDF could not be loaded.");
+                          setAnnotationSource(saved.source); setAnnotationDirty(false);
+                          setStampedPreview(null); setPreview(current=>current?{...current,url}:current);
+                          setPdfMarks([...saved.marks,...pdfMarks]); setPdfComments([...saved.comments,...pdfComments]);
+                          setMarkUndo([]); setMarkRedo([]);
+                        } catch (error) {setError(error instanceof Error ? error.message : "Could not open notes.");return;}
+                      }
                       setHandwritingEnabled(!handwritingEnabled); setPlacingCheckmark(false); setPlacingComment(false); setRemovingMarks(false); setCommentComposerOpen(false);
-                      setMarkActionFeedback("Click the PDF where you want a handwritten note, then type.");
+                      setMarkActionFeedback("Click to write a note. Drag a placed note to move it.");
                     }}><Icon name="pencil" size={16} /></button>
                     <button type="button" className="poe-toolbar-icon" aria-label="Remove marks" aria-pressed={removingMarks} data-tooltip="Remove marks" disabled={stampBusy} onClick={async () => {
                       if (removingMarks) { setRemovingMarks(false); return; }
@@ -1390,6 +1404,11 @@ export function PoePage({ profile }: { profile: Profile }) {
                     ? `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} ${mark.kind === "cross" ? "cross" : "checkmark"} added. Finish placement to save.`
                     : `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} ${mark.kind === "cross" ? "cross" : "checkmark"} added.`);
                 }}
+                onMoveComment={!preview.historical && (canReview || moderationEditable) && !stampBusy ? (comment,next) => {
+                  const comments=pdfComments.map(item=>item===comment?next:item);
+                  setPdfComments(comments); setAnnotationDirty(true);
+                  if (annotationSource) void stampPreviewPdf(pdfMarks,comments,false,true);
+                } : undefined}
                 onPlaceComment={(comment) => {
                   const nextComments = [...pdfComments, comment];
                   setPdfComments(nextComments);
@@ -1397,7 +1416,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                   setPlacingComment(false);
                   setHandwritingEnabled(false);
                   setMarkActionFeedback(`${POE_MARK_COLORS.find((color) => color.id === comment.colorId)?.label ?? "Selected"} comment added.`);
-                  if (previewHasCurrentStamp) void stampPreviewPdf(pdfMarks, nextComments, true);
+                  if (previewHasCurrentStamp) void stampPreviewPdf(pdfMarks, nextComments, true, !!annotationSource);
                 }}
               />
               : <iframe src={preview.url} title={`Preview of ${preview.doc.name}`} />}

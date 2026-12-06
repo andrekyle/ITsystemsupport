@@ -21785,3 +21785,12 @@ body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wra
 .poe-handwriting-composer { position:absolute; z-index:5; padding:5px; background:var(--surface); border:1px solid var(--border); border-radius:5px; box-sizing:border-box; }
 .poe-handwriting-composer textarea { width:100%; min-height:60px; font:20px "Poe Handwriting",cursive; box-sizing:border-box; }
 .poe-handwriting-composer button { font-size:11px; padding:3px 6px; margin-right:4px; }
+
+.poe-handwriting-composer { border-radius:8px; box-shadow:0 4px 16px #0002; padding:8px; }
+.poe-handwriting-composer textarea { display:block; min-height:64px; resize:none; padding:6px 8px; border:1px solid var(--border); border-radius:5px; background:var(--surface); color:var(--ink); outline:none; }
+.poe-handwriting-composer textarea:focus { border-color:var(--azure); box-shadow:0 0 0 2px color-mix(in srgb,var(--azure) 15%,transparent); }
+.poe-handwriting-actions { display:flex; justify-content:flex-end; gap:4px; margin-top:4px; }
+.poe-handwriting-actions .poe-toolbar-icon { display:inline-grid; place-items:center; width:24px; min-width:24px; height:24px; min-height:24px; padding:0; margin:0; }
+.poe-pdf-handwritten[data-movable] { pointer-events:auto; cursor:grab; touch-action:none; user-select:none; }
+.poe-pdf-handwritten[data-movable]:active { cursor:grabbing; }
+.poe-pdf-handwritten[data-movable]:hover,.poe-pdf-handwritten[data-movable]:focus-visible { outline:1px dashed currentColor; outline-offset:3px; }

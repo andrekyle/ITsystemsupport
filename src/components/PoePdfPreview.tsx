@@ -1,3 +1,4 @@
+import { Icon } from "../icons";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import * as pdfjs from "pdfjs-dist";
@@ -10,6 +11,7 @@ export const POE_MARK_PALETTE = [
   { id: "qmsAssessor", label: "Assessor (Red)", hex: "#c62828", rgb: [0.78, 0.16, 0.16] as const, checkColor: "#fff" },
   { id: "qmsFacilitator", label: "Facilitator (Blue)", hex: "#1976d2", rgb: [0.10, 0.46, 0.82] as const, checkColor: "#fff" },
   { id: "qmsModerator", label: "Moderator (Green)", hex: "#2e7d32", rgb: [0.18, 0.49, 0.20] as const, checkColor: "#fff" },
+  { id: "qmsExternal", label: "External moderator (Purple)", hex: "#7b1fa2", rgb: [123 / 255, 31 / 255, 162 / 255] as const, checkColor: "#fff" },
   { id: "qmsLearner", label: "Learner (Black)", hex: "#111111", rgb: [0.07, 0.07, 0.07] as const, checkColor: "#fff" },
   { id: "qmsReassessment", label: "Re-assessment (Pink)", hex: "#f48fb1", rgb: [244 / 255, 143 / 255, 177 / 255] as const, checkColor: "#5b1630" },
 ] as const;
@@ -78,6 +80,7 @@ export function PoePdfPreview({
   markKind,
   onRemoveMark,
   handwritingEnabled,
+  onMoveComment,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -91,6 +94,7 @@ export function PoePdfPreview({
   markKind?: "check" | "cross";
   onRemoveMark?: (mark: PoePdfMark) => void;
   handwritingEnabled?: boolean;
+  onMoveComment?: (comment: PoePdfComment, next: PoePdfComment) => void;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -131,6 +135,7 @@ export function PoePdfPreview({
           markKind={markKind}
           onRemoveMark={onRemoveMark}
           handwritingEnabled={handwritingEnabled}
+          onMoveComment={onMoveComment}
           onPlaceMark={onPlaceMark}
           onPlaceComment={onPlaceComment}
         />
@@ -151,6 +156,7 @@ function PoePdfPage({
   markKind,
   onRemoveMark,
   handwritingEnabled,
+  onMoveComment,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -165,11 +171,14 @@ function PoePdfPage({
   markKind?: "check" | "cross";
   onRemoveMark?: (mark: PoePdfMark) => void;
   handwritingEnabled?: boolean;
+  onMoveComment?: (comment: PoePdfComment, next: PoePdfComment) => void;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
   const [note, setNote] = useState<{ x: number; y: number; text: string } | null>(null);
   useEffect(() => { if (!handwritingEnabled) setNote(null); }, [handwritingEnabled]);
+  const drag = useRef<{comment: PoePdfComment; startX: number; startY: number; x: number; y: number} | null>(null);
+  const [dragPosition, setDragPosition] = useState<{comment:PoePdfComment; x:number; y:number} | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -361,19 +370,49 @@ function PoePdfPage({
         const [x, y] = viewport.convertToViewportPoint(note.x, note.y);
         return <div className="poe-handwriting-composer" style={{left: x, top: y, width: Math.min(240, viewport.width - x)}}>
           <textarea autoFocus aria-label="Handwritten note" maxLength={300} placeholder="Type your note?" value={note.text} onChange={event => setNote({...note, text:event.target.value})} />
-          <button type="button" disabled={!note.text.trim()} onClick={() => {
+          <div className="poe-handwriting-actions"><button type="button" className="poe-toolbar-icon" aria-label="Add handwritten note" data-tooltip="Add note" disabled={!note.text.trim()} onClick={() => {
             onPlaceComment({pageNumber, x:note.x, y:note.y, text:note.text.trim(), colorId:selectedColor, handwritten:true}); setNote(null);
-          }}>Add note</button>
-          <button type="button" onClick={() => setNote(null)}>Cancel</button>
+          }}><Icon name="check" size={16} /></button>
+          <button type="button" className="poe-toolbar-icon" aria-label="Cancel handwritten note" data-tooltip="Cancel" onClick={() => setNote(null)}><Icon name="close" size={16} /></button></div>
         </div>;
       })()}
       {viewport && comments.map((comment, index) => {
         const color = POE_MARK_COLORS.find((option) => option.id === comment.colorId);
         if (!color) return null;
-        const [x, y] = viewport.convertToViewportPoint(comment.x, comment.y);
+        const [x, y] = viewport.convertToViewportPoint(dragPosition?.comment === comment ? dragPosition.x : comment.x, dragPosition?.comment === comment ? dragPosition.y : comment.y);
         return <div
           key={`${comment.pageNumber}-${index}`}
           className={comment.handwritten ? "poe-pdf-handwritten" : "poe-pdf-comment"}
+          data-movable={comment.handwritten && !!onMoveComment || undefined}
+          tabIndex={comment.handwritten && onMoveComment ? 0 : undefined}
+          aria-label={comment.handwritten && onMoveComment ? "Move handwritten note" : undefined}
+          onPointerDown={event => {
+            if (!comment.handwritten || !onMoveComment) return;
+            event.preventDefault(); event.stopPropagation();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = {comment, startX:event.clientX, startY:event.clientY, x:comment.x, y:comment.y};
+          }}
+          onPointerMove={event => {
+            const active=drag.current;
+            if (!active || active.comment !== comment) return;
+            const [sx,sy]=viewport.convertToViewportPoint(comment.x,comment.y);
+            const [px,py]=viewport.convertToPdfPoint(sx+event.clientX-active.startX,sy+event.clientY-active.startY);
+            active.x=Math.max(8,Math.min(viewport.width/viewport.scale-100,px));
+            active.y=Math.max(100,Math.min(viewport.height/viewport.scale-8,py));
+            setDragPosition({comment,x:active.x,y:active.y});
+          }}
+          onPointerUp={event => {
+            const active=drag.current; if (!active || active.comment!==comment) return;
+            event.stopPropagation(); drag.current=null; setDragPosition(null);
+            if (active.x!==comment.x || active.y!==comment.y) onMoveComment?.(comment,{...comment,x:active.x,y:active.y});
+          }}
+          onPointerCancel={() => {drag.current=null;setDragPosition(null);}}
+          onClick={event => event.stopPropagation()}
+          onKeyDown={event => {
+            if (!onMoveComment || !comment.handwritten || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) return;
+            event.preventDefault();
+            onMoveComment(comment,{...comment,x:Math.max(8,Math.min(viewport.width/viewport.scale-100,comment.x+(event.key==="ArrowRight"?2:event.key==="ArrowLeft"?-2:0))),y:Math.max(100,Math.min(viewport.height/viewport.scale-8,comment.y+(event.key==="ArrowUp"?2:event.key==="ArrowDown"?-2:0)))});
+          }}
           style={{
             left: `${x / viewport.width * 100}%`,
             top: `${y / viewport.height * 100}%`,

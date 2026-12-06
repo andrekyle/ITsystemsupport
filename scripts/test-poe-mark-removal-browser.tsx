@@ -57,6 +57,7 @@ async function open(actor: Profile) {
   document.querySelector(".poe-pdf-draw-layer")!.scrollIntoView();
 }
 async function place(x: number, y: number) {
+  await until(()=>document.querySelector(".poe-pdf-draw-layer"),"annotation layer ready");
   const layer = document.querySelector(".poe-pdf-draw-layer")!;
   const r = layer.getBoundingClientRect();
   layer.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width*x, clientY:r.top+r.height*y }));
@@ -174,13 +175,36 @@ async function test() {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(noteInput,"Please explain this answer");
   noteInput.dispatchEvent(new Event("input",{bubbles:true})); await tick();
   const beforeNote=current().assessmentStamp;
-  await click("Add note");
+  await aria("Add handwritten note");
   await until(()=>current().assessmentStamp!==beforeNote,"handwriting saved");
   assert(current().assessmentStamp?.annotations?.comments.some(c=>c.handwritten && c.text==="Please explain this answer"),"Handwriting metadata persists");
   assert(await pixels(current().assessmentStamp!,"red")>await pixels(third,"red"),"Handwriting is embedded in the saved PDF");
+  const savedNote=current().assessmentStamp!.annotations!.comments.find(c=>c.handwritten)!;
+  const beforeMove=current().assessmentStamp;
+  const movable=document.querySelector<HTMLElement>('[aria-label="Move handwritten note"]')!;
+  assert(movable,"Placed note can be repositioned");
+  movable.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));
+  await until(()=>current().assessmentStamp!==beforeMove,"moved note auto-saved");
+  assert(current().assessmentStamp!.annotations!.comments.find(c=>c.handwritten)!.x===savedNote.x+2,"Moved position persists in saved PDF metadata");
   reviews.setReview(assessor,learner.id,item,"competent"); await tick();
   await render(assessor); await click("Send to moderator");
-  await open(moderator); await save("Add moderator stamp","Moderator");
+  await open(moderator);
+  await aria("Handwritten note"); await place(.6,.3);
+  const internalInput=document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Handwritten note"]')!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(internalInput,"Internal moderation note");
+  internalInput.dispatchEvent(new Event("input",{bubbles:true})); await tick();
+  await aria("Add handwritten note");
+  await save("Add moderator stamp","Moderator");
+  assert(current().moderationStamp!.annotations!.comments.some(c=>c.text==="Internal moderation note" && c.colorId==="qmsModerator"),"Internal moderation notes default to green");
+  await aria("Place External moderator (Purple) checkmarks");
+  await aria("Handwritten note"); await place(.6,.4);
+  const externalInput=document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Handwritten note"]')!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(externalInput,"External moderation note");
+  externalInput.dispatchEvent(new Event("input",{bubbles:true})); await tick();
+  const beforeExternal=current().moderationStamp;
+  await aria("Add handwritten note");
+  await until(()=>current().moderationStamp!==beforeExternal,"external note saved");
+  assert(current().moderationStamp!.annotations!.comments.some(c=>c.text==="External moderation note" && c.colorId==="qmsExternal"),"External moderation notes use purple");
   reviews.setModeration(moderator,learner.id,item,"confirmed"); await tick();
   await render(moderator); await click("Complete moderation");
   assert(workflow.records[learner.id].status==="moderated","Full round completes");
