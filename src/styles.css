@@ -14537,7 +14537,7 @@ table.data th.sortable.sorted { color: var(--ink); }
   background:#a81717;
   color:#fff;
 }
-.poe-table.moderator-view { min-width:1180px; table-layout:fixed; }
+.poe-table.moderator-view { min-width:0; table-layout:fixed; }
 .poe-table.moderator-view th:nth-child(1) { width:25%; }
 .poe-table.moderator-view th:nth-child(2) { width:29%; }
 .poe-table.moderator-view th:nth-child(3) { width:18%; }
@@ -14703,9 +14703,11 @@ table.data th.sortable.sorted { color: var(--ink); }
 .poe-table.moderator-view { width:100%; table-layout:fixed; }
 .poe-table.moderator-view th { height:36px; padding:8px 12px; }
 .poe-table.moderator-view td { padding:9px 12px; font-size:13px; }
-.poe-table.moderator-view th:nth-child(1) { width:30%; }
-.poe-table.moderator-view th:nth-child(2) { width:35%; }
-.poe-table.moderator-view th:nth-child(3) { width:35%; }
+.poe-table.moderator-view th:nth-child(1) { width:25%; }
+.poe-table.moderator-view th:nth-child(2) { width:29%; }
+.poe-table.moderator-view th:nth-child(3) { width:18%; }
+.poe-table.moderator-view th:nth-child(4) { width:28%; }
+.poe-table.moderator-view .poe-doc-cell { width:auto; }
 .poe-table.moderator-view .poe-doc,
 .poe-table.moderator-view .poe-doc-line { min-width:0; width:100%; }
 .poe-table.moderator-view .poe-doc-line { overflow:hidden; }
@@ -21838,3 +21840,21 @@ body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wra
 .people-directory-group > summary::after, .people-directory-cohort > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
 .people-directory-group[open] > summary::after, .people-directory-cohort[open] > summary::after { transform: rotate(45deg); }
 .people-directory-group:not([open]) > summary { border-bottom: 0; }
+
+/* Keep all moderation fields within the remaining space beside the PDF. */
+body:has(.poe-preview-panel) .poe-table.moderator-view th:nth-child(1) { width:29%; }
+body:has(.poe-preview-panel) .poe-table.moderator-view th:nth-child(2) { width:12%; }
+body:has(.poe-preview-panel) .poe-table.moderator-view th:nth-child(3) { width:22%; }
+body:has(.poe-preview-panel) .poe-table.moderator-view th:nth-child(4) { width:37%; }
+body:has(.poe-preview-panel) .poe-table.moderator-view :is(th,td) { padding:6px 8px; white-space:normal; }
+body:has(.poe-preview-panel) .poe-table.moderator-view th { font-size:10px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-item { gap:6px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-item .t { font-size:12px; line-height:1.35; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-review-line { display:flex; flex-wrap:wrap; margin-top:3px; font-size:11px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-doc-cell { font-size:11px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-doc-line { justify-content:center; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-assessor-decision { font-size:11px; overflow-wrap:normal; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-assessor-decision small { font-size:10px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-item-moderation-panel { padding:4px; gap:4px; font-size:11px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-moderation-audit { flex-wrap:wrap; gap:2px; }
+body:has(.poe-preview-panel) .poe-table.moderator-view .poe-moderation-audit span { text-align:left; }
