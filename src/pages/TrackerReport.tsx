@@ -147,7 +147,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
   const isAssessmentComplete = (row: typeof rows[number]) => row.analytics.poeDone > 0 && assessedCount(row) >= row.analytics.poeDone;
   const isModerationComplete = (row: typeof rows[number]) => isAssessmentComplete(row)
     && row.reviewList.filter(review => !!review.assessmentStamp
-      && review.status === "competent"
+      && (review.status === "competent" || review.status === "nyc")
       && review.moderation?.status === "confirmed"
       && !!review.moderationStamp).length >= row.analytics.poeDone;
   const cohorts = [...new Set(rows.map(row => row.learner.cohortId || "Unassigned"))].sort();
@@ -194,7 +194,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     const assessmentComplete = row.analytics.poeDone > 0
       && row.reviewList.filter(review => !!review.status && !!review.assessmentStamp).length >= row.analytics.poeDone;
     const moderationComplete = assessmentComplete && row.reviewList.filter(review => !!review.assessmentStamp
-      && review.status === "competent"
+      && (review.status === "competent" || review.status === "nyc")
       && review.moderation?.status === "confirmed"
       && !!review.moderationStamp).length >= row.analytics.poeDone;
     const currentStatus = row.workflow?.status ?? "draft";
@@ -380,7 +380,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
       const canModerate = row.moderators.some(person => sameAssignedPerson(profile, person));
       const assessedItems = row.reviewList.filter(review => !!review.status && !!review.assessmentStamp);
       const moderatedItems = row.reviewList.filter(review => !!review.assessmentStamp
-        && review.status === "competent"
+        && (review.status === "competent" || review.status === "nyc")
         && review.moderation?.status === "confirmed"
         && !!review.moderationStamp);
       const assessmentComplete = row.analytics.poeDone > 0 && assessedItems.length >= row.analytics.poeDone;

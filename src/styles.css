@@ -21721,6 +21721,9 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .poe-correction-summary { display: grid; gap: 10px; padding: 16px; margin-bottom: 16px; }
 .poe-correction-summary p { margin: 0; }
 .poe-correction-summary button { justify-self: start; text-align: left; }
+.poe-final-result { display:flex; flex-direction:column; gap:4px; padding:12px 16px; margin-bottom:10px; border-left:4px solid var(--green); }
+.poe-final-result.bad { border-left-color:#b42318; }
+.poe-final-result span { color:var(--ink-2); font-size:12px; }
 
 /* Keep the evidence workspace dense while preserving readable feedback and controls. */
 .poe-section-tabs { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }

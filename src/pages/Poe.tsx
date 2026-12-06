@@ -315,8 +315,12 @@ export function PoePage({ profile }: { profile: Profile }) {
     setPdfComments([]);
     setRemovingMarks(false);
     setAnnotationSource(null);
-    setGradeEarned(displayDoc.grade ? String(displayDoc.grade.earned) : "");
-    setGradePossible(displayDoc.grade ? String(displayDoc.grade.possible) : "");
+    const returnedGrade = !versionDoc && canReview && review?.correction?.to === "Assessor" && !review.correction.resolvedAt
+      ? documentVersions(review, originalDoc, itemId, documentKey).filter(version => version.role === "Assessor" && version.doc.grade).at(-1)?.doc.grade
+      : undefined;
+    const workingGrade = displayDoc.grade ?? returnedGrade;
+    setGradeEarned(workingGrade ? String(workingGrade.earned) : "");
+    setGradePossible(workingGrade ? String(workingGrade.possible) : "");
     setPreview({ doc: displayDoc, originalDoc, itemId, documentKey, url: resolvedUrl, historical: !!versionDoc });
   }
 
@@ -326,16 +330,16 @@ export function PoePage({ profile }: { profile: Profile }) {
       setError("Signature stamps can only be placed on PDF documents.");
       return;
     }
-    const grade = effectiveRole === "Assessor" && (gradeEarned !== "" || gradePossible !== "")
+    const grade = (gradeEarned !== "" || gradePossible !== "")
       ? { earned: Number(gradeEarned), possible: Number(gradePossible) }
-      : effectiveRole === "Moderator" ? preview.doc.grade : undefined;
-    if (effectiveRole === "Assessor" && grade && (gradeEarned === "" || gradePossible === "" || !Number.isFinite(grade.earned) || !Number.isFinite(grade.possible) || grade.possible <= 0 || grade.earned < 0 || grade.earned > grade.possible)) {
+      : undefined;
+    if (grade && (gradeEarned === "" || gradePossible === "" || !Number.isFinite(grade.earned) || !Number.isFinite(grade.possible) || grade.possible <= 0 || grade.earned < 0 || grade.earned > grade.possible)) {
       setError("Enter marks earned from 0 up to the total, and a total greater than 0.");
       return;
     }
-    if (annotationSource || (effectiveRole === "Assessor" && JSON.stringify(grade) !== JSON.stringify(preview.doc.grade))) updateExistingStamp = false;
-    const rebuild = !updateExistingStamp && !annotationSource ? preview.doc.annotations : undefined;
-    if (rebuild && effectiveRole === "Assessor") {
+    if (annotationSource || JSON.stringify(grade) !== JSON.stringify(preview.doc.grade)) updateExistingStamp = false;
+    const rebuild = !updateExistingStamp && !annotationSource && previewHasCurrentStamp ? preview.doc.annotations : undefined;
+    if (rebuild) {
       marksToStamp = [...rebuild.marks, ...marksToStamp];
       commentsToStamp = [...rebuild.comments, ...commentsToStamp];
     }
@@ -355,7 +359,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (effectiveRole === "Moderator" && (!review?.assessmentStamp || (review.stampDocumentKey ?? preview.itemId) !== preview.documentKey)) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
-      const sourceDoc = annotationSource ?? (effectiveRole === "Assessor" ? rebuild?.source : undefined) ?? (effectiveRole === "Moderator"
+      const sourceDoc = annotationSource ?? rebuild?.source ?? (effectiveRole === "Moderator"
         ? review!.assessmentStamp!
         : preview.originalDoc);
       const source = updateExistingStamp && stampedPreview
@@ -441,7 +445,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 40, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
         page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 26, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
         page.drawText(`Time: ${stampTime} SAST`, { x: x + 132, y: y + 12, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
-        if (!isModeratorStamp && grade) {
+        if (grade) {
           const percentage = Math.round(grade.earned / grade.possible * 10000) / 100;
           page.drawText(`Grade: ${grade.earned}/${grade.possible} (${percentage}%)`, { x: x + 12, y: y + 64, size: 9, font: boldFont, color: stampColor });
         }
@@ -522,6 +526,22 @@ export function PoePage({ profile }: { profile: Profile }) {
   }
 
   const done = poeItemCount(docs);
+  const finalItems = POE_SECTIONS.flatMap(section => section.items).filter(item =>
+    Object.keys(docs).some(key => key === item.id || key.startsWith(`${item.id}__`))
+  );
+  const finalOutcome = deliveryRecord?.status === "moderated" && done > 0 && finalItems.length === done
+    && finalItems.every(item => {
+      const review = viewReviews[item.id];
+      return !!review?.status
+        && (review.status === "competent" || review.status === "nyc")
+        && !!review.assessmentStamp
+        && !!review.moderationStamp
+        && review.moderation?.status === "confirmed";
+    })
+    ? finalItems.some(item => viewReviews[item.id]?.status === "nyc")
+      ? "Not yet competent"
+      : "Competent"
+    : null;
 
   /** All files uploaded for an item, oldest key first (multi-file keys use "id__n"). */
   const filesFor = (itemId: string) =>
@@ -773,7 +793,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       : viewReviews[preview.itemId]?.assessmentStamp
   );
   const previewHasCurrentStamp = !!stampedPreview || previewHasSavedStamp;
-  const gradeChanged = effectiveRole === "Assessor" && (
+  const gradeChanged = (canReview || moderationEditable) && (
     gradeEarned !== (preview?.doc.grade ? String(preview.doc.grade.earned) : "") ||
     gradePossible !== (preview?.doc.grade ? String(preview.doc.grade.possible) : "")
   );
@@ -828,6 +848,14 @@ export function PoePage({ profile }: { profile: Profile }) {
       )}
 
       {canBrowse && viewing.role === "Learner" && <TrackerReportPage key={safeViewId} profile={profile} learnerId={safeViewId} compact />}
+      {finalOutcome && (
+        <div className={`card poe-final-result${finalOutcome === "Competent" ? " ok" : " bad"}`} role="status">
+          <strong>Final outcome: {finalOutcome}</strong>
+          <span>{finalOutcome === "Competent"
+            ? "The moderator has upheld the final assessment result."
+            : "The moderator has confirmed the final result as not yet competent."}</span>
+        </div>
+      )}
       {!isAssessmentRole(profile.role) && <div className="card poe-progress">
         <Ring value={done / POE_TOTAL} size={110} stroke={9} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
@@ -974,6 +1002,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                   </span>
                   <span className="t">
                     {item.label}
+                    {deliveryRecord?.status === "moderated" && viewReviews[item.id]?.moderation?.status === "confirmed" && viewReviews[item.id]?.moderationStamp?.grade && (() => {
+                      const grade = viewReviews[item.id].moderationStamp!.grade!;
+                      return <span className="poe-review-line"><strong>Final grade: {grade.earned}/{grade.possible} ({Math.round(grade.earned / grade.possible * 10000) / 100}%)</strong></span>;
+                    })()}
                     {needsCorrection(item.id) && <span className="poe-moderator-feedback returned">
                       <strong>Correction required</strong>
                       <span>{viewReviews[item.id].correction?.note || "Review the feedback in the saved document version."}</span>
@@ -1360,12 +1392,12 @@ export function PoePage({ profile }: { profile: Profile }) {
                     })),
                   ]}
                 />
-            {!preview.historical && canReview && /\.pdf$/i.test(preview.doc.name) && <div className="poe-grade-editor">
+            {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && <div className="poe-grade-editor">
               <label>Grade <input aria-label="Marks earned" type="number" min="0" max={gradePossible || undefined} step="any" value={gradeEarned} disabled={stampBusy} onChange={event => setGradeEarned(event.target.value)} /></label>
               <label>out of <input aria-label="Marks available" type="number" min="0.01" step="any" value={gradePossible} disabled={stampBusy} onChange={event => setGradePossible(event.target.value)} /></label>
               <output aria-label="Grade percentage">{gradeEarned !== "" && Number(gradePossible) > 0 && Number(gradeEarned) >= 0 && Number(gradeEarned) <= Number(gradePossible) ? `${Math.round(Number(gradeEarned) / Number(gradePossible) * 10000) / 100}%` : "?"}</output>
             </div>}
-            {preview.doc.grade && (preview.historical || !canReview) && <div className="poe-grade-editor">Grade: {preview.doc.grade.earned}/{preview.doc.grade.possible} ? {Math.round(preview.doc.grade.earned / preview.doc.grade.possible * 10000) / 100}%</div>}
+            {preview.doc.grade && (preview.historical || !(canReview || moderationEditable)) && <div className="poe-grade-editor">{!preview.historical && deliveryRecord?.status === "moderated" && viewReviews[preview.itemId]?.moderation?.status === "confirmed" ? "Final grade" : "Grade"}: {preview.doc.grade.earned}/{preview.doc.grade.possible} ? {Math.round(preview.doc.grade.earned / preview.doc.grade.possible * 10000) / 100}%</div>}
               {preview.historical && <div className="poe-version-actions">
                 <small>read-only</small>
                 {(canReview || moderationEditable) && <button type="button" className="poe-version-edit" aria-label="Edit current working version" onClick={() => void previewDoc(preview.originalDoc, preview.itemId, undefined, preview.documentKey)}>Edit current</button>}
