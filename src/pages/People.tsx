@@ -868,14 +868,14 @@ export function StudentsPage({
       <div className="people-directory-tiles">
       {directoryLearners.length > 0 && (
         <details className="people-directory-group" aria-label="Learners by cohort">
-          <summary className="people-directory-group-title">Learners by Cohort <span>({directoryLearners.length})</span></summary>
+          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="people" size={22} /></span><span className="directory-tile-copy"><strong>Learners by Cohort</strong><small>Browse learner portfolios by cohort</small></span><span className="directory-tile-count">{directoryLearners.length}</span></summary>
           {learnerCohorts.map(cohort => {
             const cohortLearners = directoryLearners.filter(person =>
               cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort
             );
             return (
               <details className="people-directory-cohort" key={cohort} aria-label={`${cohort} learners`}>
-                <summary className="people-directory-cohort-title">{cohort} <span>({cohortLearners.length})</span></summary>
+                <summary className="people-directory-cohort-title"><Icon name="people" size={16} />{cohort} <span className="directory-tile-count">{cohortLearners.length}</span></summary>
                 {cohortLearners.map(renderDirectoryPerson)}
               </details>
             );
@@ -884,13 +884,13 @@ export function StudentsPage({
       )}
       {directoryStaff.length > 0 && (
         <details className="people-directory-group" aria-label="Staff">
-          <summary className="people-directory-group-title">Staff <span>({directoryStaff.length})</span></summary>
+          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="person" size={22} /></span><span className="directory-tile-copy"><strong>Staff</strong><small>View teaching and assessment staff</small></span><span className="directory-tile-count">{directoryStaff.length}</span></summary>
           {directoryStaff.map(renderDirectoryPerson)}
         </details>
       )}
       {directoryAdmins.length > 0 && (
         <details className="people-directory-group" aria-label="Admins">
-          <summary className="people-directory-group-title">Admins <span>({directoryAdmins.length})</span></summary>
+          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="shield" size={22} /></span><span className="directory-tile-copy"><strong>Admins</strong><small>View administration team</small></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
           {directoryAdmins.map(renderDirectoryPerson)}
         </details>
       )}
@@ -899,7 +899,17 @@ export function StudentsPage({
       {isPrivileged && (
         <section role="tabpanel" id="people-panel-summary" aria-labelledby="people-tab-summary" hidden={activePeopleTab !== "summary"}>
           <h2 className="section-title">Cohort summary</h2>
-          {people.length > 0 ? <PeopleSummary people={people} viewer={profile} cloud={cloud} remoteIds={remoteIds} navigate={navigate} /> : <p className="muted">No profiles available to summarise.</p>}
+          {people.length > 0 ? (
+            <div className="people-directory-tiles people-cohort-summaries">
+              {[...cohortIds(people), ...(people.some(person => !person.cohortId?.trim()) ? ["Unassigned"] : [])].map(cohort => {
+                const members = people.filter(person => cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort);
+                return <details className="people-directory-group" key={cohort}>
+                  <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="chart" size={22} /></span><span className="directory-tile-copy"><strong>{cohort}</strong><small>Progress, activity and assessment summary</small></span><span className="directory-tile-count">{members.length}</span></summary>
+                  <PeopleSummary people={members} viewer={profile} cloud={cloud} remoteIds={remoteIds} navigate={navigate} />
+                </details>;
+              })}
+            </div>
+          ) : <p className="muted">No profiles available to summarise.</p>}
         </section>
       )}
       <section role="tabpanel" id="people-panel-online" aria-labelledby="people-tab-online" hidden={activePeopleTab !== "online"}>

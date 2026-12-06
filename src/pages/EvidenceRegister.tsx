@@ -1,21 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadDoc, uploadFile, userPrefix } from "../lib/files";
-import { loadProfiles, loadProgress, usePoe } from "../store";
-import { isAdminRole, type PoeDoc, type Profile, type ProgressState } from "../types";
+import { loadProfiles, usePoe } from "../store";
+import { isAdminRole, type PoeDoc, type Profile } from "../types";
 import { Select } from "../components/Select";
 import { cloudProfileIds, fetchCloudLearnerData, mergeProfileWithCloud, remoteOnlyProfiles, type CloudLearnerData } from "../lib/directory";
 import { Icon } from "../icons";
 import { Modal } from "../components/Modal";
-import { PortfolioDateInput } from "../components/PortfolioDateInput";
-import { DocumentSignature } from "../components/DocumentSignature";
 import { ClientAccessPanel } from "../components/ClientAccessPanel";
 import { useSkillsPortfolio } from "../lib/skillsPortfolio";
-import { SKILLS_PORTFOLIO, portfolioReportHtml, profilePortfolioDefaults, validatePortfolioImport, type PortfolioTable } from "../lib/skillsPortfolioContent";
-import { canSignDocumentField } from "../lib/documentSignatures";
-import { mergeProgressEvidence } from "../lib/progressEvidence";
-import { savedWorkbookAnswers, savedLessonAnswers, savedLessonQuizResults, savedAcademicWorkHtml } from "../lib/academicEvidence";
-import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
-import { WORKBOOK_SPECS } from "../data/workbookSpecs";
+import { SKILLS_PORTFOLIO, profilePortfolioDefaults, validatePortfolioImport } from "../lib/skillsPortfolioContent";
 import "./admin-dashboard.css";
 import "./evidence-register.css";
 
@@ -55,9 +48,6 @@ function SkillsRegister({ profile }: { profile: Profile }) {
   const learners = [...local.map(p => mergeProfileWithCloud(p, cloud)), ...(cloud ? remoteOnlyProfiles(local, cloud.profiles) : [])].filter(p => p.role === "Learner").sort((a, b) => a.name.localeCompare(b.name));
   const [learnerId, setLearnerId] = useState("");
   const learner = learners.find(p => p.id === learnerId) ?? learners[0];
-  const aliases = learner ? [...cloudProfileIds(learner, cloud)] : [];
-  const lessonEvidence = useSavedLessonQuizzes(aliases, refresh);
-  const progress = aliases.reduce<ProgressState>((result, id) => mergeProgressEvidence(mergeProgressEvidence(result, loadProgress(id)), cloud?.progress[id] ?? { units: {} }), { units: {} });
   const record = useSkillsPortfolio(learner?.id ?? "");
   const { docs: localDocs, saveDoc } = usePoe(learner?.id ?? "");
   const cloudDocs = learner ? Object.assign({}, ...[...cloudProfileIds(learner, cloud)].map(id => cloud?.poe[id] ?? {})) as Record<string, PoeDoc> : {};
@@ -79,18 +69,7 @@ function SkillsRegister({ profile }: { profile: Profile }) {
     });
   });
   const values = { ...(learner ? profilePortfolioDefaults(learner) : {}), ...linkedDocuments, ...record.values };
-  const [sectionId, setSectionId] = useState(SKILLS_PORTFOLIO[0].id);
-  const [search, setSearch] = useState("");
   const [registerTab, setRegisterTab] = useState<"evidence" | "client">("evidence");
-  const section = SKILLS_PORTFOLIO.find(section => section.id === sectionId);
-  const unitId = section?.title.match(/^Unit standard (\d+)$/)?.[1];
-  const unitProgress = unitId ? progress.units[unitId] : undefined;
-  const unitLessons = unitId ? lessonEvidence.lessons[unitId] ?? [] : [];
-  const workbookAnswerCount = savedWorkbookAnswers(unitProgress).length;
-  const lessonAnswerCount = savedLessonAnswers(unitLessons).length;
-  const completedQuizCount = savedLessonQuizResults(unitLessons).filter(quiz => quiz.completed).length;
-  const platformWorkLoading = loading || lessonEvidence.loading;
-  const hasPlatformWork = workbookAnswerCount > 0 || lessonAnswerCount > 0 || completedQuizCount > 0;
   const [upload, setUpload] = useState<{ id: string; label: string; oldId?: string } | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [review, setReview] = useState<{ id: string; label: string; fallback?: PoeDoc; oldId?: string } | null>(null);
@@ -125,18 +104,6 @@ function SkillsRegister({ profile }: { profile: Profile }) {
     return value && typeof value === "object" && !Array.isArray(value) ? value : fallback ? { doc: fallback } : undefined;
   }
   const reviewItem = review ? attachmentRecord(review.id, review.fallback) : undefined;
-  function signatureCapture(key: string, label: string) {
-    const canSign = canSignDocumentField(profile.role, label);
-    const value = values[key];
-    return <DocumentSignature
-      className="portfolio-register-signature"
-      value={typeof value === "string" ? value : ""}
-      savedSignature={canSign ? profile.signatureImage : undefined}
-      label={label}
-      editable={canSign && !disabled}
-      onChange={value => record.update(key, value)}
-    />;
-  }
   function attachment(id: string, label: string, fallback?: PoeDoc, oldId?: string) {
     const item = attachmentRecord(id, fallback);
     return <div className={`portfolio-evidence${item ? " has-document" : " is-empty"}`} key={id}>
@@ -148,50 +115,6 @@ function SkillsRegister({ profile }: { profile: Profile }) {
       {!item && existingDocuments.length > 0 && <button type="button" className="btn ghost evidence-icon-action" aria-label="Use existing document" title={`Use existing document: ${label}`} disabled={disabled} onClick={() => { setExistingKey(""); setExistingTarget({ id, label }); }}><Icon name="folder" size={16} /></button>}
     </div>;
   }
-  function renderTable(block: PortfolioTable) {
-    const stored = values[`extra.${block.id}`];
-    const extra = Array.isArray(stored) ? stored : [];
-    const templateRows = sectionId === "section-7" && block.id === "s7-652"
-      ? [...block.rows.slice(0, 5), ...block.rows.slice(5).filter(row => row.some(cell => Boolean(values[cell.id])))]
-      : block.rows;
-    const rows = [...templateRows, ...extra.map((row, ri) => row.map((text, ci) => ({ id: `${block.id}-extra-${ri}-${ci}`, text, fixed: false })))];
-    const results = block.headers.some(header => /C\s*\/\s*NYC/i.test(header));
-    function cellControl(cell: { id: string; text: string }, ri: number, ci: number) {
-      const header = block.headers[ci] ?? "Value";
-      const value = ri < templateRows.length ? String(values[cell.id] ?? "") : cell.text;
-      const onChange = (value: string) => {
-        if (ri < templateRows.length) record.update(cell.id, value);
-        else { const next = extra.map(row => [...row]); next[ri - templateRows.length][ci] = value; record.update(`extra.${block.id}`, next); }
-      };
-      if (/C\s*\/\s*NYC/i.test(header)) {
-        const options = [{ value: "", label: "Not recorded" }, { value: "C", label: "Competent (C)" }, { value: "NYC", label: "Not yet competent (NYC)" }, { value: "Recognised", label: "Recognised" }];
-        if (value && !options.some(option => option.value === value)) options.push({ value, label: value });
-        return <Select ariaLabel={`${header}, row ${ri + 1}`} value={value} options={options} disabled={disabled} onChange={onChange} />;
-      }
-      const label = `${header}, row ${ri + 1}`;
-      if (/\bdates?\b/i.test(header)) return <PortfolioDateInput label={label} value={value} disabled={disabled} onChange={onChange} />;
-      if (/signature/i.test(header)) {
-        const canSign = canSignDocumentField(profile.role, header);
-        return <DocumentSignature
-          className="portfolio-register-signature"
-          value={value}
-          savedSignature={canSign ? profile.signatureImage : undefined}
-          label={label}
-          editable={canSign && !disabled}
-          onChange={onChange}
-        />;
-      }
-      return /description|finding|outcome|activities|scope|details|criteria|information|recorded|completed|parties|control/i.test(header)
-        ? <textarea aria-label={label} disabled={disabled} rows={1} value={value} onChange={event => onChange(event.target.value)} />
-        : <input type="text" aria-label={label} placeholder={sectionId === "section-3" ? "Add reference or note" : undefined} disabled={disabled} value={value} onChange={event => onChange(event.target.value)} />;
-    }
-    return <div className="portfolio-table" key={block.id}><div className="card poe-table-card"><table className={`data poe-table portfolio-data-table${results ? " portfolio-results-table" : ""}${sectionId === "section-3" ? " portfolio-administration-table" : ""}`}>
-      {sectionId === "section-3" && <colgroup><col style={{ width: "36%" }} /><col style={{ width: "22%" }} /><col style={{ width: "42%" }} /></colgroup>}
-      {results && <colgroup><col style={{ width: "11%" }} /><col style={{ width: "8%" }} /><col style={{ width: "25%" }} /><col style={{ width: "27%" }} /><col style={{ width: "29%" }} /></colgroup>}
-      <thead><tr>{block.headers.map((header, i) => <th key={i}>{header}</th>)}<th>Evidence & verification</th></tr></thead>
-      <tbody>{rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => <td key={cell.id}>{cell.fixed ? cell.text : cellControl(cell, ri, ci)}</td>)}<td>{attachment(`doc.${sectionId}.${block.id}-${ri}`, row[0]?.text || `${section?.title ?? "Portfolio"} row ${ri + 1}`)}</td></tr>)}</tbody>
-    </table></div><button type="button" className="btn ghost" disabled={disabled} onClick={() => record.update(`extra.${block.id}`, [...extra, block.headers.map(() => "")])}>+ Add row</button></div>;
-  }
   async function importData(file: File) {
     if (!learner) return;
     try {
@@ -200,7 +123,6 @@ function SkillsRegister({ profile }: { profile: Profile }) {
       setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Import failed."); }
   }
-  const filtered = SKILLS_PORTFOLIO.filter(item => `${item.title} ${item.blocks.filter(block => block.kind === "text").map(block => block.text).join(" ")}`.toLowerCase().includes(search.toLowerCase()));
   const learnerInitials = learner?.name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() ?? "LD";
   return <div className="admin-overview evidence-register-page">
     <header className="evidence-register-banner">
@@ -220,8 +142,6 @@ function SkillsRegister({ profile }: { profile: Profile }) {
         <button type="button" className="btn primary" disabled={disabled} onClick={() => void record.save()}>{record.saving ? "Saving…" : "Save changes"}</button>
         <button type="button" className="btn ghost" disabled={disabled} onClick={() => learner && downloadText(filename("Skills-Evidence", ".json", learner.name), JSON.stringify({ format: "itss-skills-portfolio-v1", learnerId: learner.id, learner: learner.name, exportedAt: new Date().toISOString(), values }, null, 2), "application/json")}>Export data</button>
         <button type="button" className="btn ghost" disabled={disabled} onClick={() => importInput.current?.click()}>Import data</button>
-        <button type="button" className="btn ghost" disabled={disabled} onClick={() => learner && downloadText(filename("Skills-Portfolio", ".html", learner.name), portfolioReportHtml(learner, values, profile.signatureImage), "text/html;charset=utf-8")}>Download portfolio</button>
-        <button type="button" className="btn ghost" disabled={disabled} onClick={() => { if (!learner) return; const view = window.open("", "_blank"); if (view) { view.document.write(portfolioReportHtml(learner, values, profile.signatureImage)); view.document.close(); view.focus(); view.print(); } }}>Print / save PDF</button>
       </div>
       <p role="status" aria-live="polite">{record.loading ? "Loading portfolio…" : record.saving ? "Saving changes…" : record.dirty ? "Unsaved changes — draft retained on this device." : "All changes saved."}</p>
     </div>
@@ -233,46 +153,8 @@ function SkillsRegister({ profile }: { profile: Profile }) {
     {registerTab === "client" ? <ClientAccessPanel learners={learners} cloud={cloud} /> : <>
     {!loading && !learners.length && <p className="card">No learners are available.</p>}
     {learner && <div className="portfolio-layout">
-      <nav className="card portfolio-navigation" aria-label="Portfolio sections">
-        <label className="portfolio-field">Find a section<input type="search" placeholder="Title or unit standard" value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <Select value={sectionId} ariaLabel="Portfolio section" options={[...filtered.map(item => ({ value: item.id, label: `${SKILLS_PORTFOLIO.indexOf(item) + 1}. ${item.title}` })), { value: "existing", label: "Existing evidence checklist" }]} onChange={setSectionId} />
-        <p className="muted">50 portfolio sections · records are saved separately for each learner.</p>
-      </nav>
-      <section className="card portfolio-content" aria-label={section?.title ?? "Existing evidence checklist"} aria-busy={record.loading}>
-        {section ? <>{section.id === "section-1" ? <div className="portfolio-overview-heading"><h2>{section.title}</h2>{section.blocks.slice(0, 2).map(block => block.kind === "text" ? <span key={block.id}>{block.text}</span> : null)}</div> : <h2 className="section-title">{section.title}</h2>}
-        {section.id === 'section-50' && <div className="portfolio-table"><h3>All learners on the platform</h3>
-          <button type="button" className="btn ghost" onClick={() => {
-            const rows = [['Learner','Email','Employer','Profile created','Last sign-in'], ...learners.map(p => [p.name,p.enrolment?.email ?? '',p.enrolment?.employer ?? '',p.createdAt,p.lastLogin ?? ''])];
-            downloadText('learner-register.csv', rows.map(row => row.map(cell => '"' + String(cell).replace(/"/g,'""') + '"').join(',')).join('\n'), 'text/csv;charset=utf-8');
-          }}>Download learner register CSV</button>
-          <div className="poe-table-card"><table className="data poe-table"><thead><tr><th>Learner</th><th>Email</th><th>Employer / host</th><th>Recorded units</th></tr></thead><tbody>{learners.map(p => <tr key={p.id}><td>{p.name}</td><td>{p.enrolment?.email ?? '—'}</td><td>{p.enrolment?.employer ?? '—'}</td><td>{Object.keys(cloud?.progress[p.id]?.units ?? {}).length}</td></tr>)}</tbody></table></div>
-        </div>}
-        {unitId && <aside className="portfolio-live-evidence" aria-label="Recorded platform work">
-          <div className="portfolio-live-summary"><h3>Recorded platform work</h3>
-            <p>{platformWorkLoading ? "Loading saved learner work..." : hasPlatformWork
-              ? `${workbookAnswerCount} workbook answers \u00b7 ${lessonAnswerCount} lesson-quiz answers \u00b7 ${completedQuizCount} completed quizzes`
-              : lessonEvidence.error ? "Saved learner work could not be fully loaded." : "No saved workbook or lesson-quiz work for this unit yet."}</p>
-            {lessonEvidence.error && <p role="alert">{lessonEvidence.error}</p>}
-          </div>
-          {hasPlatformWork && <button type="button" className="btn ghost" disabled={platformWorkLoading || !learner} onClick={() => learner && downloadText(filename(`US-${unitId}-Saved-Work`, ".html", learner.name), `<!doctype html><html><meta charset="utf-8"><title>Saved learner work</title>${savedAcademicWorkHtml(unitProgress, WORKBOOK_SPECS[unitId], unitLessons)}</html>`, "text/html;charset=utf-8")}>Download recorded learner work</button>}
-        </aside>}
-        <div className="portfolio-fields">{section.blocks.map((block, index) => {
-          if (section.id === "section-1" && index < 2 && block.kind === "text") return null;
-          if (block.kind === "text") return /^h/.test(block.level) ? <h3 key={block.id}>{block.text}</h3> : <p key={block.id}>{block.text}</p>;
-          if (block.kind === "table") return renderTable(block);
-          const value = values[block.id];
-          if (block.type === "checkbox") return <label className="portfolio-check" key={block.id}><input type="checkbox" checked={value === true} disabled={disabled} onChange={event => record.update(block.id, event.target.checked)} />{block.label}</label>;
-          if (/signature/i.test(block.label)) return <div className="portfolio-signature-field" key={block.id}>
-            <label className="portfolio-field">{block.label}<input type="text" aria-label={`${block.label} text`} value={String(value ?? "")} disabled={disabled} onChange={event => record.update(block.id, event.target.value)} /></label>
-            <div className="portfolio-signature-capture"><span>Handwritten signature</span>{signatureCapture(`signature.${block.id}`, block.label)}</div>
-          </div>;
-          return <label className="portfolio-field" key={block.id}>{block.label}{block.type === "select" ? <Select ariaLabel={block.label} value={String(value ?? "")} disabled={disabled} options={block.options ?? []} onChange={value => record.update(block.id, value)} />
-            : /\bdates?\b/i.test(block.label) || block.type === "date" ? <PortfolioDateInput label={block.label} value={String(value ?? "")} disabled={disabled} onChange={value => record.update(block.id, value)} />
-            : block.type === "textarea" ? <textarea value={String(value ?? "")} disabled={disabled} onChange={event => record.update(block.id, event.target.value)} />
-            : <input type="text" value={String(value ?? "")} disabled={disabled} onChange={event => record.update(block.id, event.target.value)} />}</label>;
-        })}</div><h3>Section evidence</h3>{attachment(`doc.${section.id}.supporting`, section.title)}
-          <div className="portfolio-bottom-nav"><button type="button" className="btn ghost" disabled={SKILLS_PORTFOLIO.indexOf(section) === 0} onClick={() => setSectionId(SKILLS_PORTFOLIO[SKILLS_PORTFOLIO.indexOf(section) - 1].id)}>Previous section</button><span>{SKILLS_PORTFOLIO.indexOf(section) + 1} / 50</span><button type="button" className="btn ghost" disabled={SKILLS_PORTFOLIO.indexOf(section) === 49} onClick={() => setSectionId(SKILLS_PORTFOLIO[SKILLS_PORTFOLIO.indexOf(section) + 1].id)}>Next section</button></div>
-        </> : <><h2 className="section-title">Existing evidence checklist</h2>{existingItems.map(label => { const key = oldKey(label); return <div className="portfolio-legacy-item" key={key}><h3>{label}</h3>{attachment(`doc.existing.${key}`, label, docs[key] ?? (label === "Certified ID copy" ? docs["id-copy"] ?? docs["gm-id-copy"] : undefined), key)}</div>; })}</>}
+      <section className="card portfolio-content" aria-label="Evidence checklist" aria-busy={record.loading}>
+        <h2 className="section-title">Evidence checklist</h2>{existingItems.map(label => { const key = oldKey(label); return <div className="portfolio-legacy-item" key={key}><h3>{label}</h3>{attachment(`doc.existing.${key}`, label, docs[key] ?? (label === "Certified ID copy" ? docs["id-copy"] ?? docs["gm-id-copy"] : undefined), key)}</div>; })}
       </section>
     </div>}
     </>}

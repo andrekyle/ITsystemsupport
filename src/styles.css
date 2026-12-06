@@ -21879,3 +21879,36 @@ body:has(.poe-preview-panel) .poe-table.moderator-view .poe-assessor-decision sm
 body:has(.poe-preview-panel) .poe-table.moderator-view .poe-item-moderation-panel { padding:4px; gap:4px; font-size:11px; }
 body:has(.poe-preview-panel) .poe-table.moderator-view .poe-moderation-audit { flex-wrap:wrap; gap:2px; }
 body:has(.poe-preview-panel) .poe-table.moderator-view .poe-moderation-audit span { text-align:left; }
+
+/* Directory tiles and expanded sections share the same visual hierarchy. */
+.people-directory-tiles { gap:14px; }
+.people-directory-tiles > .people-directory-group > summary { min-height:96px; padding:18px 20px; flex-wrap:nowrap; gap:14px; }
+.people-directory-tiles > .people-directory-group > summary .directory-tile-icon { display:grid; place-items:center; flex:0 0 42px; height:42px; border-radius:10px; background:color-mix(in srgb,var(--azure) 8%,var(--surface)); color:var(--azure); }
+.people-directory-tiles > .people-directory-group > summary .directory-tile-copy { display:grid; gap:5px; min-width:0; flex:1; color:var(--ink); font-size:15px; }
+.directory-tile-copy strong { font-size:15px; font-weight:600; line-height:1.3; }
+.directory-tile-copy small { color:var(--ink-3); font-size:12px; font-weight:400; line-height:1.4; }
+.people-directory-tiles > .people-directory-group > summary .directory-tile-count,
+.people-directory-cohort-title .directory-tile-count { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:24px; padding:0 7px; border-radius:6px; background:var(--surface-2); color:var(--ink-2); font-size:12px; font-weight:600; }
+.people-directory-tiles > .people-directory-group > summary::after { margin-left:2px; flex-shrink:0; color:var(--ink-3); }
+.people-directory-tiles > .people-directory-group[open] > summary { min-height:76px; background:var(--surface); }
+.people-directory-tiles .people-directory-cohort { margin:12px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.people-directory-tiles .people-directory-cohort > summary { padding:12px 16px; font-size:13px; gap:10px; background:var(--surface-2); }
+.people-directory-cohort:not([open]) > summary { border-bottom:0; }
+.people-directory-tiles .people-directory-row { padding:12px 16px; gap:12px; }
+.people-directory-tiles .people-directory-row:last-child { border-bottom:0; }
+.people-directory-tiles .profile-info .nm { font-size:14px; font-weight:600; }
+.people-directory-tiles .profile-info .rl,
+.people-directory-tiles .directory-caption { font-size:11px; line-height:1.5; }
+.people-directory-tiles .directory-value { font-size:13px; }
+.people-directory-tiles .directory-activity .chip { font-size:11px; font-weight:500; }
+.people-cohort-summaries .summary-card { max-width:none; margin:0!important; padding:18px; border:0; border-radius:0; box-shadow:none; }
+.people-cohort-summaries .summary-filters { background:var(--surface-2); padding:10px; }
+@media (min-width:761px) {
+  .people-directory-tiles .profile-row.people-directory-row { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.6fr) 18px; }
+  .people-directory-tiles .profile-row.people-directory-row:not(.has-docs-column) { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 18px; }
+}
+@media (max-width:600px) {
+  .people-directory-tiles > .people-directory-group > summary { padding:14px; gap:10px; }
+  .people-directory-tiles .people-directory-cohort { margin:8px; }
+  .people-cohort-summaries .summary-card { padding:12px; }
+}
