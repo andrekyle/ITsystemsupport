@@ -90,7 +90,7 @@ async function test() {
   assert(!document.querySelector(".poe-item-cell")?.textContent?.includes("Not yet competent"), "Cleared decisions are not falsely shown as not competent");
   await click("View feedback");
   assert(document.querySelector(".poe-version-switcher")?.textContent?.includes("read-only"), "Feedback opens the preserved version");
-  await click("Edit current working version");
+  await click("Edit current");
   assert(!document.querySelector(".poe-version-switcher")?.textContent?.includes("read-only"), "Assessor can return directly to the editable version");
   assert(document.querySelector(".poe-review-actions"), "Assessor decision controls remain available during corrections");
   await render(assessor);

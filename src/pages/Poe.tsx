@@ -1187,7 +1187,7 @@ export function PoePage({ profile }: { profile: Profile }) {
               </div>
             </header>
             <div className="poe-version-switcher">
-              <label htmlFor="poe-document-version">Document version</label>
+              <label htmlFor="poe-document-version">Version</label>
                 <Select id="poe-document-version" ariaLabel="Document version" disabled={stampBusy || pdfMarks.length > 0 || pdfComments.length > 0}
                   value={preview.historical ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(version => version.doc.path ? version.doc.path === preview.doc.path : version.doc.uploadedAt === preview.doc.uploadedAt && version.doc.name === preview.doc.name)?.id ?? "current" : "current"}
                   onChange={value => {
@@ -1203,8 +1203,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                     })),
                   ]}
                 />
-              {preview.historical && <small>Saved version · read-only. Select the current working version to make corrections.</small>}
-              {preview.historical && (canReview || moderationEditable) && <button className="btn primary sm" onClick={() => void previewDoc(preview.originalDoc, preview.itemId, undefined, preview.documentKey)}>Edit current working version</button>}
+              {preview.historical && <div className="poe-version-actions">
+                <small>read-only</small>
+                {(canReview || moderationEditable) && <button type="button" className="poe-version-edit" aria-label="Edit current working version" onClick={() => void previewDoc(preview.originalDoc, preview.itemId, undefined, preview.documentKey)}>Edit current</button>}
+              </div>}
               {viewReviews[preview.itemId]?.correction?.note && <p>Correction requested: {viewReviews[preview.itemId].correction!.note}</p>}
             </div>
             {commentComposerOpen && <div className="poe-comment-composer">
