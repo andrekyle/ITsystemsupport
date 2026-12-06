@@ -184,6 +184,15 @@ export function PoePage({ profile }: { profile: Profile }) {
   };
   const canReview = assignedAssessor && (deliveryRecord?.status === "awaiting-assessment" || (deliveryRecord?.status === "returned" && deliveryRecord.returnedTo !== "Facilitator"));
   const moderationEditable = canModerate && deliveryRecord?.status === "awaiting-moderation";
+  const moderationStatusMessage = !canModerate
+    ? "You are not assigned to moderate this learner in this cohort and qualification."
+    : deliveryRecord?.status === "moderated"
+      ? "Moderation is complete. These decisions are read-only."
+      : deliveryRecord?.status === "returned" && deliveryRecord.returnedTo === "Assessor"
+        ? "This submission was returned to the assessor for correction and must be resubmitted for moderation."
+        : deliveryRecord?.status === "returned" && deliveryRecord.returnedTo === "Facilitator"
+          ? "This submission was returned to the facilitator for correction and must be resubmitted for assessment."
+          : "The assessor must submit this learner's assessment for moderation in the Programme Delivery Tracker first.";
   const facilitatorCorrection = (isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && deliveryRecord?.status === "returned" && deliveryRecord.returnedTo === "Facilitator";
   const canEdit = facilitatorCorrection || ((safeViewId === profile.id || isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && (!deliveryRecord || deliveryRecord.status === "draft"));
   const staffEvidenceUpload = canEdit && safeViewId !== profile.id;
@@ -1164,7 +1173,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       <button aria-pressed={selectedModerationStatus === "returned"} disabled={!moderationEditable} className={selectedModerationStatus === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, "returned")}>Refer for corrective action</button>
                     </div>
                     {moderationEditable && !canUpholdPoeResult(rev) && <small className="mini-note" role="status">Complete marking and save the assessor and moderator stamps before upholding this result.</small>}
-                    {!moderationEditable && <small className="mini-note" role="status">{!canModerate ? "You are not assigned to moderate this learner in this cohort and qualification." : "The assessor must submit this learner's assessment for moderation in the Programme Delivery Tracker first."}</small>}
+                    {!moderationEditable && <small className="mini-note" role="status">{moderationStatusMessage}</small>}
                     <div className="poe-moderation-note-field">
                       <span>Moderator note {selectedModerationStatus === "returned" && <em>Required</em>}</span>
                       <textarea

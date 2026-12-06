@@ -239,6 +239,7 @@ async function test() {
   await open(moderator);
   assert(document.querySelector(".poe-grade-editor")?.textContent?.includes("Final grade: 14/20"),"Final approved grade shown after moderation");
   assert(!document.querySelector('input[aria-label="Marks earned"]'),"Final approved grade is read-only");
+  assert(document.querySelector(".poe-item-moderation-panel")?.textContent?.includes("Moderation is complete. These decisions are read-only."),"Completed moderation is not described as awaiting assessor submission");
   await aria("Document version");
   const historical = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(e=>e.textContent?.includes("Moderator V1"));
   assert(historical,"Prior moderation version available"); historical!.click(); await tick();
