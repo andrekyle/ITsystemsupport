@@ -865,6 +865,7 @@ export function StudentsPage({
         </div>
       )}
 
+      <div className="people-directory-tiles">
       {directoryLearners.length > 0 && (
         <details className="people-directory-group" aria-label="Learners by cohort">
           <summary className="people-directory-group-title">Learners by Cohort <span>({directoryLearners.length})</span></summary>
@@ -893,6 +894,7 @@ export function StudentsPage({
           {directoryAdmins.map(renderDirectoryPerson)}
         </details>
       )}
+      </div>
       </section>
       {isPrivileged && (
         <section role="tabpanel" id="people-panel-summary" aria-labelledby="people-tab-summary" hidden={activePeopleTab !== "summary"}>

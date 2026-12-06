@@ -3807,6 +3807,27 @@ td .with-ico .ico {
   border-radius: 12px;
 }
 
+.people-directory-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 20px;
+}
+.people-directory-tiles > .people-directory-group { margin-top: 0; background: var(--surface); }
+.people-directory-tiles > .people-directory-group > summary {
+  min-height: 116px;
+  padding: 20px;
+  flex-wrap: wrap;
+  align-content: center;
+  transition: background .15s;
+}
+.people-directory-tiles > .people-directory-group > summary:hover { background: var(--surface-2); }
+.people-directory-tiles > .people-directory-group > summary:focus-visible { outline: 2px solid var(--azure); outline-offset: -3px; }
+.people-directory-tiles > .people-directory-group > summary span { color: var(--azure); font-size: 20px; font-weight: 600; }
+.people-directory-tiles > .people-directory-group[open] { grid-column: 1 / -1; }
+.people-directory-tiles > .people-directory-group[open] > summary { min-height: 56px; padding: 14px 20px; }
+
 .people-directory-group-title,
 .people-directory-cohort-title {
   margin: 0;
