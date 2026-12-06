@@ -81,6 +81,7 @@ export function PoePdfPreview({
   onRemoveMark,
   handwritingEnabled,
   onMoveComment,
+  onRemoveComment,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -95,6 +96,7 @@ export function PoePdfPreview({
   onRemoveMark?: (mark: PoePdfMark) => void;
   handwritingEnabled?: boolean;
   onMoveComment?: (comment: PoePdfComment, next: PoePdfComment) => void;
+  onRemoveComment?: (comment: PoePdfComment) => void;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -136,6 +138,7 @@ export function PoePdfPreview({
           onRemoveMark={onRemoveMark}
           handwritingEnabled={handwritingEnabled}
           onMoveComment={onMoveComment}
+          onRemoveComment={onRemoveComment}
           onPlaceMark={onPlaceMark}
           onPlaceComment={onPlaceComment}
         />
@@ -157,6 +160,7 @@ function PoePdfPage({
   onRemoveMark,
   handwritingEnabled,
   onMoveComment,
+  onRemoveComment,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -172,6 +176,7 @@ function PoePdfPage({
   onRemoveMark?: (mark: PoePdfMark) => void;
   handwritingEnabled?: boolean;
   onMoveComment?: (comment: PoePdfComment, next: PoePdfComment) => void;
+  onRemoveComment?: (comment: PoePdfComment) => void;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -409,6 +414,7 @@ function PoePdfPage({
           onPointerCancel={() => {drag.current=null;setDragPosition(null);}}
           onClick={event => event.stopPropagation()}
           onKeyDown={event => {
+            if (onRemoveComment && (event.key==="Delete" || event.key==="Backspace")) {event.preventDefault();event.stopPropagation();onRemoveComment(comment);return;}
             if (!onMoveComment || !comment.handwritten || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) return;
             event.preventDefault();
             onMoveComment(comment,{...comment,x:Math.max(8,Math.min(viewport.width/viewport.scale-100,comment.x+(event.key==="ArrowRight"?2:event.key==="ArrowLeft"?-2:0))),y:Math.max(100,Math.min(viewport.height/viewport.scale-8,comment.y+(event.key==="ArrowUp"?2:event.key==="ArrowDown"?-2:0)))});
@@ -420,7 +426,7 @@ function PoePdfPage({
             borderColor: color.hex,
             ...(comment.handwritten ? {fontSize:18 * viewport.scale, lineHeight:`${24 * viewport.scale}px`, width:Math.min(220, viewport.width / viewport.scale - comment.x - 12) * viewport.scale} : {}),
           }}
-        >{comment.text}</div>;
+        ><span>{comment.text}</span>{onRemoveComment && <button type="button" className="poe-note-remove poe-toolbar-icon" aria-label="Remove note" data-tooltip="Remove note" onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();onRemoveComment(comment);}}><Icon name="close" size={14} /></button>}</div>;
       })}
       {error && <p className="poe-pdf-page-error" role="alert">Page {pageNumber}: {error}</p>}
     </div>

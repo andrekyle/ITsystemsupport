@@ -216,15 +216,21 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [markKind, setMarkKind] = useState<"check" | "cross">("check");
   const markLabel = markKind === "cross" ? "crosses" : "checkmarks";
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
-  const [markUndo, setMarkUndo] = useState<PoePdfMark[][]>([]);
-  const [markRedo, setMarkRedo] = useState<PoePdfMark[][]>([]);
+  const [markUndo, setMarkUndo] = useState<{ marks: PoePdfMark[]; comments: PoePdfComment[] }[]>([]);
+  const [markRedo, setMarkRedo] = useState<{ marks: PoePdfMark[]; comments: PoePdfComment[] }[]>([]);
   function editMarks(next: PoePdfMark[]) {
     setAnnotationDirty(true);
-    setMarkUndo(history => [...history, pdfMarks]);
+    setMarkUndo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
     setMarkRedo([]);
     setPdfMarks(next);
   }
   const [pdfComments, setPdfComments] = useState<PoePdfComment[]>([]);
+  function editComments(next: PoePdfComment[]) {
+    setMarkUndo(history => [...history, {marks:pdfMarks, comments:pdfComments}]);
+    setMarkRedo([]);
+    setAnnotationDirty(true);
+    setPdfComments(next);
+  }
   const [gradeEarned, setGradeEarned] = useState("");
   const [gradePossible, setGradePossible] = useState("");
   const [removingMarks, setRemovingMarks] = useState(false);
@@ -1274,20 +1280,22 @@ export function PoePage({ profile }: { profile: Profile }) {
                     >
                       <Icon name="chat" size={16} />
                     </button>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Undo last mark" data-tooltip="Undo mark change" disabled={stampBusy || !markUndo.length} onClick={() => {
-                      setMarkRedo(history => [...history, pdfMarks]);
-                      setPdfMarks(markUndo[markUndo.length - 1]);
+                    <button type="button" className="poe-toolbar-icon" aria-label="Undo last mark" data-tooltip="Undo annotation change" disabled={stampBusy || !markUndo.length} onClick={() => {
+                      setMarkRedo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
+                      setPdfMarks(markUndo[markUndo.length - 1].marks);
+                      setPdfComments(markUndo[markUndo.length - 1].comments);
                       setMarkUndo(history => history.slice(0, -1));
                       setAnnotationDirty(true);
-                      if (annotationSource) void stampPreviewPdf(markUndo[markUndo.length - 1], pdfComments, false, true);
+                      if (annotationSource) void stampPreviewPdf(markUndo[markUndo.length - 1].marks, markUndo[markUndo.length - 1].comments, false, true);
                       else setMarkActionFeedback("Mark change undone.");
                     }}><Icon name="undo" size={16} /></button>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Redo last mark" data-tooltip="Redo mark change" disabled={stampBusy || !markRedo.length} onClick={() => {
-                      setMarkUndo(history => [...history, pdfMarks]);
-                      setPdfMarks(markRedo[markRedo.length - 1]);
+                    <button type="button" className="poe-toolbar-icon" aria-label="Redo last mark" data-tooltip="Redo annotation change" disabled={stampBusy || !markRedo.length} onClick={() => {
+                      setMarkUndo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
+                      setPdfMarks(markRedo[markRedo.length - 1].marks);
+                      setPdfComments(markRedo[markRedo.length - 1].comments);
                       setMarkRedo(history => history.slice(0, -1));
                       setAnnotationDirty(true);
-                      if (annotationSource) void stampPreviewPdf(markRedo[markRedo.length - 1], pdfComments, false, true);
+                      if (annotationSource) void stampPreviewPdf(markRedo[markRedo.length - 1].marks, markRedo[markRedo.length - 1].comments, false, true);
                       else setMarkActionFeedback("Mark change restored.");
                     }}><Icon name="redo" size={16} /></button>
                     <button
@@ -1404,14 +1412,19 @@ export function PoePage({ profile }: { profile: Profile }) {
                     ? `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} ${mark.kind === "cross" ? "cross" : "checkmark"} added. Finish placement to save.`
                     : `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} ${mark.kind === "cross" ? "cross" : "checkmark"} added.`);
                 }}
+                onRemoveComment={!preview.historical && (canReview || moderationEditable) && !stampBusy ? comment => {
+                  const next=pdfComments.filter(item=>item!==comment);
+                  editComments(next);
+                  if (annotationSource) void stampPreviewPdf(pdfMarks,next,false,true);
+                } : undefined}
                 onMoveComment={!preview.historical && (canReview || moderationEditable) && !stampBusy ? (comment,next) => {
                   const comments=pdfComments.map(item=>item===comment?next:item);
-                  setPdfComments(comments); setAnnotationDirty(true);
+                  editComments(comments);
                   if (annotationSource) void stampPreviewPdf(pdfMarks,comments,false,true);
                 } : undefined}
                 onPlaceComment={(comment) => {
                   const nextComments = [...pdfComments, comment];
-                  setPdfComments(nextComments);
+                  editComments(nextComments);
                   setCommentDraft("");
                   setPlacingComment(false);
                   setHandwritingEnabled(false);

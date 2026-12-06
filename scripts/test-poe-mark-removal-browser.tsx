@@ -179,6 +179,15 @@ async function test() {
   await until(()=>current().assessmentStamp!==beforeNote,"handwriting saved");
   assert(current().assessmentStamp?.annotations?.comments.some(c=>c.handwritten && c.text==="Please explain this answer"),"Handwriting metadata persists");
   assert(await pixels(current().assessmentStamp!,"red")>await pixels(third,"red"),"Handwriting is embedded in the saved PDF");
+  await aria("Undo last mark"); await autoSaved();
+  assert(!current().assessmentStamp!.annotations!.comments.some(c=>c.handwritten),"Undo removes added note");
+  await aria("Redo last mark"); await autoSaved();
+  assert(current().assessmentStamp!.annotations!.comments.some(c=>c.handwritten),"Redo restores added note");
+  await aria("Remove note"); await autoSaved();
+  assert(!current().assessmentStamp!.annotations!.comments.some(c=>c.handwritten),"Remove button deletes saved text");
+  assert(await pixels(current().assessmentStamp!,"red")===await pixels(third,"red"),"Removed note disappears from exported PDF");
+  await aria("Undo last mark"); await autoSaved();
+  assert(current().assessmentStamp!.annotations!.comments.some(c=>c.handwritten),"Undo restores deleted text");
   const savedNote=current().assessmentStamp!.annotations!.comments.find(c=>c.handwritten)!;
   const beforeMove=current().assessmentStamp;
   const movable=document.querySelector<HTMLElement>('[aria-label="Move handwritten note"]')!;
@@ -198,6 +207,8 @@ async function test() {
   assert(current().moderationStamp!.annotations!.comments.some(c=>c.text==="Internal moderation note" && c.colorId==="qmsModerator"),"Internal moderation notes default to green");
   await aria("Place External moderator (Purple) checkmarks");
   await aria("Handwritten note"); await place(.6,.4);
+  if (!document.querySelector('textarea[aria-label="Handwritten note"]')) { await tick(); await place(.6,.4); }
+  await until(()=>document.querySelector('textarea[aria-label="Handwritten note"]'),"external note editor");
   const externalInput=document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Handwritten note"]')!;
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(externalInput,"External moderation note");
   externalInput.dispatchEvent(new Event("input",{bubbles:true})); await tick();

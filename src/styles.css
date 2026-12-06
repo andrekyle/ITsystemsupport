@@ -21794,3 +21794,5 @@ body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wra
 .poe-pdf-handwritten[data-movable] { pointer-events:auto; cursor:grab; touch-action:none; user-select:none; }
 .poe-pdf-handwritten[data-movable]:active { cursor:grabbing; }
 .poe-pdf-handwritten[data-movable]:hover,.poe-pdf-handwritten[data-movable]:focus-visible { outline:1px dashed currentColor; outline-offset:3px; }
+
+.poe-note-remove { position:absolute; right:-24px; top:0; width:22px; min-width:22px; height:22px; min-height:22px; padding:0; pointer-events:auto; background:var(--surface); border:1px solid var(--border); border-radius:5px; color:var(--red); }
