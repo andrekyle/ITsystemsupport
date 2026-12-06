@@ -3800,6 +3800,39 @@ td .with-ico .ico {
   background: transparent;
 }
 
+.people-directory-group {
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.people-directory-group-title,
+.people-directory-cohort h4 {
+  margin: 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.people-directory-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.people-directory-group-title span {
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.people-directory-cohort h4 {
+  padding-left: 28px;
+  font-size: 14px;
+}
+
 .profile-row.people-directory-row:not(.has-docs-column) {
   grid-template-columns: minmax(250px, 1.5fr) minmax(220px, 1fr) 18px;
 }

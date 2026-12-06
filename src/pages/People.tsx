@@ -731,6 +731,58 @@ export function StudentsPage({
       ? all.filter((p) => p.id !== profile.id && isEnrolledInCourse(p))
       : all.filter((p) => p.role === "Learner" && canSeeProfile(profile, p, assignments))
   ).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  const directoryLearners = people.filter(person => person.role === "Learner");
+  const directoryStaff = people.filter(person => person.role !== "Learner" && !isAdminRole(person.role));
+  const directoryAdmins = people.filter(person => isAdminRole(person.role));
+  const learnerCohorts = [
+    ...cohortIds(directoryLearners),
+    ...(directoryLearners.some(person => !person.cohortId?.trim()) ? ["Unassigned"] : []),
+  ];
+  const renderDirectoryPerson = (person: Profile) => {
+    const isRemote = remoteIds.has(person.id);
+    const link = resolveCloudLink(person, cloud);
+    const cloudId = link?.cloudId ?? person.id;
+    const displayed = mergeProfileWithCloud(person, cloud);
+    const localCount = isRemote ? 0 : poeItemCount(loadPoeDocs(person.id));
+    const cloudCount = poeItemCount(cloud?.poe[cloudId] ?? {});
+    const docs = isRemote ? cloudCount : localCount || cloudCount;
+    const online = lastOnlineState(displayed.lastLogin);
+    return (
+      <button
+        key={person.id}
+        className={`profile-row people-directory-row${isPrivileged ? " has-docs-column" : ""}`}
+        onClick={() => navigate({ page: "students", studentId: person.id })}
+      >
+        <span className="directory-identity">
+          <Avatar profile={displayed} />
+          <span className="profile-info">
+            <span className="nm">{displayed.name}</span>
+            <span className="rl">
+              {displayed.role}
+              {isPrivileged && displayed.role === "Learner" && !displayed.enrolment ? " · enrolment form outstanding" : ""}
+            </span>
+          </span>
+        </span>
+        <span className="directory-cell directory-activity">
+          <span className={`chip ${online.tone}`}>{online.label}</span>
+          <span className="directory-caption">
+            {displayed.lastLogin ? fmtDateTime(displayed.lastLogin) : "No sign-in recorded"}
+          </span>
+        </span>
+        {isPrivileged && (
+          <span className="directory-cell directory-docs">
+            <span className="directory-value">
+              {displayed.role === "Learner" ? `${docs} / ${POE_TOTAL}` : "—"}
+            </span>
+            <span className="directory-caption">POE documents</span>
+          </span>
+        )}
+        <span className="chev">
+          <Icon name="chevronRight" size={16} />
+        </span>
+      </button>
+    );
+  };
   const student = route.studentId ? people.find((p) => p.id === route.studentId) : undefined;
 
   if (route.studentId && !student && !directoryLoaded) return <div className="card" role="status" aria-live="polite"><p>Loading student profile…</p></div>;
@@ -813,51 +865,34 @@ export function StudentsPage({
         </div>
       )}
 
-      {people.map((s) => {
-        const isRemote = remoteIds.has(s.id);
-        const link = resolveCloudLink(s, cloud);
-        const cloudId = link?.cloudId ?? s.id;
-        const displayed = mergeProfileWithCloud(s, cloud);
-        const localCount = isRemote ? 0 : poeItemCount(loadPoeDocs(s.id));
-        const cloudCount = poeItemCount(cloud?.poe[cloudId] ?? {});
-        const docs = isRemote ? cloudCount : localCount || cloudCount;
-        const online = lastOnlineState(displayed.lastLogin);
-        return (
-          <button
-            key={s.id}
-            className={`profile-row people-directory-row${isPrivileged ? " has-docs-column" : ""}`}
-            onClick={() => navigate({ page: "students", studentId: s.id })}
-          >
-            <span className="directory-identity">
-              <Avatar profile={displayed} />
-              <span className="profile-info">
-                <span className="nm">{displayed.name}</span>
-                <span className="rl">
-                  {displayed.role}
-                  {isPrivileged && displayed.role === "Learner" && !displayed.enrolment ? " · enrolment form outstanding" : ""}
-                </span>
-              </span>
-            </span>
-            <span className="directory-cell directory-activity">
-              <span className={`chip ${online.tone}`}>{online.label}</span>
-              <span className="directory-caption">
-                {displayed.lastLogin ? fmtDateTime(displayed.lastLogin) : "No sign-in recorded"}
-              </span>
-            </span>
-            {isPrivileged && (
-              <span className="directory-cell directory-docs">
-                <span className="directory-value">
-                  {displayed.role === "Learner" ? `${docs} / ${POE_TOTAL}` : "—"}
-                </span>
-                <span className="directory-caption">POE documents</span>
-              </span>
-            )}
-            <span className="chev">
-              <Icon name="chevronRight" size={16} />
-            </span>
-          </button>
-        );
-      })}
+      {directoryLearners.length > 0 && (
+        <section className="people-directory-group" aria-label="Learners by cohort">
+          <h3 className="people-directory-group-title">Learners by Cohort <span>({directoryLearners.length})</span></h3>
+          {learnerCohorts.map(cohort => {
+            const cohortLearners = directoryLearners.filter(person =>
+              cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort
+            );
+            return (
+              <section className="people-directory-cohort" key={cohort} aria-label={`${cohort} learners`}>
+                <h4>{cohort}</h4>
+                {cohortLearners.map(renderDirectoryPerson)}
+              </section>
+            );
+          })}
+        </section>
+      )}
+      {directoryStaff.length > 0 && (
+        <section className="people-directory-group" aria-label="Staff">
+          <h3 className="people-directory-group-title">Staff <span>({directoryStaff.length})</span></h3>
+          {directoryStaff.map(renderDirectoryPerson)}
+        </section>
+      )}
+      {directoryAdmins.length > 0 && (
+        <section className="people-directory-group" aria-label="Admins">
+          <h3 className="people-directory-group-title">Admins <span>({directoryAdmins.length})</span></h3>
+          {directoryAdmins.map(renderDirectoryPerson)}
+        </section>
+      )}
       </section>
       {isPrivileged && (
         <section role="tabpanel" id="people-panel-summary" aria-labelledby="people-tab-summary" hidden={activePeopleTab !== "summary"}>
