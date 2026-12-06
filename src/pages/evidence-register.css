@@ -376,22 +376,3 @@
   gap: 8px;
   margin: 0 0 16px;
 }
-
-
-/* Compact evidence cards, with the same controls for every document. */
-.evidence-register-page .evidence-checklist-heading { margin-bottom:18px; }
-.evidence-register-page .evidence-checklist-heading h2 { margin:0 0 5px; font-size:20px; font-weight:600; }
-.evidence-register-page .evidence-checklist-heading p { margin:0; font-size:13px; color:var(--ink-3); line-height:1.5; }
-.evidence-checklist-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; }
-.evidence-register-page .evidence-checklist-grid .portfolio-legacy-item { display:flex; flex-direction:column; gap:16px; min-width:0; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
-.evidence-register-page .evidence-checklist-grid h3 { display:flex; align-items:flex-start; gap:9px; margin:0; font-size:14px; font-weight:600; line-height:1.4; }
-.evidence-checklist-grid h3 svg { flex-shrink:0; color:var(--azure); margin-top:1px; }
-.evidence-checklist-grid .portfolio-evidence { margin-top:auto; }
-.evidence-register-page .evidence-checklist-grid .portfolio-evidence.is-empty { flex-wrap:wrap; gap:8px; }
-.evidence-checklist-grid .evidence-missing-label { order:-1; flex:1; color:var(--ink-3); font-size:12px; }
-.evidence-register-page .evidence-checklist-grid .portfolio-evidence .btn { padding:6px 10px; min-height:32px; border:1px solid var(--border); border-radius:6px; background:var(--surface-2); font-size:12px; }
-.evidence-register-page .evidence-checklist-grid .portfolio-evidence.is-empty .btn { width:32px; height:32px; padding:6px; }
-.evidence-register-page .evidence-checklist-grid .portfolio-evidence .btn:hover:not(:disabled) { background:var(--surface-2); border-color:var(--azure); opacity:1; }
-.evidence-register-page .evidence-checklist-grid .portfolio-review-line { flex-wrap:wrap; gap:8px; }
-.evidence-register-page .evidence-checklist-grid .portfolio-evidence-status { white-space:normal; font-size:12px; }
-.evidence-register-page .evidence-checklist-grid .portfolio-attachment-name { font-size:12px; }

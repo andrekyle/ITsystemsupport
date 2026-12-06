@@ -55,7 +55,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
     { page: "attendance" as const, icon: "clipboard", label: "Attendance Register" },
     { page: "dashboard" as const, icon: "dashboard", label: "Dashboard" },
     ...(isAdminRole(profile.role) ? [{ page: "adminDashboard" as const, icon: "chart", label: "Admin Overview" }] : []),
-    ...(isAdminRole(profile.role) ? [{ page: "evidenceRegister" as const, icon: "checklist", label: "Skills Evidence Register" }] : []),
+    ...(isAdminRole(profile.role) ? [{ page: "evidenceRegister" as const, icon: "checklist", label: "Client Portal" }] : []),
     { page: "course" as const, icon: "book", label: "My Course" },
     { page: "progress" as const, icon: "trend", label: "Progress" },
       { page: "community" as const, icon: "people", label: "Community & Support" },
