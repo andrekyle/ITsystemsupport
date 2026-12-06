@@ -112,6 +112,7 @@ function SkillsRegister({ profile }: { profile: Profile }) {
         <span className={`portfolio-evidence-status${item.status === 'Verified' ? ' verified' : ''}`}>{item.status ?? 'Pending verification'}</span>
         <button type="button" className="btn ghost" aria-label={`Manage evidence: ${label}`} onClick={() => setReview({ id, label, fallback, oldId })}>Manage</button>
       </div> : <button type="button" className="btn ghost evidence-icon-action" aria-label="Upload evidence" title={`Upload evidence: ${label}`} disabled={disabled} onClick={() => { setUpload({ id, label, oldId }); fileInput.current?.click(); }}>{upload?.id === id && uploadPct !== null ? <span>{uploadPct}%</span> : <Icon name="upload" size={16} />}</button>}
+      {!item && <span className="evidence-missing-label">Not uploaded</span>}
       {!item && existingDocuments.length > 0 && <button type="button" className="btn ghost evidence-icon-action" aria-label="Use existing document" title={`Use existing document: ${label}`} disabled={disabled} onClick={() => { setExistingKey(""); setExistingTarget({ id, label }); }}><Icon name="folder" size={16} /></button>}
     </div>;
   }
@@ -154,7 +155,7 @@ function SkillsRegister({ profile }: { profile: Profile }) {
     {!loading && !learners.length && <p className="card">No learners are available.</p>}
     {learner && <div className="portfolio-layout">
       <section className="card portfolio-content" aria-label="Evidence checklist" aria-busy={record.loading}>
-        <h2 className="section-title">Evidence checklist</h2>{existingItems.map(label => { const key = oldKey(label); return <div className="portfolio-legacy-item" key={key}><h3>{label}</h3>{attachment(`doc.existing.${key}`, label, docs[key] ?? (label === "Certified ID copy" ? docs["id-copy"] ?? docs["gm-id-copy"] : undefined), key)}</div>; })}
+        <div className="evidence-checklist-heading"><h2>Evidence checklist</h2><p>Upload or link each required document, then review its verification status.</p></div><div className="evidence-checklist-grid">{existingItems.map(label => { const key = oldKey(label); return <div className="portfolio-legacy-item" key={key}><h3><Icon name="file" size={18} />{label}</h3>{attachment(`doc.existing.${key}`, label, docs[key] ?? (label === "Certified ID copy" ? docs["id-copy"] ?? docs["gm-id-copy"] : undefined), key)}</div>; })}</div>
       </section>
     </div>}
     </>}
