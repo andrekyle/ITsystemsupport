@@ -129,7 +129,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
         }
         return profile.role === "Moderator"
           ? workflowStatus === "awaiting-moderation"
-          : ["awaiting-assessment", "returned"].includes(workflowStatus);
+          : workflowStatus === "awaiting-assessment" || (workflowStatus === "returned" && row.workflow?.returnedTo !== "Facilitator");
       }
       if (profile.role === "Super User") {
         return queueTab === "completed"
@@ -139,7 +139,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
       if (isAdminRole(profile.role) || !isAssignedStaff(profile)) return true;
       if (roles.has("Facilitator")) return true;
       if (roles.has("Moderator")) return workflowStatus === "awaiting-moderation";
-      if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(workflowStatus);
+      if (roles.has("Assessor")) return workflowStatus === "awaiting-assessment" || (workflowStatus === "returned" && row.workflow?.returnedTo !== "Facilitator");
       return true;
     }),
   [allRows, assignments, knownProfiles, course.id, profile, assessmentOnly, queueTab]);

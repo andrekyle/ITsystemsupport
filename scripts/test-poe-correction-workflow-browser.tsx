@@ -44,6 +44,10 @@ async function test() {
   saveCourse({ ...activeCourse(), learnerIds: [learner.id] });
   localStorage.setItem("itss.staff-assignments.shared", JSON.stringify(Object.fromEntries([facilitator, assessor, moderator].map(person => [person.id, { courseIds: [activeCourse().id], learnerIds: [learner.id], courseAssignments: { [activeCourse().id]: { learnerIds: [learner.id], cohortRoles: { A: [person.role] } } } }]))));
 
+  await render(assessor, true);
+  assert(!document.querySelector(".poe-table"), "Assigned learners are hidden before submission to the assessor");
+  await render(moderator, true);
+  assert(!document.querySelector(".poe-table"), "Assigned learners are hidden before submission to the moderator");
   await render(facilitator, true); await click("Upload document");
   const initialTransfer = new DataTransfer();
   initialTransfer.items.add(new File(["Initial evidence"], "original.txt", { type: "text/plain" }));
@@ -53,6 +57,8 @@ async function test() {
   original = current().evidence!;
   assert(original?.name === "original.txt", "Assigned facilitator can upload initial evidence");
   await click("Send to assessor");
+  await render(moderator, true);
+  assert(!document.querySelector(".poe-table"), "Assessment submissions are not yet visible to the moderator");
   await render(assessor); await returnWork("Return to facilitator");
   assert(current().correction?.to === "Facilitator", "Even unmarked evidence gets a required correction round");
   await render(facilitator); assert(button("Resubmit to assessor").disabled, "Unmarked returns cannot be resubmitted unchanged");

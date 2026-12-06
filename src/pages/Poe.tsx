@@ -73,7 +73,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const assignments = useAssignments();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   const isSuper = isAdminRole(profile.role);
-  // assessors and moderators may open any learner's POE (read-only); the super user may also manage it
+  // Staff can browse assigned learners only after work reaches their workflow stage.
   const canBrowse = isSuper || isAssignedStaff(profile);
   // Cloud directory: students who sign in with their own accounts live in
   // other accounts' storage, so the browse dropdown must merge them in —
@@ -101,19 +101,30 @@ export function PoePage({ profile }: { profile: Profile }) {
       ids.some(id => staffAssignment.learnerIds.includes(id));
   };
   const profiles = [...localProfiles, ...remoteProfiles].filter(p => {
+    const ids = [...new Set([p.id, p.cloudUserId, ...profileAliasesFor(p)].filter((id): id is string => !!id))];
+    const workflow = ids.map(id => deliveryRecords[id]).filter(Boolean)
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+    const sentToRole = (role: string) => {
+      if (!workflow || workflow.status === "draft") return false;
+      if (role === "Assessor") return true;
+      return workflow.status === "awaiting-moderation" || workflow.status === "moderated"
+        || (workflow.status === "returned" && workflow.returnedTo !== "Facilitator")
+        || workflow.history?.some(event => event.status === "awaiting-moderation");
+    };
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
     if (isAssessmentRole(profile.role) && !isSuper) {
       if (p.role !== "Learner" || !assignedToLearner(p)) return false;
       const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
       if (!roles.has(profile.role)) return false;
-      return true;
+      return sentToRole(profile.role);
     }
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
     const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
     if (roles.has("Facilitator")) return true;
-    if (roles.has("Moderator") || roles.has("Assessor")) return true;
-    return true;
+    if (roles.has("Moderator")) return sentToRole("Moderator");
+    if (roles.has("Assessor")) return sentToRole("Assessor");
+    return false;
   }).sort((a, b) =>
     a.id === profile.id
       ? -1
