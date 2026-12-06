@@ -36,6 +36,7 @@ export const POE_MARK_COLORS = [...POE_MARK_PALETTE, ...POE_MARK_LEGACY_COLORS] 
 export type PoeMarkColorId = typeof POE_MARK_COLORS[number]["id"];
 
 export interface PoePdfMark {
+  kind?: "check" | "cross";
   pageNumber: number;
   points: { x: number; y: number }[];
   thickness: number;
@@ -73,6 +74,7 @@ export function PoePdfPreview({
   marks,
   comments,
   selectedColor,
+  markKind,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -83,6 +85,7 @@ export function PoePdfPreview({
   marks: PoePdfMark[];
   comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
+  markKind?: "check" | "cross";
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -120,6 +123,7 @@ export function PoePdfPreview({
           marks={marks.filter((mark) => mark.pageNumber === index + 1)}
           comments={comments.filter((comment) => comment.pageNumber === index + 1)}
           selectedColor={selectedColor}
+          markKind={markKind}
           onPlaceMark={onPlaceMark}
           onPlaceComment={onPlaceComment}
         />
@@ -137,6 +141,7 @@ function PoePdfPage({
   marks,
   comments,
   selectedColor,
+  markKind,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -148,6 +153,7 @@ function PoePdfPage({
   marks: PoePdfMark[];
   comments: PoePdfComment[];
   selectedColor: PoeMarkColorId;
+  markKind?: "check" | "cross";
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -242,11 +248,14 @@ function PoePdfPage({
     const x = (event.clientX - bounds.left) * viewport.width / bounds.width;
     const y = (event.clientY - bounds.top) * viewport.height / bounds.height;
     if (placementEnabled) {
-      const markWidth = viewport.width * 0.26;
-      const markHeight = viewport.height * 0.09;
+      const markWidth = markKind === "cross" ? viewport.height * 0.0675 : viewport.width * 0.195;
+      const markHeight = viewport.height * 0.0675;
       const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
       const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
-      const screenPoints: [number, number][] = [
+      const screenPoints: [number, number][] = markKind === "cross" ? [
+        [left, top], [left + markWidth, top + markHeight],
+        [left + markWidth, top], [left, top + markHeight],
+      ] : [
         [left, top + markHeight * 0.52],
         [left + markWidth * 0.2, top + markHeight],
         [left + markWidth, top],
@@ -256,6 +265,7 @@ function PoePdfPage({
         return { x: pdfX, y: pdfY };
       });
       onPlaceMark({
+        kind: markKind ?? "check",
         pageNumber,
         points,
         thickness: Math.max(1, (viewport.width / viewport.scale) * 0.0025),
@@ -297,7 +307,7 @@ function PoePdfPage({
         >
           {marks.map((mark, index) => {
             const points = mark.points.map((point) => viewport.convertToViewportPoint(point.x, point.y));
-            const path = points.map(([x, y], pointIndex) => `${pointIndex ? "L" : "M"}${x} ${y}`).join(" ");
+            const path = points.map(([x, y], pointIndex) => `${pointIndex && !(mark.kind === "cross" && pointIndex === 2) ? "L" : "M"}${x} ${y}`).join(" ");
             const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
             return color && <g
               key={index}

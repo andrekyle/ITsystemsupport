@@ -197,6 +197,8 @@ export function PoePage({ profile }: { profile: Profile }) {
     effectiveRole === "Moderator" ? "qmsModerator" : "qmsAssessor"
   );
   const [markActionFeedback, setMarkActionFeedback] = useState("");
+  const [markKind, setMarkKind] = useState<"check" | "cross">("check");
+  const markLabel = markKind === "cross" ? "crosses" : "checkmarks";
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [pdfComments, setPdfComments] = useState<PoePdfComment[]>([]);
   const [stampBusy, setStampBusy] = useState(false);
@@ -324,9 +326,10 @@ export function PoePage({ profile }: { profile: Profile }) {
         const page = pdfPages[mark.pageNumber - 1];
         const color = POE_MARK_COLORS.find((option) => option.id === mark.colorId);
         if (!page) throw new Error("The marked PDF pages do not match. Reopen the document and try again.");
-        if (!color) throw new Error("The selected checkmark colour is not available.");
+        if (!color) throw new Error("The selected annotation colour is not available.");
         const [red, green, blue] = color.rgb;
         for (let index = 1; index < mark.points.length; index += 1) {
+          if (mark.kind === "cross" && index === 2) continue;
           page.drawLine({
             start: mark.points[index - 1],
             end: mark.points[index],
@@ -1080,6 +1083,13 @@ export function PoePage({ profile }: { profile: Profile }) {
               <div className="poe-preview-actions">
                 {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
                   <>
+                    <button type="button" className="poe-mark-kind" aria-label={markKind === "check" ? "Switch to crosses for wrong answers" : "Switch to checkmarks"} data-tooltip={markKind === "check" ? "Use crosses" : "Use checkmarks"} disabled={stampBusy} onClick={() => {
+                      setMarkKind(markKind === "check" ? "cross" : "check");
+                      setPlacingCheckmark(true);
+                      setPlacingComment(false);
+                      setCommentComposerOpen(false);
+                      setMarkActionFeedback("");
+                    }}><Icon name={markKind === "cross" ? "close" : "check"} size={16} /></button>
                     <div className="poe-mark-colors" role="group" aria-label="Annotation colour">
                       {POE_MARK_PALETTE.map((color) => (
                         <button
@@ -1088,8 +1098,8 @@ export function PoePage({ profile }: { profile: Profile }) {
                           className={`poe-mark-color${placingCheckmark && selectedMarkColor === color.id ? " selected" : ""}`}
                           style={{ backgroundColor: color.hex }}
                           aria-pressed={placingCheckmark && selectedMarkColor === color.id}
-                          aria-label={placingCheckmark && selectedMarkColor === color.id ? `Finish ${color.label} checkmark placement` : `Place ${color.label} checkmarks`}
-                          data-tooltip={placingCheckmark && selectedMarkColor === color.id ? "Click to finish checkmark placement" : `Place ${color.label} checkmarks`}
+                          aria-label={placingCheckmark && selectedMarkColor === color.id ? `Finish ${color.label} ${markLabel} placement` : `Place ${color.label} ${markLabel}`}
+                          data-tooltip={placingCheckmark && selectedMarkColor === color.id ? "Click to finish marking" : `Place ${color.label} ${markLabel}`}
                           disabled={stampBusy}
                           onClick={() => {
                             const enabled = !placingCheckmark || selectedMarkColor !== color.id;
@@ -1100,11 +1110,11 @@ export function PoePage({ profile }: { profile: Profile }) {
                             if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
                               void stampPreviewPdf(pdfMarks, pdfComments, true);
                             } else {
-                              setMarkActionFeedback(enabled ? `Click the PDF to place ${color.label.toLowerCase()} checkmarks. Click the selected colour again to finish.` : "Placement mode finished.");
+                              setMarkActionFeedback(enabled ? `Click the PDF to place ${color.label.toLowerCase()} ${markLabel}. Click the selected colour again to finish.` : "Placement mode finished.");
                             }
                           }}
                         >
-                          {placingCheckmark && selectedMarkColor === color.id && <Icon name="check" size={12} style={{ color: color.checkColor }} />}
+                          {placingCheckmark && selectedMarkColor === color.id && <Icon name={markKind === "cross" ? "close" : "check"} size={12} style={{ color: color.checkColor }} />}
                         </button>
                       ))}
                     </div>
@@ -1132,13 +1142,13 @@ export function PoePage({ profile }: { profile: Profile }) {
                       <button
                         type="button"
                         className="poe-remove-stamp"
-                        aria-label="Undo last checkmark"
-                        data-tooltip="Undo the last checkmark"
+                        aria-label="Undo last mark"
+                        data-tooltip="Undo the last mark"
                         disabled={stampBusy}
                         onClick={() => {
                           const nextMarks = pdfMarks.slice(0, -1);
                           setPdfMarks(nextMarks);
-                          setMarkActionFeedback("Last checkmark removed.");
+                          setMarkActionFeedback("Last mark removed.");
                         }}
                       >
                         <Icon name="undo" size={16} />
@@ -1222,7 +1232,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                 <button type="button" className="poe-remove-stamp poe-toolbar-icon" aria-label="Cancel comment" data-tooltip="Cancel comment" onClick={() => { setCommentComposerOpen(false); setCommentDraft(""); }}><Icon name="close" size={15} /></button>
               </div>
             </div>}
-            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Place as many checkmarks as needed, then click the selected colour again to finish{previewHasCurrentStamp ? " and save them to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
+            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Place as many {markLabel} as needed, then click the selected colour again to finish{previewHasCurrentStamp ? " and save them to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
             {placingComment && <p className="mini-note poe-mark-instructions" role="status">Click the PDF where the {POE_MARK_COLORS.find((color) => color.id === selectedMarkColor)?.label.toLowerCase()} comment should appear.</p>}
             {markActionFeedback && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
             {/\.pdf$/i.test(preview.doc.name)
@@ -1234,12 +1244,13 @@ export function PoePage({ profile }: { profile: Profile }) {
                 marks={pdfMarks}
                 comments={pdfComments}
                 selectedColor={selectedMarkColor}
+                markKind={markKind}
                 onPlaceMark={(mark) => {
                   const nextMarks = [...pdfMarks, mark];
                   setPdfMarks(nextMarks);
                   setMarkActionFeedback(previewHasCurrentStamp
-                    ? `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added. Finish placement to save.`
-                    : `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} checkmark added.`);
+                    ? `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} ${mark.kind === "cross" ? "cross" : "checkmark"} added. Finish placement to save.`
+                    : `${POE_MARK_COLORS.find((color) => color.id === mark.colorId)?.label ?? "Selected"} ${mark.kind === "cross" ? "cross" : "checkmark"} added.`);
                 }}
                 onPlaceComment={(comment) => {
                   const nextComments = [...pdfComments, comment];
