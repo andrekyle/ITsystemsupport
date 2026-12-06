@@ -1167,6 +1167,12 @@ export function PoePage({ profile }: { profile: Profile }) {
                   if (!rev?.status) return <span className="muted">Awaiting assessment</span>;
                   const hasPendingDecision = Object.prototype.hasOwnProperty.call(pendingModeration, item.id);
                   const selectedModerationStatus = hasPendingDecision ? pendingModeration[item.id] : rev.moderation?.status;
+                  if (deliveryRecord?.status === "moderated") return <div className="poe-item-moderation-panel">
+                    <strong>{rev.moderation?.status === "confirmed" ? "Result upheld" : "Moderation complete"}</strong>
+                    <small className="mini-note" role="status">Moderation is complete. These decisions are read-only.</small>
+                    {rev.moderation?.note && <p className="mini-note">{rev.moderation.note}</p>}
+                    {rev.moderation && <small className="poe-moderation-audit">{rev.moderation.by} · {new Date(rev.moderation.at).toLocaleString()}</small>}
+                  </div>;
                   return <div className="poe-item-moderation-panel">
                     <div className="poe-item-moderation-actions" role="group" aria-label={`Moderation decision for ${item.label}`}>
                       <button aria-pressed={selectedModerationStatus === "confirmed"} disabled={!moderationEditable || !canUpholdPoeResult(rev)} title={!canUpholdPoeResult(rev) ? "Complete marking and save the assessor and moderator stamps before upholding this result." : undefined} className={selectedModerationStatus === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, "confirmed")}>Uphold result</button>
