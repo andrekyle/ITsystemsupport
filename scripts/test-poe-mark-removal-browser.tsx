@@ -96,8 +96,27 @@ async function test() {
   await aria("Undo last mark");
   assert(document.querySelectorAll(".poe-pdf-mark").length===1,"Undo removes the latest cross only");
   await place(.6,.4);
+  async function gradeInput(label: string, value: string) {
+    const input=document.querySelector<HTMLInputElement>('input[aria-label="'+label+'"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,value);
+    input.dispatchEvent(new Event("input",{bubbles:true})); await tick();
+  }
+  await gradeInput("Marks earned","21"); await gradeInput("Marks available","20");
+  await aria("Add assessor stamp");
+  assert(!current().assessmentStamp,"Over-total grades cannot be saved");
+  await gradeInput("Marks earned","15");
+  assert(document.querySelector('output[aria-label="Grade percentage"]')?.textContent==="75%","15 out of 20 calculates 75 percent");
   await save("Add assessor stamp","Assessor");
+  const graded=current().assessmentStamp!;
+  assert(graded.grade?.earned===15 && graded.grade?.possible===20,"Grade persists with saved PDF");
+  const gradedPdf=await pdfjs.getDocument({data:await fetch(graded.data!).then(r=>r.arrayBuffer())}).promise;
+  const gradeText=await (await gradedPdf.getPage(1)).getTextContent();
+  assert(gradeText.items.some(item=>"str" in item && item.str.includes("15/20 (75%)")),"PDF stamp includes calculated grade");
+  await gradedPdf.cleanup();
+  await gradeInput("Marks earned","16");
+  await click("Save grade & stamp"); await until(()=>current().assessmentStamp!==graded,"updated grade");
   const first=current().assessmentStamp!;
+  assert(first.grade?.earned===16 && first.annotations?.marks.length===2,"Updating grade preserves existing marks");
   assert(first.annotations?.marks.length===2,"Saved both editable marks");
   const before=await pixels(first,"red"); assert(before>100,"Exported PDF contains real red marks");
   await render(facilitator); await open(assessor);

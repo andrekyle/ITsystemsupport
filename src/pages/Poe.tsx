@@ -212,6 +212,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   const markLabel = markKind === "cross" ? "crosses" : "checkmarks";
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [pdfComments, setPdfComments] = useState<PoePdfComment[]>([]);
+  const [gradeEarned, setGradeEarned] = useState("");
+  const [gradePossible, setGradePossible] = useState("");
   const [removingMarks, setRemovingMarks] = useState(false);
   const [annotationSource, setAnnotationSource] = useState<PoeDoc | null>(null);
   const [stampBusy, setStampBusy] = useState(false);
@@ -286,6 +288,8 @@ export function PoePage({ profile }: { profile: Profile }) {
       setError(`Could not open ${doc.name}. Please try downloading it instead.`);
       return;
     }
+    setGradeEarned(displayDoc.grade ? String(displayDoc.grade.earned) : "");
+    setGradePossible(displayDoc.grade ? String(displayDoc.grade.possible) : "");
     setPreview({ doc: displayDoc, originalDoc, itemId, documentKey, url: resolvedUrl, historical: !!versionDoc });
   }
 
@@ -295,7 +299,19 @@ export function PoePage({ profile }: { profile: Profile }) {
       setError("Signature stamps can only be placed on PDF documents.");
       return;
     }
-    if (annotationSource) updateExistingStamp = false;
+    const grade = effectiveRole === "Assessor" && (gradeEarned !== "" || gradePossible !== "")
+      ? { earned: Number(gradeEarned), possible: Number(gradePossible) }
+      : effectiveRole === "Moderator" ? preview.doc.grade : undefined;
+    if (effectiveRole === "Assessor" && grade && (gradeEarned === "" || gradePossible === "" || !Number.isFinite(grade.earned) || !Number.isFinite(grade.possible) || grade.possible <= 0 || grade.earned < 0 || grade.earned > grade.possible)) {
+      setError("Enter marks earned from 0 up to the total, and a total greater than 0.");
+      return;
+    }
+    if (annotationSource || (effectiveRole === "Assessor" && JSON.stringify(grade) !== JSON.stringify(preview.doc.grade))) updateExistingStamp = false;
+    const rebuild = !updateExistingStamp && !annotationSource ? preview.doc.annotations : undefined;
+    if (rebuild && effectiveRole === "Assessor") {
+      marksToStamp = [...rebuild.marks, ...marksToStamp];
+      commentsToStamp = [...rebuild.comments, ...commentsToStamp];
+    }
     setStampBusy(true);
     setMarkActionFeedback(updateExistingStamp ? "Saving annotations to the stamped PDF…" : "");
     setError(null);
@@ -312,7 +328,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (effectiveRole === "Moderator" && (!review?.assessmentStamp || (review.stampDocumentKey ?? preview.itemId) !== preview.documentKey)) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
-      const sourceDoc = annotationSource ?? (effectiveRole === "Moderator"
+      const sourceDoc = annotationSource ?? (effectiveRole === "Assessor" ? rebuild?.source : undefined) ?? (effectiveRole === "Moderator"
         ? review!.assessmentStamp!
         : preview.originalDoc);
       const source = updateExistingStamp && stampedPreview
@@ -391,6 +407,10 @@ export function PoePage({ profile }: { profile: Profile }) {
         page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 40, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
         page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 26, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
         page.drawText(`Time: ${stampTime} SAST`, { x: x + 132, y: y + 12, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
+        if (!isModeratorStamp && grade) {
+          const percentage = Math.round(grade.earned / grade.possible * 10000) / 100;
+          page.drawText(`Grade: ${grade.earned}/${grade.possible} (${percentage}%)`, { x: x + 12, y: y + 64, size: 9, font: boldFont, color: stampColor });
+        }
         page.drawText(stampRole, { x: x + 12, y: y + 10, size: 7, font: bodyFont, color: rgb(0.35, 0.35, 0.35) });
       }
 
@@ -404,6 +424,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         new File([blob], stampedName, { type: "application/pdf" })
       );
       const previousAnnotations = updateExistingStamp ? preview.doc.annotations : undefined;
+      sharedDoc.grade = grade;
       sharedDoc.annotations = {
         source: previousAnnotations?.source ?? (updateExistingStamp ? preview.doc : sourceDoc),
         marks: [...(previousAnnotations?.marks ?? []), ...marksToStamp],
@@ -1121,6 +1142,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                           const url = await previewUrl(saved.source);
                           if (!url) throw new Error("The original PDF could not be loaded.");
                           setAnnotationSource(saved.source);
+                          if (prior?.grade && gradeEarned === "" && gradePossible === "") {
+                            setGradeEarned(String(prior.grade.earned));
+                            setGradePossible(String(prior.grade.possible));
+                          }
                           setStampedPreview(null);
                           setPreview(current => current ? { ...current, url } : current);
                           setPdfMarks([...saved.marks, ...pdfMarks]);
@@ -1270,6 +1295,13 @@ export function PoePage({ profile }: { profile: Profile }) {
               </div>}
               {viewReviews[preview.itemId]?.correction?.note && <p>Correction requested: {viewReviews[preview.itemId].correction!.note}</p>}
             </div>
+            {!preview.historical && canReview && /\.pdf$/i.test(preview.doc.name) && <div className="poe-grade-editor">
+              <label>Grade <input aria-label="Marks earned" type="number" min="0" max={gradePossible || undefined} step="any" value={gradeEarned} disabled={stampBusy} onChange={event => setGradeEarned(event.target.value)} /></label>
+              <label>out of <input aria-label="Marks available" type="number" min="0.01" step="any" value={gradePossible} disabled={stampBusy} onChange={event => setGradePossible(event.target.value)} /></label>
+              <output aria-label="Grade percentage">{gradeEarned !== "" && Number(gradePossible) > 0 && Number(gradeEarned) >= 0 && Number(gradeEarned) <= Number(gradePossible) ? `${Math.round(Number(gradeEarned) / Number(gradePossible) * 10000) / 100}%` : "?"}</output>
+              <button type="button" className="poe-version-edit" disabled={stampBusy} onClick={() => void stampPreviewPdf()}>Save grade &amp; stamp</button>
+            </div>}
+            {preview.doc.grade && (preview.historical || !canReview) && <div className="poe-grade-editor">Grade: {preview.doc.grade.earned}/{preview.doc.grade.possible} ? {Math.round(preview.doc.grade.earned / preview.doc.grade.possible * 10000) / 100}%</div>}
             {commentComposerOpen && <div className="poe-comment-composer">
               <label htmlFor="poe-pdf-comment">Comment on this page <span>{commentDraft.length}/300</span></label>
               <textarea id="poe-pdf-comment" rows={3} maxLength={300} value={commentDraft} placeholder="Write feedback to place on the PDF…" onChange={(event) => setCommentDraft(event.target.value)} />

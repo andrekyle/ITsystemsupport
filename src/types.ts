@@ -281,6 +281,7 @@ export interface QuizAttempt {
 
 /** An uploaded Portfolio of Evidence document */
 export interface PoeDoc {
+  grade?: { earned: number; possible: number };
   annotations?: {
     source: PoeDoc;
     marks: import("./components/PoePdfPreview").PoePdfMark[];
