@@ -2013,6 +2013,8 @@ export function useDeliveryWorkflow() {
   const reopenModeration = useCallback((actor: Profile, learnerId: string) => updateRecords(fresh => {
     const current = fresh[learnerId];
     if (!current || current.status === "awaiting-moderation") return fresh;
+    if (actor.role !== "Super User") throw new Error("Only a Super User can reopen final moderation.");
+    if (current.status !== "moderated") throw new Error("Only completed moderation can be reopened.");
     const now = new Date().toISOString();
     return { ...fresh, [learnerId]: {
       ...current,

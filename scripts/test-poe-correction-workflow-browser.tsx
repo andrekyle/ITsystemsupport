@@ -121,6 +121,24 @@ async function test() {
   options.find(option => option.textContent?.includes("Moderator V1"))!.click(); await tick();
   assert(document.querySelector(".poe-version-switcher")?.textContent?.includes("read-only"), "Previous versions are read-only");
   assert(!document.querySelector(".poe-mark-colors"), "Historical versions cannot be marked");
+  const preservedReview = JSON.stringify(current());
+  for (const actor of [facilitator, assessor, moderator, learner]) {
+    let rejected = false;
+    try { workflow.reopenModeration(actor, learner.id); } catch { rejected = true; }
+    assert(rejected, `${actor.role} cannot reopen final moderation`);
+  }
+  assert(workflow.records[learner.id].status === "moderated", "Rejected reopen leaves final status intact");
+  assert(![...document.querySelectorAll("button")].some(b => b.textContent === "Reopen moderation"), "Moderator has no reopen action");
+  await render(makePerson("Super User"), true);
+  document.querySelector<HTMLButtonElement>('button[aria-label="Choose whose POE to view"]')!.click(); await tick();
+  [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(option => option.textContent?.trim() === "Learner Learner" || option.textContent?.startsWith("Learner"))!.click(); await tick();
+  await click("Reopen moderation");
+  assert(workflow.records[learner.id].status === "awaiting-moderation", "Super user reopens final moderation");
+  assert(JSON.stringify(current()) === preservedReview, "Reopening retains all results, stamps and versions");
+  assert(workflow.records[learner.id].history.at(-1)?.note === "Moderation decision reopened", "Reopening is audited");
+  await render(moderator, true);
+  assert(document.querySelector(".poe-moderation-bar"), "Assigned moderator can resume moderation");
+  assert(!button("Refer for corrective action").disabled, "Reopened decisions are editable");
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: facilitator → assessor → facilitator corrections → assessor → moderator → assessor corrections → moderator completion; stamps invalidated, all versions preserved, history switcher read-only.";
 }

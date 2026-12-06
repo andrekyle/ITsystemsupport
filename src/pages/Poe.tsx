@@ -857,6 +857,19 @@ export function PoePage({ profile }: { profile: Profile }) {
       )}
 
       {canBrowse && viewing.role === "Learner" && <TrackerReportPage key={safeViewId} profile={profile} learnerId={safeViewId} compact />}
+      {profile.role === "Super User" && deliveryRecord?.status === "moderated" && (
+        <div className="poe-moderation-bar">
+          <div><strong>Moderation finalised</strong><span>Reopen for the assigned moderator to revise the result. Saved document versions are retained.</span></div>
+          <button type="button" className="btn ghost sm" onClick={() => {
+            try {
+              reopenModeration(profile, workflowLearnerId);
+              setError(null);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not reopen moderation.");
+            }
+          }}>Reopen moderation</button>
+        </div>
+      )}
       {finalOutcome && (
         <div className={`card poe-final-result${finalOutcome === "Competent" ? " ok" : " bad"}`} role="status">
           <strong>Final outcome: {finalOutcome}</strong>
