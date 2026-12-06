@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity, UnitProgress } from "./types";
 import { canUpholdPoeResult } from "./lib/poeModeration";
+import { evidenceVersions, replaceEvidence, returnEvidence, type PoeVersion } from "./lib/poeVersions";
 import { UNIT_ACTIVITIES } from "./types";
 import { MODULES, POE_SECTIONS } from "./data/course";
 import { activeCourseId } from "./data/courses";
@@ -1734,6 +1735,11 @@ const POE_REVIEW_KEY = qualificationScopedKey("itss.poereview.shared");
 export type PoeReviewStatus = "competent" | "nyc";
 
 export interface PoeReview {
+  evidence?: PoeDoc;
+  evidenceFiles?: Record<string, PoeDoc>;
+  stampDocumentKey?: string;
+  versions?: PoeVersion[];
+  correction?: { to: "Facilitator" | "Assessor"; requestedAt: string; note?: string; resolvedAt?: string };
   /** Set only once the assessor records a decision. A stamp may be saved first. */
   status?: PoeReviewStatus;
   note?: string;
@@ -1784,6 +1790,9 @@ export function usePoeReviews() {
           ...fresh[learnerId],
           [itemId]: {
             ...fresh[learnerId]?.[itemId],
+            versions: evidenceVersions(fresh[learnerId]?.[itemId]).map(version => version.role === "Assessor" && (version.doc.path ? version.doc.path === fresh[learnerId]?.[itemId]?.assessmentStamp?.path : version.doc.uploadedAt === fresh[learnerId]?.[itemId]?.assessmentStamp?.uploadedAt) ? { ...version, by: reviewer.name, note: note?.trim() } : version),
+            moderation: undefined,
+            moderationStamp: undefined,
             status,
             ...(note?.trim() ? { note: note.trim() } : {}),
             byId: reviewer.id,
@@ -1798,7 +1807,8 @@ export function usePoeReviews() {
     (learnerId: string, itemId: string) =>
       update((fresh) => {
         const forLearner = { ...fresh[learnerId] };
-        delete forLearner[itemId];
+        const review = forLearner[itemId];
+        if (review) forLearner[itemId] = { ...review, versions: evidenceVersions(review), status: undefined, moderation: undefined, moderationStamp: undefined };
         return { ...fresh, [learnerId]: forLearner };
       }),
     [update]
@@ -1815,6 +1825,7 @@ export function usePoeReviews() {
             ...fresh[learnerId],
             [itemId]: {
               ...review,
+              versions: evidenceVersions(review).map(version => version.role === "Moderator" && (version.doc.path ? version.doc.path === review.moderationStamp?.path : version.doc.uploadedAt === review.moderationStamp?.uploadedAt) ? { ...version, note: note?.trim(), by: moderator.name } : version),
               moderation: {
                 status,
                 ...(note?.trim() ? { note: note.trim() } : {}),
@@ -1829,7 +1840,7 @@ export function usePoeReviews() {
     [update]
   );
   const setStamp = useCallback(
-    async (actor: Profile, learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc) => {
+    async (actor: Profile, learnerId: string, itemId: string, role: "Assessor" | "Moderator", doc: PoeDoc, source?: PoeDoc, documentKey = itemId) => {
       const next = update((fresh) => {
         const review = fresh[learnerId]?.[itemId];
         const base: PoeReview = review ?? { byId: actor.id, by: actor.name, at: new Date().toISOString() };
@@ -1839,12 +1850,18 @@ export function usePoeReviews() {
             ...fresh[learnerId],
             [itemId]: {
               ...base,
+              at: doc.uploadedAt,
+              evidence: documentKey === itemId ? base.evidence ?? source : base.evidence,
+              evidenceFiles: source ? { ...base.evidenceFiles, [documentKey]: source } : base.evidenceFiles,
+              stampDocumentKey: documentKey,
+              versions: [...evidenceVersions(base, source, documentKey), { id: newId(), role, doc, by: actor.name, at: doc.uploadedAt, documentKey }],
+              ...(role === "Assessor" ? { moderation: undefined, moderationStamp: undefined, correction: base.correction ? { ...base.correction, resolvedAt: doc.uploadedAt } : undefined } : {}),
               ...(role === "Moderator" ? { moderationStamp: doc } : { assessmentStamp: doc }),
             },
           },
         };
       });
-      await flushKey(POE_REVIEW_KEY, true);
+      await flushKey(POE_REVIEW_KEY, !!supabase);
       return next;
     },
     [update]
@@ -1854,7 +1871,7 @@ export function usePoeReviews() {
       const nextValue = update((fresh) => {
         const review = fresh[learnerId]?.[itemId];
         if (!review) return fresh;
-        const next = { ...review };
+        const next = { ...review, versions: evidenceVersions(review) };
         if (role === "Moderator") delete next.moderationStamp;
         else {
           delete next.assessmentStamp;
@@ -1862,7 +1879,7 @@ export function usePoeReviews() {
         }
         return { ...fresh, [learnerId]: { ...fresh[learnerId], [itemId]: next } };
       });
-      await flushKey(POE_REVIEW_KEY, true);
+      await flushKey(POE_REVIEW_KEY, !!supabase);
       return nextValue;
     },
     [update]
@@ -1876,7 +1893,11 @@ export function usePoeReviews() {
     }),
     [update]
   );
-  return { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp };
+  const saveEvidenceVersion = useCallback(async (actor: Profile, learnerId: string, itemId: string, doc: PoeDoc, previous?: PoeDoc, documentKey = itemId) => {
+    update(fresh => ({ ...fresh, [learnerId]: { ...fresh[learnerId], [itemId]: replaceEvidence(fresh[learnerId]?.[itemId], previous, doc, actor.name, documentKey) } }));
+    await flushKey(POE_REVIEW_KEY, !!supabase);
+  }, [update]);
+  return { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp, saveEvidenceVersion };
 }
 
 /** Read POE reviews without subscribing (reports/exports). */
@@ -1897,6 +1918,7 @@ export type DeliveryWorkflowStatus =
   | "moderated";
 
 export interface DeliveryWorkflowRecord {
+  returnedTo?: "Facilitator" | "Assessor";
   learnerId: string;
   status: DeliveryWorkflowStatus;
   updatedAt: string;
@@ -1911,7 +1933,7 @@ export interface DeliveryWorkflowRecord {
   assessedBy?: string;
   moderatedAt?: string;
   moderatedBy?: string;
-  history: { status: DeliveryWorkflowStatus; at: string; byId: string; by: string; note?: string }[];
+  history: { status: DeliveryWorkflowStatus; at: string; byId: string; by: string; note?: string; returnedTo?: "Facilitator" | "Assessor" }[];
 }
 
 export interface WorkflowNotification {
@@ -1930,14 +1952,44 @@ export function useDeliveryWorkflow() {
   const [, updateNotifications] = useSharedState<WorkflowNotification[]>(WORKFLOW_NOTIFICATIONS_KEY, []);
   const [, updatePoeReviews] = useSharedState<PoeReviewMap>(POE_REVIEW_KEY, {});
   const refresh = useCallback(() => refreshSharedKeys([DELIVERY_WORKFLOW_KEY, WORKFLOW_NOTIFICATIONS_KEY, POE_REVIEW_KEY]), []);
+  useEffect(() => {
+    if (!supabase) return;
+    const refreshQuietly = () => { void refresh().catch(() => { /* Retain local work while offline. */ }); };
+    refreshQuietly();
+    window.addEventListener("focus", refreshQuietly);
+    const timer = window.setInterval(refreshQuietly, 30_000);
+    return () => { window.removeEventListener("focus", refreshQuietly); window.clearInterval(timer); };
+  }, [refresh]);
   const transition = useCallback((actor: Profile, learnerId: string, status: DeliveryWorkflowStatus, note: string | undefined,
-    notifyIds: string[], title: string, body: string, options?: { preserveAssessmentDetails?: boolean }) => {
+    notifyIds: string[], title: string, body: string, options?: { preserveAssessmentDetails?: boolean; returnedTo?: "Facilitator" | "Assessor"; learnerAliases?: string[]; sourceDocs?: Record<string, PoeDoc> }) => {
     const now = new Date().toISOString();
+    if (status === "returned") {
+      if (!note?.trim()) throw new Error("Explain the corrections required before returning work.");
+      const to = options?.returnedTo ?? "Assessor";
+      updatePoeReviews(fresh => {
+        const next = { ...fresh };
+        const ids = [...new Set([learnerId, ...(options?.learnerAliases ?? [])])];
+        for (const [documentKey, doc] of Object.entries(options?.sourceDocs ?? {})) {
+          const itemId = documentKey.split("__")[0];
+          const owner = ids.find(id => next[id]?.[itemId]) ?? learnerId;
+          const review = next[owner]?.[itemId] ?? { byId: actor.id, by: actor.name, at: now };
+          next[owner] = { ...next[owner], [itemId]: { ...review, evidenceFiles: { [documentKey]: doc, ...review.evidenceFiles }, versions: evidenceVersions(review, doc, documentKey) } };
+        }
+        const targeted = ids.flatMap(id => Object.values(next[id] ?? {})).some(review => to === "Assessor" ? review.moderation?.status === "returned" : review.status === "nyc");
+        for (const id of ids) {
+          if (!next[id]) continue;
+          next[id] = Object.fromEntries(Object.entries(next[id]).map(([key, review]) => [key,
+            !targeted || (to === "Assessor" ? review.moderation?.status === "returned" : review.status === "nyc") ? returnEvidence(review, to, now, note) : review]));
+        }
+        return next;
+      });
+    }
     updateRecords(fresh => {
       const current = fresh[learnerId];
       const next: DeliveryWorkflowRecord = {
         learnerId, status, updatedAt: now, updatedById: actor.id, updatedBy: actor.name,
-        history: [...(current?.history ?? []), { status, at: now, byId: actor.id, by: actor.name, ...(note?.trim() ? { note: note.trim() } : {}) }],
+        ...(status === "returned" ? { returnedTo: options?.returnedTo ?? "Assessor" } : {}),
+        history: [...(current?.history ?? []), { status, at: now, byId: actor.id, by: actor.name, ...(status === "returned" ? { returnedTo: options?.returnedTo ?? "Assessor" } : {}), ...(note?.trim() ? { note: note.trim() } : {}) }],
         ...(current?.assessorNote ? { assessorNote: current.assessorNote } : {}),
         ...(current?.moderatorNote ? { moderatorNote: current.moderatorNote } : {}),
         ...(current?.assessedAt ? { assessedAt: current.assessedAt } : {}),
@@ -1946,12 +1998,13 @@ export function useDeliveryWorkflow() {
         ...(current?.moderatedBy ? { moderatedBy: current.moderatedBy } : {}),
       };
       if (status === "awaiting-moderation" && !options?.preserveAssessmentDetails) Object.assign(next, { assessedAt: now, assessedBy: actor.name, assessorNote: note?.trim() || undefined });
-      if (status === "moderated" || status === "returned") Object.assign(next, { moderatedAt: now, moderatedBy: actor.name, moderatorNote: note?.trim() || undefined });
+      if (status === "returned" && options?.returnedTo === "Facilitator") Object.assign(next, { assessorNote: note?.trim() });
+      else if (status === "moderated" || status === "returned") Object.assign(next, { moderatedAt: now, moderatedBy: actor.name, moderatorNote: note?.trim() || undefined });
       return { ...fresh, [learnerId]: next };
     });
     const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
     if (recipients.length) updateNotifications(fresh => [{ id: newId(), recipientIds: recipients, title, body, learnerId, courseId: activeCourseId(), at: now, readBy: [] }, ...fresh].slice(0, 300));
-  }, [updateNotifications, updateRecords]);
+  }, [updateNotifications, updateRecords, updatePoeReviews]);
   const notify = useCallback((actor: Profile, learnerId: string, notifyIds: string[], title: string, body: string) => {
     const recipients = [...new Set(notifyIds.filter(Boolean).filter(id => id !== actor.id))];
     if (!recipients.length) return;
@@ -2029,10 +2082,15 @@ export function useWorkflowNotifications(profileId: string) {
     if (item.title === "Assessment ready") return "awaiting-assessment";
     if (item.title === "Moderation required") return "awaiting-moderation";
     if (item.title.startsWith("Moderation correction") || item.title === "Moderation returned for correction") return "returned";
+    if (item.title === "Assessment returned for correction") return "returned";
     return undefined;
   };
   const isActive = (item: WorkflowNotification) => {
     const status = requiredStatus(item);
+    if (status === "returned" && item.learnerId) {
+      const to = records[item.learnerId]?.returnedTo ?? "Assessor";
+      if ((item.title === "Assessment returned for correction") !== (to === "Facilitator")) return false;
+    }
     return !!status && !!item.learnerId && records[item.learnerId]?.status === status;
   };
   // Action notifications remain visible until their workflow moves to the

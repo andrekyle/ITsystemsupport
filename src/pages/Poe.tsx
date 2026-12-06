@@ -13,6 +13,8 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
 import { canUpholdPoeResult } from "../lib/poeModeration";
+import { documentVersions } from "../lib/poeVersions";
+import { TrackerReportPage } from "./TrackerReport";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
 import { loadPoeDocs, loadProfiles, poeItemCount, refreshPoeReviews, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
 import { activeCourseId } from "../data/courses";
@@ -98,28 +100,19 @@ export function PoePage({ profile }: { profile: Profile }) {
     return staffAssignment.courseIds.includes(activeCourseId()) &&
       ids.some(id => staffAssignment.learnerIds.includes(id));
   };
-  const workflowForLearner = (learner: Profile) => profileAliasesFor(learner)
-    .map(id => deliveryRecords[id])
-    .filter(Boolean)
-    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const profiles = [...localProfiles, ...remoteProfiles].filter(p => {
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
     if (isAssessmentRole(profile.role) && !isSuper) {
       if (p.role !== "Learner" || !assignedToLearner(p)) return false;
       const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
       if (!roles.has(profile.role)) return false;
-      const status = workflowForLearner(p)?.status ?? "";
-      return profile.role === "Moderator"
-        ? status === "awaiting-moderation"
-        : ["awaiting-assessment", "returned"].includes(status);
+      return true;
     }
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
     const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
-    const status = workflowForLearner(p)?.status ?? "";
     if (roles.has("Facilitator")) return true;
-    if (roles.has("Moderator")) return status === "awaiting-moderation";
-    if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(status);
+    if (roles.has("Moderator") || roles.has("Assessor")) return true;
     return true;
   }).sort((a, b) =>
     a.id === profile.id
@@ -146,8 +139,6 @@ export function PoePage({ profile }: { profile: Profile }) {
         ? "Assessor"
         : staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles) ?? "Facilitator"
     : profile.role;
-  const readOnly = safeViewId !== profile.id && !isSuper;
-  const canEdit = safeViewId === profile.id || isSuper;
   // Assigned assessors and moderators must be able to inspect the source evidence.
   const canDownload = safeViewId === profile.id || isSuper || assignedToViewing;
 
@@ -156,11 +147,11 @@ export function PoePage({ profile }: { profile: Profile }) {
   // not in this account's storage — pull them from the directory. Documents
   // stored locally win on key collisions; a locally-managed profile with its
   // own uploads keeps using the local copy (mirrors the People page).
-  const docs: Record<string, PoeDoc> = { ...bestPoeDocs(viewing, cloud), ...ownDocs };
-  const { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp } = usePoeReviews();
+  const sourceDocs: Record<string, PoeDoc> = { ...bestPoeDocs(viewing, cloud), ...ownDocs };
+  const { reviews, setReview, clearReview, setModeration, clearModeration, setStamp, clearStamp, saveEvidenceVersion } = usePoeReviews();
   // Assessment decisions belong to the assessor. Moderators review the
   // completed assessment from the Programme Delivery Tracker.
-  const canReview = viewingRoles.has("Assessor") && effectiveRole === "Assessor" && viewing.role === "Learner" &&
+  const assignedAssessor = viewingRoles.has("Assessor") && effectiveRole === "Assessor" && viewing.role === "Learner" &&
     assignedToViewing;
   const canModerate = viewingRoles.has("Moderator") && effectiveRole === "Moderator" &&
     viewing.role === "Learner" && assignedToViewing;
@@ -173,7 +164,13 @@ export function PoePage({ profile }: { profile: Profile }) {
   const deliveryRecord = profileAliases.map(id => deliveryRecords[id]).filter(Boolean)
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
   const workflowLearnerId = deliveryRecord?.learnerId ?? canonicalViewId;
-  const moderationEditable = canModerate && ["awaiting-moderation", "returned"].includes(deliveryRecord?.status ?? "");
+  const canReview = assignedAssessor && (deliveryRecord?.status === "awaiting-assessment" || (deliveryRecord?.status === "returned" && deliveryRecord.returnedTo !== "Facilitator"));
+  const moderationEditable = canModerate && deliveryRecord?.status === "awaiting-moderation";
+  const facilitatorCorrection = (isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && deliveryRecord?.status === "returned" && deliveryRecord.returnedTo === "Facilitator";
+  const canEdit = facilitatorCorrection || ((safeViewId === profile.id || isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && (!deliveryRecord || deliveryRecord.status === "draft"));
+  const staffEvidenceUpload = canEdit && safeViewId !== profile.id;
+  const readOnly = !canEdit;
+  const docs: Record<string, PoeDoc> = { ...sourceDocs, ...Object.fromEntries(Object.entries(viewReviews).flatMap(([key, review]) => [...(review.evidence ? [[key, review.evidence]] : []), ...Object.entries(review.evidenceFiles ?? {})])) };
   const reviewedCount = Object.values(viewReviews).filter((r) => !!r.status).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -184,7 +181,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   const [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
   const [pendingModeration, setPendingModeration] = useState<Record<string, "confirmed" | "returned" | null>>({});
   const [moderationSubmitConfirmOpen, setModerationSubmitConfirmOpen] = useState(false);
-  const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; url: string } | null>(null);
+  const [preview, setPreview] = useState<{ doc: PoeDoc; originalDoc: PoeDoc; itemId: string; documentKey: string; url: string; historical?: boolean } | null>(null);
   const [stampedPreview, setStampedPreview] = useState<{ blob: Blob; url: string } | null>(null);
   const [placingCheckmark, setPlacingCheckmark] = useState(false);
   const [placingComment, setPlacingComment] = useState(false);
@@ -235,7 +232,11 @@ export function PoePage({ profile }: { profile: Profile }) {
     };
   }, [preview?.url]);
 
-  async function previewDoc(doc: PoeDoc, itemId: string) {
+  async function previewDoc(doc: PoeDoc, itemId: string, versionDoc?: PoeDoc, documentKey = itemId) {
+    if (pdfMarks.length || pdfComments.length) {
+      setError("Finish and save your annotations before switching versions.");
+      return;
+    }
     setError(null);
     setStampedPreview(null);
     setPlacingCheckmark(false);
@@ -248,7 +249,9 @@ export function PoePage({ profile }: { profile: Profile }) {
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
-    const displayDoc = review?.moderationStamp ?? review?.assessmentStamp ?? doc;
+    const originalDoc = review?.evidenceFiles?.[documentKey] ?? (documentKey === itemId ? review?.evidence : undefined) ?? doc;
+    const matchingStamp = (review?.stampDocumentKey ?? itemId) === documentKey;
+    const displayDoc = versionDoc ?? (matchingStamp ? review?.moderationStamp ?? review?.assessmentStamp : undefined) ?? originalDoc;
     let resolvedUrl: string | null;
     try {
       resolvedUrl = await previewUrl(displayDoc);
@@ -260,10 +263,11 @@ export function PoePage({ profile }: { profile: Profile }) {
       setError(`Could not open ${doc.name}. Please try downloading it instead.`);
       return;
     }
-    setPreview({ doc: displayDoc, originalDoc: doc, itemId, url: resolvedUrl });
+    setPreview({ doc: displayDoc, originalDoc, itemId, documentKey, url: resolvedUrl, historical: !!versionDoc });
   }
 
   async function stampPreviewPdf(marksToStamp = pdfMarks, commentsToStamp = pdfComments, updateExistingStamp = false) {
+    if (preview?.historical || !(canReview || moderationEditable)) return;
     if (!preview || !/\.pdf$/i.test(preview.doc.name)) {
       setError("Signature stamps can only be placed on PDF documents.");
       return;
@@ -281,7 +285,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       if (!registrationNumber) {
         throw new Error("Add your registration number to your profile before placing the stamp.");
       }
-      if (effectiveRole === "Moderator" && !review?.assessmentStamp) {
+      if (effectiveRole === "Moderator" && (!review?.assessmentStamp || (review.stampDocumentKey ?? preview.itemId) !== preview.documentKey)) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
       const sourceDoc = effectiveRole === "Moderator"
@@ -374,7 +378,8 @@ export function PoePage({ profile }: { profile: Profile }) {
         `shared/poe-stamps/${canonicalViewId}/${preview.itemId}/${effectiveRole.toLowerCase()}`,
         new File([blob], stampedName, { type: "application/pdf" })
       );
-      await setStamp(profile, stampLearnerId, preview.itemId, effectiveRole === "Moderator" ? "Moderator" : "Assessor", sharedDoc);
+      await setStamp(profile, stampLearnerId, preview.itemId, effectiveRole === "Moderator" ? "Moderator" : "Assessor", sharedDoc, preview.originalDoc, preview.documentKey);
+      setPreview(current => current ? { ...current, doc: sharedDoc } : current);
       const url = URL.createObjectURL(blob);
       setStampedPreview({ blob, url });
       setPdfMarks([]);
@@ -400,7 +405,7 @@ export function PoePage({ profile }: { profile: Profile }) {
   }
 
   async function removePreviewStamp() {
-    if (!preview || stampBusy) return;
+    if (!preview || preview.historical || stampBusy || !(canReview || moderationEditable)) return;
     setStampBusy(true);
     setError(null);
     try {
@@ -431,6 +436,7 @@ export function PoePage({ profile }: { profile: Profile }) {
       .map(([key, doc]) => ({ key, doc }));
 
   function recordAssessmentDecision(itemId: string, status: "competent" | "nyc", note?: string) {
+    if (!canReview) return;
     setReview(profile, reviewLearnerId(itemId), itemId, status, note);
   }
 
@@ -511,10 +517,10 @@ export function PoePage({ profile }: { profile: Profile }) {
       : viewReviews[id]?.moderation?.status);
     if (clearedExistingDecision) {
       reopenModeration(profile, workflowLearnerId);
-    } else if (outcomes.length > 0 && outcomes.every(Boolean) && outcomes.includes("returned")) {
+    } else if (outcomes.includes("returned")) {
       transitionDelivery(profile, workflowLearnerId, "returned", returnedNotes.join("\n") || undefined, recipients,
         "Moderation returned for correction",
-        `${profile.name} completed moderation for ${viewing.name}. One or more evidence items require correction.`);
+        `${profile.name} completed moderation for ${viewing.name}. One or more evidence items require correction.`, { learnerAliases: profileAliases });
     }
     setPendingModeration({});
     setModerationSubmitConfirmOpen(false);
@@ -626,6 +632,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !pendingItem) return;
+    if (!canEdit) return;
     setError(null);
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
@@ -640,13 +647,17 @@ export function PoePage({ profile }: { profile: Profile }) {
     }
     setUploadPct(0);
     try {
-      const prefix = await userPrefix();
+      const prefix = staffEvidenceUpload ? "shared/poe-corrections" : await userPrefix();
       const doc: PoeDoc = await uploadFile(
         `${prefix}/poe/${safeViewId}/${pendingItem}`,
         file,
         setUploadPct
       );
-      if (!saveDoc(pendingItem, doc)) {
+      const existingDoc = docs[pendingItem];
+      if (staffEvidenceUpload) {
+        const itemId = pendingItem.split("__")[0];
+        await saveEvidenceVersion(profile, reviewLearnerId(itemId), itemId, doc, existingDoc, pendingItem);
+      } else if (!saveDoc(pendingItem, doc)) {
         setError("Storage is full — remove some documents and try again.");
       } else {
         logAudit(profile, "poe.upload", `Uploaded "${file.name}" for POE item ${pendingItem}`, {
@@ -661,7 +672,7 @@ export function PoePage({ profile }: { profile: Profile }) {
     setPendingItem(null);
   }
 
-  const previewHasSavedStamp = !!preview && !!(
+  const previewHasSavedStamp = !!preview && (viewReviews[preview.itemId]?.stampDocumentKey ?? preview.itemId) === preview.documentKey && !!(
     effectiveRole === "Moderator"
       ? viewReviews[preview.itemId]?.moderationStamp
       : viewReviews[preview.itemId]?.assessmentStamp
@@ -705,7 +716,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         <div className="poe-viewer card">
           <Icon name="shield" size={18} />
           <span>
-            {effectiveRole} — {isSuper ? "viewing and managing" : "viewing (read-only)"} POE for
+            {effectiveRole} — {canEdit || canReview || moderationEditable ? "working on" : "viewing"} POE for
           </span>
           <Select
             value={safeViewId}
@@ -717,6 +728,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         </div>
       )}
 
+      {canBrowse && viewing.role === "Learner" && <TrackerReportPage key={safeViewId} profile={profile} learnerId={safeViewId} compact />}
       {!isAssessmentRole(profile.role) && <div className="card poe-progress">
         <Ring value={done / POE_TOTAL} size={110} stroke={9} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
@@ -895,7 +907,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       {canDownload && (
                         <button
                           className="poe-view"
-                          onClick={() => void previewDoc(doc, item.id)}
+                          onClick={() => void previewDoc(doc, item.id, undefined, key)}
                           data-tooltip="View document"
                           aria-label={`View ${doc.name}`}
                         >
@@ -914,7 +926,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       )}
                       {/* cloud-account students' own uploads live in their account —
                           they can only be removed by the student, not from here */}
-                      {canEdit && ownDocs[key] !== undefined && (
+                      {canEdit && !viewReviews[item.id]?.versions?.length && ownDocs[key] !== undefined && (
                         <button
                           className="poe-remove"
                           onClick={() => {
@@ -931,9 +943,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                         </button>
                       )}
                       </span>
+                      {facilitatorCorrection && <button className="btn ghost sm" disabled={uploadPct !== null} onClick={() => pickFor(key)}>Upload correction</button>}
                     </div>
                   ))}
-                  {canEdit && !readOnly && files.length < max && (
+                  {canEdit && !readOnly && !facilitatorCorrection && files.length < max && (
                     uploadingThis ? (
                       <div className="upload-progress" role="progressbar" aria-valuenow={uploadPct}>
                         <div className="track">
@@ -984,12 +997,12 @@ export function PoePage({ profile }: { profile: Profile }) {
                 </td>
                 {effectiveRole === "Moderator" && <td className="poe-assessor-decision">{(() => {
                   const rev = viewReviews[item.id];
-                  if (!rev) return <span className="muted">Not assessed</span>;
+                  if (!rev?.status) return <span className="muted">Awaiting assessment</span>;
                   return <><span className={`status-chip ${rev.status === "competent" ? "ok" : "bad"}`}>{rev.status === "competent" ? "Competent" : "Not yet competent"}</span><small>{rev.by} · {new Date(rev.at).toLocaleString()}</small>{rev.note && <span className="mini-note">“{rev.note}”</span>}</>;
                 })()}</td>}
                 {effectiveRole === "Moderator" && <td className="poe-item-moderation">{(() => {
                   const rev = viewReviews[item.id];
-                  if (!rev) return <span className="muted">Awaiting assessment</span>;
+                  if (!rev?.status) return <span className="muted">Awaiting assessment</span>;
                   const hasPendingDecision = Object.prototype.hasOwnProperty.call(pendingModeration, item.id);
                   const selectedModerationStatus = hasPendingDecision ? pendingModeration[item.id] : rev.moderation?.status;
                   return <div className="poe-item-moderation-panel">
@@ -1037,25 +1050,33 @@ export function PoePage({ profile }: { profile: Profile }) {
                 <span>{fmtSize(preview.doc.size)}</span>
               </div>
               <div className="poe-preview-actions">
-                {(canReview || canModerate) && /\.pdf$/i.test(preview.doc.name) && (
+                {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
                   <>
                     <div className="poe-mark-colors" role="group" aria-label="Annotation colour">
                       {POE_MARK_PALETTE.map((color) => (
                         <button
                           key={color.id}
                           type="button"
-                          className={`poe-mark-color${selectedMarkColor === color.id ? " selected" : ""}`}
+                          className={`poe-mark-color${placingCheckmark && selectedMarkColor === color.id ? " selected" : ""}`}
                           style={{ backgroundColor: color.hex }}
-                          aria-pressed={selectedMarkColor === color.id}
-                          aria-label={`${color.label} annotation colour`}
-                          data-tooltip={`${color.label} annotation colour`}
+                          aria-pressed={placingCheckmark && selectedMarkColor === color.id}
+                          aria-label={placingCheckmark && selectedMarkColor === color.id ? `Finish ${color.label} checkmark placement` : `Place ${color.label} checkmarks`}
+                          data-tooltip={placingCheckmark && selectedMarkColor === color.id ? "Click to finish checkmark placement" : `Place ${color.label} checkmarks`}
                           disabled={stampBusy}
                           onClick={() => {
+                            const enabled = !placingCheckmark || selectedMarkColor !== color.id;
                             setSelectedMarkColor(color.id);
-                            setMarkActionFeedback(`${color.label} annotation colour selected.`);
+                            setPlacingCheckmark(enabled);
+                            setPlacingComment(false);
+                            setCommentComposerOpen(false);
+                            if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
+                              void stampPreviewPdf(pdfMarks, pdfComments, true);
+                            } else {
+                              setMarkActionFeedback(enabled ? `Click the PDF to place ${color.label.toLowerCase()} checkmarks. Click the selected colour again to finish.` : "Placement mode finished.");
+                            }
                           }}
                         >
-                          {selectedMarkColor === color.id && <Icon name="check" size={12} style={{ color: color.checkColor }} />}
+                          {placingCheckmark && selectedMarkColor === color.id && <Icon name="check" size={12} style={{ color: color.checkColor }} />}
                         </button>
                       ))}
                     </div>
@@ -1078,27 +1099,6 @@ export function PoePage({ profile }: { profile: Profile }) {
                       }}
                     >
                       <Icon name="chat" size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`poe-place-check-button${placingCheckmark ? " active" : ""}`}
-                      aria-pressed={placingCheckmark}
-                      aria-label={placingCheckmark ? "Finish check placement" : "Place check"}
-                      data-tooltip={placingCheckmark ? "Finish check placement" : "Place check"}
-                      disabled={stampBusy}
-                      onClick={() => {
-                        const enabled = !placingCheckmark;
-                        setPlacingCheckmark(enabled);
-                        setPlacingComment(false);
-                        setCommentComposerOpen(false);
-                        if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
-                          void stampPreviewPdf(pdfMarks, pdfComments, true);
-                        } else {
-                          setMarkActionFeedback(enabled ? "Placement mode on. Click the PDF to add a smaller checkmark." : "Placement mode finished.");
-                        }
-                      }}
-                    >
-                      <Icon name="check" size={16} />
                     </button>
                     {pdfMarks.length > 0 && (
                       <button
@@ -1151,6 +1151,21 @@ export function PoePage({ profile }: { profile: Profile }) {
                 ><Icon name="close" size={17} /></button>
               </div>
             </header>
+            <div className="poe-version-switcher">
+              <label>Document version
+                <select aria-label="Document version" disabled={stampBusy || pdfMarks.length > 0 || pdfComments.length > 0}
+                  value={preview.historical ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(version => version.doc.path ? version.doc.path === preview.doc.path : version.doc.uploadedAt === preview.doc.uploadedAt && version.doc.name === preview.doc.name)?.id ?? "current" : "current"}
+                  onChange={event => {
+                    const version = documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).find(item => item.id === event.target.value);
+                    void previewDoc(preview.originalDoc, preview.itemId, version?.doc, preview.documentKey);
+                  }}>
+                  <option value="current">Current working version</option>
+                  {documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey).map((version, index, versions) => <option key={version.id} value={version.id}>{version.role} V{versions.slice(0, index + 1).filter(item => item.role === version.role).length} · {version.by} · {new Date(version.at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</option>)}
+                </select>
+              </label>
+              {preview.historical && <small>Saved version · read-only. Select the current working version to make corrections.</small>}
+              {viewReviews[preview.itemId]?.correction?.note && <p>Correction requested: {viewReviews[preview.itemId].correction!.note}</p>}
+            </div>
             {commentComposerOpen && <div className="poe-comment-composer">
               <label htmlFor="poe-pdf-comment">Comment on this page <span>{commentDraft.length}/300</span></label>
               <textarea id="poe-pdf-comment" rows={3} maxLength={300} value={commentDraft} placeholder="Write feedback to place on the PDF…" onChange={(event) => setCommentDraft(event.target.value)} />
@@ -1164,14 +1179,14 @@ export function PoePage({ profile }: { profile: Profile }) {
                 <button type="button" className="poe-remove-stamp poe-toolbar-icon" aria-label="Cancel comment" data-tooltip="Cancel comment" onClick={() => { setCommentComposerOpen(false); setCommentDraft(""); }}><Icon name="close" size={15} /></button>
               </div>
             </div>}
-            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Place as many checkmarks as needed, then turn this tool off to save them{previewHasCurrentStamp ? " to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
+            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Place as many checkmarks as needed, then click the selected colour again to finish{previewHasCurrentStamp ? " and save them to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
             {placingComment && <p className="mini-note poe-mark-instructions" role="status">Click the PDF where the {POE_MARK_COLORS.find((color) => color.id === selectedMarkColor)?.label.toLowerCase()} comment should appear.</p>}
             {markActionFeedback && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
             {/\.pdf$/i.test(preview.doc.name)
               ? <PoePdfPreview
                 src={stampedPreview?.url ?? preview.url}
-                placementEnabled={placingCheckmark && !stampBusy}
-                commentPlacementEnabled={placingComment && !stampBusy}
+                placementEnabled={!preview.historical && (canReview || moderationEditable) && placingCheckmark && !stampBusy}
+                commentPlacementEnabled={!preview.historical && (canReview || moderationEditable) && placingComment && !stampBusy}
                 pendingComment={commentDraft}
                 marks={pdfMarks}
                 comments={pdfComments}
@@ -1206,7 +1221,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         </>}
       >
         <p>Submit {Object.keys(pendingModeration).length} pending decision{Object.keys(pendingModeration).length === 1 ? "" : "s"} for <strong>{viewing.name}</strong>?</p>
-        <p>Confirm that you reviewed the assessment evidence and followed the required moderation procedures. Upholding all results will complete moderation; any referrals will be returned for corrective action.</p>
+        <p>Save your moderation decisions. Any referred items go back to the assessor for correction. Once all results are upheld and stamped, select Complete moderation above.</p>
       </Modal>}
 
       {confirmCohortDownload && (

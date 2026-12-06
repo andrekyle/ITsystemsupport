@@ -21699,6 +21699,13 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   color: #fff;
 }
 .outcome-table .verdict .v-seg.no.on { color: #fff; }
+.poe-version-switcher { padding:12px 16px; border-bottom:1px solid var(--border); background:var(--surface); display:grid; gap:6px; }
+.poe-version-switcher label { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-weight:600; }
+.poe-version-switcher select { flex:1; min-width:180px; max-width:100%; padding:8px; border:1px solid var(--border); border-radius:7px; color:var(--ink); background:var(--surface); }
+.poe-version-switcher p { margin:0; }
+.poe-version-switcher small { color:var(--ink-3); }
+.poe-workflow-card { margin:16px 0; }
+.poe-workflow-card p { margin:8px 0; }
 [data-theme="light"] .outcome-table .verdict .v-seg.yes.on .v-label,
 [data-theme="light"] .outcome-table .verdict .v-seg.no.on .v-label {
   color: #fff;
