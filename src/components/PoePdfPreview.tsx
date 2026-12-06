@@ -69,7 +69,12 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : "The PDF could not be displayed.";
 }
 
-export function PoePdfPreview({
+// A source change must discard the old PDF proxy, page canvases and pending renders together.
+export function PoePdfPreview(props: Parameters<typeof PoePdfDocument>[0]) {
+  return <PoePdfDocument key={props.src} {...props} />;
+}
+
+function PoePdfDocument({
   src,
   placementEnabled,
   commentPlacementEnabled,

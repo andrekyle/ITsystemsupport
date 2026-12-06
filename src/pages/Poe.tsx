@@ -279,24 +279,12 @@ export function PoePage({ profile }: { profile: Profile }) {
   }, [preview?.url]);
 
   async function previewDoc(doc: PoeDoc, itemId: string, versionDoc?: PoeDoc, documentKey = itemId) {
+    if (stampBusy) { setError("Wait for the current PDF to finish saving before opening another document."); return; }
     if (annotationSource ? annotationDirty : pdfMarks.length || pdfComments.length) {
       setError("Finish and save your annotations before switching versions.");
       return;
     }
     setError(null);
-    setStampedPreview(null);
-    setPlacingCheckmark(false);
-    setPlacingComment(false);
-    setHandwritingEnabled(false);
-    setCommentComposerOpen(false);
-    setCommentDraft("");
-    setMarkActionFeedback("");
-    setPdfMarks([]);
-    setMarkUndo([]);
-    setMarkRedo([]);
-    setPdfComments([]);
-    setRemovingMarks(false);
-    setAnnotationSource(null);
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
@@ -314,6 +302,19 @@ export function PoePage({ profile }: { profile: Profile }) {
       setError(`Could not open ${doc.name}. Please try downloading it instead.`);
       return;
     }
+    setStampedPreview(null);
+    setPlacingCheckmark(false);
+    setPlacingComment(false);
+    setHandwritingEnabled(false);
+    setCommentComposerOpen(false);
+    setCommentDraft("");
+    setMarkActionFeedback("");
+    setPdfMarks([]);
+    setMarkUndo([]);
+    setMarkRedo([]);
+    setPdfComments([]);
+    setRemovingMarks(false);
+    setAnnotationSource(null);
     setGradeEarned(displayDoc.grade ? String(displayDoc.grade.earned) : "");
     setGradePossible(displayDoc.grade ? String(displayDoc.grade.possible) : "");
     setPreview({ doc: displayDoc, originalDoc, itemId, documentKey, url: resolvedUrl, historical: !!versionDoc });
@@ -1237,7 +1238,6 @@ export function PoePage({ profile }: { profile: Profile }) {
                           style={{ backgroundColor: color.hex }}
                           aria-pressed={placingCheckmark && selectedMarkColor === color.id}
                           aria-label={placingCheckmark && selectedMarkColor === color.id ? `Finish ${color.label} ${markLabel} placement` : `Place ${color.label} ${markLabel}`}
-                          data-tooltip={placingCheckmark && selectedMarkColor === color.id ? "Click to finish marking" : `Place ${color.label} ${markLabel}`}
                           disabled={stampBusy}
                           onClick={() => {
                             const enabled = !placingCheckmark || selectedMarkColor !== color.id;
