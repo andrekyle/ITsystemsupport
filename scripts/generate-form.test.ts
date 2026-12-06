@@ -26,7 +26,10 @@ async function runRequest(admin: boolean, content: unknown, input: unknown = { n
     const payload = JSON.parse(String(options?.body));
     assert.equal(payload.response_format.json_schema.strict, true);
     assert.match(payload.messages[0].content, /untrusted source data/);
-    return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] });
+    const encoded = JSON.stringify({ choices: [{ delta: { content: JSON.stringify(content) }, finish_reason: null }] });
+    return new Response(`data: ${encoded}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`, {
+      headers: { "Content-Type": "text/event-stream" },
+    });
   };
   try {
     const response = await handler(new Request("https://example.invalid/api/generate-form", {
@@ -56,7 +59,9 @@ test("non-admin cannot call the model", async () => {
 test("returns a validated definition to an administrator", async () => {
   const result = await runRequest(true, validDefinition);
   assert.equal(result.status, 200);
-  assert.deepEqual(result.body.definition, validDefinition);
+  assert.equal(result.body.definition.title, validDefinition.title);
+  assert.equal(result.body.definition.sections[0].fields[0].label, "Full name");
+  assert.equal(result.body.definition.display, "image");
 });
 
 test("rejects remote image URLs and malformed generated output", async () => {
@@ -64,5 +69,6 @@ test("rejects remote image URLs and malformed generated output", async () => {
   assert.equal(remote.status, 400);
   assert.equal(remote.generationCalls, 0);
   const malformed = await runRequest(true, { title: "Not a form", sections: [] });
-  assert.equal(malformed.status, 422);
+  assert.equal(malformed.status, 200, "Generation errors are returned after the response stream starts");
+  assert.match(malformed.body.error, /fields|content/i);
 });

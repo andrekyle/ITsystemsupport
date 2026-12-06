@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity, UnitProgress } from "./types";
+import { canUpholdPoeResult } from "./lib/poeModeration";
 import { UNIT_ACTIVITIES } from "./types";
 import { MODULES, POE_SECTIONS } from "./data/course";
 import { activeCourseId } from "./data/courses";
@@ -1807,6 +1808,7 @@ export function usePoeReviews() {
       update((fresh) => {
         const review = fresh[learnerId]?.[itemId];
         if (!review) return fresh;
+        if (status === "confirmed" && !canUpholdPoeResult(review)) return fresh;
         return {
           ...fresh,
           [learnerId]: {

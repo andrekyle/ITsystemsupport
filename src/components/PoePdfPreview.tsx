@@ -11,7 +11,7 @@ export const POE_MARK_PALETTE = [
   { id: "qmsFacilitator", label: "Facilitator (Blue)", hex: "#1976d2", rgb: [0.10, 0.46, 0.82] as const, checkColor: "#fff" },
   { id: "qmsModerator", label: "Moderator (Green)", hex: "#2e7d32", rgb: [0.18, 0.49, 0.20] as const, checkColor: "#fff" },
   { id: "qmsLearner", label: "Learner (Black)", hex: "#111111", rgb: [0.07, 0.07, 0.07] as const, checkColor: "#fff" },
-  { id: "qmsReassessment", label: "Re-assessment (Pink/Purple)", hex: "#c2185b", rgb: [0.76, 0.09, 0.36] as const, checkColor: "#fff" },
+  { id: "qmsReassessment", label: "Re-assessment (Pink)", hex: "#f48fb1", rgb: [244 / 255, 143 / 255, 177 / 255] as const, checkColor: "#5b1630" },
 ] as const;
 
 const POE_MARK_LEGACY_COLORS = [

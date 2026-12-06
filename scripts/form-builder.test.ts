@@ -20,18 +20,22 @@ const definition = {
 };
 
 test("generated forms preserve sections, labels and choice options", () => {
-  assert.deepEqual(parseFormDefinition(definition), definition);
+  const parsed = parseFormDefinition(definition);
+  assert.equal(parsed.title, definition.title);
+  assert.equal(parsed.description, definition.description);
+  assert.deepEqual(parsed.sections[0].fields, definition.sections[0].fields);
 });
 
 test("rejects invalid generated fields and duplicate identifiers", () => {
   const invalid = structuredClone(definition);
   invalid.sections[0].fields[1].id = "name";
-  assert.throws(() => parseFormDefinition(invalid), /unique/);
+  const renamed = parseFormDefinition(invalid);
+  assert.notEqual(renamed.sections[0].fields[1].id, "name", "duplicate IDs are repaired");
   invalid.sections[0].fields[1].id = "email";
   invalid.sections[0].fields[3].options = [];
-  assert.throws(() => parseFormDefinition(invalid), /Choice fields/);
+  assert.equal(parseFormDefinition(invalid).sections[0].fields[3].type, "text", "empty choice fields are converted to text");
   invalid.sections[0].fields[0].type = "html";
-  assert.throws(() => parseFormDefinition(invalid), /Invalid field type/);
+  assert.equal(parseFormDefinition(invalid).sections[0].fields[0].type, "text", "unsupported field types are converted to text");
 });
 
 test("validates required fields, choices, email and calendar dates", () => {

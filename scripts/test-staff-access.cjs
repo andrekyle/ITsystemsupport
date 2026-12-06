@@ -18,7 +18,14 @@ global.localStorage = {
 };
 global.window = { dispatchEvent() {} };
 const types = compile("src/types.ts", {});
-const access = compile("src/lib/assignments.ts", { react: {}, "../types": types });
+values.set("itss.activeCourse", "itss");
+const access = compile("src/lib/assignments.ts", {
+  react: { useSyncExternalStore() {} }, "../types": types,
+  "../data/courses": { activeCourseId: () => values.get("itss.activeCourse") ?? "itss" },
+  "./courseEnrolment": { isEnrolledInCourse: () => true },
+  "./supabase": { supabase: null }, "./tenant": { TENANT_ID: "investec" },
+  "./sync": { hasPendingCloudWrite: () => false, writeFromCloud() {} },
+});
 const admin = { id: "admin", role: "Admin" };
 const learner = { id: "learner", role: "Learner", cloudUserId: "learner-auth" };
 const unrelated = { id: "unrelated", role: "Learner" };
@@ -27,7 +34,10 @@ for (const role of ["Facilitator", "Assessor", "Moderator"]) {
   const staff = { id: `${role}-seed`, cloudUserId: `${role}-auth`, role };
   assert.equal(access.canSeeProfile(staff, learner, {}), false, `${role}: deny unassigned learner`);
   assert.equal(access.canSeeCourse(staff, "itss", {}), false, `${role}: deny unassigned course`);
-  access.saveStaffAssignment(admin, staff, { courseIds: ["itss"], learnerIds: [learner.cloudUserId] });
+  access.saveStaffAssignment(admin, staff, {
+    courseIds: ["itss"], learnerIds: [learner.cloudUserId],
+    courseAssignments: { itss: { learnerIds: [learner.cloudUserId], cohortRoles: {} } },
+  });
   const assignments = access.readAssignments();
   assert.equal(access.canSeeProfile(staff, learner, assignments), true);
   assert.equal(access.canSeeProfile(staff, unrelated, assignments), false);
@@ -53,7 +63,7 @@ console.log("Staff access checks passed: assignment, denial, revocation, identit
 const staffViewer = { id: "facilitator", role: "Facilitator", name: "Facilitator" };
 const otherStaff = { id: "assessor", role: "Assessor", name: "Assessor" };
 const roster = [admin, staffViewer, otherStaff, { ...learner, name: "Assigned student" }, { ...unrelated, name: "Unassigned student" }].map(p => ({ ...p, name: p.name ?? p.id, createdAt: "2026-11-15" }));
-let pageAssignments = { [staffViewer.id]: { courseIds: ["itss"], learnerIds: [learner.id] } };
+let pageAssignments = { [staffViewer.id]: { courseIds: ["itss"], learnerIds: [learner.id], courseAssignments: { itss: { learnerIds: [learner.id], cohortRoles: {} } } } };
 const jsx = (type, props) => ({ type, props });
 let hookStates, hookIndex = 0, pageEffects;
 const cloudConfig = { cloudEnabled: false };
@@ -68,6 +78,8 @@ const { StudentsPage } = compile("src/pages/People.tsx", {
     return [hookStates[index], next => { hookStates[index] = typeof next === "function" ? next(hookStates[index]) : next; }];
   }, useRef: value => ({ current: value }), useEffect(effect) { pageEffects?.push(effect); } },
   "../types": types,
+  "../data/courses": { activeCourseId: () => values.get("itss.activeCourse") ?? "itss" },
+  "../lib/courseEnrolment": { isEnrolledInCourse: () => true },
   "../lib/assignments": { ...access, useAssignments: () => pageAssignments },
   "../data/course": { MODULES: [], POE_SECTIONS: [], POE_TOTAL: 0 },
   "../store": { loadProfiles: () => roster, loadPoeDocs: () => ({}), poeItemCount: () => 0 },
@@ -76,7 +88,7 @@ const { StudentsPage } = compile("src/pages/People.tsx", {
   "../components/StaffAssignments": {}, "../data/content": {}, "../data/workbook114074": {},
   "../lib/audit": {}, "../lib/onboarding": {}, "../lib/integrations": {},
   "../components/VerdictSwitch": {}, "../components/Avatar": {}, "../components/ProfilePortfolio": {},
-  "../components/EnrolmentForm": {}, "../components/Modal": {}, "../lib/files": {},
+  "../components/EnrolmentForm": {}, "../components/CourseEnrolment": { CourseEnrolment: () => null }, "../components/Modal": {}, "../lib/files": {},
   "../lib/signature": {}, "../lib/supabase": cloudConfig, "../lib/tenant": {}, "./Attendance": {},
   "../lib/presence": { fetchPresence: () => new Promise(() => {}) }, "../lib/progressEvidence": {}, jszip: {},
 });

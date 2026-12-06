@@ -12,6 +12,7 @@ import JSZip from "jszip";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Icon } from "../icons";
 import type { PoeDoc, Profile } from "../types";
+import { canUpholdPoeResult } from "../lib/poeModeration";
 import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
 import { loadPoeDocs, loadProfiles, poeItemCount, refreshPoeReviews, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
 import { activeCourseId } from "../data/courses";
@@ -354,10 +355,13 @@ export function PoePage({ profile }: { profile: Profile }) {
           page.drawText(profile.name, { x: x + 12, y: y + 42, size: 14, font: boldFont, color: rgb(0.12, 0.12, 0.12), maxWidth: 105 });
         }
 
-        const stampDate = new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
-        page.drawText(`Signed by: ${profile.name}`, { x: x + 132, y: y + 48, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
-        page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 34, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
-        page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 20, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
+        const stampedAt = new Date();
+        const stampDate = new Intl.DateTimeFormat("en-ZA", { timeZone: "Africa/Johannesburg", day: "2-digit", month: "2-digit", year: "numeric" }).format(stampedAt);
+        const stampTime = new Intl.DateTimeFormat("en-ZA", { timeZone: "Africa/Johannesburg", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(stampedAt);
+        page.drawText(`Signed by: ${profile.name}`, { x: x + 132, y: y + 54, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
+        page.drawText(`Reg. No: ${registrationNumber}`, { x: x + 132, y: y + 40, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12), maxWidth: stampWidth - 142 });
+        page.drawText(`Date: ${stampDate}`, { x: x + 132, y: y + 26, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
+        page.drawText(`Time: ${stampTime} SAST`, { x: x + 132, y: y + 12, size: 8, font: bodyFont, color: rgb(0.12, 0.12, 0.12) });
         page.drawText(stampRole, { x: x + 12, y: y + 10, size: 7, font: bodyFont, color: rgb(0.35, 0.35, 0.35) });
       }
 
@@ -432,6 +436,7 @@ export function PoePage({ profile }: { profile: Profile }) {
 
   function toggleItemModeration(itemId: string, status: "confirmed" | "returned") {
     if (!moderationEditable) return;
+    if (status === "confirmed" && !canUpholdPoeResult(viewReviews[itemId])) return;
     const savedStatus = viewReviews[itemId]?.moderation?.status ?? null;
     setPendingModeration(current => {
       const hasPending = Object.prototype.hasOwnProperty.call(current, itemId);
@@ -465,6 +470,11 @@ export function PoePage({ profile }: { profile: Profile }) {
 
   function submitPendingModeration() {
     if (!moderationEditable || !Object.keys(pendingModeration).length) return;
+    if (Object.entries(pendingModeration).some(([itemId, status]) => status === "confirmed" && !canUpholdPoeResult(viewReviews[itemId]))) {
+      setError("Complete marking and save the assessor and moderator stamps before upholding a result.");
+      setModerationSubmitConfirmOpen(false);
+      return;
+    }
     const completionRecipients = knownProfiles.filter(person => {
       const roles = staffRolesForCohort(person, viewing.cohortId, assignments, knownProfiles);
       if (!roles.has("Facilitator") && !roles.has("Assessor")) return false;
@@ -984,9 +994,10 @@ export function PoePage({ profile }: { profile: Profile }) {
                   const selectedModerationStatus = hasPendingDecision ? pendingModeration[item.id] : rev.moderation?.status;
                   return <div className="poe-item-moderation-panel">
                     <div className="poe-item-moderation-actions" role="group" aria-label={`Moderation decision for ${item.label}`}>
-                      <button aria-pressed={selectedModerationStatus === "confirmed"} disabled={!moderationEditable} className={selectedModerationStatus === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, "confirmed")}>Uphold result</button>
+                      <button aria-pressed={selectedModerationStatus === "confirmed"} disabled={!moderationEditable || !canUpholdPoeResult(rev)} title={!canUpholdPoeResult(rev) ? "Complete marking and save the assessor and moderator stamps before upholding this result." : undefined} className={selectedModerationStatus === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, "confirmed")}>Uphold result</button>
                       <button aria-pressed={selectedModerationStatus === "returned"} disabled={!moderationEditable} className={selectedModerationStatus === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, "returned")}>Refer for corrective action</button>
                     </div>
+                    {moderationEditable && !canUpholdPoeResult(rev) && <small className="mini-note" role="status">Complete marking and save the assessor and moderator stamps before upholding this result.</small>}
                     {!moderationEditable && <small className="mini-note" role="status">{!canModerate ? "You are not assigned to moderate this learner in this cohort and qualification." : "The assessor must submit this learner's assessment for moderation in the Programme Delivery Tracker first."}</small>}
                     <div className="poe-moderation-note-field">
                       <span>Moderator note {selectedModerationStatus === "returned" && <em>Required</em>}</span>

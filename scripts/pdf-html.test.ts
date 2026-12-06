@@ -23,8 +23,8 @@ test("artwork masks overlapping labels without rejecting or removing the artwork
 
 test("HTML artwork rejects page-image substitutes, invalid bounds and incomplete sources", () => {
   assert.deepEqual(readPdfHtmlArtwork({fills:[],pictures:[],issues:[]}), {fills:[],pictures:[],issues:[]});
-  assert.throws(()=>readPdfHtmlArtwork({fills:[],pictures:[{x:0,y:0,w:1,h:1}],issues:[]}), /page-sized/);
-  assert.throws(()=>readPdfHtmlArtwork({fills:[],pictures:[{x:0.05,y:0.05,w:0.9,h:0.9}],issues:[]}), /page-sized/);
+  assert.throws(()=>readPdfHtmlArtwork({fills:[],pictures:[{x:0,y:0,w:1,h:1}],issues:[]}), /full-page image/);
+  assert.throws(()=>readPdfHtmlArtwork({fills:[],pictures:[{x:0.05,y:0.05,w:0.9,h:0.9}],issues:[]}), /full-page image/);
   assert.throws(()=>readPdfHtmlArtwork({fills:[{x:0,y:0,w:2,h:1,c:"#ffffff"}],pictures:[],issues:[]}), /outside/);
   assert.throws(()=>readPdfHtmlArtwork({fills:[],pictures:[],issues:["Question 3 is unreadable"]}), /Question 3/);
   assert.throws(()=>readPdfHtmlArtwork({fills:[],pictures:[]}), /completeness/);
@@ -76,7 +76,7 @@ test("authenticated HTML mode uses strict AI layout schema and validates its res
     assert.deepEqual(valid.artwork,{fills:[],pictures,issues:[]});
     pictures=[{x:0,y:0,w:1,h:1}];
     const oversized=await (await request()).json();
-    assert.match(oversized.error,/page-sized/);
+    assert.match(oversized.error,/full-page image/);
     assert.doesNotMatch(oversized.error,/No fillable fields/);
     assert.equal(oversized.definition,undefined);
     pictures=[];

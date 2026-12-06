@@ -126,6 +126,9 @@ export function writeFromCloud(key: string, value: string): void | Promise<void>
   }
   rawSet(key, value);
   if (key === "itss.staff-assignments.shared") window.dispatchEvent(new Event("itss:staff-assignments"));
+  if (key === "itss.profiles" || (key.startsWith("itss.course.") && key.endsWith(".shared"))) {
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }
 }
 
 export async function refreshSharedKeys(keys: readonly string[]): Promise<void> {

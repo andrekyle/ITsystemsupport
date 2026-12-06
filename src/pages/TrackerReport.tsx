@@ -90,7 +90,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     return assigned.courseIds.includes(activeCourseId()) && learnerIds(learner).some(id => assigned.learnerIds.includes(id));
   });
   const learnerKey = learners.map(item => item.id).join("|");
-  const rows = useMemo(() => learners.map(learner => {
+  const allRows = useMemo(() => learners.map(learner => {
     const aliases = [...cloudProfileIds(learner, cloud)];
     const workflow = aliases.map(id => records[id]).filter(Boolean)
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
@@ -108,8 +108,9 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       assessors: staffForLearner(learner, "Assessor"),
       moderators: staffForLearner(learner, "Moderator"),
     };
-  }).map(row => ({ ...row, behind: row.analytics.atRisk }))
-    .filter(row => {
+  }).map(row => ({ ...row, behind: row.analytics.atRisk })),
+  [learnerKey, records, reviews, assignments, cloud, knownProfiles, course.id]);
+  const rows = useMemo(() => allRows.filter(row => {
       const roles = staffRolesForCohort(profile, row.learner.cohortId, assignments, knownProfiles, course.id);
       const workflowStatus = row.workflow?.status ?? "";
       if (assessmentOnly) {
@@ -135,7 +136,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
       if (roles.has("Assessor")) return ["awaiting-assessment", "returned"].includes(workflowStatus);
       return true;
     }),
-  [learnerKey, records, reviews, assignments, cloud, profile, assessmentOnly, queueTab]);
+  [allRows, assignments, knownProfiles, course.id, profile, assessmentOnly, queueTab]);
   const assessedCount = (row: typeof rows[number]) => row.reviewList.filter(review => !!review.assessmentStamp).length;
   const isAssessmentComplete = (row: typeof rows[number]) => row.analytics.poeDone > 0 && assessedCount(row) >= row.analytics.poeDone;
   const isModerationComplete = (row: typeof rows[number]) => isAssessmentComplete(row)
@@ -160,11 +161,11 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
   if (profile.role === "Learner") return <div className="card"><p>The Programme Delivery Tracker is available to delivery staff and administrators.</p></div>;
   if (!courseAllowed) return <div className="card"><p>{qualifications.length ? "Opening your assigned qualification…" : "No qualifications have been assigned to this account."}</p></div>;
 
-  const assessed = rows.filter(isAssessmentComplete).length;
-  const moderated = rows.filter(isModerationComplete).length;
-  const waitingAssessment = rows.filter(row => row.workflow?.status === "awaiting-assessment" && !isAssessmentComplete(row)).length;
-  const waitingModeration = rows.filter(row => row.workflow?.status === "awaiting-moderation" && !isModerationComplete(row)).length;
-  const atRisk = rows.filter(row => row.behind).length;
+  const assessed = allRows.filter(isAssessmentComplete).length;
+  const moderated = allRows.filter(isModerationComplete).length;
+  const waitingAssessment = allRows.filter(row => row.workflow?.status === "awaiting-assessment" && !isAssessmentComplete(row)).length;
+  const waitingModeration = allRows.filter(row => row.workflow?.status === "awaiting-moderation" && !isModerationComplete(row)).length;
+  const atRisk = allRows.filter(row => row.behind).length;
   const moderationConfirmationRow = rows.find(row => row.learner.id === moderationConfirmationFor);
 
   function exportExcel() {
@@ -322,7 +323,7 @@ export function TrackerReportPage({ profile, learnerId }: { profile: Profile; le
     {assessmentOnly && workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
     {!assessmentOnly && <>
       <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
-      <div className="delivery-kpis"><div><span>Learners</span><strong>{rows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
+      <div className="delivery-kpis"><div><span>Learners</span><strong>{allRows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
     </>}
     <div className={`delivery-filters no-print${assessmentOnly ? " assessment-only" : ""}`}><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder={assessmentOnly ? "Search assigned learners" : "Search learner or facilitator"} />
       {!assessmentOnly && <>

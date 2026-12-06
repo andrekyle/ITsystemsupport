@@ -143,9 +143,20 @@ function Shell({
   const [route, setRoute] = useState<Route>(() => restrictRouteForRole(profile.role, loadRoute()));
   const { state, ready, loadError, toggleActivity, saveQuizResult, setLogbookField, setLogbookFields, saveExerciseResult } = useProgress(profile.id);
   const assignments = useAssignments();
+  const [, refreshCourseAccess] = useState(0);
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (!event.key || event.key === "itss.profiles" || event.key.startsWith("itss.course.")) {
+        refreshCourseAccess(value => value + 1);
+      }
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
+  const knownProfiles = loadProfiles();
   const courseIndependentPages = new Set(["students", "profile", "chat", "adminDashboard", "evidenceRegister", "reports"]);
-  const courseAllowed = courseIndependentPages.has(route.page) || canSeeCourse(profile, activeCourseId(), assignments);
-  const allowedCourses = getCourses().filter(course => canSeeCourse(profile, course.id, assignments));
+  const courseAllowed = courseIndependentPages.has(route.page) || canSeeCourse(profile, activeCourseId(), assignments, knownProfiles);
+  const allowedCourses = getCourses().filter(course => canSeeCourse(profile, course.id, assignments, knownProfiles));
   useEffect(() => {
     if (!courseAllowed && allowedCourses.length) setActiveCourse(allowedCourses[0].id);
   }, [courseAllowed, allowedCourses.map(course => course.id).join(",")]);
@@ -430,12 +441,10 @@ function StaffApp() {
               syncReady.current = true;
               if (!recovering.current) setCloudState("ready");
             };
-            // Cloud data normally loads immediately. If the network or a
-            // database request stalls, open the app with cached/local data;
-            // SignIn continues watching for the cloud profile to arrive.
-            const fallback = window.setTimeout(showApp, 8_000);
+            // Course access depends on the synced profiles, assignments and
+            // catalogue. Keep the loading screen until initialization settles
+            // instead of presenting an empty cache as "No courses assigned".
             void Promise.allSettled([startSync(authUserId), adminCheck]).then(() => {
-              window.clearTimeout(fallback);
               if (syncedUser.current !== authUserId) return;
               if (
                 selectedCourseKey &&

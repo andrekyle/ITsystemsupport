@@ -11,7 +11,8 @@ const details={title:"New qualification",saqaId:"12345",nqfLevel:5,credits:10,de
 const modules=[{name:"Module",description:"Module summary",outcomes:["Apply learning"],units:[{us:"123",title:"Unit",nqf:5,credits:10,description:"Unit summary",outcomes:["Apply learning"]}]}];
 const first=createCourse(details,modules);saveCustomCourse(first);
 const second=createCourse(details,modules);saveCustomCourse(second);
-assert.equal(isEnrolledInCourse(learner),true,"Legacy course retains its learners");
+enrolCourseLearners([learner]);
+assert.equal(isEnrolledInCourse(learner),true,"The original qualification retains explicitly enrolled learners");
 assert.equal(courseScopedKey("itss.poe.student-1"),"itss.poe.student-1");
 data.set("itss.attendance.2026-11-18",JSON.stringify({rows:{"student-1":{name:"Existing student"}}}));
 localStorage.setItem("itss.activeCourse",first.id);
@@ -27,7 +28,7 @@ assert.equal(attendanceEvidence().size,1);
 localStorage.setItem("itss.activeCourse",second.id);
 assert.equal(isEnrolledInCourse(learner),false,"Enrolling in one course does not enrol in another");
 assert.equal(attendanceEvidence().size,0);
-localStorage.setItem("itss.activeCourse","it-systems-support");
+localStorage.setItem("itss.activeCourse","itss");
 assert.equal(attendanceEvidence().size,1,"Original register preserved");
 assert.ok(data.has(`itss.attendance.${first.id}.2026-11-18`));
 console.log("PASS: new-course rosters, explicit enrolment, cloud identity matching, separate attendance/progress keys and preserved legacy records.");

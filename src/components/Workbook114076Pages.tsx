@@ -79,7 +79,7 @@ export function Workbook114076IntroPages({ workbook, field, values, onChange }: 
         </td></tr>
       </tbody></table>
       <table className="lw-table lw-114076-decision" style={{width:"100%"}}><colgroup><col style={{width:"26%"}}/><col style={{width:"32%"}}/><col style={{width:"10%"}}/><col style={{width:"32%"}}/></colgroup><tbody>
-        <tr><th>Overall Assessment<br/>Decision</th><td><label>{tick("competent", "Competent")} Competent</label></td><td colSpan={2}><label>{tick("not-yet-competent", "Not yet competent")} Not yet competent</label></td></tr>
+        <tr><th>Overall Assessment Decision</th><td><label>{tick("competent", "Competent")} Competent</label></td><td colSpan={2}><label>{tick("not-yet-competent", "Not yet competent")} Not yet competent</label></td></tr>
         {["Candidate", "Assessor", "Moderator"].map(role => <tr key={role}><th>{role}’s Signature</th><td>{field(`${role.toLowerCase()}-decision-signature`, `${role} signature`)}</td><th>Date</th><td>{field(`${role.toLowerCase()}-decision-date`, `${role} date`)}</td></tr>)}
       </tbody></table>
     </section>

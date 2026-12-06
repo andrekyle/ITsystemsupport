@@ -59,6 +59,11 @@ function pollHarness(tenant, { cloud = true, failure = false } = {}) {
       useCallback: callback => callback,
     },
     "./lib/tenant": { TENANT_ID: tenant, TENANT: { name: tenant } },
+    "./lib/courseScope": {
+      courseScopedKey: key => key,
+      courseScopedUnit: unit => unit,
+      qualificationScopedKey: key => key,
+    },
     "./data/course": { MODULES: [], POE_SECTIONS: [] },
     "./lib/supabase": { supabase },
     "./lib/sync": {
@@ -178,14 +183,24 @@ for (const tenant of ["discovery", "investec"]) {
       indexedDB: {
         open(name) {
           opened.push(name);
+          const store = {
+            getAllKeys() {
+              const result = { result: [] };
+              queueMicrotask(() => result.onsuccess?.());
+              return result;
+            },
+            getAll() {
+              const result = { result: [] };
+              queueMicrotask(() => result.onsuccess?.());
+              return result;
+            },
+          };
           const request = { result: {
-            transaction: () => ({ objectStore: () => ({
-              getAll() {
-                const result = { result: [] };
-                queueMicrotask(() => result.onsuccess());
-                return result;
-              },
-            }) }),
+            transaction: () => {
+              const tx = { objectStore: () => store };
+              Object.defineProperty(tx, "oncomplete", { set(callback) { queueMicrotask(callback); } });
+              return tx;
+            },
           } };
           queueMicrotask(() => request.onsuccess());
           return request;

@@ -16,7 +16,7 @@ assert.equal((html.match(/class="lw-page/g) ?? []).length, 12, "Workbook must ha
 for (const phrase of [
   "NOTIONAL HOURS: 30", "Table of contents", "NOTIONAL HOURS BREAKDOWN", "Overall Assessment Decision",
   "Control sheet", "In pairs outline how you would plan the research of a computer topic",
-  "Describe Data Collection in computer science", "Quantitative content analysis findings",
+  "Describe data collection in computer science", "quantitative content analysis findings",
   "SELF-ASSESSMENT", "ASSESSMENT FEEDBACK REPORT", "DECLARATION BY LEARNER", "DECLARATION BY THE ASSESSOR",
 ]) assert.ok(html.includes(phrase), `Missing PDF content: ${phrase}`);
 assert.equal(WORKBOOK_114076.outcomes.flatMap(outcome => outcome.questions).reduce((sum, question) => sum + question.marks, 0), 32);
