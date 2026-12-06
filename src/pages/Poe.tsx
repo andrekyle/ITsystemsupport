@@ -732,6 +732,10 @@ export function PoePage({ profile }: { profile: Profile }) {
       : viewReviews[preview.itemId]?.assessmentStamp
   );
   const previewHasCurrentStamp = !!stampedPreview || previewHasSavedStamp;
+  const gradeChanged = effectiveRole === "Assessor" && (
+    gradeEarned !== (preview?.doc.grade ? String(preview.doc.grade.earned) : "") ||
+    gradePossible !== (preview?.doc.grade ? String(preview.doc.grade.possible) : "")
+  );
 
   if (isAssignedStaff(profile) && !isSuper && profiles.length === 0) {
     const emptyMessage = profile.role === "Moderator"
@@ -1233,16 +1237,16 @@ export function PoePage({ profile }: { profile: Profile }) {
                     <button
                       type="button"
                       className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
-                      aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
-                      aria-pressed={previewHasCurrentStamp}
-                      data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+                      aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource && !gradeChanged ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+                      aria-pressed={previewHasCurrentStamp && !annotationSource && !gradeChanged}
+                      data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource && !gradeChanged ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
                       disabled={stampBusy}
-                      onClick={() => void (previewHasCurrentStamp && !annotationSource ? removePreviewStamp() : stampPreviewPdf())}
+                      onClick={() => void (previewHasCurrentStamp && !annotationSource && !gradeChanged ? removePreviewStamp() : stampPreviewPdf())}
                     >
                       <svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M22 10V2H6L2 6v24h15M2 6h4V2M5 18h13M5 22h9M5 26h8" />
                         <circle cx="13" cy="10" r="4.5" />
-                        {previewHasCurrentStamp
+                        {previewHasCurrentStamp && !annotationSource && !gradeChanged
                           ? <path d="m11.4 8.4 3.2 3.2m0-3.2-3.2 3.2" />
                           : <path d="m10.8 10 1.5 1.6 3-3.3" />}
                         <path d="M23 21c1-4 5-4 6-7 1-2-1-4-3-3-3 1-2 5-5 8M18 19c4 0 9 3 10 6l-2 4-12-6 2-3c.5-.8 1-1 2-1ZM14 25l11 5" />
@@ -1289,19 +1293,18 @@ export function PoePage({ profile }: { profile: Profile }) {
                     })),
                   ]}
                 />
+            {!preview.historical && canReview && /\.pdf$/i.test(preview.doc.name) && <div className="poe-grade-editor">
+              <label>Grade <input aria-label="Marks earned" type="number" min="0" max={gradePossible || undefined} step="any" value={gradeEarned} disabled={stampBusy} onChange={event => setGradeEarned(event.target.value)} /></label>
+              <label>out of <input aria-label="Marks available" type="number" min="0.01" step="any" value={gradePossible} disabled={stampBusy} onChange={event => setGradePossible(event.target.value)} /></label>
+              <output aria-label="Grade percentage">{gradeEarned !== "" && Number(gradePossible) > 0 && Number(gradeEarned) >= 0 && Number(gradeEarned) <= Number(gradePossible) ? `${Math.round(Number(gradeEarned) / Number(gradePossible) * 10000) / 100}%` : "?"}</output>
+            </div>}
+            {preview.doc.grade && (preview.historical || !canReview) && <div className="poe-grade-editor">Grade: {preview.doc.grade.earned}/{preview.doc.grade.possible} ? {Math.round(preview.doc.grade.earned / preview.doc.grade.possible * 10000) / 100}%</div>}
               {preview.historical && <div className="poe-version-actions">
                 <small>read-only</small>
                 {(canReview || moderationEditable) && <button type="button" className="poe-version-edit" aria-label="Edit current working version" onClick={() => void previewDoc(preview.originalDoc, preview.itemId, undefined, preview.documentKey)}>Edit current</button>}
               </div>}
               {viewReviews[preview.itemId]?.correction?.note && <p>Correction requested: {viewReviews[preview.itemId].correction!.note}</p>}
             </div>
-            {!preview.historical && canReview && /\.pdf$/i.test(preview.doc.name) && <div className="poe-grade-editor">
-              <label>Grade <input aria-label="Marks earned" type="number" min="0" max={gradePossible || undefined} step="any" value={gradeEarned} disabled={stampBusy} onChange={event => setGradeEarned(event.target.value)} /></label>
-              <label>out of <input aria-label="Marks available" type="number" min="0.01" step="any" value={gradePossible} disabled={stampBusy} onChange={event => setGradePossible(event.target.value)} /></label>
-              <output aria-label="Grade percentage">{gradeEarned !== "" && Number(gradePossible) > 0 && Number(gradeEarned) >= 0 && Number(gradeEarned) <= Number(gradePossible) ? `${Math.round(Number(gradeEarned) / Number(gradePossible) * 10000) / 100}%` : "?"}</output>
-              <button type="button" className="poe-version-edit" disabled={stampBusy} onClick={() => void stampPreviewPdf()}>Save grade &amp; stamp</button>
-            </div>}
-            {preview.doc.grade && (preview.historical || !canReview) && <div className="poe-grade-editor">Grade: {preview.doc.grade.earned}/{preview.doc.grade.possible} ? {Math.round(preview.doc.grade.earned / preview.doc.grade.possible * 10000) / 100}%</div>}
             {commentComposerOpen && <div className="poe-comment-composer">
               <label htmlFor="poe-pdf-comment">Comment on this page <span>{commentDraft.length}/300</span></label>
               <textarea id="poe-pdf-comment" rows={3} maxLength={300} value={commentDraft} placeholder="Write feedback to place on the PDF…" onChange={(event) => setCommentDraft(event.target.value)} />

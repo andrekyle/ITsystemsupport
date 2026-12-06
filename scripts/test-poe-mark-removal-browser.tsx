@@ -114,7 +114,7 @@ async function test() {
   assert(gradeText.items.some(item=>"str" in item && item.str.includes("15/20 (75%)")),"PDF stamp includes calculated grade");
   await gradedPdf.cleanup();
   await gradeInput("Marks earned","16");
-  await click("Save grade & stamp"); await until(()=>current().assessmentStamp!==graded,"updated grade");
+  await aria("Add assessor stamp"); await until(()=>current().assessmentStamp!==graded,"updated grade");
   const first=current().assessmentStamp!;
   assert(first.grade?.earned===16 && first.annotations?.marks.length===2,"Updating grade preserves existing marks");
   assert(first.annotations?.marks.length===2,"Saved both editable marks");
