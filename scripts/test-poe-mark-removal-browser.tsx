@@ -78,6 +78,9 @@ async function pixels(doc: PoeDoc, channel: "red" | "green") {
   for(let i=0;i<image.length;i+=4) if(channel==="red" ? image[i]>image[i+1]*1.4 && image[i]>image[i+2]*1.4 : image[i+1]>image[i]*1.4 && image[i+1]>image[i+2]*1.4) count++;
   await pdf.cleanup(); return count;
 }
+async function autoSaved() {
+  await until(()=>document.querySelector(".poe-mark-feedback")?.textContent==="Mark changes saved automatically." && !document.querySelector<HTMLButtonElement>('button[aria-label="Remove marks"]')?.disabled,"automatic save completed");
+}
 async function test() {
   localStorage.clear();
   assessor.registrationNumber="TEST-A"; moderator.registrationNumber="TEST-M";
@@ -127,11 +130,13 @@ async function test() {
   await until(()=>document.querySelectorAll(".poe-pdf-mark").length===2,"restored saved marks");
   document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
   await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"Selected check removed, cross retained");
+  await autoSaved();
   await aria("Undo last mark");
+  await autoSaved();
   assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Undo restores erased check");
   await aria("Redo last mark");
   assert(document.querySelectorAll(".poe-pdf-mark").length===1,"Redo reapplies erasure");
-  await save("Save mark corrections","Assessor");
+  await autoSaved();
   const second=current().assessmentStamp!;
   assert(second.annotations?.marks[0].kind==="cross","Cross remains after saving");
   const after=await pixels(second,"red"); assert(after>0 && after<before,"Export actually removes selected mark");
@@ -150,7 +155,7 @@ async function test() {
   await aria("Remove marks");
   await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"moderator own mark restored");
   document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
-  await save("Save mark corrections","Moderator");
+  await autoSaved();
   assert(await pixels(current().moderationStamp!,"red")===after,"Removing moderator marks preserves assessor markings");
   assert(await pixels(current().moderationStamp!,"green")===await pixels(second,"green"),"Moderator removal returns to assessor PDF pixels");
   reviews.setModeration(moderator,learner.id,item,"returned","Remove the incorrect cross"); await tick();
@@ -158,11 +163,21 @@ async function test() {
   await open(assessor); await aria("Remove marks");
   await until(()=>document.querySelectorAll(".poe-pdf-mark").length===1,"returned assessor marks recovered");
   document.querySelector(".poe-pdf-mark-hit-area")!.dispatchEvent(new MouseEvent("click",{bubbles:true})); await tick();
-  await save("Save mark corrections","Assessor");
+  await autoSaved();
   const third=current().assessmentStamp!;
   assert(third.annotations?.marks.length===0,"Removing every mark persists");
   assert(await pixels(third,"red")===await pixels(original,"red"),"Export returns to original pixels after deleting all marks");
   assert(await pixels(mod,"green")>0,"Moderator feedback version unchanged");
+  await aria("Handwritten note"); await place(.25,.45);
+  const noteInput=document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Handwritten note"]')!;
+  assert(noteInput,"Clicking paper opens the note editor");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(noteInput,"Please explain this answer");
+  noteInput.dispatchEvent(new Event("input",{bubbles:true})); await tick();
+  const beforeNote=current().assessmentStamp;
+  await click("Add note");
+  await until(()=>current().assessmentStamp!==beforeNote,"handwriting saved");
+  assert(current().assessmentStamp?.annotations?.comments.some(c=>c.handwritten && c.text==="Please explain this answer"),"Handwriting metadata persists");
+  assert(await pixels(current().assessmentStamp!,"red")>await pixels(third,"red"),"Handwriting is embedded in the saved PDF");
   reviews.setReview(assessor,learner.id,item,"competent"); await tick();
   await render(assessor); await click("Send to moderator");
   await open(moderator); await save("Add moderator stamp","Moderator");

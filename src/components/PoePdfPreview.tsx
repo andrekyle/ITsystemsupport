@@ -44,6 +44,7 @@ export interface PoePdfMark {
 }
 
 export interface PoePdfComment {
+  handwritten?: boolean;
   pageNumber: number;
   x: number;
   y: number;
@@ -76,6 +77,7 @@ export function PoePdfPreview({
   selectedColor,
   markKind,
   onRemoveMark,
+  handwritingEnabled,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -88,6 +90,7 @@ export function PoePdfPreview({
   selectedColor: PoeMarkColorId;
   markKind?: "check" | "cross";
   onRemoveMark?: (mark: PoePdfMark) => void;
+  handwritingEnabled?: boolean;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
@@ -127,6 +130,7 @@ export function PoePdfPreview({
           selectedColor={selectedColor}
           markKind={markKind}
           onRemoveMark={onRemoveMark}
+          handwritingEnabled={handwritingEnabled}
           onPlaceMark={onPlaceMark}
           onPlaceComment={onPlaceComment}
         />
@@ -146,6 +150,7 @@ function PoePdfPage({
   selectedColor,
   markKind,
   onRemoveMark,
+  handwritingEnabled,
   onPlaceMark,
   onPlaceComment,
 }: {
@@ -159,9 +164,12 @@ function PoePdfPage({
   selectedColor: PoeMarkColorId;
   markKind?: "check" | "cross";
   onRemoveMark?: (mark: PoePdfMark) => void;
+  handwritingEnabled?: boolean;
   onPlaceMark: (mark: PoePdfMark) => void;
   onPlaceComment: (comment: PoePdfComment) => void;
 }) {
+  const [note, setNote] = useState<{ x: number; y: number; text: string } | null>(null);
+  useEffect(() => { if (!handwritingEnabled) setNote(null); }, [handwritingEnabled]);
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -247,11 +255,16 @@ function PoePdfPage({
   }, [document, pageNumber, visible, width]);
 
   function placeAnnotation(event: ReactMouseEvent<SVGSVGElement>) {
-    if ((!placementEnabled && !commentPlacementEnabled) || !viewport) return;
+    if ((!placementEnabled && !commentPlacementEnabled && !handwritingEnabled) || !viewport) return;
     event.preventDefault();
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * viewport.width / bounds.width;
     const y = (event.clientY - bounds.top) * viewport.height / bounds.height;
+    if (handwritingEnabled) {
+      const [pdfX, pdfY] = viewport.convertToPdfPoint(x, y);
+      setNote({x: Math.max(8, Math.min(viewport.width / viewport.scale - 100, pdfX)), y: Math.max(100, pdfY), text: ""});
+      return;
+    }
     if (placementEnabled) {
       const markWidth = markKind === "cross" ? viewport.height * 0.0675 : viewport.width * 0.195;
       const markHeight = viewport.height * 0.0675;
@@ -305,8 +318,8 @@ function PoePdfPage({
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
           aria-label={`Annotation editing layer for PDF page ${pageNumber}`}
           style={{
-            cursor: placementEnabled || commentPlacementEnabled ? "crosshair" : "default",
-            pointerEvents: placementEnabled || commentPlacementEnabled || onRemoveMark ? "auto" : "none",
+            cursor: placementEnabled || commentPlacementEnabled || handwritingEnabled ? "crosshair" : "default",
+            pointerEvents: placementEnabled || commentPlacementEnabled || handwritingEnabled || onRemoveMark ? "auto" : "none",
           }}
           onClick={placeAnnotation}
         >
@@ -344,18 +357,29 @@ function PoePdfPage({
           })}
         </svg>
       )}
+      {viewport && note && handwritingEnabled && (() => {
+        const [x, y] = viewport.convertToViewportPoint(note.x, note.y);
+        return <div className="poe-handwriting-composer" style={{left: x, top: y, width: Math.min(240, viewport.width - x)}}>
+          <textarea autoFocus aria-label="Handwritten note" maxLength={300} placeholder="Type your note?" value={note.text} onChange={event => setNote({...note, text:event.target.value})} />
+          <button type="button" disabled={!note.text.trim()} onClick={() => {
+            onPlaceComment({pageNumber, x:note.x, y:note.y, text:note.text.trim(), colorId:selectedColor, handwritten:true}); setNote(null);
+          }}>Add note</button>
+          <button type="button" onClick={() => setNote(null)}>Cancel</button>
+        </div>;
+      })()}
       {viewport && comments.map((comment, index) => {
         const color = POE_MARK_COLORS.find((option) => option.id === comment.colorId);
         if (!color) return null;
         const [x, y] = viewport.convertToViewportPoint(comment.x, comment.y);
         return <div
           key={`${comment.pageNumber}-${index}`}
-          className="poe-pdf-comment"
+          className={comment.handwritten ? "poe-pdf-handwritten" : "poe-pdf-comment"}
           style={{
             left: `${x / viewport.width * 100}%`,
             top: `${y / viewport.height * 100}%`,
             color: color.hex,
             borderColor: color.hex,
+            ...(comment.handwritten ? {fontSize:18 * viewport.scale, lineHeight:`${24 * viewport.scale}px`, width:Math.min(220, viewport.width / viewport.scale - comment.x - 12) * viewport.scale} : {}),
           }}
         >{comment.text}</div>;
       })}
