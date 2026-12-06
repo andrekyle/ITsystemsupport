@@ -14583,15 +14583,15 @@ table.data th.sortable.sorted { color: var(--ink); }
 [data-theme="light"] .poe-progress .ring circle:first-child { stroke:#e7eaf0; }
 [data-theme="light"] .poe-progress .ring circle:last-child { stroke:#0754c9; }
 [data-theme="light"] .poe-section-tabs {
-  gap:30px;
-  margin:4px 0 34px;
-  padding:0 10px;
+  gap:8px;
+  margin:4px 0 14px;
+  padding:0;
   border-bottom:1px solid #e2e6ec;
   background:#fff;
 }
 [data-theme="light"] .poe-section-tabs .tab {
-  min-height:48px;
-  padding:0;
+  min-height:36px;
+  padding:0 8px;
   border:0;
   border-bottom:3px solid transparent;
   border-radius:0;
@@ -14604,10 +14604,10 @@ table.data th.sortable.sorted { color: var(--ink); }
 [data-theme="light"] .poe-section-tabs .tab.active { border-bottom-color:#0754c9; color:#0754c9!important; background:transparent; }
 [data-theme="light"] .poe-section-tabs .tab.active svg { color:#0754c9; }
 [data-theme="light"] .section-title:has(+ .poe-table-card) {
-  margin:0 0 18px;
-  padding:0 10px;
+  margin:0 0 10px;
+  padding:0;
   color:#172033!important;
-  font-size:22px;
+  font-size:18px;
   font-weight:600;
   letter-spacing:-.02em;
 }
@@ -14623,8 +14623,8 @@ table.data th.sortable.sorted { color: var(--ink); }
   background:#fff;
 }
 [data-theme="light"] .poe-table th {
-  height:48px;
-  padding:12px 16px;
+  height:32px;
+  padding:6px 10px;
   border:0;
   border-bottom:1px solid #dfe3e9;
   background:#fff;
@@ -14634,7 +14634,7 @@ table.data th.sortable.sorted { color: var(--ink); }
   letter-spacing:.055em;
 }
 [data-theme="light"] .poe-table td {
-  padding:18px 16px;
+  padding:9px 10px;
   border:0;
   border-bottom:1px solid #e7e9ee;
   background:#fff;
@@ -21699,11 +21699,13 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   color: #fff;
 }
 .outcome-table .verdict .v-seg.no.on { color: #fff; }
-.poe-version-switcher { padding:12px 16px; border-bottom:1px solid var(--border); background:var(--surface); display:grid; gap:6px; }
+.poe-version-switcher { padding:7px 12px; border-bottom:1px solid var(--border); background:var(--surface); display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px 10px; font-size:12px; }
 .poe-version-switcher label { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-weight:600; }
 .poe-version-switcher .nice-select { width:100%; min-width:0; }
-.poe-version-switcher p { margin:0; }
-.poe-version-switcher small { color:var(--ink-3); }
+.poe-version-switcher p { margin:0; grid-column:1 / -1; }
+.poe-version-switcher small { color:var(--ink-3); grid-column:1 / -1; }
+.poe-version-switcher .nice-select-btn { min-height:32px; padding:5px 10px; font-size:12px; }
+.poe-version-switcher > button { grid-column:1 / -1; justify-self:start; }
 .poe-workflow-card { margin:16px 0; }
 .poe-workflow-card p { margin:8px 0; }
 [data-theme="light"] .outcome-table .verdict .v-seg.yes.on .v-label,
@@ -21713,3 +21715,22 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .poe-correction-summary { display: grid; gap: 10px; padding: 16px; margin-bottom: 16px; }
 .poe-correction-summary p { margin: 0; }
 .poe-correction-summary button { justify-self: start; text-align: left; }
+
+/* Keep the evidence workspace dense while preserving readable feedback and controls. */
+.poe-section-tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+.poe-section-tabs .tab { flex:0 0 auto; }
+.poe-table .poe-item { gap:10px; }
+.poe-table .poe-moderator-feedback { width:auto; margin-top:0; padding:3px 6px; }
+.poe-table .poe-moderator-feedback:not(.returned) { display:inline-flex; background:transparent; padding:0; color:var(--ink-3); }
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-review-line { flex-wrap:wrap; gap:4px 8px; margin-top:4px; }
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc-line:has(> button) { flex:1 1 auto; width:auto; max-width:none; display:flex; flex-wrap:wrap; gap:4px; }
+body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-wrap:wrap; }
+.poe-comment-composer { grid-template-columns:minmax(0,1fr) auto; padding:8px 12px; gap:5px 8px; }
+.poe-comment-composer label { grid-column:1 / -1; }
+.poe-comment-composer textarea { min-height:52px; height:52px; max-height:120px; resize:vertical; padding:6px 8px; }
+.poe-comment-composer-actions { align-self:end; gap:4px; }
+.poe-correction-summary { gap:6px; padding:10px 12px; margin-bottom:10px; font-size:12px; }
+@media (max-width:480px) {
+  .poe-version-switcher { grid-template-columns:minmax(0,1fr); }
+  .poe-comment-composer { grid-template-columns:minmax(0,1fr); }
+}
