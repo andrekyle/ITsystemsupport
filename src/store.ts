@@ -449,8 +449,9 @@ function compactProgressStorage(state: ProgressState, savedSignature?: string): 
       if (!key.includes(".task-mark.") || typeof value !== "string") continue;
       try {
         const mark = JSON.parse(value) as Record<string, unknown>;
-        if (!("correctSegments" in mark) && !("matchedCriteria" in mark) && !("id" in mark)) continue;
-        delete mark.correctSegments;
+        // Correct excerpts drive the workbook's green concept ticks. They are
+        // learner evidence, not disposable AI metadata, and must survive saves.
+        if (!("matchedCriteria" in mark) && !("id" in mark)) continue;
         delete mark.matchedCriteria;
         delete mark.id;
         logbook[key] = JSON.stringify(mark);
@@ -634,7 +635,6 @@ export function useProgress(profileId: string) {
         if (key.includes(".task-mark.") && typeof value === "string") {
           try {
             const mark = JSON.parse(value) as Record<string, unknown>;
-            delete mark.correctSegments;
             delete mark.matchedCriteria;
             delete mark.id;
             nextValue = JSON.stringify(mark);
@@ -668,7 +668,6 @@ export function useProgress(profileId: string) {
           if (key.includes(".task-mark.") && typeof value === "string") {
             try {
               const mark = JSON.parse(value) as Record<string, unknown>;
-              delete mark.correctSegments;
               delete mark.matchedCriteria;
               delete mark.id;
               logbook[key] = JSON.stringify(mark);
