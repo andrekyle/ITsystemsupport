@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import type { Profile } from "../types";
 import { isStaff } from "../types";
-import { learnerWorkbookFeedback } from "../lib/workbookMarking";
+import { formatWorkbookModelAnswer, learnerWorkbookFeedback } from "../lib/workbookMarking";
 import type { WorkbookMemoItem } from "../store";
 import { Icon } from "../icons";
 import { DocumentActions } from "./DocumentActions";
@@ -123,7 +123,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
     const feedback = result ? (isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)) : "";
     const memoTask = memoItems.find(item => item.id === outcome.id)?.tasks?.find(item => item.id === task.id || item.task === task.task);
     const modelAnswer = memoTask?.modelAnswer?.trim() ?? "";
-    const answerPoints = task.task === 1 ? lessonAnswer114074Task1 : modelAnswer.split(/\n+/).map(line => line.trim()).filter(Boolean);
+    const answerPoints = task.task === 1 ? lessonAnswer114074Task1 : formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map(line => line.trim()).filter(Boolean);
     const answerShown = revealedAnswers.includes(task.task);
     return <Page number={page} className="workbook-114074-activity" key={page}>
       <div className="lw-outcome-head"><strong>SPECIFIC OUTCOME {outcome.specificOutcome}.</strong><b>{outcome.title}</b><span>Learning Outcomes</span><ol>{outcome.learningOutcomes.map(line => <li key={line}>{line}</li>)}</ol></div>

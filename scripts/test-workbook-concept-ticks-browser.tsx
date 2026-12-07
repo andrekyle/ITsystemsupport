@@ -26,7 +26,21 @@ try {
   const result = { awarded: 4, maxMarks: 6, feedback: "", correctSegments: ["NAC restricts network access.", "Compliant devices can connect."], incorrectSegments: ["All attacks are impossible."] };
   check(answer, result, 2);
   check(answer, { ...result, correctSegments: [...result.correctSegments, result.correctSegments[0]] }, 2);
-  check(answer, { ...result, correctSegments: [answer] }, 0);
+  check(answer, { ...result, correctSegments: [answer] }, 2);
+  check(answer, { ...result, awarded: 6, correctSegments: [] }, 2);
+  check(answer, { ...result, correctSegments: [], awarded: 2 }, 0);
+  check(answer, { ...result, incorrectSegments: [], correctSegments: [answer] }, 3);
+  const auditLines = [
+    'Criterion 1: Audit trails maintain a record of system activity by both system and application processes and by user activity of systems and applications.',
+    'Criterion 2: An audit trail is a series of records of computer events, about an operating system, an application, or user activities.',
+    'Criterion 3: Auditing is a review and analysis of management, operational, and technical controls.',
+    'Criterion 4: Audit trails improve the auditability of the computer system.',
+    'Criterion 5: Audit trails may be used as either a support for regular system operations or a kind of insurance policy or both.',
+  ];
+  const auditAnswer = auditLines.join('\n');
+  const auditMark = { awarded: 5, maxMarks: 5, feedback: '', incorrectSegments: [auditLines[2].slice('Criterion 3: '.length)] };
+  check(auditAnswer, auditMark, 4);
+  check(auditAnswer, { ...auditMark, correctSegments: [auditAnswer] }, 4);
   check("Correct definition.\nCorrect explanation.", { awarded: 5, maxMarks: 5, feedback: "" }, 2);
   check("Unclassified answer.", { awarded: 1, maxMarks: 5, feedback: "" }, 0);
   check("Unclassified answer.", { awarded: 0, maxMarks: 0, feedback: "" }, 0);

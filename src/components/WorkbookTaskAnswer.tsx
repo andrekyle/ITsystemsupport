@@ -4,7 +4,7 @@ import { isStaff, type Profile } from "../types";
 import { Icon } from "../icons";
 import { WorkbookMarkedAnswer } from "./WorkbookMarkedAnswer";
 import { EditingTools } from "./EditingSidebar";
-import { learnerWorkbookFeedback, workbookMarkFingerprint } from "../lib/workbookMarking";
+import { formatWorkbookModelAnswer, learnerWorkbookFeedback, workbookMarkFingerprint } from "../lib/workbookMarking";
 
 type Values = Record<string, string | boolean>;
 type Save = (key: string, value: string | boolean) => void;
@@ -139,6 +139,6 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
       {result && <span className="workbook-task-score">{result.awarded}/{result.maxMarks} — {isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)}</span>}
       {error && <span className="workbook-task-notice" role="alert">{error}</span>}
     </div>
-    {isStaff(profile.role) && showAnswer && modelAnswer && <div className="workbook-model-answer no-print"><strong><Icon name="document" size={15} /> Correct answer — from the lesson</strong><ul>{modelAnswer.split(/\n+/).map((line, index) => <li key={index}><Icon name="checkCircle" size={16} /><span>{line}</span></li>)}</ul></div>}
+    {isStaff(profile.role) && showAnswer && modelAnswer && <div className="workbook-model-answer no-print"><strong><Icon name="document" size={15} /> Correct answer — from the lesson</strong><ul>{formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map((line, index) => <li key={index}><Icon name="checkCircle" size={16} /><span>{line}</span></li>)}</ul></div>}
   </div>;
 }

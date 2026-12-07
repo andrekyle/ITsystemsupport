@@ -11,24 +11,62 @@ export interface WorkbookAnswerMark {
 
 /** Shared by every marked workbook layout, including saved marking results. */
 export function WorkbookMarkedAnswer({ answer, result }: { answer: string; result: WorkbookAnswerMark }) {
-  const ranges: Array<{ start: number; end: number; kind: "correct" | "incorrect" }> = [];
-  const incorrect = result.incorrectSegments ?? [];
-  // Older full-credit results may predate the segment annotations. Preserve
-  // their confirmed result without treating a partial score as full credit.
-  const correct = result.correctSegments?.length ? result.correctSegments
-    : result.maxMarks > 0 && result.awarded >= result.maxMarks && !incorrect.length
-      ? answer.split(/\n+/).map(line => line.trim()).filter(Boolean) : [];
-  // Incorrect annotations take precedence if a stored result has overlaps.
-  for (const [kind, segments] of [["incorrect", incorrect], ["correct", correct]] as const) {
+  type Range = { start: number; end: number; kind: "correct" | "incorrect" };
+  const ranges: Range[] = [];
+  const locate = (segments: string[], kind: Range["kind"]): Range[] => {
+    const matches: Range[] = [];
     for (const segment of segments) {
       let from = 0;
       while (segment && from < answer.length) {
         const start = answer.indexOf(segment, from);
         if (start < 0) break;
         const end = start + segment.length;
-        if (!ranges.some(range => start < range.end && end > range.start)) ranges.push({ start, end, kind });
+        matches.push({ start, end, kind });
         from = end;
       }
+    }
+    return matches.sort((a, b) => a.start - b.start || b.end - a.end);
+  };
+  // Merge overlapping incorrect excerpts so no learner text is duplicated.
+  for (const range of locate(result.incorrectSegments ?? [], "incorrect")) {
+    const previous = ranges[ranges.length - 1];
+    if (previous && range.start < previous.end) previous.end = Math.max(previous.end, range.end);
+    else ranges.push({ ...range });
+  }
+  const incorrect = [...ranges];
+  const correct = locate(result.correctSegments ?? [], "correct");
+  // Legacy full-score marks sometimes stored only the incorrect excerpts.
+  // Recover complete unflagged lines; never infer credit from a partial score.
+  if (!result.correctSegments?.length && result.maxMarks > 0 && result.awarded >= result.maxMarks) {
+    let start = 0;
+    for (const line of answer.split("\n")) {
+      const end = start + line.length;
+      if (line.trim() && !incorrect.some(range => start < range.end && end > range.start)) {
+        correct.push({ start, end, kind: "correct" });
+      }
+      start = end + 1;
+    }
+  }
+  for (const range of correct) {
+    // A returned excerpt may cover several concepts. Keep each line's marker
+    // and subtract incorrect/duplicate intervals instead of dropping the lot.
+    let start = range.start;
+    for (const line of answer.slice(range.start, range.end).split("\n")) {
+      let pieces = [{ start, end: start + line.length, kind: "correct" as const }];
+      for (const occupied of ranges) {
+        pieces = pieces.flatMap(piece => {
+          if (piece.start >= occupied.end || piece.end <= occupied.start) return [piece];
+          return [
+            ...(piece.start < occupied.start ? [{ ...piece, end: occupied.start }] : []),
+            ...(piece.end > occupied.end ? [{ ...piece, start: occupied.end }] : []),
+          ];
+        });
+      }
+      ranges.push(...pieces.filter(piece => {
+        const text = answer.slice(piece.start, piece.end).trim();
+        return /[\p{L}\p{N}]/u.test(text) && !/^Criterion\s+\d+\s*:\s*$/i.test(text);
+      }));
+      start += line.length + 1;
     }
   }
   ranges.sort((a, b) => a.start - b.start);

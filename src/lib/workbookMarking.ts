@@ -1,3 +1,8 @@
+/** Remove rubric labels from model-answer display without changing the rubric. */
+export function formatWorkbookModelAnswer(answer: string = ""): string {
+  return answer.replace(/^[\t ]*Criterion\s+\d+[\t ]*:[\t ]*/gim, "");
+}
+
 /** Stable, non-sensitive fingerprint used to reuse a mark while the answer and
  * its exact rubric remain unchanged. This is not a security hash. */
 export function workbookMarkFingerprint(answer: string, rubric: unknown): string {
