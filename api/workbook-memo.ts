@@ -1,3 +1,5 @@
+import { workbookSegmentRanges } from "../src/lib/workbookSegments";
+
 export const config = { runtime: "edge" };
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 
@@ -263,7 +265,7 @@ function markingResults(value: unknown, items: MemoItem[], answers: { id: string
     const criterionIds = new Set(item.criteria.map(criterion => criterion.id));
     const learnerAnswer = answers.find(answer => answer.id === item.id)?.answer ?? "";
     const exactSegments = (segments: unknown) => Array.isArray(segments)
-      ? [...new Set(segments.map(String).map(segment => segment.trim()).filter(segment => segment && learnerAnswer.includes(segment)))]
+      ? [...new Set(workbookSegmentRanges(learnerAnswer, segments.map(String)).map(range => learnerAnswer.slice(range.start, range.end)))]
       : [];
     const normalizeForComparison = (text: string) => text.toLocaleLowerCase().replace(/\s+/g, " ").trim();
     const normalizedModelAnswer = normalizeForComparison(item.tasks.map(task => task.modelAnswer).join(" "));

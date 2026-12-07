@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "../icons";
+import { workbookSegmentRanges } from "../lib/workbookSegments";
 
 export interface WorkbookAnswerMark {
   awarded: number;
@@ -13,20 +14,8 @@ export interface WorkbookAnswerMark {
 export function WorkbookMarkedAnswer({ answer, result }: { answer: string; result: WorkbookAnswerMark }) {
   type Range = { start: number; end: number; kind: "correct" | "incorrect" };
   const ranges: Range[] = [];
-  const locate = (segments: string[], kind: Range["kind"]): Range[] => {
-    const matches: Range[] = [];
-    for (const segment of segments) {
-      let from = 0;
-      while (segment && from < answer.length) {
-        const start = answer.indexOf(segment, from);
-        if (start < 0) break;
-        const end = start + segment.length;
-        matches.push({ start, end, kind });
-        from = end;
-      }
-    }
-    return matches.sort((a, b) => a.start - b.start || b.end - a.end);
-  };
+  const locate = (segments: string[], kind: Range["kind"]): Range[] =>
+    workbookSegmentRanges(answer, segments).map(range => ({ ...range, kind }));
   // Merge overlapping incorrect excerpts so no learner text is duplicated.
   for (const range of locate(result.incorrectSegments ?? [], "incorrect")) {
     const previous = ranges[ranges.length - 1];

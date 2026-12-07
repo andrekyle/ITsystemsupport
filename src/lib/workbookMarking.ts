@@ -6,7 +6,9 @@ export function formatWorkbookModelAnswer(answer: string = ""): string {
 /** Stable, non-sensitive fingerprint used to reuse a mark while the answer and
  * its exact rubric remain unchanged. This is not a security hash. */
 export function workbookMarkFingerprint(answer: string, rubric: unknown): string {
-  const source = `${answer.trim()}\n${JSON.stringify(rubric)}`;
+  // Recheck older cached marks when the user requests AI marking again, so
+  // results that lost their concept annotations can be replaced.
+  const source = `segments-v2\n${answer.trim()}\n${JSON.stringify(rubric)}`;
   let hash = 0x811c9dc5;
   for (let index = 0; index < source.length; index += 1) {
     hash ^= source.charCodeAt(index);

@@ -19,7 +19,7 @@ try {
       },
     }],
   });
-  writeFileSync(join(dir, "index.html"), '<!doctype html><html><head><link rel="stylesheet" href="test.css"></head><body><div id="fixture"></div><pre id="result">Running</pre><script src="test.js"></script></body></html>');
+  writeFileSync(join(dir, "index.html"), '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="test.css"></head><body><div id="fixture"></div><pre id="result">Running</pre><script src="test.js"></script></body></html>');
   await runBrowserTest(dir, { width: 1280, height: 900 });
   await runBrowserTest(dir, { width: 390, height: 844 });
 } finally {
