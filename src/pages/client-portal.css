@@ -362,7 +362,22 @@ body:has(.client-document-viewer) .client-portal .client-tab-icon { margin: 0; }
 body:has(.client-document-viewer) .client-portal .client-content { padding-left: 76px; }
 .client-footer { text-align: center; padding: 24px; font-size: 11px; color: var(--ink-3); }
 .client-admin-panel { display: block; margin: 18px 0; padding: 0 22px 22px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); }
-.client-admin-panel summary { cursor: pointer; margin: 0 -22px; padding: 18px 22px; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 650; }
+.client-admin-panel:not([open]) { padding-bottom: 0; }
+.client-admin-panel > .client-admin-trigger { display: flex; align-items: center; gap: 14px; min-height: 76px; box-sizing: border-box; cursor: pointer; list-style: none; margin: 0 -22px; padding: 16px 22px; border-radius: 10px; color: var(--ink); font-family: inherit; text-align: left; transition: background .15s ease; }
+.client-admin-trigger::-webkit-details-marker { display: none; }
+.client-admin-panel > .client-admin-trigger::marker { content: ""; }
+.client-admin-panel > .client-admin-trigger:hover { background: var(--surface-2); }
+.client-admin-panel > .client-admin-trigger:focus-visible { outline: 2px solid var(--azure); outline-offset: -3px; }
+.client-admin-panel[open] > .client-admin-trigger { border-bottom: 1px solid var(--border); border-radius: 10px 10px 0 0; }
+.client-admin-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--border); border-radius: 10px; background: var(--azure-light); color: var(--ink-2); }
+.client-admin-icon svg { width: 22px; height: 22px; }
+.client-admin-trigger-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.client-admin-trigger-title { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.client-admin-trigger-description { color: var(--ink-3); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.client-admin-chevron { flex: 0 0 20px; width: 20px; height: 20px; color: var(--ink-3); transition: transform .15s ease; }
+.client-admin-panel[open] > .client-admin-trigger > .client-admin-chevron { transform: rotate(180deg); }
+@media (max-width: 760px) { .client-admin-panel > .client-admin-trigger { margin: 0 -14px; padding: 14px; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .client-admin-panel > .client-admin-trigger, .client-admin-chevron { transition: none; } }
 .client-admin-panel > p { margin: 16px 0; color: var(--ink-3); }
 .client-admin-panel h3 { margin: 24px 0 12px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 15px; }
 .client-admin-panel form, .client-admin-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 14px 0 20px; }
@@ -580,7 +595,6 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
 
 .client-admin-panel h3 { font-size: 14px; margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid var(--border); }
 .client-admin-panel { color: var(--ink); font-family: Arial, "Helvetica Neue", sans-serif; }
-.client-admin-panel summary { color: var(--ink); font-size: 17px; font-weight: 600; }
 .client-admin-panel > p { color: var(--ink-2); font-size: 15px; }
 .client-admin-panel h3 { color: var(--ink); font-size: 16px; font-weight: 600; }
 .client-admin-panel > h3 { margin: 8px 0 6px; padding-top: 8px; }

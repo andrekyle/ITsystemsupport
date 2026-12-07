@@ -90,7 +90,18 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
     });
   }
   const discoveryDemoUrl = `${window.location.origin}/clients/discovery-demo`;
-  return <details open className="client-admin-panel"><summary>Client portal access and publishing</summary><p>Clients can view published cohort details and download approved documents. They cannot edit learner records.</p><p>Client sign-in: <a href={clientPortalUrl()} target="_blank" rel="noopener">{clientPortalUrl()}</a></p><p>Discovery demo: <a href={discoveryDemoUrl} target="_blank" rel="noopener">{discoveryDemoUrl}</a></p>{!supabase ? <p>Enable cloud access to invite clients and publish evidence.</p> : <>
+  return <details open className="client-admin-panel">
+    <summary className="client-admin-trigger">
+      <span className="client-admin-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 9h18M8 13h3m-3 3h7" /></svg>
+      </span>
+      <span className="client-admin-trigger-copy">
+        <span className="client-admin-trigger-title">Client portal access and publishing</span>
+        <span className="client-admin-trigger-description">Manage client accounts, learner cohorts and shared documents</span>
+      </span>
+      <svg className="client-admin-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+    </summary>
+    <p>Clients can view published cohort details and download approved documents. They cannot edit learner records.</p><p>Client sign-in: <a href={clientPortalUrl()} target="_blank" rel="noopener">{clientPortalUrl()}</a></p><p>Discovery demo: <a href={discoveryDemoUrl} target="_blank" rel="noopener">{discoveryDemoUrl}</a></p>{!supabase ? <p>Enable cloud access to invite clients and publish evidence.</p> : <>
     <div className="client-admin-status"><strong>{ready ? 'Portal database connected' : 'Checking portal setup...'}</strong><span>{accounts.length} client accounts / {documents.filter(document => document.published).length} published documents</span><button type="button" className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh</button></div>
     <h3>Client accounts</h3><form onSubmit={createClient}><label>Client name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label><label>Email<input type="email" value={email} onChange={event => setEmail(event.target.value)} required /></label><label>Temporary password<input type="password" value={password} onChange={event => setPassword(event.target.value)} minLength={12} required /></label><button className="btn" disabled={busy || !ready || !setup?.serviceKeyReady}>Create client account</button></form>
     {accounts.length > 0 && <ul>{accounts.map(account => <li key={account.user_id}><span>{account.display_name} · {account.email} · {account.enabled ? 'Active' : 'Access disabled'}</span><button className="btn ghost" disabled={busy} onClick={() => void run(async () => { const result = await supabase!.from('client_portal_accounts').update({ enabled: !account.enabled }).eq('user_id', account.user_id).eq('tenant_id', TENANT_ID); if (result.error) throw new Error(portalError(result.error)); await refresh(); })}>{account.enabled ? 'Disable access' : 'Enable access'}</button></li>)}</ul>}

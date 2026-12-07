@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WorkbookMemoItem, WorkbookMemoTask } from "../store";
 import { isStaff, type Profile } from "../types";
 import { Icon } from "../icons";
+import { WorkbookMarkedAnswer } from "./WorkbookMarkedAnswer";
 import { EditingTools } from "./EditingSidebar";
 import { learnerWorkbookFeedback, workbookMarkFingerprint } from "../lib/workbookMarking";
 
@@ -15,32 +16,6 @@ interface TaskMark {
   correctSegments?: string[];
   incorrectSegments?: string[];
   answerHash?: string;
-}
-
-function MarkedAnswer({ answer, correct, incorrect }: { answer: string; correct: string[]; incorrect: string[] }) {
-  const ranges: Array<{ start: number; end: number; kind: "correct" | "incorrect" }> = [];
-  for (const [kind, segments] of [["correct", correct], ["incorrect", incorrect]] as const) {
-    for (const segment of segments) {
-      let from = 0;
-      while (segment && from < answer.length) {
-        const start = answer.indexOf(segment, from);
-        if (start < 0) break;
-        const end = start + segment.length;
-        if (!ranges.some(range => start < range.end && end > range.start)) ranges.push({ start, end, kind });
-        from = end;
-      }
-    }
-  }
-  ranges.sort((a, b) => a.start - b.start);
-  const nodes: React.ReactNode[] = [];
-  let cursor = 0;
-  for (const range of ranges) {
-    if (range.start > cursor) nodes.push(answer.slice(cursor, range.start));
-    nodes.push(<mark className={`is-${range.kind}`} key={`${range.start}-${range.end}`}>{answer.slice(range.start, range.end)}</mark>);
-    cursor = range.end;
-  }
-  if (cursor < answer.length) nodes.push(answer.slice(cursor));
-  return <div className="workbook-marked-answer" aria-label="Marked answer">{nodes}</div>;
 }
 
 export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKey, markKey, values, onChange, legacyAnswer = "", revealAnswer = false }: {
@@ -127,7 +102,7 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
   };
   return <div className="workbook-task-response">
     {result
-      ? <MarkedAnswer answer={answer} correct={result.correctSegments ?? []} incorrect={result.incorrectSegments ?? []} />
+      ? <WorkbookMarkedAnswer answer={answer} result={result} />
       : <textarea
           aria-label={`Task ${task.task}: ${task.text}`}
           value={answer}

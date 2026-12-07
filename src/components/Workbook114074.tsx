@@ -7,6 +7,7 @@ import { Icon } from "../icons";
 import { DocumentActions } from "./DocumentActions";
 import { DocumentSignature } from "./DocumentSignature";
 import { canSignDocumentField } from "../lib/documentSignatures";
+import { WorkbookMarkedAnswer, type WorkbookAnswerMark } from "./WorkbookMarkedAnswer";
 import { WorkbookCover } from "./WorkbookCover";
 import { WORKBOOK_114074 } from "../data/workbook114074";
 import "./workbook-114074.css";
@@ -46,7 +47,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
   const documentRef = useRef<HTMLDivElement>(null);
   const [marking, setMarking] = useState<number | "all" | null>(null);
   const [markError, setMarkError] = useState("");
-  const [marks, setMarks] = useState<Record<number, { awarded: number; maxMarks: number; feedback: string }>>({});
+  const [marks, setMarks] = useState<Record<number, WorkbookAnswerMark>>({});
   const [revealedAnswers, setRevealedAnswers] = useState<number[]>([]);
   const saveActivity = (number: number, key: string, value: string) => {
     if (String(values[key] ?? "") === value) return;
@@ -74,7 +75,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
       setMarking(numbers.length === 3 ? "all" : numbers[0]);
       setMarkError("");
       const response = await fetch("/api/workbook-memo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "mark", items: items.map(item => item.memoItem), answers: items.map(item => ({ id: item.memoItem.id, answer: item.answer })) }) });
-      const data = await response.json() as { results?: Array<{ id: string; awarded: number; maxMarks: number; feedback: string }>; error?: string };
+      const data = await response.json() as { results?: Array<WorkbookAnswerMark & { id: string }>; error?: string };
       if (!response.ok || !data.results) throw new Error(data.error || "The workbook could not be marked.");
       for (const item of items) {
         const result = data.results.find(candidate => candidate.id === item.memoItem.id);
@@ -116,7 +117,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
     const outcome = WORKBOOK_114074.outcomes[outcomeIndex];
     const task = outcome.questions[0];
     const key = `built-workbook.${outcome.id}.${task.id}`;
-    let previousMark: { awarded: number; maxMarks: number; feedback: string } | undefined;
+    let previousMark: WorkbookAnswerMark | undefined;
     try { previousMark = JSON.parse(String(values[`built-workbook.mark.${outcome.id}`] ?? "")); } catch { /* No mark yet. */ }
     const result = marks[task.task] ?? previousMark;
     const feedback = result ? (isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)) : "";
@@ -128,7 +129,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
       <div className="lw-outcome-head"><strong>SPECIFIC OUTCOME {outcome.specificOutcome}.</strong><b>{outcome.title}</b><span>Learning Outcomes</span><ol>{outcome.learningOutcomes.map(line => <li key={line}>{line}</li>)}</ol></div>
       {result && <div className="lw-ai-result"><Icon name="checkCircle" size={15}/><strong>AI mark: {result.awarded}/{result.maxMarks}</strong><span>{feedback}</span></div>}
       <div className="lw-task-answer"><table className="lw-table lw-question"><thead><tr><th>Task</th><th>Questions Description</th><th>SO</th><th>Mark</th></tr></thead><tbody><tr><td>{task.task}</td><td>{task.text}</td><td>{outcome.specificOutcome}</td><td>{task.marks}</td></tr></tbody></table>
-        <div className="workbook-task-response">{result ? <div className="workbook-marked-answer">{String(values[key] ?? "")}</div> : <textarea data-activity={task.task} data-primary-activity={task.task} key={key} aria-label={`Task ${task.task}: ${task.text}`} placeholder="Type your answer here…" value={String(values[key] ?? "")} onChange={event => saveActivity(task.task, key, event.target.value)} />}
+        <div className="workbook-task-response">{result ? <WorkbookMarkedAnswer answer={String(values[key] ?? "")} result={result} /> : <textarea data-activity={task.task} data-primary-activity={task.task} key={key} aria-label={`Task ${task.task}: ${task.text}`} placeholder="Type your answer here…" value={String(values[key] ?? "")} onChange={event => saveActivity(task.task, key, event.target.value)} />}
           <div className="workbook-task-mark-row no-print"><button type="button" className="workbook-task-mark" disabled={!!marking} onClick={() => void markActivities([task.task])}><Icon name="robot" size={15}/>{marking === task.task ? "Marking…" : "Mark answer"}</button>{result && <button type="button" className="workbook-task-edit" onClick={() => { onChange(`built-workbook.mark.${outcome.id}`, ""); setMarks(current => { const next = { ...current }; delete next[task.task]; return next; }); }}>Edit answer</button>}{result && <span className="workbook-task-score">{result.awarded}/{result.maxMarks} — {feedback}</span>}{markError && <span className="workbook-task-notice" role="alert">{markError}</span>}</div>
         </div>
         {isStaff(profile.role) && <div className="workbook-114074-model no-print"><div className="workbook-114074-model-actions"><button type="button" className="workbook-114074-model-toggle" aria-expanded={answerShown} onClick={() => setRevealedAnswers(current => current.includes(task.task) ? current : [...current, task.task])}><Icon name="checkCircle" size={15}/>Check my answer</button>{answerShown && <button type="button" className="workbook-114074-model-toggle" onClick={() => setRevealedAnswers(current => current.filter(number => number !== task.task))}><Icon name="eyeOff" size={15}/>Hide answer</button>}</div>{answerShown && <div className="workbook-114074-model-panel"><h4><Icon name="book" size={14}/>Correct answer — from {task.task === 1 ? "the lesson" : "the marking memo"}</h4>{answerPoints.length ? <ul>{answerPoints.map((line, index) => <li key={index}><Icon name="checkCircle" size={16}/><span>{line}</span></li>)}</ul> : <p>No model answer is available in the current marking memo.</p>}</div>}</div>}
