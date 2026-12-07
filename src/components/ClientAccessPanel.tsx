@@ -7,6 +7,7 @@ import { clientPortalUrl, CLIENT_CATEGORIES, portalError, type ClientAccount, ty
 import { cloudProfileIds, type CloudLearnerData } from '../lib/directory';
 import type { Profile } from '../types';
 import { Select } from './Select';
+import { ClientDocumentGroups } from './ClientDocumentGroups';
 import '../pages/client-portal.css';
 
 export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cloud: CloudLearnerData | null }) {
@@ -107,6 +108,10 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
     {accounts.length > 0 && <ul>{accounts.map(account => <li key={account.user_id}><span>{account.display_name} · {account.email} · {account.enabled ? 'Active' : 'Access disabled'}</span><button className="btn ghost" disabled={busy} onClick={() => void run(async () => { const result = await supabase!.from('client_portal_accounts').update({ enabled: !account.enabled }).eq('user_id', account.user_id).eq('tenant_id', TENANT_ID); if (result.error) throw new Error(portalError(result.error)); await refresh(); })}>{account.enabled ? 'Disable access' : 'Enable access'}</button></li>)}</ul>}
     <h3>Publish learner cohort</h3><div className="client-admin-row"><label>Programme start<input type="date" value={start} onChange={event => setStart(event.target.value)} /></label><label>Programme end<input type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label><button className="btn" disabled={busy || !learners.length} onClick={() => void publishCohort()}>Publish cohort ({learners.length} learners)</button></div><p>Start dates use each learner’s first qualifying signed register when available; the enrolment form date is a fallback.</p>
     <h3>Evidence and compliance documents</h3><form onSubmit={upload}><label>Document title<input value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></label><label>Category<Select value={category} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} onChange={setCategory} /></label><label className="client-file-field">File<button type="button" className="btn ghost client-file-picker" onClick={() => file.current?.click()} disabled={busy}>{fileName || 'Select document'}</button><input type="file" ref={file} hidden onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} required /></label><button className="btn primary client-form-action" disabled={busy}>Upload draft</button></form>
-    {documents.length > 0 && <ul>{documents.map(document => <li key={document.id}><span>{document.title} · {document.category} · {document.published ? 'Published' : 'Draft'}</span><button className="btn" disabled={busy} onClick={() => void run(async () => { const result = await supabase!.from('client_portal_documents').update({ published: !document.published }).eq('id', document.id).eq('tenant_id', TENANT_ID); if (result.error) throw new Error(portalError(result.error)); await refresh(); })}>{document.published ? 'Unpublish' : 'Publish to client'}</button></li>)}</ul>}
+    {documents.length > 0 && <ClientDocumentGroups documents={documents} busy={busy} onTogglePublished={document => void run(async () => {
+      const result = await supabase!.from('client_portal_documents').update({ published: !document.published }).eq('id', document.id).eq('tenant_id', TENANT_ID);
+      if (result.error) throw new Error(portalError(result.error));
+      await refresh();
+    })} />}
   </>}{busy && <p role="status">Working...</p>}{error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}</details>;
 }
