@@ -1,7 +1,7 @@
 import { canSeeCourse, staffRolesForProfile, useAssignments } from "../lib/assignments";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
-import type { Profile, Route } from "../types";
+import { profileRoleLabel, type Profile, type Route } from "../types";
 import { getContent } from "../data/content";
 import { MODULES } from "../data/course";
 import { loadProfiles, useChatThreads, useWorkflowNotifications } from "../store";
@@ -406,7 +406,7 @@ export function Header({
             <span className="who">
               <span className="nm">{profile.name}</span>
               <br />
-              <span className="rl">{profile.role}</span>
+              <span className="rl">{profileRoleLabel(profile)}</span>
             </span>
           </button>
           {menuOpen && (
@@ -417,7 +417,7 @@ export function Header({
                   <div className="nm">{profile.name}</div>
                   <div className="rl">
                     {profile.role === "Super User" && <Icon name="shield" size={13} />}
-                    {profile.role}
+                    {profileRoleLabel(profile)}
                   </div>
                 </div>
               </div>

@@ -11,7 +11,14 @@ export const PROGRAMME_ABOUT = C.programmeAbout;
 export const PROGRAMME_PURPOSE = C.programmePurpose;
 export const WHAT_YOULL_LEARN = C.whatYoullLearn;
 export const RESOURCES = C.resources;
-export const POE_SECTIONS = C.poeSections;
+/** Each unit logbook has its own review and signed PDF versions. */
+export const POE_SECTIONS = [...C.poeSections, {
+  heading: "Unit logbooks",
+  icon: "book",
+  multi: false,
+  items: [...new Map(C.modules.flatMap(module => module.units).map(unit => [unit.us, unit])).values()]
+    .map(unit => ({ id: `unit-logbook-${unit.us}`, label: `Completed logbook (US ${unit.us}) — ${unit.title}` })),
+}];
 export const MODULE_FLOW = C.moduleFlow;
 export const PROGRAMME_MILESTONES = C.programmeMilestones;
 export const DELIVERABLES = C.deliverables;

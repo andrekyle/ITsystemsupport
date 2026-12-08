@@ -10,6 +10,8 @@ import { hasFormativeEvidence } from "../lib/academicEvidence";
 import { COURSE_BLURB, COURSE_META, MODULES, MODULE_FLOW, PROGRAMME_ABOUT, PROGRAMME_PURPOSE, TOTAL_UNITS, WHAT_YOULL_LEARN, findModule, findUnit, isSaqaUnit, usLabel } from "../data/course";
 import { activeCourseId, courseStorageKey, deleteCustomCourse } from "../data/courses";
 import { STANDARD_UNIT_TABS } from "../lib/unitTabs";
+import { UnitTabButton } from "../components/UnitTabButton";
+import { useUnitTabLabels, useUnitTabLayout } from "../store";
 import { UnitCardBanner } from "../components/UnitCardBanner";
 import { UnitLiveActions } from "../components/ModuleUnitsLive";
 import { CourseCreator } from "../components/CourseCreator";
@@ -94,6 +96,7 @@ import { usePhoneView } from "../components/usePhoneView";
 const GLOSS_RE = new RegExp(`\\b(${Object.keys(GLOSSARY).join("|")})\\b`, "gi");
 
 const PlanText = InlineText;
+const LogbookPdfPage = React.lazy(() => import("./Poe").then(module => ({ default: module.PoePage })));
 const PlanIconBtn = InlineIconBtn;
 
 function CourseEditingTools({ active, title, children }: { active: boolean; title: string; children: React.ReactNode }) {
@@ -2434,7 +2437,7 @@ const UNIT_TABS: UnitTab[] = ["overview", "lesson", "material", "notes", "exerci
 function loadUnitTab(unitId: string): UnitTab {
   const savedFor = localStorage.getItem(UNIT_TAB_US_KEY);
   const saved = localStorage.getItem(UNIT_TAB_KEY) as UnitTab | null;
-  return savedFor === unitId && saved && UNIT_TABS.includes(saved) ? saved : "overview";
+  return savedFor === unitId && saved && (UNIT_TABS.includes(saved) || /^(custom-|pdf-)/.test(saved)) ? saved : "overview";
 }
 
 /* Per-learner lesson state under itss.* keys so it cloud-syncs with the account
@@ -2481,6 +2484,12 @@ function UnitPageContent({
   navigate: (r: Route) => void;
 }) {
   const [tab, setTab] = useState<UnitTab>(() => loadUnitTab(unitId));
+  const [tabLabels, updateTabLabels] = useUnitTabLabels(unitId);
+  const [tabLayout, updateTabLayout] = useUnitTabLayout(unitId);
+  const [addingTab, setAddingTab] = useState(false);
+  const [tabManagerOpen, setTabManagerOpen] = useState(false);
+  const [legacyLogbookOpen, setLegacyLogbookOpen] = useState(false);
+  const [newTabName, setNewTabName] = useState("");
   const [lessonControlsHost, setLessonControlsHost] = useState<HTMLDivElement | null>(null);
   const phone = usePhoneView();
   const builtUnit = useBuiltUnit(unitId);
@@ -3878,10 +3887,16 @@ function UnitPageContent({
   }
 
   const tabs: { id: UnitTab; label: string; icon: string; show: boolean }[] = [
-    ...STANDARD_UNIT_TABS.map(item => ({ ...item, show: item.id !== "memo" || isPrivileged })),
-    ...(content?.editableDocuments ?? []).map(item => ({ id: `pdf-${item.id}` as UnitTab, label: item.title, icon: "document", show: true })),
-    ...(content?.customTabs ?? []).map(item => ({ id: item.id as UnitTab, label: item.title, icon: "document", show: true })),
+    ...STANDARD_UNIT_TABS.map(item => ({ ...item, label: tabLabels[item.id] || item.label, show: item.id !== "memo" || isPrivileged })),
+    ...(content?.editableDocuments ?? []).map(item => ({ id: `pdf-${item.id}` as UnitTab, label: tabLabels[`pdf-${item.id}`] || item.title, icon: "document", show: true })),
+    ...(content?.customTabs ?? []).map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
+    ...tabLayout.custom.map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
   ];
+  const visibleTabs = tabs.filter(item => item.show && !tabLayout.hidden.includes(item.id));
+  const visibleTabIds = visibleTabs.map(item => item.id).join(",");
+  useEffect(() => {
+    if (!visibleTabs.some(item => item.id === tab) && visibleTabs.length) setTab(visibleTabs[0].id);
+  }, [tab, visibleTabIds]);
 
   const hasBuiltInWorkbook = ["10135", "114046", "114074", "114076", "8252"].includes(unitId);
   const memoWorkbook = unitId === "10135" ? WORKBOOK_10135 : unitId === "114074" ? WORKBOOK_114074 : unitId === "114076" ? WORKBOOK_114076 : unitId === "8252" ? WORKBOOK_8252 : content?.workbook;
@@ -3895,7 +3910,7 @@ function UnitPageContent({
     workbook: !hasBuiltInWorkbook && !workbookDocument && !content?.workbook,
     memo: false,
     guide: !["114074", "114076", "114046"].includes(unitId) && !content?.learnerGuide,
-    logbook: !logbookData,
+    logbook: false,
     selfassessment: !content?.selfAssessment,
     plan: !planData,
   };
@@ -3953,24 +3968,60 @@ function UnitPageContent({
       </div>
 
       <div className="tabs" role="tablist" ref={tabsRef}>
-        {tabs
-          .filter((t) => t.show)
+        {visibleTabs
           .map((t) => (
-            <button
+            <UnitTabButton
               key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`tab${tab === t.id ? " active" : ""}`}
-              onClick={() => {
+              label={t.label}
+              icon={t.icon}
+              selected={tab === t.id}
+              editable={isAdminRole(profile.role) && !phone}
+              onRename={label => {
+                if (!isAdminRole(profile.role)) return;
+                updateTabLabels(fresh => ({ ...fresh, [t.id]: label }));
+              }}
+              onSelect={() => {
                 setTab(t.id);
                 if (t.id === "lesson") setUnitHeaderOpen(false);
               }}
-            >
-              <Icon name={t.icon} size={16} />
-              {t.label}
-            </button>
+            />
           ))}
       </div>
+      {isAdminRole(profile.role) && !phone && <p className="unit-tab-rename-hint">Double-click a tab name to rename it for this unit standard. Enter saves; Escape cancels.</p>}
+      {isAdminRole(profile.role) && !phone && <div className="unit-tab-manager">
+        <button type="button" className="btn ghost sm unit-tab-manager-toggle"
+          aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
+          onClick={() => setTabManagerOpen(open => !open)}>
+          <Icon name="layers" size={16} />Manage tabs<Icon name="chevronDown" size={14} />
+        </button>
+        {tabManagerOpen && <div id="unit-tab-manager-panel" className="unit-tab-manager-panel" role="region" aria-label="Manage unit tabs"
+          onKeyDown={event => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation(); setTabManagerOpen(false);
+            document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
+          }}>
+        <div className="unit-tab-manager-actions">
+          <button type="button" className="btn ghost sm" onClick={() => setAddingTab(true)}><Icon name="plus" size={15} />Add tab</button>
+          <button type="button" className="btn ghost sm" disabled={visibleTabs.length <= 1}
+            onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: [...new Set([...fresh.hidden, tab])] }))}><Icon name="trash" size={15} />Remove current tab</button>
+        </div>
+        <p className="mini-note">Removed tabs are hidden for everyone in this unit standard. Their content and learner work are kept, and you can restore them below.</p>
+        {addingTab && <form className="unit-tab-add-form" onSubmit={event => {
+          event.preventDefault();
+          const title = newTabName.replace(/\s+/g, " ").trim();
+          if (!title || !isAdminRole(profile.role)) return;
+          const id = `custom-${crypto.randomUUID()}` as UnitTab;
+          updateTabLayout(fresh => ({ ...fresh, custom: [...fresh.custom, { id, title, text: "" }] }));
+          setTab(id); setNewTabName(""); setAddingTab(false);
+        }}>
+          <label>Tab name <input autoFocus aria-label="New tab name" value={newTabName} maxLength={80} required onChange={event => setNewTabName(event.target.value)} /></label>
+          <button type="submit" className="btn solid sm" disabled={!newTabName.trim()}>Create tab</button>
+          <button type="button" className="btn ghost sm" onClick={() => { setAddingTab(false); setNewTabName(""); }}>Cancel</button>
+        </form>}
+        {tabs.filter(item => item.show && tabLayout.hidden.includes(item.id)).map(item => <button key={item.id} type="button" className="btn ghost sm"
+          onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: fresh.hidden.filter(id => id !== item.id) }))}>Restore {item.label}</button>)}
+        </div>}
+      </div>}
       </details>
       </div>
 
@@ -6216,6 +6267,15 @@ function UnitPageContent({
 
       {tab === "logbook" && (
         <>
+          <React.Suspense fallback={<p role="status">Loading logbook PDF tools…</p>}>
+            <LogbookPdfPage key={`logbook-pdf-${unitId}`} profile={profile} logbookUnit={unitId} />
+          </React.Suspense>
+          {content?.logbook && <div className="logbook-legacy-entries">
+          <button type="button" className="btn ghost sm" aria-expanded={legacyLogbookOpen}
+            aria-controls="legacy-logbook-content" onClick={() => setLegacyLogbookOpen(open => !open)}>
+            <Icon name={legacyLogbookOpen ? "chevronUp" : "chevronDown"} size={14} />Previous logbook entries
+          </button>
+          {legacyLogbookOpen && <div id="legacy-logbook-content">
           {isSuperUser && <LogbookBuilder unit={u} content={content} />}
           {content?.logbook && logbookData && <>
           {isSuperUser && (
@@ -6266,6 +6326,8 @@ function UnitPageContent({
             onSpecChange={(spec) => editSetLogbook(spec)}
           />
           </>}
+          </div>}
+          </div>}
         </>
       )}
 
@@ -6641,6 +6703,15 @@ function UnitPageContent({
       })()}
 
       {content?.customTabs?.filter(item => item.id === tab).map(item => <section className="card" key={item.id}><h2>{unitText(item.title, (d, v) => { d.customTabs!.find(t => t.id === item.id)!.title = v; })}</h2><div style={{ whiteSpace: "pre-wrap" }}>{unitText(item.text, (d, v) => { d.customTabs!.find(t => t.id === item.id)!.text = v; })}</div></section>)}
+      {tabLayout.custom.filter(item => item.id === tab).map(item => <section className="card" key={item.id}>
+        <h2>{tabLabels[item.id] || item.title}</h2>
+        <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
+          placeholder="Add tab content" editable={isAdminRole(profile.role) && !phone}
+          onSave={text => {
+            if (!isAdminRole(profile.role)) return;
+            updateTabLayout(fresh => ({ ...fresh, custom: fresh.custom.map(entry => entry.id === item.id ? { ...entry, text } : entry) }));
+          }} />
+      </section>)}
       {tab === "practical" && practicalTask && <PracticalTask document={practicalTask} unitId={u.us} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "114074" && !workbookDocument && <Workbook114074 profile={profile} memoItems={effectiveWorkbookMemo.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "10135" && !workbookDocument && <TemplateLearnerWorkbook workbook={WORKBOOK_10135} unit={u} profile={profile} memoItems={WORKBOOK_MEMO_10135.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}

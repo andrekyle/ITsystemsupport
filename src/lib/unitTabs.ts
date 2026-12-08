@@ -2,10 +2,9 @@
 export const STANDARD_UNIT_TABS = [
   { id: "overview", label: "Learning activities", icon: "checklist" },
   { id: "lesson", label: "Lesson", icon: "book" },
-  { id: "material", label: "Course material", icon: "play" },
+  { id: "material", label: "Video", icon: "play" },
   { id: "notes", label: "Notes", icon: "document" },
-  { id: "exercises", label: "Activity", icon: "exercise" },
-  { id: "workbook", label: "Learner Workbook", icon: "document" },
+  { id: "workbook", label: "Assessment Guide", icon: "document" },
   { id: "memo", label: "Memo", icon: "clipboard" },
   { id: "guide", label: "Learner Guide", icon: "book" },
   { id: "logbook", label: "Logbook", icon: "book" },

@@ -5,9 +5,10 @@ import { combineLessonQuizEvidence, hasSavedAcademicWork, localLessonQuizEvidenc
 import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
 import type { SavedLessonAnswer } from "../lib/academicEvidence";
 import { WORKBOOK_SPECS } from "../data/workbookSpecs";
-import { canSeeCourse, canSeeProfile, staffRolesForProfile, useAssignments } from "../lib/assignments";
+import { canSeeCourse, canSeeProfile, staffRolesForCohort, staffRolesForProfile, useAssignments } from "../lib/assignments";
 import { StaffAssignmentsPanel } from "../components/StaffAssignments";
-import { isAdminRole } from "../types";
+import { StaffRoleFields } from "../components/StaffRoleFields";
+import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, profileRoleLabel, type DeliveryRole } from "../types";
 import { cohortIds } from "../lib/cohorts";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
@@ -207,7 +208,7 @@ function ProfileHead({
         <div className="nm">{profile.name}</div>
         <div className="rl">
           {profile.role === "Super User" && <Icon name="shield" size={14} />}
-          {profile.role} · joined {fmtDate(profile.createdAt)}
+          {profileRoleLabel(profile)} · joined {fmtDate(profile.createdAt)}
           {hasOwnCloudAccount ? " · own sign-in account" : ""}
           {passwordSet ? " · password set" : ""}
         </div>
@@ -758,7 +759,7 @@ export function StudentsPage({
           <span className="profile-info">
             <span className="nm">{displayed.name}</span>
             <span className="rl">
-              {displayed.role}
+              {profileRoleLabel(displayed)}
               {isPrivileged && displayed.role === "Learner" && !displayed.enrolment ? " · enrolment form outstanding" : ""}
             </span>
           </span>
@@ -989,6 +990,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("Learner");
+  const [staffRoles, setStaffRoles] = useState<DeliveryRole[]>([...DELIVERY_ROLES]);
   const [cohortId, setCohortId] = useState("");
   const [creatingCohort, setCreatingCohort] = useState(false);
   const [pw, setPw] = useState("");
@@ -1091,9 +1093,10 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
       if (role === "Learner") enrolCourseLearners([{ ...created, cloudUserId }]);
       // stamp the resolved auth uid on the profile so chat can address them
       // immediately even before they sign in for the first time
-      if (cloudUserId) {
-        updateProfile(created.id, { cloudUserId });
-      }
+      updateProfile(created.id, {
+        ...(cloudUserId ? { cloudUserId } : {}),
+        ...(DELIVERY_ROLES.some(item => item === role) ? { role: staffRoles[0], staffRoles } : {}),
+      });
       logAudit(viewer, "account.create", `Added ${role} account via People → Add User`, {
         id: created.id,
         name: created.name,
@@ -1102,6 +1105,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
       setName("");
       setEmail("");
       setRole("Learner");
+      setStaffRoles([...DELIVERY_ROLES]);
       setCohortId("");
       setCreatingCohort(false);
       setPw("");
@@ -1141,16 +1145,14 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
           />
         </div>
         <div className="field" style={{ flex: 1, marginBottom: 0 }}>
-          <label htmlFor="au-rl">Role</label>
+          <label htmlFor="au-rl">Account type</label>
           <Select
-            value={role}
+            value={DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
             onChange={(v) => setRole(v as Role)}
-            ariaLabel="Role"
+            ariaLabel="Account type"
             options={[
               { value: "Learner", label: "Learner" },
-              { value: "Facilitator", label: "Facilitator" },
-              { value: "Assessor", label: "Assessor" },
-              { value: "Moderator", label: "Moderator" },
+              { value: "Facilitator", label: "Delivery staff" },
               { value: "Admin", label: "Admin — platform administration" },
             ]}
           />
@@ -1196,6 +1198,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
           Cancel
         </button>
       </div>
+      {DELIVERY_ROLES.some(item => item === role) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} />}
       <p className="muted" style={{ margin: "8px 0 0" }}>
         {cloudEnabled
           ? "A sign-in account is created with this email and initial password. Give the password to the account holder; email confirmation may be required."
@@ -1230,6 +1233,7 @@ function AdminPanel({
 }) {
   const [name, setName] = useState(student.name);
   const [role, setRole] = useState<Role>(student.role);
+  const [staffRoles, setStaffRoles] = useState<DeliveryRole[]>(() => availableStaffRoles(student));
   const [pw, setPw] = useState("");
   const [email, setEmail] = useState(student.enrolment?.email ?? "");
   const [busy, setBusy] = useState(false);
@@ -1243,7 +1247,9 @@ function AdminPanel({
   async function saveDetails(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    if (await onPatch({ name: name.trim(), role })) flash("Profile updated.");
+    const deliveryStaff = DELIVERY_ROLES.some(item => item === role);
+    if (deliveryStaff && !staffRoles.length) return;
+    if (await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff ? staffRoles : undefined })) flash("Profile updated.");
   }
 
   async function setPassword() {
@@ -1272,22 +1278,24 @@ function AdminPanel({
         Manage account
       </h2>
       <div className="card profile-enrol-card">
-        <form className="pw-row" onSubmit={saveDetails}>
+        <form className="staff-account-form" onSubmit={saveDetails}>
+          <div className="pw-row">
           <div className="field" style={{ flex: 2, marginBottom: 0 }}>
             <label htmlFor="ad-nm">Full name</label>
             <input id="ad-nm" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="field" style={{ flex: 1, marginBottom: 0 }}>
-            <label htmlFor="ad-rl">Role</label>
+            <label htmlFor="ad-rl">Account type</label>
             <Select
-              value={role}
-              onChange={(v) => setRole(v as Role)}
-              ariaLabel="Role"
+              value={DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
+              onChange={(v) => {
+                setRole(v as Role);
+                if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
+              }}
+              ariaLabel="Account type"
               options={[
                 { value: "Learner", label: "Learner" },
-                { value: "Facilitator", label: "Facilitator" },
-                { value: "Assessor", label: "Assessor" },
-                { value: "Moderator", label: "Moderator" },
+                { value: "Facilitator", label: "Delivery staff" },
                 { value: "Admin", label: "Admin" },
               ]}
             />
@@ -1296,6 +1304,8 @@ function AdminPanel({
             <Icon name="checkCircle" size={15} />
             Save
           </button>
+          </div>
+          {DELIVERY_ROLES.some(item => item === role) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} />}
         </form>
 
         {cloudEnabled && <form className="pw-row" style={{ marginTop: 14 }} onSubmit={async e => {
@@ -2755,8 +2765,10 @@ function StudentDetail({
 }) {
   const isSuper = isAdminRole(viewer.role);
   const staffViewer = isStaff(viewer.role);
+  const assignments = useAssignments();
+  const cohortRoles = staffRolesForCohort(viewer, student.cohortId, assignments, [...loadProfiles(), ...(cloud?.profiles ?? [])]);
   const canRecordOutcomes =
-    isSuper || viewer.role === "Assessor" || viewer.role === "Moderator";
+    isSuper || cohortRoles.has("Assessor") || cohortRoles.has("Moderator");
   const [sharedSettings] = useSharedSettings();
   const { docs: localDocs } = usePoe(student.id);
   // For remote profiles cloudDocs is authoritative; for locally-seeded copies
@@ -2883,6 +2895,9 @@ function StudentDetail({
     const target = { id: student.id, name: student.name };
     if (patch.role && patch.role !== student.role) {
       logAudit(viewer, "account.role", `Changed role from ${student.role} to ${patch.role}`, target);
+    }
+    if (patch.staffRoles && JSON.stringify(patch.staffRoles) !== JSON.stringify(student.staffRoles)) {
+      logAudit(viewer, "account.role", `Enabled staff roles: ${patch.staffRoles.join(", ")}`, target);
     }
     if ("passwordHash" in patch) {
       logAudit(
@@ -3089,6 +3104,7 @@ function StudentDetail({
         <section role="tabpanel" id="student-detail-panel-account"
           aria-labelledby="student-detail-tab-account" hidden={activeDetailTab !== "account"}>
         <AdminPanel
+          key={student.id}
           student={student}
           onPatch={patchStudent}
           onLogin={updateLogin}

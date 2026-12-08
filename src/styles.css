@@ -3089,6 +3089,23 @@ td .with-ico .ico {
   font-size: 13px;
 }
 
+.unit-tab-name-input { width: 16ch; max-width: 32ch; min-width: 8ch; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; padding: 2px 4px; }
+.unit-tab-rename-hint { margin: 4px 12px 0; font-size: 12px; color: var(--muted); }
+.unit-tab-manager { margin: 10px 12px; }
+.unit-tab-manager-toggle { gap: 8px; border: 1px solid var(--border-2); border-radius: var(--radius); }
+.unit-tab-manager-toggle > .ico:last-child { transition: transform .15s ease; }
+.unit-tab-manager-toggle[aria-expanded="true"] > .ico:last-child { transform: rotate(180deg); }
+.unit-tab-manager-panel { margin-top: 8px; padding: 12px 16px; max-width: 660px; border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.unit-tab-manager-panel .unit-tab-manager-actions { margin-top: 0; }
+.unit-tab-manager-panel .mini-note { margin: 8px 0; }
+.unit-tab-add-form label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.unit-tab-add-form input { padding: 7px 10px; border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--app-canvas); color: var(--ink); font: inherit; }
+.unit-tab-add-form input:focus-visible { outline: 2px solid var(--azure); outline-offset: 1px; }
+.unit-tab-manager-actions, .unit-tab-add-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.unit-custom-tab-content { white-space: pre-wrap; min-height: 80px; }
+.learner-assessment-readonly { border: 0; margin: 0; padding: 0; min-width: 0; }
+.learner-assessment-readonly .document-actions, .learner-assessment-readonly .editing-tools, .learner-assessment-readonly .document-signature-actions { display: none; }
+.modal-card.learner-evidence-modal { width: min(1400px, 96vw); max-width: 96vw; }
 .student-detail-tabs.tabs { flex-wrap: wrap; overflow: visible; gap: 0; margin: 24px 0 20px; }
 .student-detail-tabs.tabs .tab { flex: 0 1 auto; padding: 10px 14px; white-space: normal; }
 

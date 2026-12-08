@@ -81,6 +81,7 @@ const { StudentsPage } = compile("src/pages/People.tsx", {
   "../data/courses": { activeCourseId: () => values.get("itss.activeCourse") ?? "itss" },
   "../lib/courseEnrolment": { isEnrolledInCourse: () => true },
   "../lib/assignments": { ...access, useAssignments: () => pageAssignments },
+  "../lib/cohorts": { cohortIds: people => [...new Set(people.map(person => person.cohortId).filter(Boolean))] },
   "../data/course": { MODULES: [], POE_SECTIONS: [], POE_TOTAL: 0 },
   "../store": { loadProfiles: () => roster, loadPoeDocs: () => ({}), poeItemCount: () => 0 },
   "../lib/directory": { identityKeys: p => [p.id], resolveCloudLink: () => null, mergeProfileWithCloud: p => p, fetchCloudLearnerData: () => loadDirectory() },

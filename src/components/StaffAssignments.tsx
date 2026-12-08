@@ -1,22 +1,21 @@
 import { useState } from "react";
-import type { Profile } from "../types";
+import { availableStaffRoles, type Profile } from "../types";
 import { Avatar } from "./Avatar";
 import { Select } from "./Select";
 import { activeCourse, activeCourseId } from "../data/courses";
 import {
   assignmentFor,
   isAssignedStaff,
-  isStaffAssignmentRole,
   saveStaffAssignment,
   staffRolesAreCompatible,
   STAFF_ASSIGNMENT_ROLES,
   useAssignments,
   type StaffAssignment,
-  type StaffAssignmentRole,
 } from "../lib/assignments";
 import { flushKey } from "../lib/sync";
 import { ASSIGNMENTS_KEY } from "../lib/assignments";
 import { cloudEnabled, supabase } from "../lib/supabase";
+import { isEnrolledInCourse } from "../lib/courseEnrolment";
 
 export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; people: Profile[] }) {
   const assignments = useAssignments();
@@ -39,7 +38,7 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
   const hasOtherStaff = staff.some(profile => profile.id !== viewer.id);
   return <section className="card staff-assignments-card">
     <div className="staff-assignments-heading"><div><span className="eyebrow">Workload access</span><h2>Staff assignments</h2>
-    <p>Choose a staff member, then assign their courses and learners.</p></div></div>
+    <p>Choose a staff member, then decide their role and learners for each cohort in this qualification.</p></div></div>
     {staff.length ? <><div className="staff-picker"><label htmlFor="assignment-staff">Staff member</label>
       <Select
         id="assignment-staff"
@@ -62,7 +61,7 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
 function StaffOption({ profile }: { profile: Profile }) {
   return <span className="assignment-staff-option">
     <Avatar profile={profile} size={22} />
-    <span>{profile.name} <small>({profile.role})</small></span>
+    <span>{profile.name} <small>({isAssignedStaff(profile) ? availableStaffRoles(profile).join(", ") : profile.role})</small></span>
   </span>;
 }
 
@@ -77,9 +76,9 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const toggle = (values: string[], id: string, checked: boolean) => checked ? [...new Set([...values, id])] : values.filter(v => v !== id);
-  const learners = people.filter(p => p.role === "Learner");
+  const learners = people.filter(p => p.role === "Learner" && isEnrolledInCourse(p, courseId));
   const cohorts = [...new Set(learners.map(p => p.cohortId?.trim()).filter((id): id is string => !!id))].sort();
-  const defaultRole: StaffAssignmentRole = isStaffAssignmentRole(staff.role) ? staff.role : "Facilitator";
+  const availableRoles = availableStaffRoles(staff);
   const cohortLearners = learners.filter(p => p.cohortId?.trim() === selectedCohort);
   const cohortProfileIds = () => cohortLearners.flatMap(p => [p.id, p.cloudUserId].filter((id): id is string => !!id));
   const allLearnerProfileIds = learners.flatMap(p => [p.id, p.cloudUserId].filter((id): id is string => !!id));
@@ -104,7 +103,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
         ? [...new Set([...current.courseIds, courseId])]
         : current.courseIds.filter(id => id !== courseId);
       const courseAssignments = { ...(current.courseAssignments ?? {}) };
-      const scopedCohortRoles = Object.fromEntries(cohorts.map(cohort => [cohort, cohortRoles[cohort] ?? [defaultRole]]));
+      const scopedCohortRoles = Object.fromEntries(Object.entries(cohortRoles).map(([cohort, roles]) => [cohort, roles.filter(role => availableRoles.includes(role))]));
       if (courseAssigned) courseAssignments[courseId] = { learnerIds, cohortRoles: scopedCohortRoles };
       else delete courseAssignments[courseId];
       saveStaffAssignment(viewer, staffToSave, { ...current, courseIds, courseAssignments });
@@ -120,20 +119,20 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
       </label>
       <p className="mini-note">Assignments are edited one qualification at a time. Select a different qualification in the header to manage its learners and roles.</p>
     </fieldset>
-    <fieldset className="assignment-section" disabled={busy}><legend>Roles by cohort <span>select all that apply</span></legend>
+    <fieldset className="assignment-section" disabled={busy || !courseAssigned}><legend>Roles by cohort <span>select all that apply</span></legend>
       {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => {
-        const selected = cohortRoles[cohort] ?? [defaultRole];
+        const selected = (cohortRoles[cohort] ?? []).filter(role => availableRoles.includes(role));
         return <div className="assignment-cohort-role" key={cohort}>
           <strong>{cohort}</strong>
           <div className="assignment-role-options" role="group" aria-label={`Roles for ${staff.name} in ${cohort}`}>
-            {STAFF_ASSIGNMENT_ROLES.map(role => (
+            {STAFF_ASSIGNMENT_ROLES.filter(role => availableRoles.includes(role)).map(role => (
               <label key={role}>
                 <input
                   type="checkbox"
                   checked={selected.includes(role)}
                   disabled={!selected.includes(role) && !staffRolesAreCompatible([...selected, role])}
                   onChange={event => setCohortRoles(roles => {
-                    const current = roles[cohort] ?? [defaultRole];
+                    const current = (roles[cohort] ?? []).filter(item => availableRoles.includes(item));
                     return {
                       ...roles,
                       [cohort]: event.target.checked
@@ -148,7 +147,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
           </div>
         </div>;
       })}</div> : <p className="mini-note">Add cohort IDs to learners before assigning staff roles by cohort.</p>}
-      {cohorts.length > 0 && <p className="mini-note">A staff member can be a Facilitator and Assessor in the same cohort, but cannot be both an Assessor and Moderator.</p>}
+      {cohorts.length > 0 && <p className="mini-note">Enabled account roles are available here; only selected cohort roles apply. A staff member can be a Facilitator and Assessor in the same cohort, but cannot be both an Assessor and Moderator.</p>}
     </fieldset>
     <fieldset className="assignment-section" disabled={busy}><legend>Assigned learners <span>{learners.filter(p => learnerIds.includes(p.id) || (!!p.cloudUserId && learnerIds.includes(p.cloudUserId))).length} of {learners.length}</span></legend>
       <div className="assignment-quick-actions"><button className="btn ghost sm" type="button" disabled={learners.length === 0} onClick={() => setLearnerIds(ids => [...new Set([...ids, ...allLearnerProfileIds])])}>

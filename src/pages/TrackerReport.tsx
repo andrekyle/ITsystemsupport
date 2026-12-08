@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Icon } from "../icons";
 import { Modal } from "../components/Modal";
 import { PasswordInput } from "../components/PasswordInput";
 import { Select } from "../components/Select";
 import type { Profile } from "../types";
-import { isAdminRole, isAssessmentRole } from "../types";
+import { isAdminRole } from "../types";
 import { activeCourse, activeCourseId, getCourses, setActiveCourse } from "../data/courses";
 import { POE_SECTIONS } from "../data/course";
 import { TENANT } from "../lib/tenant";
@@ -31,10 +31,10 @@ const CLOSURE_REPORT = new URL("../../ModDocs/ProjectClosure.html", import.meta.
 const statusLabel: Record<DeliveryWorkflowStatus, string> = { draft: "Not submitted", "awaiting-assessment": "Awaiting assessment", "awaiting-moderation": "Awaiting internal moderation", returned: "Returned for correction", moderated: "Internal moderation complete" };
 const pct = (value: number | null) => value === null ? "—" : `${Math.round(value * 100)}%`;
 const idsFor = (person: Profile) => [person.id, person.cloudUserId].filter(Boolean) as string[];
+const LearnerEvidencePage = lazy(() => import("./Poe").then(module => ({ default: module.PoePage })));
 
 export function TrackerReportPage({ profile, learnerId, compact = false }: { profile: Profile; learnerId?: string; compact?: boolean }) {
-  const assessmentOnly = isAssessmentRole(profile.role);
-  const hasQueueTabs = assessmentOnly || profile.role === "Super User";
+  const [evidenceFor, setEvidenceFor] = useState<string | null>(null);
   const assignments = useAssignments();
   const { reviews } = usePoeReviews();
   const { records, transition, archiveCompleted, resetWorkflow, refresh: refreshWorkflow } = useDeliveryWorkflow();
@@ -68,6 +68,11 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
   const course = activeCourse();
   const localProfiles = loadProfiles();
   const knownProfiles = [...localProfiles, ...(cloud?.profiles ?? [])];
+  const courseRoles = staffRolesForProfile(profile, assignments, knownProfiles);
+  const assessmentOnly = isAssignedStaff(profile) && !courseRoles.has("Facilitator");
+  const hasQueueTabs = assessmentOnly || profile.role === "Super User";
+  const queueTitle = courseRoles.has("Assessor") && courseRoles.has("Moderator") ? "Assessment and moderation queue"
+    : courseRoles.has("Moderator") ? "Moderation queue" : "Assessment queue";
   const qualifications = getCourses().filter(item => canSeeCourse(profile, item.id, assignments, knownProfiles));
   const courseAllowed = canSeeCourse(profile, course.id, assignments, knownProfiles);
   useEffect(() => {
@@ -120,14 +125,14 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
       const roles = staffRolesForCohort(profile, row.learner.cohortId, assignments, knownProfiles, course.id);
       const workflowStatus = row.workflow?.status ?? "";
       if (assessmentOnly) {
-        if (!roles.has(profile.role)) return false;
+        if (!roles.has("Assessor") && !roles.has("Moderator")) return false;
         if (queueTab === "completed") {
-          const completedForRole = profile.role === "Moderator"
+          const completedForRole = roles.has("Moderator")
             ? workflowStatus === "moderated"
             : ["awaiting-moderation", "moderated"].includes(workflowStatus);
           return completedForRole && !row.workflow?.archivedAt;
         }
-        return profile.role === "Moderator"
+        return roles.has("Moderator")
           ? workflowStatus === "awaiting-moderation"
           : workflowStatus === "awaiting-assessment" || (workflowStatus === "returned" && row.workflow?.returnedTo !== "Facilitator");
       }
@@ -140,7 +145,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
       if (roles.has("Facilitator")) return true;
       if (roles.has("Moderator")) return workflowStatus === "awaiting-moderation";
       if (roles.has("Assessor")) return workflowStatus === "awaiting-assessment" || (workflowStatus === "returned" && row.workflow?.returnedTo !== "Facilitator");
-      return true;
+      return false;
     }),
   [allRows, assignments, knownProfiles, course.id, profile, assessmentOnly, queueTab]);
   const assessedCount = (row: typeof rows[number]) => row.reviewList.filter(review => !!review.status && !!review.assessmentStamp).length;
@@ -223,7 +228,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
       learnerAliases: learnerIds(row.learner),
       sourceDocs: row.sourceDocs,
     });
-    if (hasQueueTabs && (next === "moderated" || (profile.role === "Assessor" && next === "awaiting-moderation"))) {
+    if (hasQueueTabs && (next === "moderated" || next === "awaiting-moderation")) {
       setQueueTab("completed");
       setStatus("all");
     }
@@ -347,7 +352,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     </section>;
   }
   return <div className={`delivery-tracker${assessmentOnly ? " assessment-queue" : ""}`}>
-    <div className="delivery-head"><div className="delivery-title"><span className="eyebrow">{assessmentOnly ? profile.role === "Moderator" ? "Moderation queue" : "Assessment queue" : "Programme monitoring"}</span><h1>{assessmentOnly ? profile.role === "Moderator" ? "Moderation queue" : "Assessment queue" : "Programme Delivery Tracker"}</h1><p><strong>{course.meta.title}</strong>{!assessmentOnly && <span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span>}</p></div>
+    <div className="delivery-head"><div className="delivery-title"><span className="eyebrow">{assessmentOnly ? queueTitle : "Programme monitoring"}</span><h1>{assessmentOnly ? queueTitle : "Programme Delivery Tracker"}</h1><p><strong>{course.meta.title}</strong>{!assessmentOnly && <span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span>}</p></div>
       <div className="delivery-head-actions no-print"><Select className="delivery-qualification-select" ariaLabel="Select qualification" value={course.id} onChange={setActiveCourse} options={qualifications.map(item => ({ value: item.id, label: item.meta.title }))} />
       {assessmentOnly && <button type="button" className="delivery-refresh-btn" onClick={() => void handleWorkflowRefresh()} disabled={refreshingWorkflow}>
         <Icon name="refresh" size={16} /> {refreshingWorkflow ? "Refreshing…" : "Refresh workflow"}
@@ -422,6 +427,8 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
             <strong>{row.learner.name}</strong>
           </button>
           {!assessmentOnly && <span>{row.learner.cohortId || "No cohort"}</span>}
+          <button type="button" className="btn ghost sm" onClick={() => setEvidenceFor(row.learner.id)}
+            aria-label={`Open Assessment Guide and Logbook for ${row.learner.name}`}>Assessment Guide &amp; Logbook</button>
         </td>
         {assessmentOnly ? <>
           <td><span className={`workflow-chip ${workflowStatus}`}>{statusLabel[workflowStatus as DeliveryWorkflowStatus]}</span><span>{row.analytics.poeDone} evidence item{row.analytics.poeDone === 1 ? "" : "s"} · {assessedItems.length} assessed</span></td>
@@ -463,6 +470,12 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
         {workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
       </div>
     </section>}
+    {evidenceFor && <Modal title="Learner assessment evidence" className="learner-evidence-modal"
+      onClose={() => setEvidenceFor(null)} actions={<button type="button" className="btn ghost" onClick={() => setEvidenceFor(null)}>Close evidence</button>}>
+      <Suspense fallback={<p role="status">Loading learner evidence…</p>}>
+        <LearnerEvidencePage key={evidenceFor} profile={profile} initialLearnerId={evidenceFor} />
+      </Suspense>
+    </Modal>}
     {moderationConfirmationRow && <Modal
       title="Confirm moderation submission"
       className="moderation-submit-confirm"

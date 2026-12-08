@@ -849,6 +849,20 @@ function useSharedState<T>(key: string, empty: T): [T, (updater: (fresh: T) => T
 
 const newId = () => `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
+/** Navigation labels belong to the unit, independently of built-content revisions. */
+export function useUnitTabLabels(us: string) {
+  return useSharedState<Record<string, string>>(`itss.unittabs.${courseScopedUnit(us)}.shared`, {});
+}
+
+export interface UnitTabLayout {
+  hidden: string[];
+  custom: { id: string; title: string; text: string }[];
+}
+
+export function useUnitTabLayout(us: string) {
+  return useSharedState<UnitTabLayout>(`itss.unittablayout.${courseScopedUnit(us)}.shared`, { hidden: [], custom: [] });
+}
+
 /* ---------- announcements (staff → everyone) ---------- */
 
 const ANNOUNCE_KEY = courseScopedKey("itss.announce.shared");

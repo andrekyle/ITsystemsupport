@@ -1,4 +1,18 @@
 export type Role = "Learner" | "Facilitator" | "Assessor" | "Moderator" | "Admin" | "Super User";
+export const DELIVERY_ROLES = ["Facilitator", "Assessor", "Moderator"] as const;
+export type DeliveryRole = typeof DELIVERY_ROLES[number];
+
+/** Account capabilities; actual duties are assigned by qualification and cohort. */
+export function availableStaffRoles(profile: Pick<Profile, "role" | "staffRoles">): DeliveryRole[] {
+  if (!DELIVERY_ROLES.some(role => role === profile.role) && !isAdminRole(profile.role)) return [];
+  // Existing staff could already receive any cohort role before capabilities were explicit.
+  return profile.staffRoles === undefined ? [...DELIVERY_ROLES] : DELIVERY_ROLES.filter(role => profile.staffRoles?.includes(role));
+}
+
+export function profileRoleLabel(profile: Pick<Profile, "role" | "staffRoles">): string {
+  return profile.staffRoles?.length && DELIVERY_ROLES.some(role => role === profile.role)
+    ? profile.staffRoles.join(", ") : profile.role;
+}
 
 /** Roles treated as staff accounts for assignment and navigation checks. */
 export const STAFF_ROLES: readonly Role[] = ["Facilitator", "Assessor", "Moderator", "Admin", "Super User"];
@@ -124,6 +138,8 @@ export interface Profile {
   id: string;
   name: string;
   role: Role;
+  /** Roles the admin may assign to this person for an individual cohort. */
+  staffRoles?: DeliveryRole[];
   /** Admin-assigned intake/group identifier used to isolate course chat. */
   cohortId?: string;
   createdAt: string;

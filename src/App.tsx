@@ -1,4 +1,4 @@
-import { canSeeCourse, isAssignedStaff, useAssignments } from "./lib/assignments";
+import { canSeeCourse, isAssignedStaff, staffRolesForProfile, useAssignments } from "./lib/assignments";
 import { activeCourseId, getCourses, setActiveCourse } from "./data/courses";
 import { isAdminRole, isAssessmentRole } from "./types";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -140,9 +140,14 @@ function Shell({
   // width; below this breakpoint the sidebar behaves as an overlay drawer
   const MOBILE_BP = 860;
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < MOBILE_BP);
-  const [route, setRoute] = useState<Route>(() => restrictRouteForRole(profile.role, loadRoute()));
-  const { state, ready, loadError, toggleActivity, saveQuizResult, setLogbookField, setLogbookFields, saveExerciseResult } = useProgress(profile.id);
   const assignments = useAssignments();
+  const courseRoles = staffRolesForProfile(profile, assignments, loadProfiles());
+  const routeRole = !isAssignedStaff(profile) ? profile.role
+    : courseRoles.has("Facilitator") ? "Facilitator"
+    : courseRoles.has("Assessor") ? "Assessor"
+    : courseRoles.has("Moderator") ? "Moderator" : profile.role;
+  const [route, setRoute] = useState<Route>(() => restrictRouteForRole(routeRole, loadRoute()));
+  const { state, ready, loadError, toggleActivity, saveQuizResult, setLogbookField, setLogbookFields, saveExerciseResult } = useProgress(profile.id);
   const [, refreshCourseAccess] = useState(0);
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
@@ -164,27 +169,27 @@ function Shell({
   // in-app navigation pushes a browser history entry so back/forward work;
   // on mobile the navigation drawer closes so the destination page is visible
   const navigate = useCallback((r: Route) => {
-    const safeRoute = restrictRouteForRole(profile.role, r);
+    const safeRoute = restrictRouteForRole(routeRole, r);
     window.history.pushState(safeRoute, "", routeUrl(safeRoute));
     setRoute(safeRoute);
     if (window.innerWidth < MOBILE_BP) setCollapsed(true);
-  }, [profile.role]);
+  }, [routeRole]);
   useEffect(() => {
     // seed the current history entry with the initial route
-    const initialRoute = restrictRouteForRole(profile.role, loadRoute());
+    const initialRoute = restrictRouteForRole(routeRole, loadRoute());
     window.history.replaceState(initialRoute, "", routeUrl(initialRoute));
     setRoute(initialRoute);
     const onPop = (e: PopStateEvent) => {
       const r = parseRoute(e.state) ?? routeFromUrl();
       if (r) {
-        const safeRoute = restrictRouteForRole(profile.role, r);
+        const safeRoute = restrictRouteForRole(routeRole, r);
         if (safeRoute.page !== r.page) window.history.replaceState(safeRoute, "", routeUrl(safeRoute));
         setRoute(safeRoute);
       }
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [profile.role]);
+  }, [routeRole]);
 
   useEffect(() => {
     localStorage.setItem(ROUTE_KEY, JSON.stringify(route));

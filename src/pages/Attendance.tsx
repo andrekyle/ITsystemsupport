@@ -1,6 +1,6 @@
 import { courseScopedKey, courseScopedUnit } from "../lib/courseScope";
 import { activeCourseId } from "../data/courses";
-import { assignmentForCourse, canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { assignmentForCourse, canSeeProfile, isAssignedStaff, staffRolesForCohort, useAssignments } from "../lib/assignments";
 import { isAdminRole } from "../types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -1031,7 +1031,14 @@ export function AttendancePage({
   };
 
   // students only sign; the register itself is edited by staff
-  const canEditRow = (pid: string) => staff && (!isAssignedStaff(profile) || allowedProfileIds.has(pid));
+  const canEditRow = (pid: string) => {
+    if (!staff) return false;
+    if (!isAssignedStaff(profile)) return true;
+    if (!allowedProfileIds.has(pid)) return false;
+    const knownProfiles = [...loadProfiles(), ...directoryProfiles];
+    const learner = knownProfiles.find(person => person.id === pid || person.cloudUserId === pid);
+    return !!learner && staffRolesForCohort(profile, learner.cohortId, assignments, knownProfiles).has("Facilitator");
+  };
 
   const cell = (pid: string, field: keyof AttRow, cls?: string) => {
     const row = reg.rows[pid];

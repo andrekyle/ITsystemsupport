@@ -1,14 +1,14 @@
 import { isEnrolledInCourse } from "./courseEnrolment";
 import { activeCourseId } from "../data/courses";
 import { useSyncExternalStore } from "react";
-import { isAdminRole, type Profile } from "../types";
+import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, type Profile } from "../types";
 import { supabase } from "./supabase";
 import { TENANT_ID } from "./tenant";
 import { hasPendingCloudWrite, writeFromCloud } from "./sync";
 
 export const ASSIGNMENTS_KEY = "itss.staff-assignments.shared";
 const CHANGE_EVENT = "itss:staff-assignments";
-export const STAFF_ASSIGNMENT_ROLES = ["Facilitator", "Assessor", "Moderator"] as const;
+export const STAFF_ASSIGNMENT_ROLES = DELIVERY_ROLES;
 export type StaffAssignmentRole = typeof STAFF_ASSIGNMENT_ROLES[number];
 export interface StaffAssignment {
   courseIds: string[];
@@ -180,7 +180,7 @@ export function staffRolesForCohort(
     : normalizedCohortId
       ? Object.entries(cohortRoles).find(([assignedCohortId]) => assignedCohortId.trim() === normalizedCohortId)?.[1]
       : undefined;
-  if (cohortEntry !== undefined) return new Set(cohortEntry);
+  if (cohortEntry !== undefined) return new Set(cohortEntry.filter(role => availableStaffRoles(staff).includes(role)));
   return new Set();
 }
 
@@ -202,9 +202,8 @@ export function staffRolesForProfile(
 ): Set<StaffAssignmentRole> {
   const roles = new Set<StaffAssignmentRole>();
   const assignment = assignmentForCourse(staff, assignments, activeCourseId(), knownProfiles);
-  if (assignment.courseIds.includes(activeCourseId()) && isStaffAssignmentRole(staff.role)) roles.add(staff.role);
   for (const cohortRoleSet of Object.values(assignment.cohortRoles ?? {})) {
-    for (const role of cohortRoleSet) roles.add(role);
+    for (const role of cohortRoleSet) if (availableStaffRoles(staff).includes(role)) roles.add(role);
   }
   return roles;
 }
@@ -280,6 +279,18 @@ export function useAssignments(): StaffAssignments {
 
 export function saveStaffAssignment(viewer: Profile, staff: Profile, assignment: StaffAssignment) {
   if (!isAdminRole(viewer.role)) throw new Error("Only administrators can change assignments.");
+  // Remove duties that were disabled on the account, including in other
+  // qualifications, so stale assignments cannot block editing this one.
+  const enabled = availableStaffRoles(staff);
+  const enabledCohortRoles = (roles: StaffAssignment["cohortRoles"]) =>
+    roles && Object.fromEntries(Object.entries(roles).map(([cohort, items]) => [cohort, items.filter(role => enabled.includes(role))]));
+  assignment = {
+    ...assignment,
+    cohortRoles: enabledCohortRoles(assignment.cohortRoles),
+    courseAssignments: assignment.courseAssignments && Object.fromEntries(Object.entries(assignment.courseAssignments).map(([course, scoped]) => [
+      course, { ...scoped, cohortRoles: enabledCohortRoles(scoped.cohortRoles) },
+    ])),
+  };
   for (const [cohortId, roles] of Object.entries(assignment.cohortRoles ?? {})) {
     if (!staffRolesAreCompatible(roles)) {
       throw new Error(`A staff member cannot be both an assessor and moderator for ${cohortId}.`);

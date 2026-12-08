@@ -5,10 +5,11 @@ import {
   isAssignedStaff,
   staffRoleForCohort,
   staffRolesForCohort,
+  staffRolesForProfile,
   useAssignments,
 } from "../lib/assignments";
-import { isAdminRole, isAssessmentRole } from "../types";
-import { useEffect, useRef, useState } from "react";
+import { isAdminRole } from "../types";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Icon } from "../icons";
@@ -16,19 +17,20 @@ import type { PoeDoc, Profile } from "../types";
 import { canUpholdPoeResult } from "../lib/poeModeration";
 import { documentVersions } from "../lib/poeVersions";
 import { TrackerReportPage } from "./TrackerReport";
-import { MAX_POE_FILES, POE_SECTIONS, POE_TOTAL } from "../data/course";
+import { MAX_POE_FILES, MODULES, POE_SECTIONS, POE_TOTAL } from "../data/course";
 import { loadPoeDocs, loadProfiles, poeItemCount, refreshPoeReviews, useDeliveryWorkflow, usePoe, usePoeReviews } from "../store";
 import { activeCourseId } from "../data/courses";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { downloadDoc, getFileBlob, getFileUrl, uploadFile, userPrefix } from "../lib/files";
 import {
   bestPoeDocs,
+  bestProgress,
   canonicalProfileId,
   cloudProfileIds,
-  fetchCloudDirectory,
+  fetchCloudLearnerData,
   remoteOnlyProfiles,
   resolveCloudLink,
-  type CloudDirectory,
+  type CloudLearnerData,
 } from "../lib/directory";
 import { logAudit } from "../lib/audit";
 import { Avatar } from "../components/Avatar";
@@ -69,8 +71,16 @@ function fmtSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function PoePage({ profile }: { profile: Profile }) {
-  const [selectedSection, setSelectedSection] = useState(POE_SECTIONS[0]?.heading ?? "");
+const AssessmentGuideReview = lazy(() => import("../components/LearnerAssessmentGuide").then(module => ({ default: module.LearnerAssessmentGuide })));
+
+export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: Profile; logbookUnit?: string; initialLearnerId?: string }) {
+  const [evidenceUnit, setEvidenceUnit] = useState(logbookUnit ?? MODULES[0]?.units[0]?.us ?? "");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const sections = logbookUnit
+    ? POE_SECTIONS.filter(section => section.items.some(item => item.id === `unit-logbook-${logbookUnit}`))
+      .map(section => ({ ...section, items: section.items.filter(item => item.id === `unit-logbook-${logbookUnit}`) }))
+    : POE_SECTIONS;
+  const [selectedSection, setSelectedSection] = useState(sections[0]?.heading ?? "");
   const assignments = useAssignments();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   const isSuper = isAdminRole(profile.role);
@@ -79,11 +89,11 @@ export function PoePage({ profile }: { profile: Profile }) {
   // Cloud directory: students who sign in with their own accounts live in
   // other accounts' storage, so the browse dropdown must merge them in —
   // along with their POE document indexes — exactly like the People page.
-  const [cloud, setCloud] = useState<CloudDirectory | null>(null);
+  const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   useEffect(() => {
     if (!canBrowse) return;
     let alive = true;
-    void fetchCloudDirectory().then((d) => {
+    void fetchCloudLearnerData().then((d) => {
       if (alive && d) setCloud(d);
     });
     return () => {
@@ -93,6 +103,8 @@ export function PoePage({ profile }: { profile: Profile }) {
   const localProfiles = loadProfiles();
   const remoteProfiles = canBrowse && cloud ? remoteOnlyProfiles(localProfiles, cloud.profiles) : [];
   const knownProfiles = [...localProfiles, ...(cloud?.profiles ?? [])];
+  const courseRoles = staffRolesForProfile(profile, assignments, knownProfiles);
+  const assessmentOnly = isAssignedStaff(profile) && !courseRoles.has("Facilitator");
   const staffAssignment = assignmentForCourse(profile, assignments, activeCourseId(), knownProfiles);
   const profileAliasesFor = (learner: Profile) => [...cloudProfileIds(learner, cloud)];
   const assignedToLearner = (learner: Profile) => {
@@ -113,12 +125,6 @@ export function PoePage({ profile }: { profile: Profile }) {
         || workflow.history?.some(event => event.status === "awaiting-moderation");
     };
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
-    if (isAssessmentRole(profile.role) && !isSuper) {
-      if (p.role !== "Learner" || !assignedToLearner(p)) return false;
-      const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
-      if (!roles.has(profile.role)) return false;
-      return sentToRole(profile.role);
-    }
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
     const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
@@ -133,7 +139,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         ? 1
         : a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   );
-  const [viewId, setViewId] = useState(profile.id);
+  const [viewId, setViewId] = useState(initialLearnerId ?? profile.id);
   const safeViewId = profiles.some(p => p.id === viewId) ? viewId : profiles[0]?.id ?? profile.id;
   const viewing = profiles.find((p) => p.id === safeViewId) ?? profile;
   const canonicalViewId = canonicalProfileId(viewing, cloud);
@@ -759,6 +765,11 @@ export function PoePage({ profile }: { profile: Profile }) {
     if (!canEdit) return;
     setError(null);
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if ((logbookUnit || pendingItem.startsWith("unit-logbook-")) && ext !== "pdf") {
+      setError("Upload your completed logbook as a PDF.");
+      setPendingItem(null);
+      return;
+    }
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
       setError(`"${file.name}" is not accepted. Word documents are not allowed in the POE; upload a PDF, spreadsheet, presentation, image, text or ZIP file.`);
       setPendingItem(null);
@@ -771,6 +782,11 @@ export function PoePage({ profile }: { profile: Profile }) {
     }
     setUploadPct(0);
     try {
+      if (logbookUnit || pendingItem.startsWith("unit-logbook-")) {
+        // Validate the document before storing it or replacing any evidence.
+        try { await PDFDocument.load(await file.arrayBuffer()); }
+        catch { setError("This PDF could not be read. Upload a valid PDF without password protection."); return; }
+      }
       const prefix = staffEvidenceUpload ? "shared/poe-corrections" : await userPrefix();
       const doc: PoeDoc = await uploadFile(
         `${prefix}/poe/${safeViewId}/${pendingItem}`,
@@ -788,12 +804,15 @@ export function PoePage({ profile }: { profile: Profile }) {
           id: viewing.id,
           name: viewing.name,
         });
+        if (logbookUnit) await previewDoc(doc, pendingItem);
       }
     } catch {
       setError("The file could not be uploaded — check your connection and try again.");
     }
-    setUploadPct(null);
-    setPendingItem(null);
+    finally {
+      setUploadPct(null);
+      setPendingItem(null);
+    }
   }
 
   const previewHasSavedStamp = !!preview && (viewReviews[preview.itemId]?.stampDocumentKey ?? preview.itemId) === preview.documentKey && !!(
@@ -808,9 +827,9 @@ export function PoePage({ profile }: { profile: Profile }) {
   );
 
   if (isAssignedStaff(profile) && !isSuper && profiles.length === 0) {
-    const emptyMessage = profile.role === "Moderator"
+    const emptyMessage = courseRoles.has("Moderator") && !courseRoles.has("Assessor")
       ? "No learners have been sent for moderation."
-      : isAssessmentRole(profile.role)
+      : assessmentOnly
         ? "No learners have been sent for assessment or returned for correction."
         : "No learners are available for your assigned role.";
     return <div className="card"><p>{emptyMessage}</p></div>;
@@ -820,12 +839,12 @@ export function PoePage({ profile }: { profile: Profile }) {
     <>
       <div className="eyebrow">
         <Icon name="folder" size={15} />
-        Portfolio of Evidence
+        {logbookUnit ? "Logbook" : "Portfolio of Evidence"}
       </div>
       <div className="poe-page-heading">
         <div>
-          <h1 className="page-title">Portfolio of Evidence</h1>
-          <p className="page-sub">System Support NQF Level 5 Learnership · Investec Group</p>
+          <h1 className="page-title">{logbookUnit ? "Completed logbook PDF" : "Portfolio of Evidence"}</h1>
+          <p className="page-sub">{logbookUnit ? `Upload your completed logbook for unit ${logbookUnit}. Open the PDF to view it. Assigned assessors and moderators use the existing review stages to mark, sign and stamp it.` : "System Support NQF Level 5 Learnership · Investec Group"}</p>
         </div>
         {isSuper && (
           <button
@@ -857,6 +876,27 @@ export function PoePage({ profile }: { profile: Profile }) {
       )}
 
       {canBrowse && viewing.role === "Learner" && <TrackerReportPage key={safeViewId} profile={profile} learnerId={safeViewId} compact />}
+      {canBrowse && viewing.role === "Learner" && (isSuper || assignedToViewing) && <section className="card learner-unit-evidence">
+        <h2>{viewing.name}'s assessment evidence</h2>
+        <div className="unit-tab-manager-actions">
+          <Select ariaLabel="Learner evidence unit standard" value={evidenceUnit}
+            options={MODULES.flatMap(module => module.units).map(unit => ({value: unit.us, label: `${unit.us} — ${unit.title}`}))}
+            onChange={value => { setEvidenceUnit(value); setGuideOpen(false); }} />
+          <button type="button" className="btn ghost sm" onClick={() => setGuideOpen(open => !open)} aria-expanded={guideOpen}>View Assessment Guide</button>
+          <button type="button" className="btn ghost sm" onClick={() => {
+            const itemId = `unit-logbook-${evidenceUnit}`;
+            const section = POE_SECTIONS.find(section => section.items.some(item => item.id === itemId));
+            if (section) setSelectedSection(section.heading);
+            setGuideOpen(false);
+            const entry = Object.entries(docs).find(([key]) => key === itemId || key.startsWith(`${itemId}__`));
+            if (entry) void previewDoc(entry[1], itemId, undefined, entry[0]);
+            else setError(`No completed logbook PDF has been uploaded for ${viewing.name} in unit ${evidenceUnit}.`);
+          }}>View Logbook</button>
+        </div>
+        {guideOpen && <Suspense fallback={<p role="status">Loading Assessment Guide…</p>}>
+          <AssessmentGuideReview key={`${safeViewId}:${evidenceUnit}`} learner={viewing} progress={bestProgress(viewing, cloud)} unitId={evidenceUnit} />
+        </Suspense>}
+      </section>}
       {profile.role === "Super User" && deliveryRecord?.status === "moderated" && (
         <div className="poe-moderation-bar">
           <div><strong>Moderation finalised</strong><span>Reopen for the assigned moderator to revise the result. Saved document versions are retained.</span></div>
@@ -878,7 +918,7 @@ export function PoePage({ profile }: { profile: Profile }) {
             : "The moderator has confirmed the final result as not yet competent."}</span>
         </div>
       )}
-      {!isAssessmentRole(profile.role) && <div className="card poe-progress">
+      {!assessmentOnly && !logbookUnit && <div className="card poe-progress">
         <Ring value={done / POE_TOTAL} size={110} stroke={9} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
           <div className="lbl">
@@ -950,7 +990,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         </div>
       )}
       <div className="tabs poe-section-tabs" role="tablist" aria-label="Portfolio evidence sections">
-        {POE_SECTIONS.map((sec, index) => (
+        {sections.map((sec, index) => (
           <button
             key={sec.heading}
             type="button"
@@ -964,13 +1004,13 @@ export function PoePage({ profile }: { profile: Profile }) {
             onClick={() => setSelectedSection(sec.heading)}
             onKeyDown={(event) => {
               let nextIndex = index;
-              if (event.key === "ArrowRight") nextIndex = (index + 1) % POE_SECTIONS.length;
-              else if (event.key === "ArrowLeft") nextIndex = (index + POE_SECTIONS.length - 1) % POE_SECTIONS.length;
+              if (event.key === "ArrowRight") nextIndex = (index + 1) % sections.length;
+              else if (event.key === "ArrowLeft") nextIndex = (index + sections.length - 1) % sections.length;
               else if (event.key === "Home") nextIndex = 0;
-              else if (event.key === "End") nextIndex = POE_SECTIONS.length - 1;
+              else if (event.key === "End") nextIndex = sections.length - 1;
               else return;
               event.preventDefault();
-              setSelectedSection(POE_SECTIONS[nextIndex].heading);
+              setSelectedSection(sections[nextIndex].heading);
               document.getElementById(`poe-tab-${nextIndex}`)?.focus();
             }}
           >
@@ -985,7 +1025,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         ))}
       </div>
 
-      {POE_SECTIONS.map((sec, index) => (
+      {sections.map((sec, index) => (
         <section key={sec.heading} role="tabpanel" id={`poe-panel-${index}`}
           aria-labelledby={`poe-tab-${index}`} hidden={selectedSection !== sec.heading}>
           <h2 className="section-title">
@@ -1133,7 +1173,7 @@ export function PoePage({ profile }: { profile: Profile }) {
                       <button className="btn ghost poe-upload" onClick={() => pickFor(nextKey)}>
                         <Icon name="folder" size={15} />
                         {files.length === 0
-                          ? "Upload document"
+                          ? logbookUnit || item.id.startsWith("unit-logbook-") ? "Upload completed logbook PDF" : "Upload document"
                           : `Add another (${files.length}/${max})`}
                       </button>
                     )
@@ -1217,7 +1257,7 @@ export function PoePage({ profile }: { profile: Profile }) {
         </section>
       ))}
 
-      <input ref={fileRef} type="file" accept={ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
+      <input ref={fileRef} type="file" aria-label={logbookUnit ? "Upload completed logbook PDF" : "Upload portfolio evidence"} accept={logbookUnit || pendingItem?.startsWith("unit-logbook-") ? ".pdf,application/pdf" : ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
 
       {preview && (
         <section
