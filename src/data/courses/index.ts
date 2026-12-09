@@ -3,7 +3,8 @@ import { IT_SYSTEMS_SUPPORT } from "./it-systems-support";
 import { GENERIC_MANAGEMENT } from "./generic-management";
 
 /** The IT course is the reference shape every course must match. */
-export type CourseData = typeof IT_SYSTEMS_SUPPORT & { learnerIds?: string[]; sourcePack?: { id: string; name: string } };
+export type UnitCardLayout = { x: number; y: number; width: number; height: number };
+export type CourseData = typeof IT_SYSTEMS_SUPPORT & { learnerIds?: string[]; sourcePack?: { id: string; name: string }; unitCardLayout?: UnitCardLayout };
 
 export const COURSES: CourseData[] = [IT_SYSTEMS_SUPPORT, GENERIC_MANAGEMENT];
 

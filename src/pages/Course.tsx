@@ -14,6 +14,7 @@ import { unitRequiresLogbook } from "../lib/logbookRequirements";
 import { UnitTabButton } from "../components/UnitTabButton";
 import { useUnitTabLabels, useUnitTabLayout } from "../store";
 import { UnitCardBanner } from "../components/UnitCardBanner";
+import { UnitCardHeading } from "../components/UnitCardHeading";
 import { ModuleTileGenerator } from "../components/ModuleTileGenerator";
 import { UnitLiveActions } from "../components/ModuleUnitsLive";
 import { CourseCreator } from "../components/CourseCreator";
@@ -24,7 +25,7 @@ import { GLOSSARY, getContent } from "../data/content";
 import { FIGURE_DEFAULTS as BASE_FIGURE_DEFAULTS } from "../data/figureDefaults";
 import { HWSW_SLIDE_FIGURES } from "../data/hwswSlideFigures";
 const FIGURE_DEFAULTS = { ...BASE_FIGURE_DEFAULTS, ...HWSW_SLIDE_FIGURES };
-import { flushProgress, loadProgress, moduleCompletion, unitCompletion, unitStatus, readCourseWideSlides, useDeckOverrides, useLessonEdits, useLessonFigures, useNotes, usePlanSlides, useSharedSettings, useWorkbookMemo } from "../store";
+import { flushProgress, loadProgress, moduleCompletion, unitCompletion, readCourseWideSlides, useDeckOverrides, useLessonEdits, useLessonFigures, useNotes, usePlanSlides, useSharedSettings, useWorkbookMemo } from "../store";
 import { Bar, Ring } from "../components/Ring";
 import { Quiz, seededQuizOptionOrder, seededShuffle } from "../components/Quiz";
 import { Logbook } from "../components/Logbook";
@@ -2344,10 +2345,12 @@ export function ModulePage({
       }}><Icon name="plus" size={15} />Add unit standard</button>}
       {inline.editing && <ModuleTileGenerator key={mod.id} module={mod} courseId={inline.course.id} caption={`Module ${idx + 1} · ${mod.name}`} disabled={inline.busy} onBusyChange={inline.metadataBusy}
         onImage={(us, image) => inline.saveUnitImage(mod.id, us, image)} />}
+      {inline.editing && <div className="unit-heading-layout-help">
+        <span>Drag Move or the bottom-right handle on a heading. Layout changes apply to all unit cards in this course.</span>
+        <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => inline.change(d => { delete d.unitCardLayout; })}>Reset heading layout</button>
+      </div>}
       <div className={`module-unit-grid${activeCourseId() === "itss" && mod.id === "m1" ? " personal-development-grid" : ""}`}>
       {mod.units.map((u, ui) => {
-        const st = unitStatus(progress, u.us);
-        const uc = unitCompletion(progress, u.us);
         const locked = unitLocked(u, profile.role);
         const defaultPhoto = UNIT_TILE_PHOTOS[u.us];
         const photo = u.image ? { src: u.image, alt: u.title, referenceHeader: !!u.imageIncludesText } : defaultPhoto;
@@ -2371,26 +2374,16 @@ export function ModulePage({
                 {credit.author} {"\u00b7"} {credit.license}
               </a>}
             </span>
-            <span
-              className={`status ${st === "completed" ? "done" : st === "in-progress" ? "progress" : "none"}`}
-              aria-label={locked ? "Locked" : st === "completed" ? "Completed" : st === "in-progress" ? `${Math.round(uc * 100)}% complete` : "Not started"}
-            >
-              {!locked && st === "in-progress" ? (
-                <Ring value={uc} size={photo?.referenceHeader ? 84 : photo ? 64 : 56} stroke={photo?.referenceHeader ? 6 : 5} showLabel />
-              ) : <Icon
-                name={locked ? "lock" : st === "completed" ? "checkCircle" : "circle"}
-                size={photo?.referenceHeader ? 34 : photo ? 28 : 22}
-              />}
-            </span>
-            <span className="main">
-              <span className="module-unit-heading">
+            <div className="main">
+              <UnitCardHeading layout={inline.course.unitCardLayout} editable={inline.editing && !inline.busy}
+                onChange={layout => inline.change(d => { d.unitCardLayout = layout; })}>
                 <span className="module-unit-code">{inline.editing && activeUnit === ui ? <>US {inline.text(u.us, (d, v) => { d.modules[idx].units[ui].us = v; }, "Unit standard code")}</> : usLabel(u.us)}</span>
                 <span className="t">
                   {inline.text(u.title, (d, v) => { d.modules[idx].units[ui].title = v; }, "title", activeUnit === ui)}
                 </span>
-              </span>
+              </UnitCardHeading>
 
-            </span>
+            </div>
             <span className="chev">
               <Icon name={locked ? "lock" : "chevronRight"} size={17} />
             </span>
