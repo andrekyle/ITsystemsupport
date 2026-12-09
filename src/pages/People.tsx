@@ -1,5 +1,6 @@
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
 import { CourseEnrolment } from "../components/CourseEnrolment";
+import "./users-directory.css";
 import { getCourses } from "../data/courses";
 import { combineLessonQuizEvidence, hasSavedAcademicWork, localLessonQuizEvidence, quizEvidenceLabel, savedAcademicWorkHtml, savedLessonAnswers, savedLessonQuizResults, savedWorkbookAnswers, type LessonQuizEvidence } from "../lib/academicEvidence";
 import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
@@ -764,7 +765,7 @@ export function StudentsPage({
     return (
       <button
         key={person.id}
-        className={`profile-row people-directory-row${isPrivileged ? " has-docs-column" : ""}`}
+        className={`profile-row people-directory-row${isPrivileged && displayed.role === "Learner" ? " has-docs-column" : ""}`}
         onClick={() => navigate({ page: "students", studentId: person.id })}
       >
         <span className="directory-identity">
@@ -783,7 +784,7 @@ export function StudentsPage({
             {displayed.lastLogin ? fmtDateTime(displayed.lastLogin) : "No sign-in recorded"}
           </span>
         </span>
-        {isPrivileged && (
+        {isPrivileged && displayed.role === "Learner" && (
           <span className="directory-cell directory-docs">
             <span className="directory-value">
               {displayed.role === "Learner" ? `${docs} / ${POE_TOTAL}` : "—"}
@@ -868,7 +869,7 @@ export function StudentsPage({
         ))}
       </div>
       <section role="tabpanel" id="people-panel-directory" aria-labelledby="people-tab-directory" hidden={activePeopleTab !== "directory"}>
-      <h2 className="section-title">People directory <span className="muted">({people.length})</span></h2>
+      <h2 className="section-title">User directory <span className="muted">({people.length})</span></h2>
 
       {people.length === 0 && (
         <div className="callout">

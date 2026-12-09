@@ -1,0 +1,104 @@
+/* A consistent full-width directory, with unboxed icons and quiet dividers. */
+#people-panel-directory .people-directory-tiles {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+#people-panel-directory .people-directory-group {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: none;
+}
+#people-panel-directory .people-directory-group > summary,
+#people-panel-directory .people-directory-group[open] > summary {
+  min-height: 84px;
+  padding: 20px 24px;
+  gap: 18px;
+  background: var(--surface);
+}
+#people-panel-directory .people-directory-group > summary:hover {
+  background: var(--surface-2);
+}
+#people-panel-directory .directory-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  height: 28px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-2);
+}
+#people-panel-directory .directory-tile-copy { gap: 4px; }
+#people-panel-directory .directory-tile-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+#people-panel-directory .directory-tile-copy small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+#people-panel-directory .directory-tile-count {
+  background: transparent;
+  border-radius: 0;
+  min-width: 30px;
+  padding: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#people-panel-directory .people-directory-group > summary::after,
+#people-panel-directory .people-directory-cohort > summary::after {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  color: var(--ink-3);
+}
+#people-panel-directory .people-directory-row {
+  grid-template-columns: minmax(0, 1.6fr) minmax(180px, 1fr) minmax(100px, .5fr) 16px;
+  min-height: 82px;
+  padding: 18px 24px;
+  gap: 16px;
+  transition: background .15s ease;
+}
+#people-panel-directory .people-directory-row:not(.has-docs-column) {
+  grid-template-columns: minmax(0, 1.6fr) minmax(180px, 1fr) 16px;
+}
+#people-panel-directory .people-directory-row:hover { background: var(--surface-2); }
+#people-panel-directory .people-directory-row:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: -3px;
+}
+#people-panel-directory .directory-identity { gap: 14px; grid-column: auto; }
+#people-panel-directory .directory-identity .avatar {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+  font-weight: 600;
+  box-shadow: none;
+}
+#people-panel-directory .profile-info .nm { font-size: 14px; font-weight: 600; line-height: 1.5; }
+#people-panel-directory .profile-info .rl { font-size: 12px; line-height: 1.5; color: var(--ink-3); white-space: normal; }
+#people-panel-directory .directory-activity,
+#people-panel-directory .directory-docs { grid-column: auto; padding-left: 0; gap: 4px; }
+#people-panel-directory .directory-activity .chip { background: transparent; border: 0; padding: 0; border-radius: 0; font-size: 12px; }
+#people-panel-directory .directory-caption { font-size: 11px; color: var(--ink-3); }
+#people-panel-directory .chev { grid-column: auto; grid-row: auto; color: var(--ink-3); }
+#people-panel-directory .people-directory-cohort { margin: 0 24px; border: 0; border-radius: 0; }
+#people-panel-directory .people-directory-cohort + .people-directory-cohort { border-top: 1px solid var(--border); }
+#people-panel-directory .people-directory-cohort > summary { padding: 16px 0; background: transparent; }
+#people-panel-directory .people-directory-cohort .people-directory-row { padding-left: 0; padding-right: 0; }
+@media (max-width: 700px) {
+  #people-panel-directory .people-directory-group > summary,
+  #people-panel-directory .people-directory-group[open] > summary { padding: 18px 16px; gap: 12px; }
+  #people-panel-directory .people-directory-row,
+  #people-panel-directory .people-directory-row:not(.has-docs-column) { grid-template-columns: minmax(0, 1fr) 16px; padding: 16px; gap: 8px; }
+  #people-panel-directory .directory-identity { grid-column: 1; }
+  #people-panel-directory .directory-activity,
+  #people-panel-directory .directory-docs { grid-column: 1; padding-left: 46px; }
+  #people-panel-directory .chev { grid-column: 2; grid-row: 1 / span 3; }
+  #people-panel-directory .people-directory-cohort { margin: 0 16px; }
+}
