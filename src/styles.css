@@ -3496,9 +3496,11 @@ td .with-ico .ico {
   background: radial-gradient(ellipse at top left, #fce5ce, transparent 60%),
     linear-gradient(135deg, #fffaf5, #e7f3ef);
 }
-.eruditio-gate .gate-card { background: #fff; }
-.eruditio-gate .gate-card .logo { justify-content: center; }
-.gate.eruditio-gate .gate-card .tenant-logo { width: 260px; }
+.eruditio-gate .gate-card { width: 410px; padding: 30px 34px; background: #fff; }
+.eruditio-gate .gate-card .logo { justify-content: center; margin-bottom: 18px; }
+.gate.eruditio-gate .gate-card .tenant-logo { width: 230px; }
+.eruditio-gate .gate-card h1 { font-size: 21px; }
+.eruditio-gate .gate-card .sub { margin-bottom: 18px; }
 .eruditio-gate .field label { color: #173f38; }
 .eruditio-gate .field input {
   color-scheme: light;
@@ -3506,7 +3508,8 @@ td .with-ico .ico {
   background: #fff;
   border-color: #b5c9c2;
 }
-.eruditio-gate .field input:focus-visible { outline: 2px solid #168b78; outline-offset: 2px; }
+.eruditio-gate .field input:focus,
+.eruditio-gate .field input:focus-visible { outline: none; border-color: #737984 !important; box-shadow: none; }
 .eruditio-gate .gate-card .muted { color: #5c6d68; }
 .eruditio-gate .gate-card .btn.ghost,
 .eruditio-gate .pw-toggle { color: #176454; }
