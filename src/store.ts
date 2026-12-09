@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { deletedProfileIds } from './lib/deletedProfiles';
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity, UnitProgress } from "./types";
 import { canUpholdPoeResult } from "./lib/poeModeration";
 import { evidenceVersions, replaceEvidence, returnEvidence, type PoeVersion } from "./lib/poeVersions";
@@ -144,7 +145,8 @@ export function isDesignatedSuperUser(name: string): boolean {
 }
 
 export function loadProfiles(): Profile[] {
-  const profiles = read<Profile[]>(PROFILES_KEY, []);
+  const deleted = deletedProfileIds();
+  const profiles = read<Profile[]>(PROFILES_KEY, []).filter(p => !deleted.has(p.id));
   // In cloud mode only the one designated super-user email holds Super User;
   // in local-only mode the designated name identifies the super user.
   const superAccount = onSuperAccount();

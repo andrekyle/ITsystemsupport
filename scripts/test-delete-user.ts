@@ -20,6 +20,12 @@ globalThis.fetch = async (input, init) => {
   if (url.endsWith('/rpc/is_admin')) return Response.json(allowed);
   if (url.endsWith('/rpc/is_client_portal')) return Response.json(false);
   if (url.endsWith('/rpc/current_tenant')) return Response.json('investec');
+  if (url.includes('/rest/v1/deleted_profiles')) return Response.json([]);
+  if (url.endsWith('/rpc/record_deleted_profiles')) {
+    assert.deepEqual(JSON.parse(String(init?.body)), { target_tenant: 'investec', profile_ids: ['learner'] });
+    writes.push('clean-copy');
+    return Response.json(null);
+  }
   if (url.includes('/auth/v1/admin/users/')) {
     if (method === 'GET' && lookupStatus !== 200) return Response.json({ error_code: lookupCode, message: 'Account lookup failed' }, { status: lookupStatus });
     if (method === 'DELETE') writes.push('delete-auth');

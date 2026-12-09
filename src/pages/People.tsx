@@ -1,6 +1,7 @@
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
 import { CourseEnrolment } from "../components/CourseEnrolment";
 import "./users-directory.css";
+import { rememberDeletedProfiles } from '../lib/deletedProfiles';
 import { getCourses } from "../data/courses";
 import { combineLessonQuizEvidence, hasSavedAcademicWork, localLessonQuizEvidence, quizEvidenceLabel, savedAcademicWorkHtml, savedLessonAnswers, savedLessonQuizResults, savedWorkbookAnswers, type LessonQuizEvidence } from "../lib/academicEvidence";
 import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
@@ -936,7 +937,7 @@ export function StudentsPage({
           <h2 className="section-title">Accounts and submissions</h2>
           <AddUser viewer={profile} profiles={all} onAdded={refresh} />
           <BulkCohortAssignment viewer={profile} people={all} cloud={cloud} onChanged={refresh} />
-          <StaffAssignmentsPanel viewer={profile} people={all.filter(p => isEnrolledInCourse(p)).map(p => ({ ...p, cloudUserId: p.cloudUserId ?? resolveCloudLink(p, cloud)?.owner }))} />
+          <StaffAssignmentsPanel viewer={profile} people={all.map(p => ({ ...p, cloudUserId: p.cloudUserId ?? resolveCloudLink(p, cloud)?.owner }))} />
           <DownloadAllAssignments learners={people.filter(p => p.role === "Learner")}
             remoteIds={remoteIds} owners={cloud?.owners ?? {}} cloudProfiles={cloud?.profiles ?? []} />
         </section>
@@ -2970,6 +2971,7 @@ function StudentDetail({
         const result = await response.json().catch(() => ({ error: "User deletion is unavailable on this server." }));
         if (!response.ok || result.ok !== true) throw new Error(result.error || "The Supabase account could not be deleted.");
         deletedIds = new Set([student.id, ...(result.deletedProfileIds ?? [])]);
+        rememberDeletedProfiles([...deletedIds]);
         deletedUserId = result.deletedUserId;
         warning = result.warning;
       }

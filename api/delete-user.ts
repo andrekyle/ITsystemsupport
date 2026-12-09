@@ -42,6 +42,8 @@ export default async function handler(request: Request): Promise<Response> {
     const otherTenant = await admin.from('app_state').select('tenant_id').eq('user_id', targetId).neq('tenant_id', tenant.data).limit(1);
     if (otherTenant.error) return fail('Could not verify account ownership.', 500);
     if (otherTenant.data?.length) return fail('This login has records in another tenant and cannot be deleted here.', 409);
+    const deletionSupport = await admin.from('deleted_profiles').select('profile_id').limit(0);
+    if (deletionSupport.error) return fail('Install the deleted profile database migration before deleting users. This prevents old devices from restoring deleted profiles.', 503);
 
     // Read every saved directory copy before making changes. Never match by name.
     const copies: { user_id: string; value: string }[] = [];
@@ -52,16 +54,14 @@ export default async function handler(request: Request): Promise<Response> {
       if ((result.data?.length ?? 0) < 1000) break;
     }
     const ids = new Set<string>([profileId]);
-    const updates = copies.map(copy => {
+    for (const copy of copies) {
       const list = JSON.parse(copy.value);
       if (!Array.isArray(list)) throw new Error('Invalid saved directory.');
-      const remaining = list.filter(p => {
+      for (const p of list) {
         const matches = p.id === profileId || p.cloudUserId === targetId;
         if (matches && typeof p.id === 'string') ids.add(p.id);
-        return !matches;
-      });
-      return { ...copy, remaining, changed: remaining.length !== list.length };
-    });
+      }
+    }
 
     // Storage objects must be removed through Storage before deleting their owner.
     const bucket = admin.storage.from('files');
@@ -88,15 +88,10 @@ export default async function handler(request: Request): Promise<Response> {
       const deleted = await admin.auth.admin.deleteUser(targetId);
       if (deleted.error) return fail(`Supabase could not delete the login: ${deleted.error.message}`, 400);
     }
-    // Auth deletion cascades to the account's app_state and chat rows.
-    let warning: string | undefined;
-    for (const copy of updates) {
-      if (!copy.changed || (!orphan && copy.user_id === targetId)) continue;
-      const result = await admin.from('app_state').update({ value: JSON.stringify(copy.remaining), updated_at: new Date().toISOString() })
-        .eq('tenant_id', tenant.data).eq('user_id', copy.user_id).eq('key', 'itss.profiles').eq('value', copy.value).select('user_id');
-      if (result.error || !result.data?.length) warning = 'The Supabase login is gone, but a saved profile copy could not be removed. Refresh the directory to review it.';
-    }
-    return Response.json({ ok: true, deletedProfileIds: [...ids], deletedUserId: targetId, warning });
+    // Durable markers and removal of every directory copy commit together.
+    const recorded = await admin.rpc('record_deleted_profiles', { target_tenant: tenant.data, profile_ids: [...ids] });
+    if (recorded.error) return fail('The login is gone, but permanent profile removal failed. Retry Delete user to finish cleanup.', 503);
+    return Response.json({ ok: true, deletedProfileIds: [...ids], deletedUserId: targetId });
   } catch (error) {
     return fail(error instanceof SyntaxError ? 'Invalid request or saved profile data.' : error instanceof Error ? error.message : 'User deletion failed. Please retry.', 500);
   }

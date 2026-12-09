@@ -155,4 +155,25 @@ function testTracker() {
   assert.deepEqual(visibleLearners(), ["View details for Learner B", "View details for Learner C"], "Completed assessment and moderation use each cohort's assigned role");
   console.log("Tracker checks passed: mixed cohort duties and active/completed queues follow assigned roles instead of the original account role.");
 }
-testForms().then(testTracker).catch(error => { console.error(error); process.exitCode = 1; });
+async function testEmptyQualification() {
+  const component = compile('src/components/StaffAssignments.tsx', {
+    '../types': types, react, 'react/jsx-runtime': { jsx, jsxs: jsx },
+    '../data/courses': { getCourses: () => [{ id: 'empty', label: 'Empty qualification' }] },
+    '../lib/assignments': access,
+    '../lib/courseEnrolment': { isEnrolledInCourse: () => false },
+    '../lib/supabase': { cloudEnabled: false },
+  }, '\nexports.TestAssignmentForm = AssignmentForm;');
+  states = [];
+  const props = { viewer: admin, staff: person, people: [], current: assignment, courseId: 'empty' };
+  let tree = render(component.TestAssignmentForm, props);
+  all(tree, node => node.type === 'input' && node.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } });
+  tree = render(component.TestAssignmentForm, props);
+  assert.equal(all(tree, node => node.type === 'button' && node.props.type === 'submit')[0].props.disabled, false);
+  await tree.props.onSubmit({ preventDefault() {} });
+  const updated = access.readAssignments();
+  assert.deepEqual(updated[person.id].courseAssignments.empty, { learnerIds: [], cohortRoles: {} });
+  assert.equal(access.canSeeCourse(person, 'empty', updated), true);
+  assert.deepEqual(updated[person.id].courseAssignments.itss, assignment.courseAssignments.itss);
+  console.log('Empty qualification assignment saves and grants access without changing existing assignments.');
+}
+testForms().then(testTracker).then(testEmptyQualification).catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,4 +1,5 @@
 import { courseScopedKey } from "./courseScope";
+import { rememberDeletedProfiles, deletedProfileIds } from './deletedProfiles';
 import { assignmentForCourse, canSeeProfile, isAssignedStaff, readAssignments } from "./assignments";
 import { activeCourseId } from "../data/courses";
 import { parseLessonQuizState } from "./lessonQuizProgress";
@@ -231,6 +232,13 @@ export async function fetchAccountProfiles(authUserId: string): Promise<Profile[
  */
 export async function fetchCloudDirectory(): Promise<CloudDirectory | null> {
   if (!supabase) return null;
+  for (let offset = 0; ; offset += 1000) {
+    const deleted = await supabase.from('deleted_profiles').select('profile_id')
+      .eq('tenant_id', TENANT_ID).order('profile_id').range(offset, offset + 999);
+    if (deleted.error) break; // Backwards compatible until the migration is installed.
+    rememberDeletedProfiles((deleted.data ?? []).map(row => row.profile_id));
+    if ((deleted.data?.length ?? 0) < 1000) break;
+  }
 
   async function readVisibleProfiles() {
     const response = await supabase!.rpc("visible_profiles", { requested_course_id: activeCourseId() });
@@ -291,6 +299,7 @@ export async function fetchCloudDirectory(): Promise<CloudDirectory | null> {
     }
   }
   for (const { p, owner } of chosen.values()) {
+    if (deletedProfileIds().has(p.id)) continue;
     // only the designated account may hold the Super User role
     profiles.push(p.role === "Super User" ? { ...p, role: "Facilitator" } : p);
     owners[p.id] = owner;
