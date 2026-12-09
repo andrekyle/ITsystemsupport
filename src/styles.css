@@ -21794,18 +21794,19 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
+  aspect-ratio: auto;
   min-height: 0;
   padding: 0;
   gap: 0;
   grid-template-columns: minmax(0, 1fr) 35px;
-  grid-template-rows: minmax(0, 34fr) minmax(0, 66fr);
+  grid-template-rows: auto 180px;
+  border-radius: 0;
   overflow: hidden;
 }
-.module-unit-item .module-unit-card .module-unit-media { margin: 0; height: 100%; min-height: 0; }
-.module-unit-item .module-unit-card .module-unit-banner { height: 100%; min-height: 0; aspect-ratio: auto; }
-.module-unit-item .module-unit-card .module-unit-photo { height: 100%; }
-.module-unit-item .module-unit-card.has-reference-header .module-unit-photo { object-fit: contain; background: #001737; }
+.module-unit-item .module-unit-card .module-unit-media { margin: 0; width: 100%; aspect-ratio: 2.45; min-height: 0; border-radius: 0; }
+.module-unit-item .module-unit-card .module-unit-banner { position: absolute; inset: 0; height: 100%; min-height: 0; aspect-ratio: auto; border-radius: 0; }
+.module-unit-item .module-unit-card .module-unit-photo { height: 100%; border-radius: 0; }
+.module-unit-item .module-unit-card.has-reference-header .module-unit-photo { object-fit: fill; }
 .module-unit-item .module-unit-card > .chev { margin: 18px 18px 0 0; }
 .module-unit-item .module-unit-card .unit-heading-stage { align-self: stretch; min-height: 0; margin: 18px 0 18px 18px; overflow: auto; }
 .module-unit-item .unit-heading-stage.is-editing .module-unit-heading { margin-top: 24px; }

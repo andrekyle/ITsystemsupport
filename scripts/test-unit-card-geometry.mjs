@@ -30,13 +30,19 @@ writeFileSync(join(dir, 'index.html'), `<!doctype html><meta name="viewport" con
         const baseline = cards[0].getBoundingClientRect();
         for (const card of cards) {
           const rect = card.getBoundingClientRect();
-          if (Math.abs(rect.width - rect.height) > 1) throw new Error('Tile is not square: ' + rect.width + 'x' + rect.height);
+          for (const element of [card, ...card.querySelectorAll('.module-unit-media, .module-unit-banner, .module-unit-photo')]) {
+            const style = getComputedStyle(element);
+            for (const corner of ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius']) {
+              if (parseFloat(style[corner]) !== 0) throw new Error('Rounded corner remains on ' + element.className);
+            }
+          }
           if (Math.abs(rect.width - baseline.width) > 1 || Math.abs(rect.height - baseline.height) > 1) throw new Error('Tile dimensions differ');
           const banner = card.querySelector('.module-unit-media').getBoundingClientRect();
-          if (Math.abs(banner.height - (rect.height - 2) * .34) > 1) throw new Error('Banner height differs');
+          if (Math.abs(banner.width / banner.height - 2.45) > .01) throw new Error('Banner proportions differ');
+          if (Math.abs(rect.height - banner.height - 182) > 1) throw new Error('Card has unwanted empty space');
         }
         document.body.dataset.result = 'passed';
-        document.getElementById('result').textContent = 'PASS at ' + innerWidth + 'px: all ten tiles are equal squares across modules, title lengths, banner types and edited headings.';
+        document.getElementById('result').textContent = 'PASS at ' + innerWidth + 'px: all ten compact tiles have equal dimensions and square corners on cards and images across modules, title lengths and edited headings.';
       } catch (error) {
         document.body.dataset.result = 'failed';
         document.getElementById('result').textContent = String(error);
