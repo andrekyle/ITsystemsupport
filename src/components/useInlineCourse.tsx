@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { activeCourse, courseStorageKey, saveCourseEdits, type CourseData } from "../data/courses";
-import { flushKey } from "../lib/sync";
+import { flushKey, flushValue } from "../lib/sync";
 import { supabase } from "../lib/supabase";
 import { InlineText } from "./InlineText";
 import { usePhoneView } from "./usePhoneView";
@@ -29,6 +29,21 @@ export function useInlineCourse(allowed: boolean) {
   });
   const text = (value: string | number, update: (draft: CourseData, value: string) => void, label: string, enabled = true) =>
     <InlineText value={String(value)} editable={enabled && canEdit && editing && !busy} placeholder={label} onSave={value => change(draft => update(draft, value))} />;
+  async function saveUnitImage(moduleId: string, us: string, image: string) {
+    const latest = activeCourse();
+    const next = structuredClone(latest);
+    const unit = next.modules.find(item => item.id === moduleId)?.units.find(item => item.us === us);
+    if (!unit) throw new Error("Save the new unit standard before generating its tile.");
+    unit.image = image; unit.imageIncludesText = true;
+    const saved = saveCourseEdits(latest, next);
+    await flushValue(courseStorageKey(saved.id), JSON.stringify(saved), !!supabase);
+    const baseline = original.current.modules.find(item => item.id === moduleId)?.units.find(item => item.us === us);
+    if (baseline) { baseline.image = image; baseline.imageIncludesText = true; }
+    change(draft => {
+      const target = draft.modules.find(item => item.id === moduleId)?.units.find(item => item.us === us);
+      if (target) { target.image = image; target.imageIncludesText = true; }
+    });
+  }
   async function save() {
     setBusy(true); setError("");
     try {
@@ -53,5 +68,5 @@ export function useInlineCourse(allowed: boolean) {
       {coverProgress && <p role="status">{coverProgress}</p>}
     </> : <button className="btn ghost sm" onClick={startEditing}>Edit inline</button>}
   </div>;
-  return { course, canEdit, startEditing, editing: canEdit && editing, busy, metadataBusy, text, change, controls };
+  return { course, canEdit, startEditing, editing: canEdit && editing, busy, metadataBusy, text, change, saveUnitImage, controls };
 }

@@ -2343,7 +2343,7 @@ export function ModulePage({
         inline.change(d => { d.modules[idx].units.push({ us: `new-${crypto.randomUUID().slice(0, 8)}`, title: "New unit standard", nqf: 5, credits: 0, dates: "", time: "" }); });
       }}><Icon name="plus" size={15} />Add unit standard</button>}
       {inline.editing && <ModuleTileGenerator key={mod.id} module={mod} courseId={inline.course.id} caption={`Module ${idx + 1} · ${mod.name}`} disabled={inline.busy} onBusyChange={inline.metadataBusy}
-        onImage={(us, image) => inline.change(d => { const unit = d.modules[idx].units.find(item => item.us === us); if (unit) { unit.image = image; unit.imageIncludesText = true; } })} />}
+        onImage={(us, image) => inline.saveUnitImage(mod.id, us, image)} />}
       <div className={`module-unit-grid${activeCourseId() === "itss" && mod.id === "m1" ? " personal-development-grid" : ""}`}>
       {mod.units.map((u, ui) => {
         const st = unitStatus(progress, u.us);
@@ -2353,8 +2353,8 @@ export function ModulePage({
         const photo = u.image ? { src: u.image, alt: u.title, referenceHeader: !!u.imageIncludesText } : defaultPhoto;
         const credit = photo?.credit ? BASE_FIGURE_DEFAULTS[photo.credit] : undefined;
         return (
+          <div className="module-unit-item" key={u.us}>
           <div
-            key={u.us}
             className={`unit-row module-unit-card has-photo${photo?.referenceHeader ? " has-reference-header" : ""}${locked ? " locked" : ""}`}
             role={inline.editing ? undefined : "button"}
             tabIndex={locked || inline.editing ? undefined : 0}
@@ -2389,12 +2389,14 @@ export function ModulePage({
                   {inline.text(u.title, (d, v) => { d.modules[idx].units[ui].title = v; }, "title", activeUnit === ui)}
                 </span>
               </span>
-              {inline.editing && <UnitLiveActions module={mod} index={ui} editing={activeUnit === ui} onEdit={active => setActiveUnit(active ? ui : null)} disabled={inline.busy} onBusyChange={inline.metadataBusy}
-                onChange={update => inline.change(d => { const target = d.modules.find(item => item.id === mod.id); if (target) update(target); })} />}
+
             </span>
             <span className="chev">
               <Icon name={locked ? "lock" : "chevronRight"} size={17} />
             </span>
+          </div>
+          {inline.editing && <UnitLiveActions module={mod} index={ui} editing={activeUnit === ui} onEdit={active => setActiveUnit(active ? ui : null)} disabled={inline.busy} onBusyChange={inline.metadataBusy}
+            onChange={update => inline.change(d => { const target = d.modules.find(item => item.id === mod.id); if (target) update(target); })} />}
           </div>
         );
       })}

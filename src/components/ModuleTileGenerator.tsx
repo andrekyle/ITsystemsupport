@@ -8,7 +8,7 @@ import { TENANT_ID } from "../lib/tenant";
 export function ModuleTileGenerator({ module, courseId, caption, disabled, onBusyChange, onImage }: {
   module: CourseModule; courseId: string; caption: string; disabled: boolean;
   onBusyChange: (busy: boolean) => void;
-  onImage: (us: string, image: string) => void;
+  onImage: (us: string, image: string) => Promise<void>;
 }) {
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,11 +47,11 @@ export function ModuleTileGenerator({ module, courseId, caption, disabled, onBus
           const path = `${TENANT_ID}/${encodeURIComponent(courseId)}/${crypto.randomUUID()}.jpg`;
           const { error: uploadError } = await bucket.upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
           if (uploadError) throw new Error(`Could not store tile: ${uploadError.message}`);
-          onImage(unit.us, bucket.getPublicUrl(path).data.publicUrl);
+          await onImage(unit.us, bucket.getPublicUrl(path).data.publicUrl);
           completed.current.add(unit.us);
         } catch (reason) { failures.push(`US ${unit.us}: ${reason instanceof Error ? reason.message : "Generation failed."}`); }
       }
-      setMessage(`${completed.current.size} of ${units.length} tiles ready. Save changes to publish them.`);
+      setMessage(`${completed.current.size} of ${units.length} tiles saved.`);
       if (failures.length) setError(`${failures.join(" ")} Click Generate all tiles again to retry unfinished tiles.`);
     } catch (reason) { setMessage(""); setError(reason instanceof Error ? reason.message : "Could not generate tiles."); }
     finally { setBusy(false); onBusyChange(false); }
