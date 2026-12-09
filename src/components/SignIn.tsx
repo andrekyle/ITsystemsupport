@@ -106,13 +106,9 @@ export function SignIn({
         }
         const directory = await fetchCloudDirectory();
         if (cancelled) return;
-        if (!directory) {
-          setCloudProfileError("We could not check the saved learner profiles. Retry before creating a new profile.");
-          return;
-        }
         const local = loadProfiles();
         const candidates = new Map(local.map(profile => [profile.id, profile]));
-        for (const profile of directory.profiles) {
+        for (const profile of directory?.profiles ?? []) {
           const cached = candidates.get(profile.id);
           if (!cached || (!profileMatchesCloudIdentity(cached, identity) && profileMatchesCloudIdentity(profile, identity))) {
             candidates.set(profile.id, profile);
@@ -120,6 +116,28 @@ export function SignIn({
         }
         const match = resolveCloudProfile([...candidates.values()], identity);
         if (!match) {
+          // Legacy staff profiles may be stored only in an administrator's
+          // directory and therefore invisible to this account's RLS reads.
+          if (supabase) {
+            const { data } = await supabase.auth.getSession();
+            if (data.session) {
+              const response = await fetch('/api/recover-profile', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${data.session.access_token}` },
+              });
+              const result = await response.json().catch(() => ({}));
+              if (cancelled) return;
+              if (response.ok && result.profile && profileMatchesCloudIdentity(result.profile, identity)) {
+                adoptCloudProfile(result.profile, ownedProfiles ?? []);
+                onSignIn(result.profile);
+                return;
+              }
+              if (result.error) {
+                setCloudProfileError(result.error);
+                return;
+              }
+            }
+          }
           setCloudProfileError((ownedProfiles?.length ?? 0) > 1
             ? "This account has more than one saved profile. Your facilitator needs to confirm which profile holds your progress."
             : "Your account is signed in, but its saved profile could not be linked. Your facilitator needs to check the profile's email or account ownership.");
