@@ -4,12 +4,13 @@ import { supabase } from "../lib/supabase";
 import { activeCourse } from "../data/courses";
 import { PasswordInput } from "./PasswordInput";
 import { TENANT, TENANT_ID } from "../lib/tenant";
+import { ERUDITIO_LOGIN, LOGIN_BRAND, LOGIN_GATE_CLASS } from "../lib/loginBrand";
 
 function TenantLogo() {
-  return TENANT.logo ? (
-    <img className="tenant-logo" src={TENANT.logo} alt={`${TENANT.name} logo`} />
+  return LOGIN_BRAND.logo ? (
+    <img className="tenant-logo" src={LOGIN_BRAND.logo} alt={`${LOGIN_BRAND.name} logo`} />
   ) : (
-    <><Icon name="certificate" size={26} /> {TENANT.appName}</>
+    <><Icon name="certificate" size={26} /> {LOGIN_BRAND.appName}</>
   );
 }
 
@@ -42,7 +43,7 @@ export function CloudAuth() {
   const submitting = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const signInLink = useRef<HTMLAnchorElement>(null);
-  const discovery = TENANT_ID === "discovery";
+  const discovery = !ERUDITIO_LOGIN && TENANT_ID === "discovery";
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 980px)").matches);
   const popup = discovery && !mobile;
   const [loginOpen, setLoginOpen] = useState(() =>
@@ -164,7 +165,7 @@ export function CloudAuth() {
   }
 
   return (
-    <div className={`gate${TENANT_ID === "discovery" ? " discovery-gate" : " investec-gate"}`}>
+    <div className={`gate ${LOGIN_GATE_CLASS}`}>
       {discovery && !mobile && (
         <a className="discovery-signin-link" href="#discovery-login" ref={signInLink}
           onClick={() => setLoginOpen(true)}>
@@ -191,11 +192,13 @@ export function CloudAuth() {
         <div className="logo">
           <TenantLogo />
         </div>
-        {TENANT_ID === "investec" && <img className="investec-auth-zebra" src="/logos/investec-zebra.png" alt="Investec zebra" />}
-        <h1 id="cloud-auth-title">Sign in to your account</h1>
+        {!ERUDITIO_LOGIN && TENANT_ID === "investec" && <img className="investec-auth-zebra" src="/logos/investec-zebra.png" alt="Investec zebra" />}
+        <h1 id="cloud-auth-title">{ERUDITIO_LOGIN ? "Welcome to Eruditio eLearning" : "Sign in to your account"}</h1>
         <p className="sub">
-          {qualification.title} · SAQA ID {qualification.saqaId} · NQF Level {qualification.nqfLevel}.
-          {" "}Sign in to continue this qualification.
+          {ERUDITIO_LOGIN ? "Build your skills. Grow your confidence. Sign in to continue your learning journey." : <>
+            {qualification.title} · SAQA ID {qualification.saqaId} · NQF Level {qualification.nqfLevel}.
+            {" "}Sign in to continue this qualification.
+          </>}
         </p>
 
         <form onSubmit={submit}>
@@ -270,7 +273,7 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className={`gate${TENANT_ID === "discovery" ? " discovery-gate" : ""}`}>
+    <div className={`gate ${LOGIN_GATE_CLASS}`}>
       <div className="gate-card">
         <div className="logo">
           <TenantLogo />

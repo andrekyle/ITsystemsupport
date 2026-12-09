@@ -3490,6 +3490,27 @@ td .with-ico .ico {
   box-shadow: none;
   transform: none;
 }
+.gate.eruditio-gate {
+  color-scheme: light;
+  color: #173f38;
+  background: radial-gradient(ellipse at top left, #fce5ce, transparent 60%),
+    linear-gradient(135deg, #fffaf5, #e7f3ef);
+}
+.eruditio-gate .gate-card { background: #fff; }
+.eruditio-gate .gate-card .logo { justify-content: center; }
+.gate.eruditio-gate .gate-card .tenant-logo { width: 260px; }
+.eruditio-gate .field label { color: #173f38; }
+.eruditio-gate .field input {
+  color-scheme: light;
+  color: #173f38;
+  background: #fff;
+  border-color: #b5c9c2;
+}
+.eruditio-gate .field input:focus-visible { outline: 2px solid #168b78; outline-offset: 2px; }
+.eruditio-gate .gate-card .muted { color: #5c6d68; }
+.eruditio-gate .gate-card .btn.ghost,
+.eruditio-gate .pw-toggle { color: #176454; }
+.eruditio-gate .auth-error { color: #b42332; }
 .investec-gate { background: #f7f7f5; }
 .investec-gate .gate-card { border-top: 0 !important; border-color: #dededc; box-shadow: 0 14px 35px rgba(48,55,73,.08); }
 .investec-gate .gate-card form button[type="submit"] { color: #fff; background: #303749 !important; border-color: #303749 !important; box-shadow: none; }

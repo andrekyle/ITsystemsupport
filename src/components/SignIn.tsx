@@ -23,6 +23,7 @@ import { fetchAccountProfiles, fetchCloudDirectory } from "../lib/directory";
 import { ConfirmModal } from "./Modal";
 import { isSuperUserIdentity, profileMatchesCloudIdentity, resolveCloudProfile, resolveOwnedCloudProfile } from "../lib/cloudProfile";
 import { TENANT } from "../lib/tenant";
+import { ERUDITIO_LOGIN, LOGIN_BRAND } from "../lib/loginBrand";
 import { flushKey } from "../lib/sync";
 
 type CloudIdentity = { userId: string; email: string | null };
@@ -335,11 +336,10 @@ export function SignIn({
   }
 
   return (
-    <div className="gate">
+    <div className={`gate${ERUDITIO_LOGIN ? " eruditio-gate" : ""}`}>
       <div className="gate-card">
         <div className="logo">
-          <Icon name="certificate" size={26} />
-          ITSS Learn
+          {ERUDITIO_LOGIN ? <img className="tenant-logo" src={LOGIN_BRAND.logo!} alt="Eruditio logo" /> : <><Icon name="certificate" size={26} /> ITSS Learn</>}
         </div>
         <h1>
           {authFor
