@@ -2362,7 +2362,7 @@ export function ModulePage({
               <UnitCardBanner src={photo?.src} alt={photo?.alt ?? u.title} referenceHeader={photo?.referenceHeader}
                 code={usLabel(u.us)} title={UNIT_TILE_BANNER_TITLES[u.us] ?? u.title} caption={`Module ${idx + 1} · ${mod.name}`}
                 editable={inline.editing && activeUnit === ui} disabled={inline.busy} onBusyChange={inline.metadataBusy}
-                onUpload={image => inline.change(d => { const unit = d.modules[idx].units.find(item => item.us === u.us); if (unit) { unit.image = image; unit.imageIncludesText = false; } })} />
+                onUpload={(image, includesText = false) => inline.change(d => { const unit = d.modules[idx].units.find(item => item.us === u.us); if (unit) { unit.image = image; unit.imageIncludesText = includesText; } })} />
               {credit && !u.image && <a className="module-unit-photo-credit" href={credit.sourceUrl}
                 target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
                 {credit.author} {"\u00b7"} {credit.license}

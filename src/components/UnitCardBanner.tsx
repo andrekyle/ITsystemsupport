@@ -6,7 +6,7 @@ import { supabase } from "../lib/supabase";
 
 export function UnitCardBanner({ src, alt, referenceHeader, code, title, caption, editable, disabled, onUpload, onBusyChange }: {
   src?: string; alt: string; referenceHeader?: boolean; code: string; title: string; caption: string;
-  editable: boolean; disabled: boolean; onUpload: (image: string) => void; onBusyChange: (busy: boolean) => void;
+  editable: boolean; disabled: boolean; onUpload: (image: string, includesText?: boolean) => void; onBusyChange: (busy: boolean) => void;
 }) {
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState("");
@@ -21,7 +21,7 @@ export function UnitCardBanner({ src, alt, referenceHeader, code, title, caption
       if (!data.session?.access_token) throw new Error("Sign in as an administrator to generate an image.");
       const response = await fetch("/api/cover-image", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
-        body: JSON.stringify({ kind: "unit", title, label: code, courseTitle: caption, instructions: prompt.trim(), artworkOnly: true }),
+        body: JSON.stringify({ kind: "unit", title, label: code, courseTitle: caption, instructions: prompt.trim(), fullTile: true }),
         signal: AbortSignal.timeout(210000),
       });
       const raw = await response.text();
@@ -29,8 +29,8 @@ export function UnitCardBanner({ src, alt, referenceHeader, code, title, caption
       try { result = JSON.parse(raw); } catch { throw new Error("The image service is unavailable. Please try again."); }
       if (!response.ok || result.error) throw new Error(result.error || "Image generation failed. Please try again.");
       if (typeof result.image !== "string" || !result.image.startsWith("data:image/jpeg;base64,")) throw new Error("No valid image was returned. Please try again.");
-      onUpload(result.image);
-      setMessage("Image ready. Save changes to publish it.");
+      onUpload(result.image, true);
+      setMessage("Tile design ready. Save changes to publish it.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not generate image."); }
     finally { setGenerating(false); onBusyChange(false); }
   }
@@ -59,9 +59,9 @@ export function UnitCardBanner({ src, alt, referenceHeader, code, title, caption
     </label>}
     {editable && <span className="unit-banner-ai" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
       <span className="unit-banner-ai-bar">
-        <input aria-label={`Describe image and colours for ${code}`} placeholder="Describe image and colours…" value={prompt} maxLength={1500} disabled={disabled || generating}
+        <input aria-label={`Describe tile design and colours for ${code}`} placeholder="Describe tile design and colours…" value={prompt} maxLength={1500} disabled={disabled || generating}
           onChange={event => setPrompt(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void generate(); } }} />
-        <button type="button" disabled={disabled || generating || !prompt.trim()} onClick={() => void generate()}><Icon name="sparkles" size={14} />{generating ? "Generating…" : "AI image"}</button>
+        <button type="button" disabled={disabled || generating || !prompt.trim()} onClick={() => void generate()}><Icon name="sparkles" size={14} />{generating ? "Generating…" : "AI tile"}</button>
       </span>
       {(generating || message) && <span className="unit-banner-ai-status" role="status">{generating ? "Creating image… This may take a few minutes." : message}</span>}
     </span>}
