@@ -7,18 +7,18 @@ const client='00000000-0000-0000-0000-000000000002';
 const other='00000000-0000-0000-0000-000000000003';
 try {
   await db.exec(`create role authenticated; create schema auth; create schema storage;
-    create table auth.users(id uuid primary key);
-    insert into auth.users values('${staff}'),('${client}'),('${other}');
+    create table auth.users(id uuid primary key, raw_app_meta_data jsonb default '{}');
+    insert into auth.users(id) values('${staff}'),('${client}'),('${other}');
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
     create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('test.jwt',true),''),'{}')::jsonb$$;
     create function public.current_tenant() returns text language sql stable as $$select coalesce(auth.jwt()->'app_metadata'->>'tenant_id','investec')$$;
     create function public.is_admin() returns boolean language sql stable as $$select current_setting('test.admin',true)='yes'$$;
     grant usage on schema auth,storage to authenticated;
-    create table public.app_state(key text,tenant_id text,value text);
+    create table public.app_state(key text,tenant_id text,value text,user_id uuid);
     alter table public.app_state enable row level security;
     grant all on public.app_state to authenticated;
     create policy legacy on public.app_state for all to authenticated using(true) with check(true);
-    insert into public.app_state values('private.staff.data','investec','secret');
+    insert into public.app_state(key,tenant_id,value) values('private.staff.data','investec','secret');
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint);
     create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);
     alter table storage.objects enable row level security;
@@ -27,6 +27,7 @@ try {
     create function storage.foldername(path text) returns text[] language sql immutable as $$select string_to_array(path,'/')$$;`);
   await db.exec(readFileSync('supabase/migrations/20261117_client_portal.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/20261117_client_portal_bbbee.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261209_provider_admin_portal_preview.sql','utf8'));
   await db.exec(`insert into public.client_portal_accounts(user_id,tenant_id,display_name,email) values
     ('${client}','investec','Investec Client','client@example.test'),('${other}','discovery','Discovery Client','other@example.test');
     insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('investec','a','Alice','ITSS'),('discovery','b','Bob','ITSS');
@@ -57,5 +58,21 @@ try {
   assert.equal((await db.query('select * from public.app_state')).rows.length,1);
   await db.exec(`insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('investec','c','Carol','ITSS')`);
   await assert.rejects(db.exec("insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('discovery','d','Forbidden','ITSS')"),/row-level security/);
-  console.log('PASS: client tenant isolation, published-only downloads, no edits, legacy-data denial, revoked-access denial and provider permissions.');
+  // Ordinary Admin preview needs both a server grant and a current linked role.
+  await db.exec(`reset role;
+    insert into public.app_state(key,tenant_id,user_id,value) values
+      ('itss.profiles','investec','${staff}','[{"role":"Admin","cloudUserId":"${staff}"}]');
+    set role authenticated; set test.admin='no';
+    set test.jwt='{"app_metadata":{"tenant_id":"investec"},"user_metadata":{"provider_role":"Admin"}}';`);
+  assert.equal((await db.query("select public.can_preview_client_portal('investec') as allowed")).rows[0].allowed,false);
+  await db.exec(`reset role; update auth.users set raw_app_meta_data='{"tenant_id":"investec","provider_role":"Admin"}' where id='${staff}'; set role authenticated;`);
+  assert.equal((await db.query("select public.can_preview_client_portal('investec') as allowed")).rows[0].allowed,true);
+  assert.equal((await db.query("select public.can_preview_client_portal('discovery') as allowed")).rows[0].allowed,false);
+  assert.equal((await db.query('select * from public.client_portal_learners')).rows.length,2);
+  assert.equal((await db.query('select * from public.client_portal_documents')).rows.length,1);
+  assert.equal((await db.query("select * from storage.objects where bucket_id='client-evidence'")).rows.length,1);
+  await assert.rejects(db.exec("insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('investec','x','Forbidden','ITSS')"),/row-level security/);
+  await db.exec(`reset role; update public.app_state set value='[{"role":"Learner","cloudUserId":"${staff}"}]' where user_id='${staff}'; set role authenticated;`);
+  assert.equal((await db.query("select public.can_preview_client_portal('investec') as allowed")).rows[0].allowed,false);
+  console.log('PASS: client isolation, revoked access, Super User management, verified Admin read-only preview, forged role denial and role demotion.');
 } finally { await db.close(); }

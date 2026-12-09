@@ -89,8 +89,9 @@ export function ClientPortal() {
       let portalAccount = own.data;
       let preview = false;
       if (!portalAccount) {
-        const [admin, tenant, client] = await Promise.all([supabase.rpc('is_admin'), supabase.rpc('current_tenant'), supabase.rpc('is_client_portal')]);
-        if (!admin.error && !tenant.error && !client.error && admin.data === true && tenant.data === TENANT_ID && client.data === false) {
+        const access = await supabase.rpc('can_preview_client_portal', { target_tenant: TENANT_ID });
+        if (access.error) throw new Error(portalError(access.error));
+        if (access.data === true) {
           preview = true;
           portalAccount = { user_id: session.user.id, tenant_id: TENANT_ID, enabled: true, display_name: 'Provider administrator', email: session.user.email || '' };
         }

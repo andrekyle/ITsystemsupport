@@ -35,7 +35,7 @@ const mocks={
  'src/lib/tenant.ts':`export const TENANT={id:'investec',name:'Investec',logo:null};export const TENANT_ID='investec';`,
  'src/icons.tsx':`export const Icon=()=>null;`,
 };
-if(preview) { mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replace("data:{user_id:'client-user',display_name:'Client Viewer',tenant_id:'investec',enabled:true}",'data:null').replace('from(table){',"async rpc(name){return{data:name==='is_admin'?true:name==='current_tenant'?'investec':false,error:null}},from(table){"); }
+if(preview) { mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replace("data:{user_id:'client-user',display_name:'Client Viewer',tenant_id:'investec',enabled:true}",'data:null').replace('from(table){',"async rpc(name){return{data:name==='can_preview_client_portal'?true:name==='current_tenant'?'investec':false,error:null}},from(table){"); }
 await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'client-portal-test.tsx',loader:'tsx'},bundle:true,outfile:join(dir,'test.js'),jsx:'automatic',define:{'import.meta.env':'{}'},plugins:[{name:'mocks',setup(b){b.onLoad({filter:/\.[tj]sx?$/},args=>{const key=args.path.replaceAll('\\','/').slice(resolve('.').replaceAll('\\','/').length+1);return mocks[key]?{contents:mocks[key],loader:'tsx'}:undefined})}}]});
 writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
 await runBrowserTest(dir,{width:1400,height:1000});
