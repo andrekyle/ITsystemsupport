@@ -108,10 +108,10 @@ export function unitPdfFromImport(imported: ImportedFormDocument, title: string)
   return { title, sourceName: imported.name, sourceText: imported.text, sourcePageCount: replica.pages.length, replica, sections: replica.pages.map((_, index) => ({ id: `page_${index + 1}`, title: `Page ${index + 1}`, blocks: [{ kind: "page", number: index + 1 }] })) };
 }
 
-export async function rebuildCoursePdf(file: File, title: string, onProgress?: (done: number, total: number) => void): Promise<CoursePdfRebuildResult> {
+export async function rebuildCoursePdf(file: File, title: string, onProgress?: (done: number, total: number) => void, onReadProgress?: (done: number, total: number) => void): Promise<CoursePdfRebuildResult> {
   if (!/\.pdf$/i.test(file.name) || file.type && file.type !== "application/pdf") throw new Error("Choose a PDF document.");
   if (!file.size || file.size > 20 * 1024 * 1024) throw new Error("Choose a non-empty PDF under 20 MB.");
-  const imported = await extractFormDocument(file, undefined, { preservePdf: true, digitalPdf: true });
+  const imported = await extractFormDocument(file, undefined, { preservePdf: true, digitalPdf: true, onProgress: onReadProgress });
   const source = unitPdfFromImport(imported, title);
   const previous = source.replica!.sections.flatMap(section => section.fields);
   const replica = await convertPdfHtml(imported, onProgress);

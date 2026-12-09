@@ -341,7 +341,7 @@ async function pdfFields(document: PDFDocumentProxy, preservePdf = false): Promi
   return preservePdf ? definition : parseFormDefinition(definition);
 }
 
-async function importPdf(file: File, signal?: AbortSignal, preservePdf = false, digitalPdf = false): Promise<ImportedFormDocument> {
+async function importPdf(file: File, signal?: AbortSignal, preservePdf = false, digitalPdf = false, onProgress?: (done: number, total: number) => void): Promise<ImportedFormDocument> {
   const loading = getDocument({ data: new Uint8Array(await file.arrayBuffer()), wasmUrl: PDF_WASM_URL, ...(preservePdf ? { stopAtErrors: true } : {}) });
   const cancel = () => { void loading.destroy(); };
   signal?.addEventListener("abort", cancel, { once: true });
@@ -349,6 +349,7 @@ async function importPdf(file: File, signal?: AbortSignal, preservePdf = false, 
     const document = await loading.promise;
     const limit = preservePdf ? 250 : MAX_PAGES;
     if (document.numPages > limit) throw new Error(`Upload at most ${limit} pages at a time.`);
+    onProgress?.(0, document.numPages);
     const nativeDefinition = await pdfFields(document, preservePdf);
     const texts: string[] = [];
     const images: string[] = [];
@@ -380,6 +381,7 @@ async function importPdf(file: File, signal?: AbortSignal, preservePdf = false, 
       if (digitalPdf || (!nativeDefinition && !preservePdf)) images.push(shrink(canvas, AI_PIXELS, 0.7));
       releaseCanvas(canvas);
       page.cleanup();
+      onProgress?.(pageNumber, document.numPages);
     }
     const title = file.name.replace(/\.pdf$/i, "");
     return { name: file.name, text: texts.join("\n\n"), images, pages, definition: nativeDefinition ? { ...nativeDefinition, title, pages: pages.map(({ analysis: _analysis, ...page }) => page), display: pages.some(page => page.layer) ? "digital" : "image" } : undefined };
@@ -438,10 +440,10 @@ async function importImage(file: File): Promise<ImportedFormDocument> {
   }
 }
 
-export async function extractFormDocument(file: File, signal?: AbortSignal, options?: { preservePdf?: boolean; digitalPdf?: boolean }): Promise<ImportedFormDocument> {
+export async function extractFormDocument(file: File, signal?: AbortSignal, options?: { preservePdf?: boolean; digitalPdf?: boolean; onProgress?: (done: number, total: number) => void }): Promise<ImportedFormDocument> {
   const extension = checkFormUpload(file);
   checkAborted(signal);
-  const document = extension === "pdf" ? await importPdf(file, signal, options?.preservePdf, options?.digitalPdf)
+  const document = extension === "pdf" ? await importPdf(file, signal, options?.preservePdf, options?.digitalPdf, options?.onProgress)
     : extension === "docx" ? await importWord(file) : await importImage(file);
   checkAborted(signal);
   // replica pages go to the AI one page per request, so only a text-only document can be too big

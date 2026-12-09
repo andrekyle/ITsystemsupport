@@ -676,7 +676,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
             </div>}
             {built&&<div className="unit-action-card">
               <div className="unit-action-card-copy"><h3>Saved files</h3><p>Download the latest saved teaching and assessment documents.</p></div>
-              <div className="unit-action-card-actions">{([['pdf','Lesson PDF'],['pptx','Editable PowerPoint'],['answers','Answer guide']] as const).map(([key,label]) => <button key={key} type="button" className="btn ghost" disabled={!!busy || !built.files[key]} onClick={() => void downloadDoc(built.files[key]).catch(() => setError(`${label} could not be downloaded. Retry.`))}><Icon name="download" size={15}/>{label}</button>)}</div>
+              <div className="unit-action-card-actions">{([['pdf','Lesson PDF'],['pptx','Editable PowerPoint'],['answers','Answer guide']] as const).map(([key,label]) => <button key={key} type="button" className="btn ghost" disabled={!!busy || !built.files[key]} onClick={() => void downloadDoc(built.files[key]!).catch(() => setError(`${label} could not be downloaded. Retry.`))}><Icon name="download" size={15}/>{label}</button>)}</div>
             </div>}
             {built&&<div className="unit-action-card">
               <div className="unit-action-card-copy"><h3>Download files</h3><p>Rebuild the PDF, editable PowerPoint and answer guide from the content that is live now.</p></div>
@@ -716,7 +716,7 @@ async function publishUnitPart(unit:UnitStandard,built:BuiltUnitVersion,next:Uni
   const files=await makeUnitExports(unit,next);
   setBusy("Saving…");
   const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}`;
-  const [pdf,pptx,answers]=await Promise.all([uploadFile(prefix,files.pdf),uploadFile(prefix,files.pptx),uploadFile(prefix,files.answers)]);
+  const [pdf,pptx,answers]=await Promise.all([uploadFile(prefix,files.pdf!),uploadFile(prefix,files.pptx!),uploadFile(prefix,files.answers!)]);
   await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:built.source,content:next,files:{pdf,pptx,answers,material:built.files.material,materialEditable:built.files.materialEditable,sourceDocuments:built.files.sourceDocuments},aiUsed:built.aiUsed,planSource:extra.planSource??built.planSource});
 }
 
@@ -734,7 +734,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     setBusy(`${label}: ${done}/${total} pages…`);
   };
   const convert=async(file?:File)=>{
-    if(!file)return;
+    if(!file||busy)return;
     setPendingGuide(undefined);setPendingFile(undefined);setError("");setMessage("");
     const isHtml=/\.html?$/i.test(file.name);
     setProcessingProgress(0);
@@ -742,7 +742,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     try{
       const guide=isHtml
         ?await importLearnerGuideHtml(file,"Learner Guide",(done,total)=>reportProgress(done,total,"Importing Learner Guide HTML"))
-        :await importUnitPdf(file,"Learner Guide",(done,total)=>reportProgress(done,total,"Converting Learner Guide PDF to editable HTML"));
+        :await importUnitPdf(file,"Learner Guide",(done,total)=>reportProgress(done,total,"Converting Learner Guide PDF to editable HTML"),(done,total)=>reportProgress(done,total,"Reading Learner Guide PDF"));
       if(!guide.replica)throw new Error("The PDF could not be converted to editable HTML. The current guide is unchanged.");
       setPendingGuide(guide);setPendingFile(file);
       setMessage(`${guide.sourcePageCount??guide.replica.pages.length} pages ${isHtml?"imported":"converted"}. Save to publish the Learner Guide.`);
@@ -757,26 +757,24 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
       setBusy("Preparing the Learner Guide for publishing...");
       if(guide.replica)guide.replica.pages=await storeUnitReplicaPages(guide.replica.pages,(done,total)=>setBusy(total?`Uploading Learner Guide pages: ${done}/${total}`:"Preparing Learner Guide pages..."));
       validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],learnerGuide:guide},false);
-      const latest=readBuiltUnit(unit.us)??built;
-      if(!latest)throw new Error("Generate the course before publishing its Learner Guide.");
-      const next=structuredClone(latest.content);
-      next.learnerGuide=guide;
       const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}`;
       setBusy("Saving the original Learner Guide...");
       const sourceDocument=await uploadFile(`${prefix}/source-documents`,pendingFile);
+      const latest=readBuiltUnit(unit.us)??built;
+      const next=structuredClone(latest?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
+      next.learnerGuide=guide;
+      // Uploads may take time; merge the guide into the newest content before saving.
       const latestBeforePublish=readBuiltUnit(unit.us)??latest;
+      const publishedContent=structuredClone(latestBeforePublish?.content??next);
+      publishedContent.learnerGuide=guide;
       const sourceDocuments={...(latestBeforePublish?.files.sourceDocuments??{}),learnerGuide:sourceDocument};
       await saveBuiltUnit(unit.us,{
         revision:crypto.randomUUID(),
         createdAt:new Date().toISOString(),
         source:latestBeforePublish?.source??"",
-        content:next,
+        content:publishedContent,
         files:{
-          pdf:latestBeforePublish.files.pdf,
-          pptx:latestBeforePublish.files.pptx,
-          answers:latestBeforePublish.files.answers,
-          material:latestBeforePublish?.files.material,
-          materialEditable:latestBeforePublish?.files.materialEditable,
+          ...latestBeforePublish?.files,
           sourceDocuments,
         },
         aiUsed:guide.replica?.display==="digital"||(latestBeforePublish?.aiUsed??false),
@@ -790,7 +788,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     finally{setBusy("");}
   };
   return <div className="learner-guide-upload">
-    <p>Upload a PDF to convert it, or a page-based HTML guide with embedded page images.</p>
+    <p>Upload a PDF to convert it, or a page-based HTML guide with embedded page images. You can publish the guide before generating the course.</p>
     <div className="learner-guide-upload-actions">
       <label className="unit-import-button"><span>{busy||"Choose Learner Guide PDF or HTML"}</span><input aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       {processingProgress!==null&&<div className="learner-guide-progress" role="progressbar" aria-label="Learner Guide file processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={processingProgress}>

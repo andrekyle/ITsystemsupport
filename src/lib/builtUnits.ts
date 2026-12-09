@@ -11,9 +11,10 @@ export type UnitSourceDocuments = {
 };
 
 export type UnitFiles = {
-  pdf: PoeDoc;
-  pptx: PoeDoc;
-  answers: PoeDoc;
+  /** Generated course exports are absent until the course is built. */
+  pdf?: PoeDoc;
+  pptx?: PoeDoc;
+  answers?: PoeDoc;
   material?: PoeDoc;
   materialEditable?: PoeDoc;
   logbook?: PoeDoc;
