@@ -158,9 +158,10 @@ function testTracker() {
 async function testEmptyQualification() {
   const component = compile('src/components/StaffAssignments.tsx', {
     '../types': types, react, 'react/jsx-runtime': { jsx, jsxs: jsx },
-    '../data/courses': { getCourses: () => [{ id: 'empty', label: 'Empty qualification' }] },
+    '../data/courses': { getCourses: () => ['empty', 'second', 'itss', 'genman'].map(id => ({ id, label: `${id} qualification` })) },
+    './Select': { Select },
     '../lib/assignments': access,
-    '../lib/courseEnrolment': { isEnrolledInCourse: () => false },
+    '../lib/courseEnrolment': { isEnrolledInCourse: (profile, id) => profile.qualificationId === id },
     '../lib/supabase': { cloudEnabled: false },
   }, '\nexports.TestAssignmentForm = AssignmentForm;');
   states = [];
@@ -175,5 +176,29 @@ async function testEmptyQualification() {
   assert.equal(access.canSeeCourse(person, 'empty', updated), true);
   assert.deepEqual(updated[person.id].courseAssignments.itss, assignment.courseAssignments.itss);
   console.log('Empty qualification assignment saves and grants access without changing existing assignments.');
+  props.people = [{ id: 'second-learner', name: 'Second learner', role: 'Learner', qualificationId: 'second', cohortId: 'New cohort' }];
+  const chooseDetails = id => {
+    all(tree, node => node.type === Select && node.props.ariaLabel === 'Qualification details')[0].props.onChange(id);
+    tree = render(component.TestAssignmentForm, props);
+  };
+  chooseDetails('second');
+  all(tree, node => node.type === 'input' && node.props.type === 'checkbox')[1].props.onChange({ target: { checked: true } });
+  tree = render(component.TestAssignmentForm, props);
+  const learnerCheckbox = () => all(tree, node => node.type === 'div' && node.props.className === 'assignment-learner-grid')[0].props.children[0].props.children[0];
+  learnerCheckbox().props.onChange({ target: { checked: true } });
+  tree = render(component.TestAssignmentForm, props);
+  chooseDetails('empty');
+  chooseDetails('second');
+  assert.equal(learnerCheckbox().props.checked, true, 'Switching qualification details retains unsaved learner choices');
+  all(tree, node => node.type === 'input' && node.props.type === 'checkbox')[3].props.onChange({ target: { checked: false } });
+  tree = render(component.TestAssignmentForm, props);
+  await tree.props.onSubmit({ preventDefault() {} });
+  const multiple = access.readAssignments();
+  assert.deepEqual(multiple[person.id].courseIds.sort(), ['empty', 'itss', 'second']);
+  assert.deepEqual(multiple[person.id].courseAssignments.second.learnerIds, ['second-learner']);
+  assert.deepEqual(multiple[person.id].courseAssignments.itss, assignment.courseAssignments.itss);
+  assert.equal(multiple[person.id].courseAssignments.genman, undefined);
+  assert.equal(access.canSeeCourse(person, 'genman', multiple), false);
+  console.log('Multiple qualification selections save together, preserve draft learners across switches, retain other duties, and revoke unchecked access.');
 }
 testForms().then(testTracker).then(testEmptyQualification).catch(error => { console.error(error); process.exitCode = 1; });

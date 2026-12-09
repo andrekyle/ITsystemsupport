@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode, type SetStateAction } from "react";
 import { availableStaffRoles, type Profile } from "../types";
 import { Avatar } from "./Avatar";
 import { Select } from "./Select";
@@ -16,13 +16,11 @@ import { flushKey } from "../lib/sync";
 import { ASSIGNMENTS_KEY } from "../lib/assignments";
 import { cloudEnabled, supabase } from "../lib/supabase";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
+import "./StaffAssignments.css";
 
 export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; people: Profile[] }) {
   const assignments = useAssignments();
   const [selected, setSelected] = useState("");
-  const [selectedCourse, setSelectedCourse] = useState(activeCourseId);
-  const courses = getCourses();
-  const course = courses.find(item => item.id === selectedCourse) ?? courses[0];
   const staffByAccount = new Map<string, Profile>();
   for (const profile of people.filter(isAssignedStaff)) {
     if (viewer.role === "Super User" &&
@@ -41,8 +39,11 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
   const hasOtherStaff = staff.some(profile => profile.id !== viewer.id);
   return <section className="card staff-assignments-card">
     <div className="staff-assignments-heading"><div><span className="eyebrow">Workload access</span><h2>Staff assignments</h2>
-    <p>Assign staff to a qualification before learners enrol. Add cohort duties and learner assignments when they are available.</p></div></div>
-    {staff.length ? <><div className="staff-picker"><label htmlFor="assignment-staff">Staff member</label>
+    <p>Select all qualifications for this staff member, then manage their cohort duties and learners.</p></div></div>
+    {staff.length ? <>
+      {person && <AssignmentForm key={person.id}
+        viewer={viewer} staff={person} people={people} current={assignmentFor(person, assignments)} courseId={activeCourseId()}
+        staffPicker={<div className="staff-picker"><label htmlFor="assignment-staff">Staff member</label>
       <Select
         id="assignment-staff"
         ariaLabel="Staff member"
@@ -51,17 +52,10 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
         options={staffOptions}
         onChange={setSelected}
       />
-      </div>
-      <div className="staff-picker"><label htmlFor="assignment-qualification">Qualification</label>
-        <Select id="assignment-qualification" ariaLabel="Qualification" value={course.id}
-          options={courses.map(item => ({ value: item.id, label: item.label }))}
-          onChange={setSelectedCourse} />
-      </div>
+      </div>} />}
       {viewer.role === "Super User" && !hasOtherStaff && <p className="mini-note" style={{ marginTop: 8 }}>
         No other facilitator accounts are registered yet. Add them above with the Facilitator, Assessor, or Moderator role to include them here.
       </p>}
-      {person && <AssignmentForm key={`${person.id}-${course.id}`}
-        viewer={viewer} staff={person} people={people} current={assignmentFor(person, assignments)} courseId={course.id} />}
     </> : <p>No facilitators, assessors, or moderators are available yet.</p>}
   </section>;
 }
@@ -73,17 +67,27 @@ function StaffOption({ profile }: { profile: Profile }) {
   </span>;
 }
 
-function AssignmentForm({ viewer, staff, people, current, courseId }: {
-  viewer: Profile; staff: Profile; people: Profile[]; current: StaffAssignment; courseId: string;
+function AssignmentForm({ viewer, staff, people, current, courseId: initialCourseId, staffPicker }: {
+  viewer: Profile; staff: Profile; people: Profile[]; current: StaffAssignment; courseId: string; staffPicker?: ReactNode;
 }) {
-  const [courseAssigned, setCourseAssigned] = useState(current.courseIds.includes(courseId) || !!current.courseAssignments?.[courseId]);
-  const currentCourse = current.courseAssignments?.[courseId];
-  const [learnerIds, setLearnerIds] = useState(currentCourse?.learnerIds ?? []);
-  const [cohortRoles, setCohortRoles] = useState(currentCourse?.cohortRoles ?? {});
+  const courses = getCourses();
+  const [courseId, setCourseId] = useState(courses.some(course => course.id === initialCourseId) ? initialCourseId : courses[0]?.id ?? initialCourseId);
+  const [courseIds, setCourseIds] = useState([...new Set([...current.courseIds, ...Object.keys(current.courseAssignments ?? {})])]);
+  const [courseAssignments, setCourseAssignments] = useState(current.courseAssignments ?? {});
+  const courseAssigned = courseIds.includes(courseId);
+  const learnerIds = courseAssignments[courseId]?.learnerIds ?? [];
+  const cohortRoles = courseAssignments[courseId]?.cohortRoles ?? {};
+  const updateLearnerIds = (value: SetStateAction<string[]>) => setCourseAssignments(previous => ({
+    ...previous, [courseId]: { ...previous[courseId], learnerIds: typeof value === "function" ? value(previous[courseId]?.learnerIds ?? []) : value },
+  }));
+  const updateCohortRoles = (value: SetStateAction<NonNullable<StaffAssignment["cohortRoles"]>>) => setCourseAssignments(previous => ({
+    ...previous, [courseId]: { ...previous[courseId], learnerIds: previous[courseId]?.learnerIds ?? [], cohortRoles: typeof value === "function" ? value(previous[courseId]?.cohortRoles ?? {}) : value },
+  }));
   const [selectedCohort, setSelectedCohort] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const toggle = (values: string[], id: string, checked: boolean) => checked ? [...new Set([...values, id])] : values.filter(v => v !== id);
+  const setLearnerIds = (value: SetStateAction<string[]>) => { updateLearnerIds(value); setMessage(""); };
+  const setCohortRoles = (value: SetStateAction<NonNullable<StaffAssignment["cohortRoles"]>>) => { updateCohortRoles(value); setMessage(""); };
   const learners = people.filter(p => p.role === "Learner" && isEnrolledInCourse(p, courseId));
   const cohorts = [...new Set(learners.map(p => p.cohortId?.trim()).filter((id): id is string => !!id))].sort();
   const availableRoles = availableStaffRoles(staff);
@@ -95,8 +99,12 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
     const cohortIds = new Set(cohortProfileIds());
     setLearnerIds(ids => ids.filter(id => !cohortIds.has(id)));
   };
+  const saveButton = <button className={`btn primary assignment-save${message === "Assignments saved." ? " saved" : ""}`} type="submit" disabled={busy} aria-busy={busy}>
+    <span className="assignment-save-symbol" aria-hidden="true">{busy ? "" : message === "Assignments saved." ? "✓" : "↑"}</span>
+    {busy ? "Saving..." : message === "Assignments saved." ? "Saved" : "Save assignments"}
+  </button>;
   return <form className="staff-assignment-form" onSubmit={async e => {
-    e.preventDefault(); setBusy(true); setMessage("");
+    e.preventDefault(); if (busy) return; setBusy(true); setMessage("");
     try {
       let staffToSave = staff;
       if (cloudEnabled && !staffToSave.cloudUserId && staff.id === viewer.id && staff.role === "Super User") {
@@ -107,26 +115,37 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
         staffToSave = { ...staff, cloudUserId: data.user.id };
       }
       if (cloudEnabled && !staffToSave.cloudUserId) throw new Error("Link this staff member to a sign-in account before saving cloud assignments.");
-      const courseIds = courseAssigned
-        ? [...new Set([...current.courseIds, courseId])]
-        : current.courseIds.filter(id => id !== courseId);
-      const courseAssignments = { ...(current.courseAssignments ?? {}) };
-      const scopedCohortRoles = Object.fromEntries(Object.entries(cohortRoles).map(([cohort, roles]) => [cohort, roles.filter(role => availableRoles.includes(role))]));
-      if (courseAssigned) courseAssignments[courseId] = { learnerIds, cohortRoles: scopedCohortRoles };
-      else delete courseAssignments[courseId];
-      saveStaffAssignment(viewer, staffToSave, { ...current, courseIds, courseAssignments });
+      const savedCourses = Object.fromEntries(courseIds
+        .filter(id => courseAssignments[id] || !current.courseIds.includes(id))
+        .map(id => [id, courseAssignments[id] ?? { learnerIds: [], cohortRoles: {} }]));
+      saveStaffAssignment(viewer, staffToSave, { ...current, courseIds, courseAssignments: savedCourses });
       if (cloudEnabled) await flushKey(ASSIGNMENTS_KEY, true);
       setMessage("Assignments saved.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save assignments."); }
     finally { setBusy(false); }
   }}>
-    <fieldset className="assignment-section" disabled={busy}><legend>Qualification access</legend>
-      <label className={`assignment-course-option${courseAssigned ? " selected" : ""}`}>
-        <input type="checkbox" checked={courseAssigned} onChange={event => setCourseAssigned(event.target.checked)} />
-        <span>Assign to {getCourses().find(course => course.id === courseId)?.label}</span>
-      </label>
-      <p className="mini-note">Qualification access can be saved with no learners or cohorts. Choose a qualification above, check this box and save assignments.</p>
+    <div className="assignment-selectors">
+      {staffPicker}
+      <div className="staff-picker"><label htmlFor="assignment-qualification">Qualification details</label>
+        <Select id="assignment-qualification" ariaLabel="Qualification details" value={courseId} disabled={busy}
+          options={courses.map(course => ({ value: course.id, label: course.label, hint: courseIds.includes(course.id) ? "Assigned" : "Not assigned" }))}
+          onChange={id => { setCourseId(id); setSelectedCohort(""); }} />
+      </div>
+    </div>
+    <fieldset className="assignment-section" disabled={busy}><legend>Qualification access <span>{courseIds.length} assigned</span></legend>
+      <p className="mini-note">Select all that apply. Learners and cohorts can be added later.</p>
+      <div className="assignment-course-grid">{courses.map(course => <label key={course.id} className={courseIds.includes(course.id) ? "selected" : ""}>
+        <input type="checkbox" checked={courseIds.includes(course.id)} onChange={event => {
+          const checked = event.target.checked;
+          setCourseIds(ids => checked ? [...new Set([...ids, course.id])] : ids.filter(id => id !== course.id));
+          setMessage("");
+        }} />
+        <span>{course.label}</span>
+      </label>)}</div>
     </fieldset>
+    <div className="assignment-save-bar">{saveButton}{message && <p role="status">{message}</p>}</div>
+    <h3 className="assignment-details-title">{courses.find(course => course.id === courseId)?.label}</h3>
+    {!courseAssigned && <p className="mini-note">Select this qualification above to assign cohort duties and learners.</p>}
     <fieldset className="assignment-section" disabled={busy || !courseAssigned}><legend>Roles by cohort <span>select all that apply</span></legend>
       {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => {
         const selected = (cohortRoles[cohort] ?? []).filter(role => availableRoles.includes(role));
@@ -190,7 +209,6 @@ function AssignmentForm({ viewer, staff, people, current, courseId }: {
       {learners.length === 0 ? <p className="mini-note">No learners are enrolled in this qualification yet. Learner assignments are optional.</p>
         : cohorts.length === 0 && <p className="mini-note">No learners have an explicit cohort ID. Assign them individually or add cohort IDs first.</p>}
     </fieldset>
-    <div className="assignment-save-bar"><button className="btn primary" type="submit" disabled={busy}>{busy ? "Saving..." : "Save assignments"}</button>
-    {message && <p role="status">{message}</p>}</div>
+    <div className="assignment-save-bar assignment-save-footer">{saveButton}</div>
   </form>;
 }

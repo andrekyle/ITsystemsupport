@@ -1,0 +1,49 @@
+.staff-assignments-card .staff-assignment-form { gap: 20px; margin-top: 20px; }
+.staff-assignments-card .assignment-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.staff-assignments-card .staff-picker { display: grid; gap: 8px; min-width: 0; }
+.staff-assignments-card .staff-picker > label { color: var(--ink-2); font-size: 12px; }
+.staff-assignments-card .staff-picker .nice-select { width: 100%; min-width: 0; max-width: 100%; }
+.staff-assignments-card .staff-picker .nice-select-btn { min-height: 46px; padding: 10px 12px; border-radius: 10px; background: var(--surface); }
+.staff-assignments-card .nice-select:has(.open) { z-index: 20; }
+.staff-assignments-card .staff-picker .nice-select-panel { min-width: 100%; width: 100%; max-height: 280px; padding: 6px; border-radius: 10px; background: var(--surface); box-shadow: 0 12px 30px rgb(0 0 0 / .16); }
+.staff-assignments-card .staff-picker .nice-select-opt { padding: 10px; min-height: 40px; border-radius: 6px; }
+.staff-assignments-card .nice-select-opt-label { white-space: normal; overflow-wrap: anywhere; }
+.staff-assignments-card .staff-picker .nice-select-opt.active,
+.staff-assignments-card .staff-picker .nice-select-opt.selected { background: var(--surface-2); color: var(--ink); }
+.staff-assignments-card .assignment-section { padding: 16px; border-radius: 10px; }
+.staff-assignments-card .assignment-section .mini-note { margin: 4px 0 12px; line-height: 1.6; }
+.staff-assignments-card .assignment-course-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.staff-assignments-card .assignment-course-grid label { align-items: flex-start; padding: 8px 0; line-height: 1.5; }
+.staff-assignments-card .assignment-course-grid input { margin-top: 3px; }
+.staff-assignments-card .assignment-details-title { margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
+.staff-assignments-card .assignment-save-bar { flex-wrap: wrap; padding: 4px 0 16px; border-bottom: 1px solid var(--border); }
+.staff-assignments-card .assignment-save-footer { padding: 0; border: 0; }
+.staff-assignments-card .assignment-save,
+.profile-edit-actions .profile-save-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 18px; border-radius: 9px; background: var(--primary, var(--azure)); color: #fff; border: 0; transition: transform .16s ease, background .16s ease, opacity .16s ease; }
+.staff-assignments-card .assignment-save:hover:not(:disabled),
+.profile-edit-actions .profile-save-action:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+.staff-assignments-card .assignment-save:active:not(:disabled),
+.profile-edit-actions .profile-save-action:active:not(:disabled) { transform: scale(.97); }
+.staff-assignments-card .assignment-save-symbol { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }
+.staff-assignments-card .assignment-save[aria-busy="true"] .assignment-save-symbol { border: 2px solid rgb(255 255 255 / .4); border-top-color: #fff; border-radius: 50%; animation: staff-save-spin .7s linear infinite; }
+.profile-edit-actions .profile-save-action[aria-busy="true"] svg { animation: staff-save-spin .9s linear infinite; }
+.staff-assignments-card .assignment-save.saved .assignment-save-symbol { animation: staff-save-confirm .25s ease-out; }
+.staff-assignments-card :is(.btn, .nice-select-btn):focus,
+.profile-edit-actions .btn:focus { outline: none; box-shadow: none; }
+.staff-assignments-card .nice-select-btn:focus-visible { background: var(--surface-2); text-decoration: underline; text-underline-offset: 4px; }
+.staff-assignments-card .btn:focus-visible,
+.profile-edit-actions .btn:focus-visible { outline: none; box-shadow: none; text-decoration: underline; text-underline-offset: 4px; filter: brightness(1.12); }
+@keyframes staff-save-spin { to { transform: rotate(360deg); } }
+@keyframes staff-save-confirm { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (max-width: 700px) {
+  .staff-assignments-card .assignment-selectors,
+  .staff-assignments-card .assignment-course-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-assignments-card .assignment-save,
+  .profile-edit-actions .profile-save-action { transition: none; }
+  .staff-assignments-card .assignment-save-symbol,
+  .profile-edit-actions .profile-save-action svg { animation: none !important; }
+  .staff-assignments-card .assignment-save:is(:hover, :active),
+  .profile-edit-actions .profile-save-action:is(:hover, :active) { transform: none; }
+}

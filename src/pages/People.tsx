@@ -2697,16 +2697,26 @@ function StudentEnrolmentEditor({
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(student));
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setSaveError("");
     const nextEnrol = { ...draft, signedDate: new Date().toISOString() };
     const derived = [nextEnrol.firstNames?.trim(), nextEnrol.surname?.trim()]
       .filter(Boolean)
       .join(" ");
     const patch: Partial<Profile> = { enrolment: nextEnrol };
     if (derived && derived !== student.name) patch.name = derived;
-    if (await onSave(patch)) onCancel();
+    try {
+      if (await onSave(patch)) onCancel();
+      else setSaveError("Could not save profile details. Please retry.");
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not save profile details.");
+    } finally { setSaving(false); }
   }
 
   return (
@@ -2717,14 +2727,15 @@ function StudentEnrolmentEditor({
         title={student.role === "Learner" ? "Student enrolment" : `${student.role} profile details`}
       >
         <div className="profile-edit-actions">
-          <button className="btn" type="submit" form="student-enrol-edit">
+          <button className="btn profile-save-action" type="submit" form="student-enrol-edit" disabled={saving} aria-busy={saving}>
             <Icon name="checkCircle" size={15} />
-            Save
+            {saving ? "Saving..." : "Save"}
           </button>
-          <button className="btn ghost" type="button" onClick={onCancel}>
+          <button className="btn ghost" type="button" disabled={saving} onClick={onCancel}>
             Cancel
           </button>
         </div>
+        {saveError && <p role="alert">{saveError}</p>}
       </EditingTools>
     </form>
   );
