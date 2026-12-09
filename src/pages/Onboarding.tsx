@@ -951,13 +951,13 @@ export function OnboardingPage({
                       <span className="ob-pack-copy">
                         <span className="ob-pack-heading">
                           <strong>{pack.name}</strong>
-                          {pack.audience === "staff" && <span className="ob-staff-badge">Staff only</span>}
                         </span>
                         {pack.description && <small>{pack.description}</small>}
                         <span className="ob-pack-meta">
-                          {pack.files.length} {pack.files.length === 1 ? "file" : "files"}
-                          {types.size > 0 && ` · ${[...types].join(", ")}`}
+                          <span className="ob-pack-file-count">{pack.files.length} {pack.files.length === 1 ? "file" : "files"}</span>
+                          {pack.audience === "staff" && <span className="ob-staff-badge">Staff only</span>}
                         </span>
+                        {types.size > 0 && <span className="ob-pack-types">{[...types].join(", ")}</span>}
                       </span>
                       {!canManage && <Icon name="chevronRight" size={18} />}
                     </button>
