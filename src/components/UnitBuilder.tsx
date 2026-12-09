@@ -745,21 +745,22 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
         :await importLearnerGuidePdf(file,(done,total)=>reportProgress(done,total,"Preparing Learner Guide PDF"));
       if(!guide.replica)throw new Error("The Learner Guide pages could not be prepared. The current guide is unchanged.");
       setPendingGuide(guide);setPendingFile(file);
-      setMessage(`${guide.sourcePageCount??guide.replica.pages.length} pages prepared. Save to publish the Learner Guide.`);
+      setProcessingProgress(null);
+      await save(guide,file);
     }catch(reason){setError(reason instanceof Error?reason.message:`The Learner Guide ${isHtml?"HTML":"PDF"} could not be imported.`);}
     finally{setBusy("");setProcessingProgress(null);}
   };
-  const save=async()=>{
-    if(!pendingGuide||!pendingFile||busy)return;
+  const save=async(preparedGuide=pendingGuide,sourceFile=pendingFile)=>{
+    if(!preparedGuide||!sourceFile)return;
     setError("");setMessage("");
     try{
-      const guide=structuredClone(pendingGuide);
+      const guide=structuredClone(preparedGuide);
       setBusy("Preparing the Learner Guide for publishing...");
       if(guide.replica)guide.replica.pages=await storeUnitReplicaPages(guide.replica.pages,(done,total)=>setBusy(total?`Uploading Learner Guide pages: ${done}/${total}`:"Preparing Learner Guide pages..."));
       validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],learnerGuide:guide},false);
       const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}`;
       setBusy("Saving the original Learner Guide...");
-      const sourceDocument=await uploadFile(`${prefix}/source-documents`,pendingFile);
+      const sourceDocument=await uploadFile(`${prefix}/source-documents`,sourceFile);
       const latest=readBuiltUnit(unit.us)??built;
       const next=structuredClone(latest?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
       next.learnerGuide=guide;
@@ -781,14 +782,14 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
         planSource:latestBeforePublish?.planSource,
       });
       setPendingGuide(undefined);setPendingFile(undefined);
-      setMessage(/\.html?$/i.test(pendingFile.name)
-        ?"Learner Guide saved. It is now available in the Learner Guide tab."
-        :"Learner Guide saved. The original PDF pages are now available in the Learner Guide tab.");
+      setMessage(/\.html?$/i.test(sourceFile.name)
+        ?"Learner Guide uploaded and published. It is now available in the Learner Guide tab."
+        :"Learner Guide uploaded and published. The original PDF pages are now available in the Learner Guide tab.");
     }catch(reason){setError(unitBuilderError(reason,"The Learner Guide could not be saved. The current unit is unchanged."));}
     finally{setBusy("");}
   };
   return <div className="learner-guide-upload">
-    <p>Upload a PDF or a page-based HTML guide. PDF pages are preserved as supplied. You can switch tabs while processing and return to save the guide.</p>
+    <p>Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied.</p>
     <div className="learner-guide-upload-actions">
       <label className="unit-import-button"><span>{busy||"Choose Learner Guide PDF or HTML"}</span><input aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       {processingProgress!==null&&<div className="learner-guide-progress" role="progressbar" aria-label="Learner Guide file processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={processingProgress}>
@@ -798,12 +799,12 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     </div>
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert" className="auth-error">{error}</p>}
-    {pendingGuide?.replica?.pages[0]&&<div className="learner-guide-upload-preview">
+    {error&&pendingGuide?.replica?.pages[0]&&<div className="learner-guide-upload-preview">
       <strong>Preview · page 1 of {pendingGuide.replica.pages.length}</strong>
       <img src={pendingGuide.replica.pages[0].src} alt={`Learner Guide page 1 of ${pendingGuide.replica.pages.length}`} />
-      <span>Save the guide to publish all pages in this tab.</span>
+      <span>Publishing failed. Retry uploading and publishing these pages.</span>
     </div>}
-    {pendingGuide&&<button type="button" className="btn unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy||"Save Learner Guide"}</button>}
+    {error&&pendingGuide&&<button type="button" className="btn unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy||"Retry publishing Learner Guide"}</button>}
   </div>;
 }
 
