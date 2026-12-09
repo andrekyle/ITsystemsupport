@@ -7,7 +7,7 @@ import { logbookFromSource, logbookStats, MAX_LOGBOOK_SOURCE_LENGTH } from "../l
 import { useBuiltUnit, useDeletedBuiltUnit, saveBuiltUnit, deleteBuiltUnit, deleteBuiltUnitVersion, restoreDeletedBuiltUnit } from "../lib/useBuiltUnit";
 import { unitHistory, unitVersionArchive, MAX_UNIT_HISTORY, readBuiltUnit, type BuiltUnitVersion, type UnitSourceDocuments } from "../lib/builtUnits";
 import { importUnitSource } from "../lib/unitSourceImport";
-import { importUnitPdf } from "../lib/unitPdfImport";
+import { importUnitPdf, importLearnerGuidePdf } from "../lib/unitPdfImport";
 import { importLearnerGuideHtml } from "../lib/learnerGuideHtmlImport";
 import { storeUnitReplicaPages } from "../lib/forms";
 import { makeUnitExports } from "../lib/unitExports";
@@ -742,10 +742,10 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     try{
       const guide=isHtml
         ?await importLearnerGuideHtml(file,"Learner Guide",(done,total)=>reportProgress(done,total,"Importing Learner Guide HTML"))
-        :await importUnitPdf(file,"Learner Guide",(done,total)=>reportProgress(done,total,"Converting Learner Guide PDF to editable HTML"),(done,total)=>reportProgress(done,total,"Reading Learner Guide PDF"));
-      if(!guide.replica)throw new Error("The PDF could not be converted to editable HTML. The current guide is unchanged.");
+        :await importLearnerGuidePdf(file,(done,total)=>reportProgress(done,total,"Preparing Learner Guide PDF"));
+      if(!guide.replica)throw new Error("The Learner Guide pages could not be prepared. The current guide is unchanged.");
       setPendingGuide(guide);setPendingFile(file);
-      setMessage(`${guide.sourcePageCount??guide.replica.pages.length} pages ${isHtml?"imported":"converted"}. Save to publish the Learner Guide.`);
+      setMessage(`${guide.sourcePageCount??guide.replica.pages.length} pages prepared. Save to publish the Learner Guide.`);
     }catch(reason){setError(reason instanceof Error?reason.message:`The Learner Guide ${isHtml?"HTML":"PDF"} could not be imported.`);}
     finally{setBusy("");setProcessingProgress(null);}
   };
@@ -783,12 +783,12 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
       setPendingGuide(undefined);setPendingFile(undefined);
       setMessage(/\.html?$/i.test(pendingFile.name)
         ?"Learner Guide saved. It is now available in the Learner Guide tab."
-        :"Learner Guide saved. It is now available as editable HTML.");
+        :"Learner Guide saved. The original PDF pages are now available in the Learner Guide tab.");
     }catch(reason){setError(unitBuilderError(reason,"The Learner Guide could not be saved. The current unit is unchanged."));}
     finally{setBusy("");}
   };
   return <div className="learner-guide-upload">
-    <p>Upload a PDF to convert it, or a page-based HTML guide with embedded page images. You can publish the guide before generating the course.</p>
+    <p>Upload a PDF or a page-based HTML guide. PDF pages are preserved as supplied. You can switch tabs while processing and return to save the guide.</p>
     <div className="learner-guide-upload-actions">
       <label className="unit-import-button"><span>{busy||"Choose Learner Guide PDF or HTML"}</span><input aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       {processingProgress!==null&&<div className="learner-guide-progress" role="progressbar" aria-label="Learner Guide file processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={processingProgress}>
