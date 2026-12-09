@@ -30,13 +30,16 @@ export default async function handler(request: Request): Promise<Response> {
     const targetId = profile.cloudUserId || owner;
     const target = await admin.auth.admin.getUserById(targetId);
     const user = target.data.user;
+    // Only an explicit, saved account link and Auth's user-not-found response
+    // prove this is an orphan. Network/authentication errors must fail closed.
+    const orphan = !!profile.cloudUserId && !user && target.error?.status === 404 && target.error?.code === 'user_not_found';
     const targetTenant = user?.app_metadata?.tenant_id || user?.user_metadata?.tenant_id || 'investec';
-    if (target.error || !user || targetTenant !== tenant.data || !profile.enrolment?.email || user.email?.toLowerCase() !== profile.enrolment.email.trim().toLowerCase()) return fail('This profile is not linked to a matching Supabase login. Check its saved email and account link first.', 409);
-    if (user.id === identity.data.user.id) return fail('You cannot delete your own signed-in account.', 409);
-    const protectedAccount = await admin.from('admins').select('user_id').eq('user_id', user.id).limit(1);
+    if (!orphan && (target.error || !user || targetTenant !== tenant.data || !profile.enrolment?.email || user.email?.toLowerCase() !== profile.enrolment.email.trim().toLowerCase())) return fail('This profile is not linked to a matching Supabase login. Check its saved email and account link first.', 409);
+    if (targetId === identity.data.user.id) return fail('You cannot delete your own signed-in account.', 409);
+    const protectedAccount = await admin.from('admins').select('user_id').eq('user_id', targetId).limit(1);
     if (protectedAccount.error) return fail('Could not verify account protection.', 500);
     if (protectedAccount.data?.length || profile.role === 'Super User') return fail('Protected administrator accounts cannot be deleted here.', 409);
-    const otherTenant = await admin.from('app_state').select('tenant_id').eq('user_id', user.id).neq('tenant_id', tenant.data).limit(1);
+    const otherTenant = await admin.from('app_state').select('tenant_id').eq('user_id', targetId).neq('tenant_id', tenant.data).limit(1);
     if (otherTenant.error) return fail('Could not verify account ownership.', 500);
     if (otherTenant.data?.length) return fail('This login has records in another tenant and cannot be deleted here.', 409);
 
@@ -53,7 +56,7 @@ export default async function handler(request: Request): Promise<Response> {
       const list = JSON.parse(copy.value);
       if (!Array.isArray(list)) throw new Error('Invalid saved directory.');
       const remaining = list.filter(p => {
-        const matches = p.id === profileId || p.cloudUserId === user.id;
+        const matches = p.id === profileId || p.cloudUserId === targetId;
         if (matches && typeof p.id === 'string') ids.add(p.id);
         return !matches;
       });
@@ -79,19 +82,21 @@ export default async function handler(request: Request): Promise<Response> {
         if (result.error) throw new Error('Some account files could not be removed. Retry deletion.');
       }
     }
-    await removeFolder(`${tenant.data}/${user.id}`);
-    await removeFolder(user.id); // Legacy private file paths.
-    const deleted = await admin.auth.admin.deleteUser(user.id);
-    if (deleted.error) return fail(`Supabase could not delete the login: ${deleted.error.message}`, 400);
+    if (!orphan) {
+      await removeFolder(`${tenant.data}/${targetId}`);
+      await removeFolder(targetId); // Legacy private file paths.
+      const deleted = await admin.auth.admin.deleteUser(targetId);
+      if (deleted.error) return fail(`Supabase could not delete the login: ${deleted.error.message}`, 400);
+    }
     // Auth deletion cascades to the account's app_state and chat rows.
     let warning: string | undefined;
     for (const copy of updates) {
-      if (!copy.changed || copy.user_id === user.id) continue;
+      if (!copy.changed || (!orphan && copy.user_id === targetId)) continue;
       const result = await admin.from('app_state').update({ value: JSON.stringify(copy.remaining), updated_at: new Date().toISOString() })
         .eq('tenant_id', tenant.data).eq('user_id', copy.user_id).eq('key', 'itss.profiles').eq('value', copy.value).select('user_id');
-      if (result.error || !result.data?.length) warning = 'The Supabase login was deleted, but a saved profile copy could not be removed. Refresh the directory to review it.';
+      if (result.error || !result.data?.length) warning = 'The Supabase login is gone, but a saved profile copy could not be removed. Refresh the directory to review it.';
     }
-    return Response.json({ ok: true, deletedProfileIds: [...ids], deletedUserId: user.id, warning });
+    return Response.json({ ok: true, deletedProfileIds: [...ids], deletedUserId: targetId, warning });
   } catch (error) {
     return fail(error instanceof SyntaxError ? 'Invalid request or saved profile data.' : error instanceof Error ? error.message : 'User deletion failed. Please retry.', 500);
   }

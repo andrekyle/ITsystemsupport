@@ -8,6 +8,8 @@ const uid = '11111111-1111-4111-8111-111111111111';
 let allowed = true, protectedUser = false, storageFailure = false;
 let email = 'learner@example.com', tenant = 'investec';
 let callerId = 'admin';
+let lookupStatus = 200;
+let lookupCode = 'user_not_found';
 const writes: string[] = [];
 const originalFetch = globalThis.fetch;
 const profile = { id: 'learner', cloudUserId: uid, role: 'Learner', enrolment: { email: 'learner@example.com' } };
@@ -19,6 +21,7 @@ globalThis.fetch = async (input, init) => {
   if (url.endsWith('/rpc/is_client_portal')) return Response.json(false);
   if (url.endsWith('/rpc/current_tenant')) return Response.json('investec');
   if (url.includes('/auth/v1/admin/users/')) {
+    if (method === 'GET' && lookupStatus !== 200) return Response.json({ error_code: lookupCode, message: 'Account lookup failed' }, { status: lookupStatus });
     if (method === 'DELETE') writes.push('delete-auth');
     return Response.json({ id: uid, email, app_metadata: { tenant_id: tenant } });
   }
@@ -60,5 +63,18 @@ try {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, deletedProfileIds: ['learner'], deletedUserId: uid });
   assert.deepEqual(writes, ['delete-files', 'delete-auth', 'clean-copy']);
+  writes.length = 0;
+  lookupStatus = 403;
+  assert.equal((await send()).status, 409);
+  assert.deepEqual(writes, []);
+  lookupStatus = 404;
+  lookupCode = 'unexpected_error';
+  assert.equal((await send()).status, 409);
+  assert.deepEqual(writes, []);
+  lookupCode = 'user_not_found';
+  const orphanResponse = await send();
+  assert.equal(orphanResponse.status, 200);
+  assert.deepEqual(await orphanResponse.json(), { ok: true, deletedProfileIds: ['learner'], deletedUserId: uid });
+  assert.deepEqual(writes, ['clean-copy']);
   console.log('User deletion: access control, tenant and identity checks, protected accounts, storage failure and Auth deletion passed.');
 } finally { globalThis.fetch = originalFetch; }
