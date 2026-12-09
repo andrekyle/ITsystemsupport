@@ -22,6 +22,7 @@
     "@fluentui/react-components": "^9.74.9",
     "@fluentui/react-icons": "^2.0.343",
     "@supabase/supabase-js": "^2.110.6",
+    "html2canvas": "^1.4.1",
     "jszip": "^3.10.1",
     "nodemailer": "^10.6.2",
     "pdf-lib": "^1.17.1",

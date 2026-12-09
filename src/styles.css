@@ -7061,7 +7061,8 @@ textarea:focus {
 .delivery-document-links { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .delivery-document-links a { display:inline-flex; align-items:center; min-height:40px; padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--primary); font-size:13px; font-weight:600; text-decoration:none; }
 .delivery-document-links a:hover { background:var(--surface-2,#f7f8fa); }
-.delivery-refresh-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:8px 12px; border:1px solid #d5a900; border-radius:9px; background:#ffd54a; color:#111!important; font-size:13px; font-weight:700; cursor:pointer; }
+.delivery-refresh-btn { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; align-self:center; gap:5px; width:auto; min-height:30px; padding:4px 9px; border:1px solid #d5a900; border-radius:5px; background:#ffd54a; color:#111!important; font-size:12px; line-height:20px; font-weight:600; cursor:pointer; }
+.delivery-refresh-btn .ico { width:14px; height:14px; }
 .delivery-refresh-btn:hover:not(:disabled) { background:#ffca28; }
 .delivery-refresh-btn:disabled { opacity:.65; cursor:wait; }
 .delivery-refresh-status { flex-basis:100%; color:var(--muted); font-size:12px; text-align:right; }
@@ -21797,9 +21798,31 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .poe-correction-summary { display: grid; gap: 10px; padding: 16px; margin-bottom: 16px; }
 .poe-correction-summary p { margin: 0; }
 .poe-correction-summary button { justify-self: start; text-align: left; }
-.poe-final-result { display:flex; flex-direction:column; gap:4px; padding:12px 16px; margin-bottom:10px; border-left:4px solid var(--green); }
-.poe-final-result.bad { border-left-color:#b42318; }
+.poe-final-result { display:flex; flex-direction:column; gap:8px; padding:20px 24px; margin:0 0 24px; border:1px solid var(--border); }
 .poe-final-result span { color:var(--ink-2); font-size:12px; }
+.workbook-list-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin:16px 0; }
+.workbook-list-heading .mini-note { margin:0; }
+.workbook-selected-row { background:var(--surface-2); }
+.poe-preview-panel.learner-unit-evidence { overflow-y:auto; }
+.poe-preview-panel.learner-unit-evidence > div { padding:12px; }
+.card.learner-unit-evidence { margin:20px 0 24px; padding:24px; min-width:0; }
+.learner-unit-evidence > h2 { margin:0 0 20px; font-size:20px; line-height:1.4; }
+.learner-evidence-controls { display:grid; gap:18px; }
+.logbook-empty-state { display:flex; align-items:flex-start; gap:14px; margin-top:20px; padding:20px; border:0; border-radius:8px; background:var(--surface); color:var(--ink); }
+.logbook-empty-icon { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:40px; height:40px; border-radius:8px; background:var(--azure-light); color:var(--azure); }
+.logbook-empty-state strong { display:block; font-size:15px; font-weight:600; line-height:1.5; }
+.logbook-empty-state p { margin:5px 0 0; color:var(--ink-2); font-size:13px; line-height:1.65; }
+.learner-evidence-unit { display:grid; gap:8px; width:100%; max-width:900px; min-width:0; }
+.learner-evidence-unit > label { font-size:13px; font-weight:600; color:var(--ink-2); }
+.learner-evidence-unit .nice-select { width:100%; min-width:0; }
+.learner-evidence-unit .nice-select-btn { width:100%; min-height:44px; text-align:left; }
+.learner-evidence-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.learner-evidence-actions .btn { min-height:42px; padding:10px 16px; border:1px solid var(--border-2); border-radius:var(--radius); }
+.learner-unit-evidence .learner-assessment-review { margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
+@media (max-width:600px) {
+  .card.learner-unit-evidence, .card.poe-final-result { padding:18px 16px; }
+  .learner-evidence-actions { flex-direction:column; align-items:stretch; }
+}
 
 /* Keep the evidence workspace dense while preserving readable feedback and controls. */
 .poe-section-tabs { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
@@ -21932,3 +21955,146 @@ body:has(.poe-preview-panel) .poe-table.moderator-view .poe-moderation-audit spa
   .people-directory-tiles .people-directory-cohort { margin:8px; }
   .people-cohort-summaries .summary-card { padding:12px; }
 }
+
+/* Workbook review leaves a compact evidence rail beside the original pages. */
+.poe-workbook-unit { display:none; }
+@media (min-width:761px) {
+  .poe-preview-panel.workbook-preview { width:calc(100vw - clamp(300px,28vw,420px)); }
+  body:has(.workbook-preview) .app > .editing-layout,
+  body:has(.workbook-preview) .app > .body {
+    width:clamp(300px,28vw,420px);
+    max-width:clamp(300px,28vw,420px);
+  }
+}
+body:has(.workbook-preview) .workbook-table :is(th,td):first-child { display:none; }
+body:has(.workbook-preview) .workbook-table:not(.moderator-view) :is(th,td).poe-doc-cell,
+body:has(.workbook-preview) .workbook-table:not(.moderator-view) th:nth-child(2) { width:100%; }
+body:has(.workbook-preview) .workbook-table .poe-doc-cell { padding:12px; vertical-align:top; }
+body:has(.workbook-preview) .workbook-table:not(.moderator-view) .poe-doc {
+  display:grid; grid-template-columns:minmax(0,1fr) 34px;
+  align-items:center; justify-content:stretch; gap:8px;
+}
+body:has(.workbook-preview) .workbook-table .poe-workbook-unit {
+  display:block; grid-column:1; grid-row:1; font-size:13px; font-weight:600;
+}
+body:has(.workbook-preview) .workbook-table .poe-doc-line,
+body:has(.workbook-preview) .workbook-table .poe-doc > .poe-file-actions { grid-column:2; grid-row:1; }
+body:has(.workbook-preview) .workbook-table:not(.moderator-view) .poe-review-actions {
+  grid-column:1 / -1; grid-row:2; width:100%; min-width:0;
+}
+body:has(.workbook-preview) .workbook-table .poe-review-actions .verdict {
+  display:inline-flex; max-width:100%; flex-wrap:wrap;
+}
+body:has(.workbook-preview) .workbook-table .poe-review-actions .v-seg { min-width:0; padding:6px 10px; font-size:12px; }
+
+/* The Item column already identifies each workbook. */
+.workbook-table .poe-doc-line > .fileinfo,
+.workbook-table .poe-doc-line > svg { display:none; }
+
+/* Keep the POE controls readable in the narrow workbook review rail. */
+body:has(.workbook-preview) .content-inner { padding:16px 14px 32px; min-width:0; }
+body:has(.workbook-preview) .poe-page-heading { margin-bottom:16px; }
+body:has(.workbook-preview) .poe-page-heading .page-title { font-size:23px; line-height:1.2; margin:0 0 8px; }
+body:has(.workbook-preview) .poe-page-heading .page-sub { font-size:12px; line-height:1.5; margin:0; }
+body:has(.workbook-preview) .poe-viewer {
+  display:grid; grid-template-columns:minmax(0,1fr) auto;
+  gap:8px; padding:12px; margin:0 0 12px; min-width:0; font-size:12px;
+}
+body:has(.workbook-preview) .poe-viewer > svg { display:none; }
+body:has(.workbook-preview) .poe-viewer > span { grid-column:1 / -1; min-width:0; line-height:1.4; }
+body:has(.workbook-preview) .poe-viewer .nice-select {
+  grid-column:1; width:100%; min-width:0; max-width:100%; flex:initial;
+}
+body:has(.workbook-preview) .poe-viewer .nice-select-btn { width:100%; min-width:0; min-height:34px; font-size:12px; }
+body:has(.workbook-preview) .poe-workflow-card { padding:14px; margin:12px 0; min-width:0; font-size:12px; line-height:1.5; }
+body:has(.workbook-preview) .poe-workflow-card > strong { display:block; font-size:14px; line-height:1.4; }
+body:has(.workbook-preview) .poe-workflow-card > p { margin:8px 0 12px; }
+body:has(.workbook-preview) .poe-workflow-card > small { display:block; margin-top:10px; font-size:11px; line-height:1.5; }
+body:has(.workbook-preview) .poe-workflow-card .delivery-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; width:100%; min-width:0; }
+body:has(.workbook-preview) .poe-workflow-card .delivery-actions .btn {
+  justify-content:center; width:100%; min-width:0; max-width:100%;
+  height:auto; min-height:34px; padding:7px 10px; white-space:normal; font-size:12px; line-height:1.4;
+}
+body:has(.workbook-preview) .poe-workflow-card .workflow-note { display:flex; flex-direction:column; align-items:stretch; min-width:0; }
+body:has(.workbook-preview) .poe-workflow-card .workflow-note-field { min-width:0; width:100%; }
+body:has(.workbook-preview) .workbook-list-heading { align-items:stretch; gap:6px; margin:12px 0; }
+body:has(.workbook-preview) .workbook-list-heading .mini-note { width:100%; font-size:11px; }
+body:has(.workbook-preview) .workbook-list-heading .btn { min-height:30px; padding:5px 8px; font-size:12px; }
+body:has(.workbook-preview) .poe-section-tabs { gap:4px; }
+body:has(.workbook-preview) .poe-section-tabs .tab { padding:8px 6px; font-size:12px; }
+.workbook-table .poe-file-actions > .poe-view { flex:0 0 30px; min-width:30px; }
+.workbook-table:not(.moderator-view) .poe-doc > .poe-review-actions {
+  order:-1;
+  justify-content:flex-start;
+  margin-left:0;
+}
+/* Saved and unopened workbooks share the same eye column. */
+body:not(:has(.workbook-preview)) .workbook-table .poe-doc {
+  display:grid;
+  grid-template-columns:max-content 30px;
+  justify-content:start;
+  align-items:center;
+  gap:8px;
+}
+body:not(:has(.workbook-preview)) .workbook-table .poe-doc > .poe-review-actions {
+  grid-column:1;
+  grid-row:1;
+  width:auto;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+  flex-wrap:wrap;
+}
+body:not(:has(.workbook-preview)) .workbook-table .poe-doc > .poe-doc-line,
+body:not(:has(.workbook-preview)) .workbook-table .poe-doc > .poe-file-actions {
+  display:flex;
+  align-items:center;
+  gap:0;
+  grid-column:2;
+  grid-row:1;
+  min-width:0;
+  width:30px;
+  margin:0;
+  padding:0;
+  justify-content:center;
+}
+.workbook-table .poe-file-actions {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:30px;
+  min-width:30px;
+  flex:0 0 30px;
+}
+
+/* Workbook review fills the screen; closing it reveals the POE list again. */
+.poe-preview-panel.workbook-preview {
+  left:0;
+  right:0;
+  width:100vw;
+  max-width:100vw;
+  min-width:0;
+  border-left:0;
+}
+
+/* Review at seventy percent width without bringing back the left controls. */
+.poe-preview-panel.workbook-preview {
+  left:auto;
+  width:70vw;
+  max-width:70vw;
+  box-shadow:0 0 0 100vmax var(--app-canvas);
+}
+@media (max-width:760px) {
+  .poe-preview-panel.workbook-preview { width:100vw; max-width:100vw; }
+}
+
+/* Review displays the workbook without learner editing or AI marking tools. */
+.learner-assessment-readonly .no-print { display:none !important; }
+.learner-unit-evidence .learner-assessment-review { margin-top:0; padding-top:0; border-top:0; }
+
+/* An actual backdrop masks the underlying page, including during loading. */
+.workbook-review-backdrop { position:fixed; inset:0; z-index:1199; background:var(--app-canvas,#fff); visibility:visible; }
+body:has(.workbook-preview) .app > .body,
+body:has(.workbook-preview) .app > .editing-layout { visibility:hidden; }
+body:has(.workbook-preview) .workbook-preview { visibility:visible; }

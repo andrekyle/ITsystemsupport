@@ -1,11 +1,12 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from "./supabase";
 import type { PoeDoc } from "../types";
 import { TENANT_ID } from "./tenant";
+import { localWorkbookFile } from "./localWorkbookFiles";
 
 /**
  * File handling: uploads go to the Supabase Storage "files" bucket when cloud
- * sync is configured (large files, shared across devices); in local-only mode
- * they fall back to inline data-URLs in localStorage.
+ * sync is configured. In local-only mode, workbook PDFs use IndexedDB and
+ * other uploads use inline data-URLs.
  */
 
 export const FILES_BUCKET = "files";
@@ -55,7 +56,7 @@ export async function userPrefix(): Promise<string> {
   return data.user?.id ? `${TENANT_ID}/${data.user.id}` : "local";
 }
 
-/** Upload a file and return its document record (path in cloud mode, data-URL locally). */
+/** Upload a file and return its cloud/local file path or inline data-URL. */
 export async function uploadFile(
   prefix: string,
   file: File,
@@ -89,8 +90,16 @@ export async function uploadFile(
           ? resolve()
           : reject(uploadFailure(xhr));
       xhr.onerror = () => reject(new Error("Network error during upload"));
+      xhr.timeout = 120000;
+      xhr.ontimeout = () => reject(new Error("The upload timed out. Check your connection and try again."));
       xhr.send(file);
     });
+    onProgress?.(100);
+    return { ...meta, path };
+  }
+  if (prefix.includes("/unit-workbook-")) {
+    const path = `local-workbook:${TENANT_ID}/${crypto.randomUUID()}`;
+    await localWorkbookFile(path, "write", file);
     onProgress?.(100);
     return { ...meta, path };
   }
@@ -102,6 +111,10 @@ export async function uploadFile(
 
 /** Resolve a viewable URL for a document (data-URL or a 1-hour signed URL). */
 export async function getFileUrl(doc: Pick<PoeDoc, "data" | "path">): Promise<string | null> {
+  if (doc.path?.startsWith("local-workbook:")) {
+    const file = await localWorkbookFile(doc.path, "read");
+    return file ? URL.createObjectURL(file) : null;
+  }
   if (doc.data) return doc.data;
   if (doc.path && supabase) {
     const { data, error } = await supabase.storage
@@ -114,6 +127,7 @@ export async function getFileUrl(doc: Pick<PoeDoc, "data" | "path">): Promise<st
 
 /** Fetch the document contents as a Blob (used for ZIP exports). */
 export async function getFileBlob(doc: Pick<PoeDoc, "data" | "path">): Promise<Blob | null> {
+  if (doc.path?.startsWith("local-workbook:")) return localWorkbookFile(doc.path, "read");
   if (doc.data) {
     try {
       return await (await fetch(doc.data)).blob();
@@ -130,6 +144,13 @@ export async function getFileBlob(doc: Pick<PoeDoc, "data" | "path">): Promise<B
 
 /** Trigger a browser download of the document. */
 export async function downloadDoc(doc: PoeDoc): Promise<void> {
+  if (doc.path?.startsWith("local-workbook:")) {
+    const url = await getFileUrl(doc);
+    if (!url) throw new Error("The local workbook file is unavailable.");
+    const link = document.createElement("a"); link.href = url; link.download = doc.name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
   if (doc.data) {
     const a = document.createElement("a");
     a.href = doc.data;
@@ -152,6 +173,7 @@ export async function downloadDoc(doc: PoeDoc): Promise<void> {
 
 /** Remove the stored object backing a document (no-op for inline data-URLs). */
 export async function deleteFile(path?: string): Promise<void> {
+  if (path?.startsWith("local-workbook:")) { await localWorkbookFile(path, "delete"); return; }
   if (path && supabase) {
     await supabase.storage.from(FILES_BUCKET).remove([path]).catch(() => {});
   }

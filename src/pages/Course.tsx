@@ -10,6 +10,7 @@ import { hasFormativeEvidence } from "../lib/academicEvidence";
 import { COURSE_BLURB, COURSE_META, MODULES, MODULE_FLOW, PROGRAMME_ABOUT, PROGRAMME_PURPOSE, TOTAL_UNITS, WHAT_YOULL_LEARN, findModule, findUnit, isSaqaUnit, usLabel } from "../data/course";
 import { activeCourseId, courseStorageKey, deleteCustomCourse } from "../data/courses";
 import { STANDARD_UNIT_TABS } from "../lib/unitTabs";
+import { unitRequiresLogbook } from "../lib/logbookRequirements";
 import { UnitTabButton } from "../components/UnitTabButton";
 import { useUnitTabLabels, useUnitTabLayout } from "../store";
 import { UnitCardBanner } from "../components/UnitCardBanner";
@@ -3887,7 +3888,8 @@ function UnitPageContent({
   }
 
   const tabs: { id: UnitTab; label: string; icon: string; show: boolean }[] = [
-    ...STANDARD_UNIT_TABS.map(item => ({ ...item, label: tabLabels[item.id] || item.label, show: item.id !== "memo" || isPrivileged })),
+    ...STANDARD_UNIT_TABS.map(item => ({ ...item, label: tabLabels[item.id] || item.label,
+      show: item.id === "logbook" ? unitRequiresLogbook(activeCourseId(), unitId, content) : item.id !== "memo" || isPrivileged })),
     ...(content?.editableDocuments ?? []).map(item => ({ id: `pdf-${item.id}` as UnitTab, label: tabLabels[`pdf-${item.id}`] || item.title, icon: "document", show: true })),
     ...(content?.customTabs ?? []).map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
     ...tabLayout.custom.map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),

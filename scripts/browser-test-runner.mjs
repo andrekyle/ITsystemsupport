@@ -11,13 +11,13 @@ function connect(url) {
     socket.addEventListener("error", reject, { once: true });
   });
 }
-function command(socket, method, params = {}) {
+function command(socket, method, params = {}, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     const id = ++requestId;
     const timeout = setTimeout(() => {
       socket.removeEventListener("message", receive);
       reject(new Error(`Browser command timed out: ${method}`));
-    }, 60000);
+    }, timeoutMs);
     function receive(event) {
       const message = JSON.parse(event.data);
       if (message.id !== id) return;
@@ -63,7 +63,7 @@ export async function runBrowserTest(dir, viewport, options = {}) {
         });
       }
       if (options.media) await command(page, "Emulation.setEmulatedMedia", { media: options.media });
-      await command(page, "Page.navigate", { url: pathToFileURL(join(dir, "index.html")).href });
+      await command(page, "Page.navigate", { url: options.url ?? pathToFileURL(join(dir, "index.html")).href });
       await new Promise(resolve => setTimeout(resolve, 200));
       const result = await command(page, "Runtime.evaluate", {
         expression: `new Promise(resolve => {
@@ -77,7 +77,7 @@ export async function runBrowserTest(dir, viewport, options = {}) {
           check();
         })`,
         awaitPromise: true, returnByValue: true,
-      });
+      }, options.timeoutMs ?? 60000);
       if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
       console.log(result.result.value.message);
       if (result.result.value.status !== "passed") process.exitCode = 1;

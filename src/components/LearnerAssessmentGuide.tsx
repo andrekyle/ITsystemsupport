@@ -1,4 +1,5 @@
 import type { Profile, ProgressState, WorkbookSpec } from "../types";
+import { useEffect } from "react";
 import { findUnit } from "../data/course";
 import { getContent } from "../data/content";
 import { useBuiltUnit } from "../lib/useBuiltUnit";
@@ -7,6 +8,7 @@ import { TemplateLearnerWorkbook } from "./TemplateLearnerWorkbook";
 import { GeneratedWorkbook } from "./GeneratedWorkbook";
 import { LearnerWorkbook } from "./LearnerWorkbook";
 import { Workbook114074 } from "./Workbook114074";
+import { Workbook8252 } from "./Workbook8252";
 import { WORKBOOK_10135 } from "../data/workbook10135";
 import { WORKBOOK_114050 } from "../data/workbook114050";
 import { WORKBOOK_114051 } from "../data/workbook114051";
@@ -25,8 +27,9 @@ const workbooks: Record<string, WorkbookSpec> = {
 };
 
 /** Display the selected learner's saved answers without writing to their progress. */
-export function LearnerAssessmentGuide({ learner, progress, unitId }: { learner: Profile; progress: ProgressState; unitId: string }) {
+export function LearnerAssessmentGuide({ learner, progress, unitId, onReady }: { learner: Profile; progress: ProgressState; unitId: string; onReady?: () => void }) {
   const built = useBuiltUnit(unitId);
+  useEffect(() => { onReady?.(); }, [unitId, progress, built, onReady]);
   const content = built?.content ?? getContent(unitId);
   const unit = findUnit(unitId)?.unit;
   const values = progress.units[unitId]?.logbook ?? {};
@@ -37,12 +40,11 @@ export function LearnerAssessmentGuide({ learner, progress, unitId }: { learner:
   if (uploaded && !uploaded.workbookTemplateBuilt) document = <PracticalTask document={uploaded} unitId={unitId} storagePrefix="learner-workbook." presentation="workbook" {...props} />;
   else if (unitId === "114046" && !uploaded) document = <LearnerWorkbook {...props} />;
   else if (unitId === "114074" && !uploaded) document = <Workbook114074 {...props} />;
+  else if (unitId === "8252" && !uploaded) document = <Workbook8252 {...props} />;
   else if (unit && workbook) document = <TemplateLearnerWorkbook workbook={workbook} unit={unit} source114076={unitId === "114076"} {...props} />;
   else if (unit && content?.workbook) document = <GeneratedWorkbook workbook={content.workbook} unit={unit} {...props} />;
   else document = <p>No assessment guide is available for this unit.</p>;
   return <section className="learner-assessment-review" aria-label={`${learner.name}'s Assessment Guide`}>
-    <h3>Assessment Guide — {learner.name}</h3>
-    <p className="mini-note">Saved learner answers. This view preserves the learner's work.</p>
     <fieldset disabled className="learner-assessment-readonly" ref={element => {
       if (element) element.querySelectorAll<HTMLElement>('[contenteditable]').forEach(item => item.contentEditable = "false");
     }}>{document}</fieldset>

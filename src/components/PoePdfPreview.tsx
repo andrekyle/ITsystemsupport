@@ -246,7 +246,7 @@ function PoePdfPage({
       const base = page.getViewport({ scale: 1 });
       const scale = width / base.width;
       const nextViewport = page.getViewport({ scale });
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
       const renderViewport = page.getViewport({ scale: scale * pixelRatio });
       const canvas = canvasRef.current;
       const context = canvas?.getContext("2d");
@@ -286,7 +286,8 @@ function PoePdfPage({
     }
     if (placementEnabled) {
       const markWidth = markKind === "cross" ? viewport.height * 0.0675 : viewport.width * 0.195;
-      const markHeight = viewport.height * 0.0675;
+      // Preserve the original width, but keep the tick's shape independent of page proportions.
+      const markHeight = markKind === "cross" ? markWidth : markWidth * 0.75;
       const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
       const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
       const screenPoints: [number, number][] = markKind === "cross" ? [
@@ -294,7 +295,7 @@ function PoePdfPage({
         [left + markWidth, top], [left, top + markHeight],
       ] : [
         [left, top + markHeight * 0.52],
-        [left + markWidth * 0.2, top + markHeight],
+        [left + markWidth * 0.3, top + markHeight],
         [left + markWidth, top],
       ];
       const points = screenPoints.map(([screenX, screenY]) => {

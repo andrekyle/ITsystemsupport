@@ -13,7 +13,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Icon } from "../icons";
-import type { PoeDoc, Profile } from "../types";
+import type { PoeDoc, Profile, ProgressState } from "../types";
+import { loadLearnerWorkbookProgress } from "../lib/learnerWorkbookProgress";
+import { supabase } from "../lib/supabase";
 import { canUpholdPoeResult } from "../lib/poeModeration";
 import { documentVersions } from "../lib/poeVersions";
 import { TrackerReportPage } from "./TrackerReport";
@@ -34,6 +36,7 @@ import {
 } from "../lib/directory";
 import { logAudit } from "../lib/audit";
 import { Avatar } from "../components/Avatar";
+import { FitSheet } from "../components/FitSheet";
 import { Ring } from "../components/Ring";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
@@ -75,12 +78,22 @@ const AssessmentGuideReview = lazy(() => import("../components/LearnerAssessment
 
 export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: Profile; logbookUnit?: string; initialLearnerId?: string }) {
   const [evidenceUnit, setEvidenceUnit] = useState(logbookUnit ?? MODULES[0]?.units[0]?.us ?? "");
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideRefresh, setGuideRefresh] = useState(0);
+  const [workbookBusy, setWorkbookBusy] = useState(false);
+  const [workbookProgress, setWorkbookProgress] = useState("");
+  const workbookRef = useRef<HTMLDivElement>(null);
+  const [workbookSelection, setWorkbookSelection] = useState<string | null>(null);
+  const [pendingWorkbook, setPendingWorkbook] = useState(false);
+  const replaceWorkbookSource = useRef(false);
+  const [guideLoad, setGuideLoad] = useState<{ learnerId: string; progress: ProgressState; loading: boolean; error?: string } | null>(null);
   const sections = logbookUnit
     ? POE_SECTIONS.filter(section => section.items.some(item => item.id === `unit-logbook-${logbookUnit}`))
       .map(section => ({ ...section, items: section.items.filter(item => item.id === `unit-logbook-${logbookUnit}`) }))
     : POE_SECTIONS;
-  const [selectedSection, setSelectedSection] = useState(sections[0]?.heading ?? "");
+  const [selectedSection, setSelectedSection] = useState(initialLearnerId
+    ? "Learner Workbook"
+    : sections[0]?.heading ?? "");
+  const guideOpen = selectedSection === "Learner Workbook";
   const assignments = useAssignments();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   const isSuper = isAdminRole(profile.role);
@@ -203,6 +216,22 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
   const canEdit = facilitatorCorrection || ((safeViewId === profile.id || isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && (!deliveryRecord || deliveryRecord.status === "draft"));
   const staffEvidenceUpload = canEdit && safeViewId !== profile.id;
   const readOnly = !canEdit;
+  useEffect(() => {
+    if (!guideOpen || viewing.role !== "Learner" || !(safeViewId === profile.id || isSuper || assignedToViewing)) return;
+    let alive = true;
+    const baseline = bestProgress(viewing, cloud);
+    setGuideLoad({ learnerId: safeViewId, progress: baseline, loading: !!supabase });
+    if (!supabase) return;
+    // Fetch this learner directly rather than relying on the bulk directory's
+    // row limit or the snapshot cached when the assessor first opened the page.
+    void loadLearnerWorkbookProgress(viewing, cloud).then(saved => {
+      if (alive) setGuideLoad({ learnerId: safeViewId, progress: saved, loading: false });
+    }).catch(error => {
+      if (alive) setGuideLoad({ learnerId: safeViewId, progress: baseline, loading: false,
+        error: error instanceof Error ? error.message : "The learner's saved workbook could not be loaded." });
+    });
+    return () => { alive = false; };
+  }, [guideOpen, safeViewId, profile.id, cloud, isSuper, assignedToViewing, guideRefresh]);
   const docs: Record<string, PoeDoc> = { ...sourceDocs, ...Object.fromEntries(Object.entries(viewReviews).flatMap(([key, review]) => [...(review.evidence ? [[key, review.evidence]] : []), ...Object.entries(review.evidenceFiles ?? {})])) };
   const reviewedCount = Object.values(viewReviews).filter((r) => !!r.status).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
@@ -258,6 +287,9 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
   useEffect(() => {
     setPendingModeration({});
     setModerationSubmitConfirmOpen(false);
+    setWorkbookSelection(null);
+    setPendingWorkbook(false);
+    setPreview(null);
   }, [viewing.id]);
 
   useEffect(() => {
@@ -265,6 +297,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setPreview(null);
+        setWorkbookSelection(null);
         setStampedPreview(null);
         setPlacingCheckmark(false);
         setPlacingComment(false);
@@ -293,7 +326,46 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
     };
   }, [preview?.url]);
 
-  async function previewDoc(doc: PoeDoc, itemId: string, versionDoc?: PoeDoc, documentKey = itemId) {
+  async function openWorkbookAssessment(replace = false) {
+    const itemId = `unit-workbook-${evidenceUnit}`;
+    const existing = docs[itemId];
+    if (existing && !replace) { await previewDoc(existing, itemId); return; }
+    if (!canReview || !workbookRef.current || guideLoad?.loading || guideLoad?.error || guideLoad?.learnerId !== safeViewId) return;
+    setWorkbookBusy(true); setError(null);
+    try {
+      const { workbookAssessmentPdf } = await import("../lib/workbookAssessmentPdf");
+      const source = workbookRef.current.querySelector<HTMLElement>(".learner-assessment-readonly");
+      if (!source) throw new Error("Wait for the completed workbook to load.");
+      const file = await workbookAssessmentPdf(source, viewing.name, evidenceUnit, setWorkbookProgress);
+      setWorkbookProgress("Uploading workbook PDF...");
+      const doc = await uploadFile(`shared/poe-workbooks/${canonicalViewId}/${itemId}`, file, percent => setWorkbookProgress(`Uploading workbook PDF... ${percent}%`));
+      setWorkbookProgress("Saving workbook record...");
+      await saveEvidenceVersion(profile, reviewLearnerId(itemId), itemId, doc, existing);
+      logAudit(profile, "poe.upload", `Saved completed workbook assessment copy for US ${evidenceUnit}`, { id: viewing.id, name: viewing.name });
+      await previewDoc(doc, itemId, undefined, itemId, true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The workbook assessment copy could not be created.");
+    } finally { setWorkbookBusy(false); setWorkbookProgress(""); }
+  }
+
+  async function selectWorkbook(unitId: string) {
+    if (stampBusy || workbookBusy) return;
+    if (annotationSource ? annotationDirty : pdfMarks.length || pdfComments.length) {
+      setError("Finish and save your annotations before opening another workbook."); return;
+    }
+    setEvidenceUnit(unitId); setWorkbookSelection(unitId); setError(null);
+    const itemId = `unit-workbook-${unitId}`;
+    // Check persisted evidence before deciding to build a copy: the table may
+    // still have an older review snapshot after an upload or cloud refresh.
+    const freshReviews = await refreshPoeReviews();
+    const saved = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
+    const existing = saved?.evidenceFiles?.[itemId] ?? saved?.evidence ?? docs[itemId];
+    if (existing && /-original-layout-v[23]\.pdf$/i.test(existing.name)) { setPendingWorkbook(false); await previewDoc(existing, itemId); }
+    else { replaceWorkbookSource.current = !!existing; setPreview(null); setPendingWorkbook(canReview); }
+  }
+
+  async function previewDoc(doc: PoeDoc, itemId: string, versionDoc?: PoeDoc, documentKey = itemId, useNewSource = false) {
     if (stampBusy) { setError("Wait for the current PDF to finish saving before opening another document."); return; }
     if (annotationSource ? annotationDirty : pdfMarks.length || pdfComments.length) {
       setError("Finish and save your annotations before switching versions.");
@@ -303,9 +375,22 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
     const freshReviews = await refreshPoeReviews();
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
-    const originalDoc = review?.evidenceFiles?.[documentKey] ?? (documentKey === itemId ? review?.evidence : undefined) ?? doc;
+    const refreshedDoc = review?.evidenceFiles?.[documentKey] ?? (documentKey === itemId ? review?.evidence : undefined);
+    const originalDoc = useNewSource || (itemId.startsWith("unit-workbook-") && /-original-layout-v[23]\.pdf$/i.test(doc.name) && !/-original-layout-v[23]\.pdf$/i.test(refreshedDoc?.name ?? ""))
+      ? doc : refreshedDoc ?? doc;
+    // Never reopen the retired text reconstruction as the current workbook,
+    // including through cloud refreshes or generic evidence-view controls.
+    if (!versionDoc && itemId.startsWith("unit-workbook-") && !/-original-layout-v[23]\.pdf$/i.test(originalDoc.name)) {
+      setEvidenceUnit(itemId.slice("unit-workbook-".length));
+      setWorkbookSelection(itemId.slice("unit-workbook-".length));
+      replaceWorkbookSource.current = true;
+      setPreview(null); setPendingWorkbook(canReview);
+      return;
+    }
     const matchingStamp = (review?.stampDocumentKey ?? itemId) === documentKey;
-    const displayDoc = versionDoc ?? (matchingStamp ? review?.moderationStamp ?? review?.assessmentStamp : undefined) ?? originalDoc;
+    const stampedDoc = !useNewSource && matchingStamp ? review?.moderationStamp ?? review?.assessmentStamp : undefined;
+    const safeStampedDoc = itemId.startsWith("unit-workbook-") && stampedDoc && !/-original-layout-v[23]/i.test(stampedDoc.name) ? undefined : stampedDoc;
+    const displayDoc = versionDoc ?? safeStampedDoc ?? originalDoc;
     let resolvedUrl: string | null;
     try {
       resolvedUrl = await previewUrl(displayDoc);
@@ -373,6 +458,9 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
       }
       if (effectiveRole === "Moderator" && (!review?.assessmentStamp || (review.stampDocumentKey ?? preview.itemId) !== preview.documentKey)) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
+      }
+      if (preview.itemId.startsWith("unit-workbook-") && effectiveRole === "Moderator" && !/-original-layout-v[23]/i.test(review?.assessmentStamp?.name ?? "")) {
+        throw new Error("The original workbook must be assessed before it can be stamped for moderation.");
       }
       const sourceDoc = annotationSource ?? rebuild?.source ?? (effectiveRole === "Moderator"
         ? review!.assessmentStamp!
@@ -876,27 +964,6 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
       )}
 
       {canBrowse && viewing.role === "Learner" && <TrackerReportPage key={safeViewId} profile={profile} learnerId={safeViewId} compact />}
-      {canBrowse && viewing.role === "Learner" && (isSuper || assignedToViewing) && <section className="card learner-unit-evidence">
-        <h2>{viewing.name}'s assessment evidence</h2>
-        <div className="unit-tab-manager-actions">
-          <Select ariaLabel="Learner evidence unit standard" value={evidenceUnit}
-            options={MODULES.flatMap(module => module.units).map(unit => ({value: unit.us, label: `${unit.us} — ${unit.title}`}))}
-            onChange={value => { setEvidenceUnit(value); setGuideOpen(false); }} />
-          <button type="button" className="btn ghost sm" onClick={() => setGuideOpen(open => !open)} aria-expanded={guideOpen}>View Assessment Guide</button>
-          <button type="button" className="btn ghost sm" onClick={() => {
-            const itemId = `unit-logbook-${evidenceUnit}`;
-            const section = POE_SECTIONS.find(section => section.items.some(item => item.id === itemId));
-            if (section) setSelectedSection(section.heading);
-            setGuideOpen(false);
-            const entry = Object.entries(docs).find(([key]) => key === itemId || key.startsWith(`${itemId}__`));
-            if (entry) void previewDoc(entry[1], itemId, undefined, entry[0]);
-            else setError(`No completed logbook PDF has been uploaded for ${viewing.name} in unit ${evidenceUnit}.`);
-          }}>View Logbook</button>
-        </div>
-        {guideOpen && <Suspense fallback={<p role="status">Loading Assessment Guide…</p>}>
-          <AssessmentGuideReview key={`${safeViewId}:${evidenceUnit}`} learner={viewing} progress={bestProgress(viewing, cloud)} unitId={evidenceUnit} />
-        </Suspense>}
-      </section>}
       {profile.role === "Super User" && deliveryRecord?.status === "moderated" && (
         <div className="poe-moderation-bar">
           <div><strong>Moderation finalised</strong><span>Reopen for the assigned moderator to revise the result. Saved document versions are retained.</span></div>
@@ -1015,7 +1082,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
             }}
           >
             <Icon name={sec.icon} size={14} />
-            {sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
+            {sec.heading === "Learner Workbook" ? "Learner Workbook" : sec.heading === "Unit logbooks" ? "Logbooks" : sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
             {sec.items.filter(item => filesFor(item.id).length > 0).length > 0 && (
               <span className="poe-tab-count poe-tooltip" data-tooltip={`${sec.items.filter(item => filesFor(item.id).length > 0).length} uploaded items in this section`}>
                 {sec.items.filter(item => filesFor(item.id).length > 0).length}
@@ -1024,6 +1091,12 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
           </button>
         ))}
       </div>
+
+      {guideOpen && <div className="workbook-list-heading">
+        <p className="mini-note">Select an eye to open a completed workbook on the right.</p>
+        <button type="button" className="btn ghost sm" disabled={workbookBusy || guideLoad?.loading} onClick={() => setGuideRefresh(value => value + 1)}>Refresh completed workbook</button>
+      </div>}
+      {guideOpen && guideLoad?.learnerId === safeViewId && guideLoad.error && <p role="alert">{guideLoad.error} Select Refresh completed workbook to try again.</p>}
 
       {sections.map((sec, index) => (
         <section key={sec.heading} role="tabpanel" id={`poe-panel-${index}`}
@@ -1035,7 +1108,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
             {sec.heading}
           </h2>
           <div className="card poe-table-card">
-            <table className={`data poe-table${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
+            <table className={`data poe-table${sec.heading === "Learner Workbook" ? " workbook-table" : ""}${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
               <thead>
                 <tr>
                   <th>Item</th>
@@ -1056,7 +1129,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
             let nextKey = item.id;
             for (let n = 2; used.has(nextKey); n++) nextKey = `${item.id}__${n}`;
             return (
-              <tr key={item.id}>
+              <tr key={item.id} className={item.id === `unit-workbook-${workbookSelection}` ? "workbook-selected-row" : undefined}>
                 <td className="poe-item-cell">
                 <div className="poe-item">
                   <span className={`status ${files.length ? "done" : "none"}`}>
@@ -1098,6 +1171,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                 </td>
                 <td className="poe-doc-cell">
                 <div className={`poe-doc${max > 1 ? " multi" : ""}${files.length > 1 ? " has-many-files" : ""}`}>
+                  {item.id.startsWith("unit-workbook-") && <span className="poe-workbook-unit">US {item.id.slice("unit-workbook-".length)}</span>}
                   {files.map(({ key, doc }) => (
                     <div className="poe-doc-line" key={key}>
                       <Icon name="document" size={17} />
@@ -1117,14 +1191,14 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                       {canDownload && (
                         <button
                           className="poe-view"
-                          onClick={() => void previewDoc(doc, item.id, undefined, key)}
+                          onClick={() => item.id.startsWith("unit-workbook-") ? void selectWorkbook(item.id.slice("unit-workbook-".length)) : void previewDoc(doc, item.id, undefined, key)}
                           data-tooltip="View document"
-                          aria-label={`View ${doc.name}`}
+                          aria-label={item.id.startsWith("unit-workbook-") ? `View workbook US ${item.id.slice("unit-workbook-".length)}` : `View ${doc.name}`}
                         >
                           <Icon name="eye" size={17} />
                         </button>
                       )}
-                      {canDownload && (
+                      {canDownload && !item.id.startsWith("unit-workbook-") && (
                         <button
                           className="poe-dl"
                           onClick={() => void downloadDoc(doc)}
@@ -1161,7 +1235,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                       })()}
                     </div>
                   ))}
-                  {canEdit && !readOnly && !facilitatorCorrection && files.length < max && (
+                  {!item.id.startsWith("unit-workbook-") && canEdit && !readOnly && !facilitatorCorrection && files.length < max && (
                     uploadingThis ? (
                       <div className="upload-progress" role="progressbar" aria-valuenow={uploadPct}>
                         <div className="track">
@@ -1178,10 +1252,14 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                       </button>
                     )
                   )}
-                  {files.length === 0 && !(canEdit && !readOnly) && (
+                  {files.length === 0 && item.id.startsWith("unit-workbook-") && canDownload && <span className="poe-file-actions"><button type="button" className="poe-view"
+                    disabled={workbookBusy || stampBusy || guideLoad?.loading}
+                    aria-label={`View workbook US ${item.id.slice("unit-workbook-".length)}`} data-tooltip="Open completed workbook"
+                    onClick={() => void selectWorkbook(item.id.slice("unit-workbook-".length))}><Icon name="eye" size={17} /></button></span>}
+                  {files.length === 0 && !item.id.startsWith("unit-workbook-") && !(canEdit && !readOnly) && (
                     <span className="muted">No document uploaded</span>
                   )}
-                  {canReview && files.length > 0 && (
+                  {canReview && (files.length > 0 || item.id.startsWith("unit-workbook-")) && (
                     <div className="poe-review-actions">
                       <VerdictSwitch
                         value={
@@ -1259,9 +1337,22 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
 
       <input ref={fileRef} type="file" aria-label={logbookUnit ? "Upload completed logbook PDF" : "Upload portfolio evidence"} accept={logbookUnit || pendingItem?.startsWith("unit-logbook-") ? ".pdf,application/pdf" : ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
 
+      {((guideOpen && workbookSelection) || preview?.itemId.startsWith("unit-workbook-")) && <div className="workbook-review-backdrop" aria-hidden="true" />}
+      {guideOpen && workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel workbook-preview learner-unit-evidence" aria-label="Completed workbook preview">
+        <header><strong>US {evidenceUnit} - Learner Workbook</strong>
+          <button type="button" className="poe-preview-close" aria-label="Close workbook preview" disabled={workbookBusy} onClick={() => { setWorkbookSelection(null); setPendingWorkbook(false); }}><Icon name="close" size={18} /></button>
+        </header>
+        {(workbookBusy || guideLoad?.loading) && <p role="status">{workbookProgress || "Loading saved workbook..."}</p>}
+        {error && <p role="alert">{error}</p>}
+        {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <div ref={workbookRef}><FitSheet width={980}><Suspense fallback={<p role="status">Loading workbook...</p>}>
+          <AssessmentGuideReview key={`${safeViewId}:${evidenceUnit}`} learner={viewing} progress={guideLoad.progress} unitId={evidenceUnit}
+            onReady={() => { if (pendingWorkbook && !workbookBusy) { setPendingWorkbook(false); const replace = replaceWorkbookSource.current; replaceWorkbookSource.current = false; void openWorkbookAssessment(replace); } }} />
+        </Suspense></FitSheet></div>}
+      </section>}
+
       {preview && (
         <section
-          className="poe-preview-panel"
+          className={`poe-preview-panel${preview.itemId.startsWith("unit-workbook-") ? " workbook-preview" : ""}`}
           role="region"
           aria-label={`Preview ${preview.doc.name}`}
         >
@@ -1428,6 +1519,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                   data-tooltip="Close"
                   onClick={() => {
                     setPreview(null);
+                    setWorkbookSelection(null);
                     setStampedPreview(null);
                     setPlacingCheckmark(false);
                     setPlacingComment(false);

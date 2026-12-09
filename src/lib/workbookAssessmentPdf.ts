@@ -1,0 +1,107 @@
+import html2canvas from "html2canvas";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+
+/** Capture the existing workbook pages; never rebuild or reflow them as text. */
+export async function workbookAssessmentPdf(source: HTMLElement, learner: string, unit: string, onProgress?: (message: string) => void): Promise<File> {
+  const stage = document.createElement("div");
+  // Preserve the learner screen's ancestor selectors (notably the compact
+  // .content workbook rules) instead of switching to the default print layout.
+  if (source.closest(".content")) stage.className = "content";
+  stage.style.cssText = "position:absolute;left:-20000px;top:0;width:980px;max-width:none;min-width:0;padding:0;margin:0;background:white;pointer-events:none;";
+  const clone = source.cloneNode(true) as HTMLElement;
+  clone.removeAttribute("disabled");
+  const originals = source.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input,textarea,select");
+  const copies = clone.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input,textarea,select");
+  originals.forEach((field, index) => {
+    const copy = copies[index];
+    if (!copy) return;
+    copy.value = field.value;
+    copy.disabled = false;
+    if (field instanceof HTMLInputElement && copy instanceof HTMLInputElement) {
+      copy.checked = field.checked;
+      copy.setAttribute("value", field.value);
+      copy.toggleAttribute("checked", field.checked);
+    }
+    if (field instanceof HTMLSelectElement && copy instanceof HTMLSelectElement) {
+      [...copy.options].forEach((option, optionIndex) => option.toggleAttribute("selected", field.options[optionIndex]?.selected ?? false));
+    }
+    if (field instanceof HTMLTextAreaElement) copy.textContent = field.value;
+  });
+  clone.querySelectorAll(".no-print,.document-actions,.document-signature-actions,.document-signature-file").forEach(node => node.remove());
+  clone.querySelectorAll<HTMLElement>(".sheet-fit,.sheet-fit-mid,.sheet-fit-inner").forEach(node => {
+    node.style.transform = "none";
+    node.style.height = "auto";
+    node.style.maxHeight = "none";
+    if (!node.classList.contains("sheet-fit-inner")) node.style.width = "auto";
+  });
+  stage.append(clone); document.body.append(stage);
+  try {
+    await document.fonts.ready;
+    await Promise.all([...clone.querySelectorAll("img")].map(async image => {
+      let url: string | undefined;
+      try {
+        const response = await fetch(image.currentSrc || image.src, { signal: AbortSignal.timeout(30000) });
+        if (!response.ok) throw new Error("Image unavailable");
+        url = URL.createObjectURL(await response.blob());
+        const bitmap = new Image(); bitmap.src = url; await bitmap.decode();
+        // SVG foreignObject images cannot load nested external resources. Embed
+        // decoded pixels so logos, scans and signatures survive the capture.
+        const canvas = document.createElement("canvas");
+        const ratio = Math.min(1, 2000 / Math.max(bitmap.naturalWidth, bitmap.naturalHeight));
+        canvas.width = Math.max(1, Math.round(bitmap.naturalWidth * ratio));
+        canvas.height = Math.max(1, Math.round(bitmap.naturalHeight * ratio));
+        canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        image.src = canvas.toDataURL("image/png"); await image.decode();
+      } catch { throw new Error("A workbook image could not be loaded. Please retry."); }
+      finally { if (url) URL.revokeObjectURL(url); }
+    }));
+    const candidates = [...clone.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page")];
+    const pages = candidates.filter(page => !candidates.some(other => other !== page && other.contains(page)));
+    if (!pages.length) throw new Error("The original workbook pages are not available yet. Refresh and try again.");
+    const sourceCandidates = [...source.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page")];
+    const sourcePages = sourceCandidates.filter(page => !sourceCandidates.some(other => other !== page && other.contains(page)));
+    // A fixed-position capture no longer participates in its document grid.
+    // Lock its measured paper dimensions before that change in positioning.
+    pages.forEach((page, index) => {
+      const original = sourcePages[index];
+      if (!original) return;
+      Object.assign(page.style, { width: `${original.offsetWidth}px`, height: `${original.offsetHeight}px`, minHeight: "0", boxSizing: "border-box" });
+    });
+    const pdf = await PDFDocument.create();
+    pdf.setTitle(`${learner} - US ${unit} completed workbook`);
+    pdf.setSubject("Original workbook layout with saved learner answers");
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    for (const page of pages) {
+      onProgress?.(`Preparing workbook page ${pages.indexOf(page) + 1} of ${pages.length}...`);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const pageWidth = page.offsetWidth;
+      const canvas = await html2canvas(page, { scale: 3, backgroundColor: "#ffffff", useCORS: true, foreignObjectRendering: true,
+        logging: false, windowWidth: 1400, windowHeight: 1000,
+        onclone: (doc, clonedPage) => {
+          // Serialize only this page, not every workbook page and the entire POE.
+          // Keep its ancestor chain so the original workbook CSS still applies.
+          let branch: Element = clonedPage;
+          while (branch.parentElement && branch !== doc.body) {
+            [...branch.parentElement.children].forEach(sibling => { if (sibling !== branch) sibling.remove(); });
+            branch = branch.parentElement;
+          }
+          doc.querySelectorAll<HTMLElement>(".sheet-fit-inner").forEach(node => node.style.transform = "none");
+          Object.assign(clonedPage.style, { position: "fixed", left: "0", top: "0", margin: "0", width: `${pageWidth}px`, transform: "none" });
+        } });
+      if (!canvas.width || !canvas.height) throw new Error("The workbook page could not be captured.");
+      const image = await pdf.embedPng(canvas.toDataURL("image/png"));
+      const width = 595.28, height = width * canvas.height / canvas.width;
+      const sheet = pdf.addPage([width, height]);
+      sheet.drawImage(image, { x: 0, y: 0, width, height });
+      // Keep filled responses searchable as well as visible in the page image.
+      const answers = [...page.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input,textarea,select")]
+        .filter(field => !(field instanceof HTMLInputElement && ["file", "hidden", "checkbox", "radio"].includes(field.type)))
+        .map(field => field.value).filter(Boolean).join("\n").replace(/[^\x20-\x7e\n]/g, " ");
+      if (answers) sheet.drawText(answers, { x: 1, y: 1, size: 1, opacity: 0, font, maxWidth: width - 2 });
+      canvas.width = 0; canvas.height = 0;
+    }
+    onProgress?.("Saving workbook PDF...");
+    const bytes = await pdf.save();
+    return new File([new Uint8Array(bytes).buffer], `US-${unit}-completed-workbook-original-layout-v3.pdf`, { type: "application/pdf" });
+  } finally { stage.remove(); }
+}
