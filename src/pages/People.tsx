@@ -52,7 +52,6 @@ import { cloudEnabled, makeHeadlessClient, supabase } from "../lib/supabase";
 import { TENANT_ID } from "../lib/tenant";
 import { updateRegisterSignatures } from "./Attendance";
 import {
-  deleteCloudProfile,
   fetchCloudDirectory,
   fetchCloudLearnerData,
   fetchCloudProgress,
@@ -2954,60 +2953,39 @@ function StudentDetail({
 
   async function removeUser() {
     setConfirmDelete(false);
-    // Sweep out every duplicate copy of this person across all cloud rows —
-    // when a learner has signed up more than once (e.g. on two devices), a
-    // single-row delete just gets resurrected by the other device's next
-    // sync. Match by any identity token so different ids for the same person
-    // still get cleaned up.
-    const targetKeys = new Set(identityKeys(student));
     try {
-      const dir = await fetchCloudDirectory();
-      if (dir) {
-        const seen = new Set<string>();
-        for (const p of dir.profiles) {
-          if (seen.has(p.id)) continue;
-          const matches =
-            p.id === student.id ||
-            identityKeys(p).some((k) => targetKeys.has(k));
-          if (!matches) continue;
-          const own = dir.owners[p.id];
-          if (!own) continue;
-          seen.add(p.id);
-          const err = await deleteCloudProfile(own, p.id);
-          if (err) {
-            setAlertMsg(err);
-            return;
-          }
-        }
+      let deletedIds = new Set([student.id]);
+      let deletedUserId: string | undefined;
+      let warning: string | undefined;
+      if (supabase) {
+        const { data, error } = await supabase.auth.getSession();
+        if (error || !data.session) throw new Error("Sign in again before deleting a user.");
+        const link = resolveCloudLink(student, cloud);
+        const response = await fetch("/api/delete-user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+          body: JSON.stringify({ owner: owner ?? link?.owner ?? data.session.user.id, profileId: cloudProfileId ?? link?.cloudId ?? student.id }),
+        });
+        const result = await response.json().catch(() => ({ error: "User deletion is unavailable on this server." }));
+        if (!response.ok || result.ok !== true) throw new Error(result.error || "The Supabase account could not be deleted.");
+        deletedIds = new Set([student.id, ...(result.deletedProfileIds ?? [])]);
+        deletedUserId = result.deletedUserId;
+        warning = result.warning;
       }
-    } catch {
-      /* offline / RLS: fall through to id-based delete below */
-    }
-    // Also handle the primary row (may be this account's own local copy or a
-    // cloud row that fetchCloudDirectory skipped because it's ours).
-    if (remote) {
-      if (owner) {
-        const err = await deleteCloudProfile(owner, student.id);
-        if (err) {
-          setAlertMsg(err);
-          return;
-        }
+      for (const p of loadProfiles()) {
+        if (deletedIds.has(p.id) || (deletedUserId && p.cloudUserId === deletedUserId)) deleteProfile(p.id);
       }
-    } else {
-      deleteProfile(student.id);
+      logAudit(viewer, "account.delete", supabase ? "Deleted Supabase login, private files and saved profile copies" : "Deleted local user", { id: student.id, name: student.name });
+      if (warning) {
+        setAlertMsg(warning);
+        onChanged();
+        return;
+      }
+      navigate({ page: "students" });
+      onChanged();
+    } catch (error) {
+      setAlertMsg(error instanceof Error ? error.message : "The user could not be deleted. Please retry.");
     }
-    // And drop any local copies that share the identity (protects against
-    // this account having accidentally stored a duplicate itself).
-    for (const p of loadProfiles()) {
-      if (p.id === student.id) continue;
-      if (identityKeys(p).some((k) => targetKeys.has(k))) deleteProfile(p.id);
-    }
-    logAudit(viewer, "account.delete", `Deleted the account and all its data`, {
-      id: student.id,
-      name: student.name,
-    });
-    navigate({ page: "students" });
-    onChanged();
   }
 
   return (
@@ -3272,8 +3250,7 @@ function StudentDetail({
           title="Delete this user?"
           message={
             <>
-              Delete <strong>{student.name}</strong>'s account and all their saved progress,
-              documents and notes? This cannot be undone.
+              Delete <strong>{student.name}</strong>'s Supabase login, private files and saved account data across all qualifications? They will no longer be able to sign in. This cannot be undone.
             </>
           }
           confirmLabel="Delete user"
