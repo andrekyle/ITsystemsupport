@@ -12869,11 +12869,6 @@ table.data tr.done-row .text-link {
   margin-top: 28px;
 }
 
-.attendance-page > .sheet-fit > .sheet-fit-mid {
-  position: relative;
-  left: var(--attendance-content-offset);
-}
-
 .sheet-fit-mid {
   margin: 0 auto;
   overflow: hidden;
@@ -21345,9 +21340,6 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 
 /* Attendance register heading and actions mirror the evidence-register visual language.
    These selectors are intentionally scoped to the attendance page only. */
-.attendance-page {
-  --attendance-content-offset: min(60px, 5.66%);
-}
 .attendance-page .attendance-register-banner {
   position: relative;
   display: flex;
