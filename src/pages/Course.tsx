@@ -14,6 +14,7 @@ import { unitRequiresLogbook } from "../lib/logbookRequirements";
 import { UnitTabButton } from "../components/UnitTabButton";
 import { useUnitTabLabels, useUnitTabLayout } from "../store";
 import { UnitCardBanner } from "../components/UnitCardBanner";
+import { ModuleTileGenerator } from "../components/ModuleTileGenerator";
 import { UnitLiveActions } from "../components/ModuleUnitsLive";
 import { CourseCreator } from "../components/CourseCreator";
 import { useInlineCourse } from "../components/useInlineCourse";
@@ -2341,6 +2342,8 @@ export function ModulePage({
         setActiveUnit(mod.units.length);
         inline.change(d => { d.modules[idx].units.push({ us: `new-${crypto.randomUUID().slice(0, 8)}`, title: "New unit standard", nqf: 5, credits: 0, dates: "", time: "" }); });
       }}><Icon name="plus" size={15} />Add unit standard</button>}
+      {inline.editing && <ModuleTileGenerator key={mod.id} module={mod} courseId={inline.course.id} caption={`Module ${idx + 1} · ${mod.name}`} disabled={inline.busy} onBusyChange={inline.metadataBusy}
+        onImage={(us, image) => inline.change(d => { const unit = d.modules[idx].units.find(item => item.us === us); if (unit) { unit.image = image; unit.imageIncludesText = true; } })} />}
       <div className={`module-unit-grid${activeCourseId() === "itss" && mod.id === "m1" ? " personal-development-grid" : ""}`}>
       {mod.units.map((u, ui) => {
         const st = unitStatus(progress, u.us);
