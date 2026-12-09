@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#002147" />
     <meta id="app-description" name="description" content="ITSS Learn — LMS for the National Certificate: IT System Support (SAQA 48573) learnership." />
     <link id="app-manifest" rel="manifest" href="/manifest.webmanifest?v=3" />
-    <link id="app-icon" rel="icon" type="image/png" href="/icons/icon-192.png" />
-    <link id="apple-touch-icon" rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link id="app-icon" rel="icon" type="image/png" sizes="32x32" href="/icons/eruditio-32.png?v=1" />
+    <link id="app-icon-svg" rel="icon" type="image/svg+xml" sizes="any" href="/icons/eruditio-favicon.svg?v=1" />
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="/icons/eruditio-180.png?v=1" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,6 +20,7 @@
           && new URLSearchParams(location.search).get("tenant") === "discovery";
         const isDiscovery = location.hostname === "itss-learn-discovery.vercel.app" || localDiscovery;
         if (!isDiscovery) return;
+        document.getElementById("app-icon-svg").remove();
         document.title = "Discovery Learn";
         document.getElementById("app-description").content = "Discovery Learn learning platform.";
         document.getElementById("app-manifest").href = "/manifest-discovery.webmanifest?v=7";
