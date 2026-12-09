@@ -656,28 +656,42 @@ export function StudentsPage({
   for (const p of cloudProfiles) {
     for (const key of identityKeys(p)) {
       const cur = cloudByKey.get(key);
-      if (!cur || newerLogin(p.lastLogin, cur.lastLogin)) cloudByKey.set(key, p);
+      const canonical = !!p.cloudUserId && cloud?.owners[p.id] === p.cloudUserId;
+      const currentCanonical = !!cur?.cloudUserId && cloud?.owners[cur.id] === cur.cloudUserId;
+      if (!cur || (canonical && !currentCanonical) ||
+        (canonical === currentCanonical && newerLogin(p.lastLogin, cur.lastLogin))) cloudByKey.set(key, p);
     }
   }
   const findCloudMatch = (p: Profile): Profile | undefined => {
     const byId = cloudById.get(p.id);
-    if (byId) return byId;
+    if (byId?.cloudUserId && cloud?.owners[byId.id] === byId.cloudUserId) return byId;
     for (const key of identityKeys(p)) {
       const hit = cloudByKey.get(key);
       if (hit) return hit;
     }
-    return undefined;
+    return byId;
   };
   const mergeFromCloud = (p: Profile): Profile => {
     const match = findCloudMatch(p);
     if (!match) return p;
     const patch: Partial<Profile> = {};
+    // An account owner's saved role supersedes an older directory snapshot.
+    if (p.id !== profile.id && match.cloudUserId && cloud?.owners[match.id] === match.cloudUserId) {
+      patch.role = match.role;
+      patch.staffRoles = match.staffRoles;
+    }
     if (newerLogin(match.lastLogin, p.lastLogin)) patch.lastLogin = match.lastLogin;
     if (!p.avatar && match.avatar) patch.avatar = match.avatar;
     if (!p.cloudUserId && match.cloudUserId) patch.cloudUserId = match.cloudUserId;
     return Object.keys(patch).length ? { ...p, ...patch } : p;
   };
-  const local = localRaw.map(mergeFromCloud);
+  const local = localRaw.filter(p => {
+    if (p.id === profile.id) return true;
+    const match = findCloudMatch(p);
+    // Retired/recreated accounts can share an email but have different profile
+    // IDs. Let the canonical cloud profile appear as a remote, editable account.
+    return !match?.cloudUserId || cloud?.owners[match.id] !== match.cloudUserId || match.id === p.id;
+  }).map(mergeFromCloud);
   const localIds = new Set(local.map((p) => p.id));
   // Filter out cloud copies that already appear locally (by id or any
   // identity token) so the same person doesn't show as two rows.
