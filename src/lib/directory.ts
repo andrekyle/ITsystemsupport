@@ -788,7 +788,12 @@ export async function updateCloudProfile(
   if (!profiles) return RLS_HINT;
   if (!profiles.some(p => p.id === profileId)) return "The saved profile was not found. Refresh the user list and try again.";
   const next = profiles.map((p) => (p.id === profileId ? { ...p, ...patch } : p));
-  return writeOwnerProfiles(owner, next);
+  const error = await writeOwnerProfiles(owner, next);
+  if (error || patch.role === undefined) return error;
+  const permission = await supabase!.rpc("sync_qualification_administrator", {
+    profile_owner: owner, profile_id: profileId,
+  });
+  return permission.error ? `The profile was saved, but qualification access could not be updated: ${permission.error.message}. Retry saving the account role.` : null;
 }
 
 /** Delete a profile (and its saved data) from another account's cloud storage.

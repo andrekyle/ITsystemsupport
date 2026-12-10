@@ -12,10 +12,10 @@ import { completeQualificationMetadata } from "../lib/completeQualificationMetad
 import { Select } from "./Select";
 import "./course-creator-progress.css";
 
-export function CourseCreator({ onClose }: { onClose: () => void }) {
+export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => void; initialPackId?: string }) {
   const packSelectId = useId();
   const { packs } = useOnboardingPacks();
-  const [packId, setPackId] = useState("");
+  const [packId, setPackId] = useState(initialPackId);
   const [draft, setDraft] = useState<QualificationDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

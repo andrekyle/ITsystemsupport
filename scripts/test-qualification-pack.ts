@@ -13,7 +13,7 @@ const original = globalThis.fetch;
 let mode = "valid"; let aiCalls = 0;
 globalThis.fetch = async (input, init) => {
   const url = String(input);
-  if (url.endsWith("/rpc/is_admin")) return Response.json(mode !== "forbidden");
+  if (url.endsWith("/rpc/can_manage_qualifications")) return Response.json(mode !== "forbidden");
   if (url.endsWith("/rpc/current_tenant")) return Response.json("tenant");
   if (url.includes("/shared_state?")) { assert.match(url, /tenant_id=eq.tenant/); return Response.json([{ value: JSON.stringify(mode === "missing" ? [] : [pack]) }]); }
   if (url.endsWith("/chat/completions")) {

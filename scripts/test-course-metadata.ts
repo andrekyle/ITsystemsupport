@@ -12,7 +12,7 @@ let mode = "valid";
 let aiCalls = 0;
 globalThis.fetch = async (input, init) => {
   const url = String(input);
-  if (url.includes("/rpc/is_admin")) return Response.json(mode !== "forbidden");
+  if (url.includes("/rpc/can_manage_qualifications")) return Response.json(mode !== "forbidden");
   if (url.includes("showUnitStandard")) {
     sourceUrls.push(url);
     return new Response(`Unit standard ${new URL(url).searchParams.get("id")}; ${"Source record metadata. ".repeat(20)}`);

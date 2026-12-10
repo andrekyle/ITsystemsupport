@@ -13,7 +13,7 @@ export default async function handler(request: Request): Promise<Response> {
   if (!/^Bearer\s+\S+$/.test(authorization)) return json({ error: "Sign in as an administrator to populate metadata." }, 401);
   let stage = "verifying administrator access";
   try {
-    const admin = await fetch(`${url}/rest/v1/rpc/is_admin`, { method: "POST", headers: { Authorization: authorization, apikey: anon, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(4_000) });
+    const admin = await fetch(`${url}/rest/v1/rpc/can_manage_qualifications`, { method: "POST", headers: { Authorization: authorization, apikey: anon, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(4_000) });
     if (!admin.ok || await admin.json() !== true) return json({ error: "Administrator access is required." }, 403);
     stage = "validating the metadata request";
     const raw = await request.text();

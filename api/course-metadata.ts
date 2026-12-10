@@ -14,7 +14,7 @@ export default async function handler(request: Request): Promise<Response> {
   const authorization = request.headers.get("authorization") ?? "";
   if (!/^Bearer\s+\S+$/.test(authorization)) return Response.json({ error: "Sign in as an administrator to generate a course." }, { status: 401 });
   try {
-    const admin = await fetch(`${url}/rest/v1/rpc/is_admin`, { method: "POST", headers: { Authorization: authorization, apikey: anon, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(4000) });
+    const admin = await fetch(`${url}/rest/v1/rpc/can_manage_qualifications`, { method: "POST", headers: { Authorization: authorization, apikey: anon, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(4000) });
     if (!admin.ok || await admin.json() !== true) return Response.json({ error: "Administrator access is required." }, { status: 403 });
     const raw = await request.text();
     if (raw.length > 24000) return Response.json({ error: "Request too large." }, { status: 413 });

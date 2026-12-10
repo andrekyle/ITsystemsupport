@@ -31,7 +31,7 @@ export default async function handler(request: Request): Promise<Response> {
   const model = selectAiModel(body.model, CONTENT_MODELS, env.OPENAI_UNIT_MODEL || "gpt-4.1-mini");
   if (!model) return Response.json({ error: "Choose a supported AI model." }, { status: 400 });
   try {
-    const admin = await fetch(`${url}/rest/v1/rpc/is_admin`, { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(5000) });
+    const admin = await fetch(`${url}/rest/v1/rpc/can_manage_qualifications`, { method: "POST", headers, body: "{}", signal: AbortSignal.timeout(5000) });
     if (!admin.ok || await admin.json() !== true) return Response.json({ error: "Administrator or super user access is required." }, { status: 403 });
   } catch { return Response.json({ error: "Could not verify administrator access." }, { status: 503 }); }
   // Keep the response open while AI reads the folder structure.

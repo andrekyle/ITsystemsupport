@@ -37,3 +37,15 @@ survive metadata refresh. Missing metadata comes from the parent standard, and
 review notes explain that its credits apply to the whole standard. Review the
 section allocations before saving to avoid counting those credits repeatedly.
 Qualification SAQA IDs still require a whole-number registration ID.
+
+Admin accounts can upload packs and select **Create course** on Qualification
+Packs, including on phones. Course import, SAQA metadata and tile generation
+use the tenant-scoped `can_manage_qualifications` permission. This does not
+promote an Admin to the designated Super User.
+
+Apply `supabase/migrations/20261210_qualification_administrators.sql` before
+deploying the API change. The migration seeds grants from Admin profiles saved
+in the Super User's account only. For an existing Admin held only in their own
+account, the Super User must save that account's Admin role in user management
+once. Future role saves grant or revoke qualification access automatically.
+Self-edited profile roles do not grant server permissions.

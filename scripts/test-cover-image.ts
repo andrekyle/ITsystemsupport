@@ -10,7 +10,7 @@ let mode = "ok";
 let calls = 0;
 const original = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
-  if (String(input).includes("is_admin")) return Response.json(allowed);
+  if (String(input).includes("can_manage_qualifications")) return Response.json(allowed);
   assert.equal(String(input), "https://api.openai.com/v1/images/generations");
   calls++;
   const body = JSON.parse(String(init?.body));

@@ -12,6 +12,7 @@ import {
 import { getFileBlob, getFileUrl, uploadFile } from "../lib/files";
 import { ConfirmModal, Modal } from "../components/Modal";
 import { Select } from "../components/Select";
+import { CourseCreator } from "../components/CourseCreator";
 import { Button } from "@fluentui/react-components";
 import {
   ArchiveRegular,
@@ -786,6 +787,7 @@ export function OnboardingPage({
 
   const [dialog, setDialog] = useState<{ pack: OnboardingPack | null } | null>(null);
   const [uploadDialog, setUploadDialog] = useState(false);
+  const [creatingCourse, setCreatingCourse] = useState(false);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [confirmPack, setConfirmPack] = useState<OnboardingPack | null>(null);
   const [confirmFile, setConfirmFile] = useState<OnboardingFile | null>(null);
@@ -913,6 +915,9 @@ export function OnboardingPage({
                   <Icon name="folder" size={14} />
                   Upload pack
                 </button>
+                {isAdminRole(profile.role) && <button className="btn ghost sm" disabled={!packs.length} onClick={() => setCreatingCourse(true)}>
+                  <Icon name="plus" size={14} /> Create course
+                </button>}
                 <button className="btn ghost sm" onClick={() => setDialog({ pack: null })}>
                   <Icon name="plus" size={14} />
                   New pack
@@ -989,6 +994,11 @@ export function OnboardingPage({
         </>
       )}
 
+      {open && isAdminRole(profile.role) && <div className="ob-toolbar">
+        <button className="btn ghost sm" onClick={() => setCreatingCourse(true)}>
+          <Icon name="plus" size={14} /> Create course
+        </button>
+      </div>}
       {open && (
         <PackExplorer
           key={open.id}
@@ -1028,6 +1038,7 @@ export function OnboardingPage({
         />
       )}
 
+      {creatingCourse && isAdminRole(profile.role) && <CourseCreator initialPackId={open?.id} onClose={() => setCreatingCourse(false)} />}
       {uploadDialog && (
         <UploadPackDialog
           busy={dialogBusy}
