@@ -29,4 +29,6 @@
 .instrument-answer-panel label { display:grid; gap:8px; margin:12px 0; font-size:13px; }
 .instrument-answer-panel textarea { box-sizing:border-box; width:100%; resize:vertical; border:1px solid var(--border-2); border-radius:6px; padding:10px; background:var(--surface); color:var(--ink); font-family:inherit; font-size:14px; line-height:1.5; }
 .instrument-feedback { margin-top:12px; padding:12px; background:var(--surface-2,#f4f7fa); border-radius:8px; }
+.instrument-marked-response { margin:12px 0; }
+.instrument-marked-response > button { margin-top:10px; }
 @media print { .instrument-document-page { break-before:page; border:0; } .instrument-toolbar { display:none; } }

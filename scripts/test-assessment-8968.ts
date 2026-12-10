@@ -36,7 +36,7 @@ let modelCalls=0; let score=4; let modelInput='';
 globalThis.fetch=async(input,init)=>{
  if(String(input).includes('/auth/v1/user'))return Response.json({id:'learner'});
  modelCalls++;modelInput=String(init?.body);
- return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({awarded:score,feedback:'Relevant answer with supporting reasons.'})}]}]});
+ return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({awarded:score,feedback:'Relevant answer with supporting reasons.',correctSegments:['clear diagrams','invented excerpt'],incorrectSegments:[]})}]}]});
 };
 const request=(body:object,auth=true)=>new Request('https://app.test/api/check-8968-assessment',{method:'POST',headers:auth?{Authorization:'Bearer test'}:{},body:JSON.stringify(body)});
 try {
@@ -48,8 +48,9 @@ try {
  assert.equal((await handler(request({...body,questionId:'sum-q2'}))).status,422);
  assert.equal(modelCalls,0);
  const result=await handler(request(body));assert.equal(result.status,200);
- assert.deepEqual(await result.json(),{awarded:4,maxMarks:4,feedback:'Relevant answer with supporting reasons.',provisional:true});
+ assert.deepEqual(await result.json(),{correctSegments:['clear diagrams'],incorrectSegments:[],awarded:4,maxMarks:4,feedback:'Relevant answer with supporting reasons.',provisional:true});
  assert(modelInput.includes('No official marking memorandum'));
+ score=0;const zero=await (await handler(request(body))).json();assert.deepEqual(zero.correctSegments,[],'Zero marks must never produce correct-answer ticks');
  score=5;assert.equal((await handler(request(body))).status,502);
 }finally{globalThis.fetch=originalFetch;}
 console.log('Passed: exact source hash, 20 pages, unique field geometry, qualification isolation, editable HTML escaping, authenticated marking, contextual evidence and score limits.');

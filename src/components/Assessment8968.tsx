@@ -3,11 +3,12 @@ import type { Profile } from '../types';
 import { instrument, instrumentAnswerKey, instrumentMarkKey } from '../lib/assessment8968';
 import { supabase } from '../lib/supabase';
 import { FitSheet } from './FitSheet';
+import { WorkbookMarkedAnswer, type WorkbookAnswerMark } from './WorkbookMarkedAnswer';
 import { Icon } from '../icons';
 import './assessment-8968.css';
 
 type Values = Record<string, string | boolean>;
-type Mark = { awarded: number; maxMarks: number; feedback: string; answer: string; context: string };
+type Mark = WorkbookAnswerMark & { answer: string; context: string };
 export function Assessment8968({ profile, values, onChange, onSave }: { profile: Profile; values: Values; onChange: (key: string, value: string | boolean) => void; onSave: () => Promise<void> }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -64,7 +65,8 @@ export function Assessment8968({ profile, values, onChange, onSave }: { profile:
         let mark: Mark | undefined; try { mark = JSON.parse(String(values[instrumentMarkKey(question.id)] || '')); } catch { /* No mark yet. */ }
         const current = mark && mark.answer === answerFor(question) && mark.context === value(`${question.id}-context`);
         return <section className="instrument-response" key={question.id}><h4>{question.label} <span>{question.marks} marks</span></h4>
-          {question.id==='a-q1'?<p>Complete all three Motivation cells on page 4. Include fact or opinion and your reason for each statement.</p>:<label>Your answer<textarea aria-label={`${question.label} answer`} rows={7} value={value(question.id)} onChange={event=>set(question.id,event.target.value)}/></label>}
+          {question.id==='a-q1'?<p>Complete all three Motivation cells on page 4. Include fact or opinion and your reason for each statement.</p>:!current&&<label>Your answer<textarea aria-label={`${question.label} answer`} rows={7} value={value(question.id)} onChange={event=>set(question.id,event.target.value)}/></label>}
+          {current&&<div className="instrument-marked-response"><WorkbookMarkedAnswer answer={answerFor(question)} result={mark!}/><button className="btn" onClick={() => onChange(instrumentMarkKey(question.id), '')}>Edit answer</button></div>}
           {question.requiresContext&&<label>Speech or advertisement transcript<textarea aria-label={`${question.label} transcript`} rows={4} value={value(`${question.id}-context`)} onChange={event=>set(`${question.id}-context`,event.target.value)}/></label>}
           <button className="btn" disabled={!!busy} onClick={()=>void check(question)}><Icon name="robot" size={16}/>{busy===question.id?'Checking...':'Check my answer'}</button>
           {current&&<div className="instrument-feedback" role="status"><strong>AI feedback: {mark!.awarded}/{mark!.maxMarks}</strong><p>{mark!.feedback}</p><small>Provisional mark · assessor review required</small></div>}
