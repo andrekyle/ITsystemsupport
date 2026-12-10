@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { parseFormDefinition, type FormAnswers, type FormDefinition, type FormPage } from "./formSchema";
 import { TENANT_ID } from "./tenant";
+import { pageStorageError } from "./pageStorageError";
 
 export interface SavedForm {
   id: string;
@@ -113,7 +114,7 @@ async function storePages(pages: FormPage[], ownerId: string, formId: string, up
     const blob = await (await fetch(src)).blob();
     const path = `${ownerId}/${formId}/${name}.${blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg"}`;
     const { error } = await client.storage.from(PAGE_BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false, cacheControl: "31536000" });
-    if (error) throw new Error("The page images could not be stored. Apply the form-pages SQL migration in Supabase (bucket form-pages), then retry.");
+    if (error) throw pageStorageError(error);
     uploaded.push(path);
     done += 1;
     onProgress?.(done, total);

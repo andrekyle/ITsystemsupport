@@ -2405,7 +2405,16 @@ export function usePlanSlides(us: string) {
     [us]
   );
 
-  return { slides, addSlide, removeSlide };
+  const replaceSlide = useCallback((index: number, doc: PoeDoc): boolean => {
+    const fresh = read<PoeDoc[]>(planSlidesKey(us), []);
+    if (!fresh[index]) return false;
+    const next = fresh.map((current, i) => i === index ? doc : current);
+    try { write(planSlidesKey(us), next); } catch { return false; }
+    setSlides(next);
+    return true;
+  }, [us]);
+
+  return { slides, addSlide, removeSlide, replaceSlide };
 }
 
 /** Course-wide fallback material: every facilitator upload across all unit

@@ -19,6 +19,7 @@ import { loadContentModel, loadPresentationModel, recordTokenUsage } from "../li
 import { UnitContentEditor, contentSections } from "./UnitContentEditor";
 import { Select } from "./Select";
 import { SlideViewer } from "./SlideViewer";
+import { PresentationEmptyState, PresentationPanel } from "./PresentationPanel";
 import { Icon } from "../icons";
 import "./unit-builder.css";
 import { courseScopedUnit } from "../lib/courseScope";
@@ -1076,6 +1077,7 @@ export function BuiltUnitDownloads({us,staff,onSaveChanges,savingChanges=false}:
   };
   const onPdf=async(file:File|undefined)=>{
     if(!file)return;
+    if(file.size>10*1024*1024){setError("PDF presentations must be 10 MB or smaller.");return;}
     if(!/\.pdf$/i.test(file.name)&&!file.type.includes("pdf")){setError("Upload a PDF export for the displayed course material. Upload the editable PowerPoint separately.");return;}
     setError("");setMessage("");setBusy("Uploading course material...");setUploadPct(0);
     try{
@@ -1108,26 +1110,22 @@ export function BuiltUnitDownloads({us,staff,onSaveChanges,savingChanges=false}:
     }catch(e){setError(e instanceof Error?e.message:"The presentation could not be removed.");}
     finally{setBusy("");}
   };
-  return <div className="built-course-material">
-    <h2 className="section-title"><span className="ico"><Icon name="play" size={20}/></span>Course material</h2>
-    <p className="muted" style={{marginTop:-6,marginBottom:14}}>Course material for this unit standard — displayed exactly as designed, like a PowerPoint presentation. Use the full screen button for presentation mode.</p>
-    <div className="deck-chips">
-      <button type="button" className="deck-chip active"><Icon name="presenter" size={15}/><span>{displayMaterial?.name.replace(/\.pdf$/i,"")||editableMaterial?.name.replace(/\.(ppt|pptx)$/i,"")||`US ${us} course material`}</span></button>
-    </div>
-    <div className="unit-builder-bar built-material-actions">
-      {staff&&onSaveChanges&&<button type="button" className="btn ghost save-only-icon" aria-label={savingChanges?"Saving changes":"Save changes without rebuilding unit files"} title={savingChanges?"Saving changes…":"Save changes only"} disabled={!!busy||savingChanges} onClick={()=>{setError("");setMessage("");void onSaveChanges().then(()=>setMessage("Changes saved. The unit files were not rebuilt.")).catch(e=>setError(e instanceof Error?e.message:"The changes could not be saved."));}}><Icon name="save" size={20}/></button>}
-      {displayMaterial&&<button type="button" className="btn ghost dl-sample plan-ppt" onClick={()=>void downloadDoc(displayMaterial).catch(()=>setError("The file could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Download this file</button>}
-      {editableMaterial&&<button type="button" className="btn ghost dl-sample plan-ppt" onClick={()=>void downloadDoc(editableMaterial).catch(()=>setError("The editable slides could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Editable slides (.pptx)</button>}
-      {staff&&<button type="button" className="btn ghost dl-sample plan-ppt" disabled={!!busy} onClick={()=>pdfRef.current?.click()}><Icon name="presenter" size={15}/>{displayMaterial?"Replace with my version (.pdf)":"Upload course material (.pdf)"}</button>}
-      {staff&&<button type="button" className="btn ghost dl-sample plan-ppt" disabled={!!busy} onClick={()=>editableRef.current?.click()}><Icon name="download" size={15}/>{editableMaterial?"Replace editable slides (.pptx)":"Upload editable slides (.pptx)"}</button>}
-      {staff&&(displayMaterial||editableMaterial)&&<button type="button" className="btn ghost dl-sample plan-ppt" disabled={!!busy} onClick={()=>setConfirmRemove(true)}><Icon name="close" size={14}/>Remove</button>}
-    </div>
+  return <PresentationPanel unitCode={us} title={displayMaterial?.name} actions={staff && <button type="button" className="btn solid" disabled={!!busy} onClick={()=>pdfRef.current?.click()}>
+    <Icon name="upload" size={16}/>{displayMaterial?"Replace presentation":"Upload presentation (.pdf)"}
+  </button>} toolbar={<>
+    {displayMaterial&&<button type="button" className="btn ghost sm" onClick={()=>void downloadDoc(displayMaterial).catch(()=>setError("The file could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Download PDF</button>}
+    {staff&&displayMaterial&&onSaveChanges&&<button type="button" className="btn ghost sm" disabled={!!busy||savingChanges} onClick={()=>{setError("");setMessage("");void onSaveChanges().then(()=>setMessage("Changes saved.")).catch(e=>setError(e instanceof Error?e.message:"The changes could not be saved."));}}><Icon name="save" size={15}/>{savingChanges?"Saving changes...":"Save changes"}</button>}
+    {staff&&(displayMaterial||editableMaterial)&&<button type="button" className="btn ghost sm danger-text" disabled={!!busy} onClick={()=>setConfirmRemove(true)}><Icon name="trash" size={15}/>Remove presentation</button>}
+  </>}>
     <input ref={pdfRef} type="file" hidden accept=".pdf,application/pdf" onChange={e=>{const file=e.target.files?.[0];e.target.value="";void onPdf(file);}}/>
     <input ref={editableRef} type="file" hidden accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={e=>{const file=e.target.files?.[0];e.target.value="";void onEditable(file);}}/>
-    {uploadPct!==null&&<div className="upload-progress plan-upload-progress" role="progressbar" aria-valuenow={uploadPct}><div className="track"><div className="fill" style={{width:`${uploadPct}%`}}/></div><span className="pct">Uploading... {uploadPct}%</span></div>}
-    {!displayMaterial&&<p className="muted built-material-empty">{staff?"Upload the PDF export of your slides to show the presentation here. You can also upload the editable PowerPoint source.":"No course material has been uploaded for this built unit yet."}</p>}
-    {displayMaterial&&(materialUrl?<SlideViewer src={materialUrl} allowDownload={staff}/>:<p className="muted">Loading course material...</p>)}
+    {uploadPct!==null&&<div className="upload-progress plan-upload-progress" role="progressbar" aria-label="Presentation upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct}><div className="track"><div className="fill" style={{width:`${uploadPct}%`}}/></div><span className="pct">Uploading {uploadPct}%</span></div>}
+    {displayMaterial?(materialUrl?<SlideViewer src={materialUrl} allowDownload={staff}/>:<p role="status">Loading presentation...</p>):<PresentationEmptyState staff={staff} hasSource={!!editableMaterial}/>}
+    {(staff||editableMaterial)&&<details className="presentation-source"><summary>PowerPoint source (optional)</summary><div className="presentation-source-actions">
+      {editableMaterial&&<><span>{editableMaterial.name}</span><button type="button" className="btn ghost sm" onClick={()=>void downloadDoc(editableMaterial).catch(()=>setError("The PowerPoint could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Download PowerPoint</button></>}
+      {staff&&<button type="button" className="btn ghost sm" disabled={!!busy} onClick={()=>editableRef.current?.click()}><Icon name="upload" size={15}/>{editableMaterial?"Replace source (.pptx)":"Add source (.pptx)"}</button>}
+    </div></details>}
     {(busy||message)&&<p role="status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
-    {confirmRemove&&<ConfirmModal title="Remove presentation?" message="Delete the uploaded course-material PDF and editable PowerPoint from this unit? This cannot be undone." confirmLabel="Remove presentation" danger busy={!!busy} onCancel={()=>setConfirmRemove(false)} onConfirm={()=>void removeMaterial()}/>}
-  </div>;
+    {confirmRemove&&<ConfirmModal title="Remove presentation?" message="Delete the uploaded presentation PDF and its optional PowerPoint source from this unit? This cannot be undone." confirmLabel="Remove presentation" danger busy={!!busy} onCancel={()=>setConfirmRemove(false)} onConfirm={()=>void removeMaterial()}/>}
+  </PresentationPanel>;
 }

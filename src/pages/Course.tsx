@@ -10,6 +10,7 @@ import { hasFormativeEvidence } from "../lib/academicEvidence";
 import { COURSE_BLURB, COURSE_META, MODULES, MODULE_FLOW, PROGRAMME_ABOUT, PROGRAMME_PURPOSE, TOTAL_UNITS, WHAT_YOULL_LEARN, findModule, findUnit, isSaqaUnit, usLabel } from "../data/course";
 import { activeCourseId, courseStorageKey, deleteCustomCourse } from "../data/courses";
 import { STANDARD_UNIT_TABS } from "../lib/unitTabs";
+import { PresentationEmptyState, PresentationPanel } from "../components/PresentationPanel";
 import { unitRequiresLogbook } from "../lib/logbookRequirements";
 import { UnitTabButton } from "../components/UnitTabButton";
 import { useUnitTabLabels, useUnitTabLayout } from "../store";
@@ -2868,7 +2869,7 @@ function UnitPageContent({
   const planFileRef = useRef<HTMLInputElement>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planUploadPct, setPlanUploadPct] = useState<number | null>(null);
-  const { slides: planSlides, addSlide: addPlanSlide, removeSlide: removePlanSlide } = usePlanSlides(unitId);
+  const { slides: planSlides, addSlide: addPlanSlide, removeSlide: removePlanSlide, replaceSlide: replacePlanSlide } = usePlanSlides(unitId);
   const { overrides: deckOverrides, setOverride: setDeckOverride } = useDeckOverrides(unitId);
   const deckReplaceRef = useRef<HTMLInputElement>(null);
   const [deckReplacePct, setDeckReplacePct] = useState<number | null>(null);
@@ -3764,9 +3765,10 @@ function UnitPageContent({
     setPlanUploadPct(0);
     try {
       const doc: PoeDoc = await uploadFile(`shared/planslides/${u.us}`, file, setPlanUploadPct);
-      if (!addPlanSlide(doc)) {
+      const currentIndex = activeDeck?.doc ? planSlides.indexOf(activeDeck.doc) : -1;
+      if (!(currentIndex >= 0 ? replacePlanSlide(currentIndex, doc) : addPlanSlide(doc))) {
         setPlanError("Storage is full — remove some uploaded files and try again.");
-      }
+      } else setDeckId(`upload-${doc.uploadedAt}-${doc.name}`);
     } catch {
       setPlanError("The file could not be uploaded — check your connection and try again.");
     }
@@ -6805,115 +6807,26 @@ function UnitPageContent({
         </>
       )}
 
-      {tab === "material" && isPrivileged && <div className="course-material-upload">
-        <button type="button" className="btn ghost" disabled={planUploadPct !== null} onClick={() => planFileRef.current?.click()}>
-          <Icon name="upload" size={16} />{planUploadPct !== null ? `Uploading ${planUploadPct}%` : "Upload course material (.pdf)"}
-        </button>
+      {tab === "material" && builtUnit && <BuiltUnitDownloads us={unitId} staff={isPrivileged} onSaveChanges={() => saveLessonToCloud(true)} savingChanges={savingLesson} />}
+      {tab === "material" && !builtUnit && <PresentationPanel unitCode={unitId} title={activeDeck?.name}
+        actions={isPrivileged && <button type="button" className="btn solid" disabled={planUploadPct !== null || deckReplacePct !== null} onClick={() => activeDeck?.builtinUrl ? deckReplaceRef.current?.click() : planFileRef.current?.click()}>
+          <Icon name="upload" size={16} />{activeDeck ? "Replace presentation" : "Upload presentation (.pdf)"}
+        </button>}
+        toolbar={<>
+          {decks.length > 1 && <Select ariaLabel="Choose presentation" value={activeDeck?.id ?? ""} options={decks.map(deck => ({ value: deck.id, label: deck.name }))} onChange={setDeckId} />}
+          {canDownloadShared && activeDeck?.doc && <button type="button" className="btn ghost sm" onClick={() => void downloadDoc(activeDeck.doc!).catch(() => setPlanError("The presentation could not be downloaded. Please retry."))}><Icon name="download" size={15} />Download PDF</button>}
+          {canDownloadShared && activeDeck?.url && <a className="btn ghost sm" href={activeDeck.url} download><Icon name="download" size={15} />Download PDF</a>}
+          {isPrivileged && activeDeck?.builtinUrl && <a className="btn ghost sm" href={activeDeck.builtinUrl.replace(/\.pdf$/i, ".pptx")} download><Icon name="download" size={15} />PowerPoint source</a>}
+        </>}>
         <input ref={planFileRef} type="file" accept=".pdf,application/pdf" hidden onChange={onPickPlanFile} />
-        <p className="mini-note">Upload a PDF up to {MAX_SLIDE_MB} MB. For PowerPoint slides, export as PDF first.</p>
-        {planUploadPct !== null && <div className="upload-progress" role="progressbar" aria-label="Course material upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={planUploadPct}>
-          <div className="track"><div className="fill" style={{ width: `${planUploadPct}%` }} /></div>
+        <input ref={deckReplaceRef} type="file" accept=".pdf,application/pdf" hidden onChange={onPickDeckReplacement} />
+        {(planUploadPct !== null || deckReplacePct !== null) && <div className="upload-progress plan-upload-progress" role="progressbar" aria-label="Presentation upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={planUploadPct ?? deckReplacePct ?? 0}>
+          <div className="track"><div className="fill" style={{ width: `${planUploadPct ?? deckReplacePct ?? 0}%` }} /></div><span className="pct">Uploading {planUploadPct ?? deckReplacePct ?? 0}%</span>
         </div>}
         {planError && <p role="alert" className="auth-error">{planError}</p>}
-      </div>}
-
-      {tab === "material" && builtUnit && <BuiltUnitDownloads us={unitId} staff={isPrivileged} onSaveChanges={() => saveLessonToCloud(true)} savingChanges={savingLesson} />}
-      {tab === "material" && decks.length > 0 && (
-        <>
-          <h2 className="section-title">
-            <span className="ico">
-              <Icon name="play" size={20} />
-            </span>
-            Course material
-          </h2>
-          <p className="muted" style={{ marginTop: -6, marginBottom: 14 }}>
-            Course material for this unit standard — displayed exactly as designed, like a
-            PowerPoint presentation. Use the full screen button for presentation mode.
-          </p>
-          <div className="deck-chips">
-            {decks.map((d) => (
-              <button
-                key={d.id}
-                className={`deck-chip${d.id === activeDeck?.id ? " active" : ""}`}
-                onClick={() => setDeckId(d.id)}
-              >
-                <Icon name="presenter" size={15} />
-                <span>{d.name}</span>
-              </button>
-            ))}
-          </div>
-          {activeDeck && (
-            <>
-              {canDownloadShared && activeDeck.doc && (
-                <button
-                  className="btn ghost dl-sample plan-ppt"
-                  onClick={() => void downloadDoc(activeDeck.doc!)}
-                >
-                  <Icon name="download" size={15} />
-                  Download this file
-                </button>
-              )}
-              {canDownloadShared && activeDeck.url && (
-                <a className="btn ghost dl-sample plan-ppt" href={activeDeck.url} download>
-                  <Icon name="download" size={15} />
-                  Download this file
-                </a>
-              )}
-              {isPrivileged && activeDeck.builtinUrl && (
-                <>
-                  <a
-                    className="btn ghost dl-sample plan-ppt"
-                    style={{ marginLeft: 10 }}
-                    href={activeDeck.builtinUrl.replace(/\.pdf$/i, ".pptx")}
-                    download
-                    title="Download the editable PowerPoint source of this deck"
-                  >
-                    <Icon name="download" size={15} />
-                    Editable slides (.pptx)
-                  </a>
-                  <button
-                    className="btn ghost dl-sample plan-ppt"
-                    style={{ marginLeft: 10 }}
-                    onClick={() => deckReplaceRef.current?.click()}
-                    title="Upload your edited version of this deck (export it as PDF first) — it replaces the built-in slides for everyone"
-                  >
-                    <Icon name="presenter" size={15} />
-                    Replace with my version (.pdf)
-                  </button>
-                  <input
-                    ref={deckReplaceRef}
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    style={{ display: "none" }}
-                    onChange={onPickDeckReplacement}
-                  />
-                  {deckReplacePct !== null && (
-                    <div className="upload-progress plan-upload-progress" role="progressbar" aria-valuenow={deckReplacePct}>
-                      <div className="track">
-                        <div className="fill" style={{ width: `${deckReplacePct}%` }} />
-                      </div>
-                      <span className="pct">Uploading… {deckReplacePct}%</span>
-                    </div>
-                  )}
-                  {deckReplaceError && (
-                    <div className="callout poe-error">
-                      <span className="ico">
-                        <Icon name="info" size={19} />
-                      </span>
-                      <span>{deckReplaceError}</span>
-                    </div>
-                  )}
-                </>
-              )}
-              {deckUrl ? (
-                <SlideViewer src={deckUrl} allowDownload={canDownloadShared} />
-              ) : (
-                <p className="muted">Loading course material…</p>
-              )}
-            </>
-          )}
-        </>
-      )}
+        {deckReplaceError && <p role="alert" className="auth-error">{deckReplaceError}</p>}
+        {activeDeck ? (deckUrl ? <SlideViewer key={activeDeck.id} src={deckUrl} allowDownload={canDownloadShared} /> : <p role="status">Loading presentation...</p>) : <PresentationEmptyState staff={isPrivileged} />}
+      </PresentationPanel>}
 
       {tab === "plan" && content?.lessonPlan && planData && (
         <>
