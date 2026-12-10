@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Profile } from '../types';
 import { instrument, instrumentAnswerKey, instrumentMarkKey } from '../lib/assessment8968';
 import { supabase } from '../lib/supabase';
@@ -9,25 +9,16 @@ import './assessment-8968.css';
 type Values = Record<string, string | boolean>;
 type Mark = { awarded: number; maxMarks: number; feedback: string; answer: string; context: string };
 export function Assessment8968({ profile, values, onChange, onSave }: { profile: Profile; values: Values; onChange: (key: string, value: string | boolean) => void; onSave: () => Promise<void> }) {
-  const [page, setPage] = useState(1);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [images, setImages] = useState<Record<number, string>>({});
   const latest = useRef(values); latest.current = values;
   const canAssess = ['Super User', 'Admin', 'Assessor', 'Moderator', 'Facilitator'].includes(profile.role);
-  const pageInfo = instrument.pages[page-1];
-  const questions = instrument.questions.filter(item => item.page === page);
   const value = (id: string) => String(values[instrumentAnswerKey(id)] ?? '');
   const set = (id: string, answer: string) => {
     latest.current = { ...latest.current, [instrumentAnswerKey(id)]: answer };
     onChange(instrumentAnswerKey(id), answer);
   };
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(pageInfo.src, { signal: controller.signal }).then(response => { if (!response.ok) throw Error('The assessment page could not be loaded.'); return response.text(); }).then(svg => setImages(current => ({ ...current, [page]: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` }))).catch(reason => { if (reason.name !== 'AbortError') setError(reason.message); });
-    return () => controller.abort();
-  }, [page, pageInfo.src]);
   const answerFor = (question: typeof instrument.questions[number], data = values) => question.fieldIds.map(id => String(data[instrumentAnswerKey(id)] ?? '')).join('\n\n');
   const check = async (question: typeof instrument.questions[number]) => {
     if (busy) return;
@@ -57,14 +48,18 @@ export function Assessment8968({ profile, values, onChange, onSave }: { profile:
   };
   return <section className="instrument-8968">
     <header className="instrument-toolbar"><div><h2>Assessment Guide · 8968</h2><p>Original 20-page assessment instrument · Qualification 67465</p></div><div><button className="btn" disabled={!!busy} onClick={() => void download()}><Icon name="download" size={16}/>Editable HTML</button><button className="btn" onClick={() => void onSave().then(() => setNotice('Answers saved.')).catch(() => setError('Answers could not be saved. Please retry.'))}>Save answers</button></div></header>
-    <nav className="instrument-navigation" aria-label="Assessment pages"><button className="btn" disabled={page===1} onClick={() => setPage(current => current-1)}>Previous</button><label>Page <select aria-label="Assessment page" value={page} onChange={event => setPage(Number(event.target.value))}>{instrument.pages.map(item => <option key={item.number} value={item.number}>{item.number} of 20</option>)}</select></label><button className="btn" disabled={page===20} onClick={() => setPage(current => current+1)}>Next</button></nav>
     {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-    <div className="instrument-workspace"><div className="instrument-paper-wrap"><FitSheet width={pageInfo.width}><div className="instrument-paper" style={{ width: pageInfo.width, height: pageInfo.height }} data-page={page}>
-      {images[page] ? <img className="instrument-original" src={images[page]} alt={`Original assessment instrument, page ${page}`} /> : <p role="status">Loading page {page}...</p>}
-      <div className="sr-only">{pageInfo.text}</div>
+    <style>{instrument.fontCss}</style>
+    <div className="instrument-document">{instrument.pages.map(pageInfo => {
+      const page = pageInfo.number;
+      const questions = instrument.questions.filter(item => item.page === page);
+      return <article className="instrument-document-page" key={page} aria-label={`Assessment page ${page}`}>
+    <div className="instrument-workspace"><div className="instrument-paper-wrap"><FitSheet width={pageInfo.width} expand><div className="instrument-paper" style={{ width: pageInfo.width, height: pageInfo.height }} data-page={page}>
+      <img className="instrument-original" src={pageInfo.src} alt="" aria-hidden="true" loading="lazy" onError={() => setError('Some page artwork could not load. Reload the guide to retry.')} />
+      <div className="instrument-html" dangerouslySetInnerHTML={{ __html: pageInfo.html }} />
       {instrument.fields.filter(field => field.page===page).map(field => <textarea key={field.id} aria-label={field.label} readOnly={field.role==='assessor'&&!canAssess} value={value(field.id)} onChange={event => set(field.id,event.target.value)} style={{left:field.x,top:field.y,width:field.width,height:field.height}} className={`instrument-field ${field.role==='assessor'?'assessor-field':''}`} />)}
     </div></FitSheet></div>
-    <aside className="instrument-answer-panel"><h3>Learner responses</h3><p>Answer fields and feedback are kept alongside the original page.</p>
+    <section className="instrument-answer-panel" aria-label={`Page ${page} answers and feedback`}>
       {questions.map(question => {
         let mark: Mark | undefined; try { mark = JSON.parse(String(values[instrumentMarkKey(question.id)] || '')); } catch { /* No mark yet. */ }
         const current = mark && mark.answer === answerFor(question) && mark.context === value(`${question.id}-context`);
@@ -78,7 +73,7 @@ export function Assessment8968({ profile, values, onChange, onSave }: { profile:
       })}
       {[7,10,15].includes(page)&&<label>Practical task preparation and evidence notes<textarea rows={8} aria-label={`Page ${page} practical evidence notes`} value={value(`p${page}-practical-notes`)} onChange={event=>set(`p${page}-practical-notes`,event.target.value)}/></label>}
       {![1,2,3,4,5,6,14,20].includes(page)&&<p className="instrument-assessor-note">Role-play, debate, meeting participation and presentation delivery require the assessor’s observation. The original checklists and signatures remain for the assessor to complete.</p>}
-      {questions.length===0&&<p>{page===1?'Complete your learner information on the cover.':'Read this page and complete any applicable fields.'}</p>}
-    </aside></div>
+    </section></div></article>;
+    })}</div>
   </section>;
 }

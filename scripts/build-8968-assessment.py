@@ -1,6 +1,9 @@
 """Reproduce the supplied instrument without rebuilding or reflowing its pages."""
 import hashlib
 import json
+import re
+import math
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import pymupdf
 
@@ -10,12 +13,66 @@ target.mkdir(parents=True, exist_ok=True)
 document = pymupdf.open(source)
 pages = []
 fields = []
+font_css = []
+seen_fonts = set()
 for index, page in enumerate(document):
     number = index + 1
-    # Glyph outlines retain the source fonts exactly, including rotated labels.
-    svg = page.get_svg_image(text_as_path=True)
+    # Source text becomes selectable HTML. Only artwork, rules and fills remain SVG.
+    html = ET.fromstring(re.sub(r'<img[^>]*>', '', page.get_text('html')))
+    for child in list(html):
+        if child.tag == 'img' or not ''.join(child.itertext()).strip():
+            html.remove(child)
+    # PDF HTML extraction flattens rotated text; restore its original baseline.
+    for block in page.get_text('dict')['blocks']:
+        for line in block.get('lines', []):
+            if abs(line['dir'][1]) < 0.01: continue
+            text = ''.join(span['text'] for span in line['spans']).strip()
+            span = next((span for span in line['spans'] if span['text'].strip()), None)
+            if not span: continue
+            paragraph = next((p for p in html if ''.join(p.itertext()).strip() == text), None)
+            if paragraph is None: continue
+            angle = math.degrees(math.atan2(line['dir'][1], line['dir'][0]))
+            paragraph.clear()
+            paragraph.set('style', f'left:{span["origin"][0]}px;top:{span["origin"][1]}px;line-height:{span["size"]}px;transform-origin:0 0;transform:rotate({angle}deg) translateY(-{span["size"]*.8}px)')
+            child = ET.SubElement(paragraph, 'span', {'style': f'font-family:Arial,sans-serif;font-size:{span["size"]}px;font-weight:{700 if span["flags"] & 16 else 400};color:#{span["color"]:06x}'})
+            child.text = text
+    for table_index, table in enumerate(page.find_tables().tables):
+        x0, y0, x1, y1 = table.bbox
+        element = ET.Element('table', {'aria-label': f'Page {number} table {table_index+1}', 'style': f'position:absolute;left:{x0}px;top:{y0}px;width:{x1-x0}px;height:{y1-y0}px'})
+        body = ET.SubElement(element, 'tbody')
+        for row in table.rows:
+            tr = ET.SubElement(body, 'tr')
+            for rect in row.cells:
+                if rect is None: continue
+                cx, cy, ex, ey = rect
+                td = ET.SubElement(tr, 'td', {'style': f'position:absolute;left:{cx-x0}px;top:{cy-y0}px;width:{ex-cx}px;height:{ey-cy}px'})
+                for paragraph in list(html):
+                    if paragraph.tag != 'p': continue
+                    style = paragraph.get('style', '')
+                    left = re.search(r'left:([\d.-]+)pt', style)
+                    top = re.search(r'top:([\d.-]+)pt', style)
+                    if left and top and cx-1 <= float(left[1]) < ex-1 and cy-1 <= float(top[1]) < ey-1:
+                        paragraph.set('style', re.sub(r'left:[\d.-]+pt', f'left:{float(left[1])-cx}px', re.sub(r'top:[\d.-]+pt', f'top:{float(top[1])-cy}px', style)))
+                        html.remove(paragraph)
+                        td.append(paragraph)
+        html.append(element)
+    content_html = ''.join(ET.tostring(child, encoding='unicode', method='html') for child in html).replace('pt;', 'px;').replace('pt"', 'px"')
+    for xref, ext, kind, name, resource, encoding in page.get_fonts():
+        name = name.split('+')[-1]
+        if name in seen_fonts or ext == 'n/a': continue
+        seen_fonts.add(name)
+        _, extension, _, data = document.extract_font(xref)
+        filename = f'{name}.{extension}'
+        (target / filename).write_bytes(data)
+        family = re.sub(r'-(BoldItalic|Bold|Italic)$', '', name)
+        font_css.append(f'@font-face{{font-family:"{family}";src:url("/assessments/67465/8968/{filename}");font-weight:{"700" if "Bold" in name else "400"};font-style:{"italic" if "Italic" in name else "normal"};}}')
+    artwork = pymupdf.open()
+    artwork.insert_pdf(document, from_page=index, to_page=index)
+    artwork[0].add_redact_annot(artwork[0].rect, fill=False)
+    artwork[0].apply_redactions(images=0, graphics=0, text=0)
+    svg = artwork[0].get_svg_image(text_as_path=True)
     (target / f'page-{number}.svg').write_text(svg, encoding='utf-8')
-    pages.append({'number': number, 'width': page.rect.width, 'height': page.rect.height, 'text': page.get_text(), 'src': f'/assessments/67465/8968/page-{number}.svg'})
+    pages.append({'number': number, 'width': page.rect.width, 'height': page.rect.height, 'text': page.get_text(), 'html': content_html, 'src': f'/assessments/67465/8968/page-{number}.svg'})
     if number not in [1, 4, 8, 9, 11, 12, 16, 17, 18, 19]:
         continue
     for table in page.find_tables().tables:
@@ -77,6 +134,6 @@ questions=[
  question('sum-q3','Summative · Question 3',14,8,texts[13].split('Question 3')[1]),
  question('sum-t2-plan','Summative · Task 2 presentation plan',15,8,texts[14].split('Task 2')[1].split('II.')[0]),
 ]
-manifest=dict(qualification='67465',unit='8968',sha256=hashlib.sha256(source.read_bytes()).hexdigest(),pages=pages,fields=fields,questions=questions)
+manifest=dict(qualification='67465',unit='8968',sha256=hashlib.sha256(source.read_bytes()).hexdigest(),fontCss='\n'.join(font_css),pages=pages,fields=fields,questions=questions)
 Path('src/data/assessment8968.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
-print(f'Generated {len(pages)} unchanged vector pages, {len(fields)} positioned fields and {len(questions)} written assessment groups.')
+print(f'Generated {len(pages)} HTML pages with original artwork, {len(fields)} positioned fields and {len(questions)} written assessment groups.')

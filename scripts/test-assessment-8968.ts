@@ -21,7 +21,9 @@ assert.equal((html.match(/class="paper"/g)||[]).length,20);
 assert(html.includes('&lt;/textarea&gt;&lt;script&gt;'));
 assert(html.includes('readonly'));
 assert(!html.includes('src="/assessments'));
-writeFileSync('artifacts/67465-8968-assessment.html',buildAssessment8968Html(svgs));
+const fonts=instrument.fontCss.replace(/url\("([^"]+)"\)/g,(_,path)=>`url("data:font/ttf;base64,${readFileSync('public'+path).toString('base64')}")`);
+writeFileSync('artifacts/67465-8968-assessment.html',buildAssessment8968Html(svgs,{},false,fonts));
+assert(html.includes('<table'));assert(html.includes('SECTION A'));assert(html.includes('source-html'));
 
 process.env.SUPABASE_URL='https://supabase.test';process.env.SUPABASE_ANON_KEY='test';process.env.OPENAI_API_KEY='test';
 const originalFetch=globalThis.fetch;
