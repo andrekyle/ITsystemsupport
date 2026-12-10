@@ -98,7 +98,7 @@ async function test() {
   tab('Assessment Instrument').click(); await tick();
   await waitFor(() => !!document.querySelector('.lw-cover'));
   assert(document.querySelector('.lw-cover h1')?.textContent === 'ASSESSMENT UPLOAD', 'Published guide uses the extracted cover title');
-  assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Extracted outcomes render as an editable workbook');
+  assert(document.querySelector('.lw-outcome-head strong')?.textContent === 'SPECIFIC OUTCOME 1.', 'Extracted outcomes render with one numbered heading');
   assert(document.querySelector('.lw-document textarea'), 'Published activities have learner answer fields');
   assert(!document.querySelector('iframe,object,embed'), 'The published assessment is app HTML');
   assert(!published.content.assessmentInstrumentDeleted, 'Publishing clears the deletion marker');
@@ -133,7 +133,7 @@ async function test() {
   learnerRoot.render(<UnitPage unitId="114076" profile={{ id: 'assessment-learner', name: 'Learner', role: 'Learner' } as any}
     progress={{ units: { '114076': { activities: {}, logbook: { 'learner-workbook.outcome-1.outcome-1-task-1.answer': 'My saved response' } } } } as any} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await waitFor(() => !!document.querySelector('.lw-outcome-head'));
-  assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
+  assert(document.querySelector('.lw-question')?.textContent?.includes('Retained activity'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
   assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input => input.value === 'My saved response'), 'Learner answers reload into the generated answer fields');
   assert(!document.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Learners cannot replace assessment content');
   assert(![...document.querySelectorAll('button')].some(item => item.textContent?.includes('Delete Assessment Instrument')), 'Learners cannot delete assessment content');

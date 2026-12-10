@@ -4482,9 +4482,6 @@ textarea:focus {
 .lw-template-114076 .lw-page[data-page="7"] .lw-outcome-head,
 .lw-template-114076 .lw-page[data-page="8"] .lw-outcome-head,
 .lw-template-114076 .lw-page[data-page="9"] .lw-outcome-head { border:1px solid #929ca8; background:#c7d8ee; text-align:center; }
-.lw-template-114076 .lw-page[data-page="7"] .lw-outcome-head>strong,
-.lw-template-114076 .lw-page[data-page="8"] .lw-outcome-head>strong,
-.lw-template-114076 .lw-page[data-page="9"] .lw-outcome-head>strong { display:none; }
 .lw-template-114076 .lw-outcome-head>b { font-size:17px; }
 .lw-template-114076 .lw-outcome-head>span { font-size:15px; font-weight:700; }
 .lw-template-114076 .lw-outcome-head ol { margin:0; padding:10px 16px 10px 32px; text-align:left; font-size:13px; line-height:1.5; }

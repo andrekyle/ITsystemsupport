@@ -221,8 +221,6 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
           {outcome.assessmentSection === "summative" && sections[outcomeIndex-1]?.assessmentSection !== "summative" && <header className="assessment-section-heading"><h2>SUMMATIVE ASSESSMENT</h2><p>Answer the following questions</p></header>}
           <div className="lw-outcome-head">
             <strong>SPECIFIC OUTCOME {outcome.specificOutcome}.</strong>
-            <b>{outcome.title}</b>
-            <span>Learning Outcomes</span>
             <ol>{outcome.learningOutcomes.map(item => <li key={item}>{item}</li>)}</ol>
           </div>
           {result && <div className="lw-ai-result"><Icon name="checkCircle" size={15} /><strong>AI mark: {result.awarded}/{result.maxMarks}</strong><span>{isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)}</span></div>}

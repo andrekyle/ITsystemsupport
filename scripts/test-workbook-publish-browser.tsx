@@ -65,7 +65,7 @@ async function test() {
   rememberUnitPack(packKey, publishedPack);
   root = render(learner);
   await tick();
-  assert(fixture.querySelector(".lw-outcome-head")?.textContent?.includes("Uploaded specific outcome"), "Published workbook content replaces the unit-specific built-in workbook");
+  assert(fixture.querySelector(".lw-question")?.textContent?.includes("Uploaded task text"), "Published workbook content replaces the unit-specific built-in workbook");
   assert(!fixture.querySelector(".workbook-114074"), "Do not render the old built-in workbook alongside the published replacement");
   flushSync(() => root.unmount());
 
