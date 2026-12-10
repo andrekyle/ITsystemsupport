@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { UnitPage } from '../src/pages/Course';
 import { rememberUnitPack } from '../src/lib/unitStorage';
+import { assessmentGuideLabel } from '../src/lib/assessmentGuideLabel';
 import { readBuiltUnit } from '../src/lib/builtUnits';
 import '../src/styles.css';
 
@@ -16,6 +17,7 @@ function tab(label: string) {
   assert(button, `Tab exists: ${label}`); return button;
 }
 async function test() {
+  assert(assessmentGuideLabel('Assessment Instrument') === 'Assessment Instrument', 'Legacy saved titles use current terminology');
   const originalFetch = window.fetch;
   let finishAi: (() => void) | undefined;
   let generationAttempts = 0;
@@ -34,11 +36,11 @@ async function test() {
   root.render(<UnitPage unitId="114059" profile={{ id: 'upload-tab-admin', name: 'Admin', role: 'Admin' } as any}
     progress={{ units: {} }} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await tick(); await tick();
-  tab('Assessment Guide').click(); await tick();
+  tab('Assessment Instrument').click(); await tick();
   const upload = document.querySelector<HTMLElement>('.unit-workbook-publish')!;
   assert(!document.querySelector('.unit-tab-empty'), 'Do not stack a redundant empty card above the app upload panel');
   assert(upload.querySelector('.assessment-upload-heading'), 'Assessment upload has an app heading');
-  const input = document.querySelector<HTMLInputElement>('[aria-label="Upload Assessment Guide PDF"]')!;
+  const input = document.querySelector<HTMLInputElement>('[aria-label="Upload Assessment Instrument PDF"]')!;
   assert(input, 'Assessment upload is available');
   const transfer = new DataTransfer(); transfer.items.add(new File(['%PDF-fixture'], 'assessment.pdf', { type: 'application/pdf' }));
   input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -48,15 +50,15 @@ async function test() {
   tab('Notes').click(); await tick();
   assert(getComputedStyle(panel).display === 'none', 'Upload panel is hidden on another tab');
   assert(input.isConnected, 'Uploader remains mounted after switching tabs');
-  tab('Assessment Guide').click(); await tick();
-  assert(document.querySelector('[aria-label="Upload Assessment Guide PDF"]') === input, 'Same upload instance is restored');
+  tab('Assessment Instrument').click(); await tick();
+  assert(document.querySelector('[aria-label="Upload Assessment Instrument PDF"]') === input, 'Same upload instance is restored');
   assert(input.disabled && panel.textContent?.includes('50%'), 'In-flight progress is preserved');
   tab('Notes').click(); await tick();
   state.finishConversion();
   await waitFor(() => !!finishAi);
   finishAi!();
   await waitFor(() => !!panel.querySelector('[role="alert"]'));
-  tab('Assessment Guide').click(); await tick();
+  tab('Assessment Instrument').click(); await tick();
   const retry = [...panel.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Retry generation');
   assert(retry, 'Failed extraction offers retry without selecting the PDF again');
   finishAi = undefined;
@@ -64,10 +66,10 @@ async function test() {
   await waitFor(() => !!finishAi);
   finishAi!();
   await waitFor(() => !!panel.querySelector('.unit-guide-save'));
-  tab('Assessment Guide').click(); await tick();
+  tab('Assessment Instrument').click(); await tick();
   assert(panel.textContent?.includes('Retained outcome'), 'Conversion and AI complete while away');
   assert(panel.querySelector<HTMLButtonElement>('.unit-guide-save')?.disabled === false, 'Prepared guide remains ready to publish');
-  tab('Notes').click(); await tick(); tab('Assessment Guide').click(); await tick();
+  tab('Notes').click(); await tick(); tab('Assessment Instrument').click(); await tick();
   assert(panel.textContent?.includes('Retained outcome'), 'Prepared results survive repeated tab switches');
   assert(state.conversionCalls === 1, 'Tab switches never restart processing');
   const latest = readBuiltUnit('114059')!;
@@ -96,7 +98,7 @@ async function test() {
   await waitFor(() => !!document.querySelector('.lw-outcome-head'));
   assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
   assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input => input.value === 'My saved response'), 'Learner answers reload into the generated answer fields');
-  assert(!document.querySelector('[aria-label="Upload Assessment Guide PDF"]'), 'Learners cannot replace assessment content');
+  assert(!document.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Learners cannot replace assessment content');
   learnerRoot.unmount(); window.fetch = originalFetch;
   document.body.dataset.result = 'passed';
   document.getElementById('result')!.textContent = 'PASS: Admin assessment extraction, review and publication; tab progress retained; editable cover, outcomes and answers; original PDF, presentation and concurrent edits preserved; no unrelated exports.';

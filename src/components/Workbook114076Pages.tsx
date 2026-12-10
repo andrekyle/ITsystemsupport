@@ -115,14 +115,14 @@ export function Workbook114076FinalPages({ field, values, onChange }: Omit<Props
       </tbody></table>
       <div className="lw-bar">LEARNER FEEDBACK &amp; COMMENTS</div>{text("learner-feedback", "Learner feedback and comments")}
       <div className="lw-bar">DECLARATION BY THE FACILITATOR</div>
-      <p>I {field("facilitator-declaration-name", "Facilitator name")} (Facilitator) hereby certify that I have examined the learner workbook and I am satisfied with the evidence provided by the learner.</p>
+      <p>I {field("facilitator-declaration-name", "Facilitator name")} (Facilitator) hereby certify that I have examined the assessment instrument and I am satisfied with the evidence provided by the learner.</p>
     </section>
     <section className="lw-page lw-114076-page lw-final-page" data-page="12">
       <div className="lw-bar">DECLARATION BY LEARNER</div>
       <p>I, {field("learner-declaration-name", "Learner name")} declare that I am satisfied that the feedback given to me by the Facilitator was relevant, sufficient and done in a constructive manner. I accept the assessment judgment and have no further questions relating to this particular assessment event.</p>
       <table className="lw-table lw-sign"><tbody><tr><th>Learner</th><td>{field("learner-final-signature", "Learner signature")}</td><th>Date</th><td>{field("learner-final-date", "Learner date")}</td><th>Facilitator</th><td>{field("facilitator-final-signature", "Facilitator signature")}</td><th>Date</th><td>{field("facilitator-final-date", "Facilitator date")}</td></tr></tbody></table>
       <div className="lw-bar">DECLARATION BY THE ASSESSOR</div>
-      <p>I {field("assessor-declaration-name", "Assessor name")} (Assessor) hereby certify that I have examined the learner workbook and I am satisfied with the Facilitator Judgment of this assessment.</p>
+      <p>I {field("assessor-declaration-name", "Assessor name")} (Assessor) hereby certify that I have examined the assessment instrument and I am satisfied with the Facilitator Judgment of this assessment.</p>
       <table className="lw-table lw-sign"><tbody><tr><th>Assessor</th><td>{field("assessor-final-signature", "Assessor signature")}</td><th>Date</th><td>{field("assessor-final-date", "Assessor date")}</td><th>Moderator</th><td>{field("moderator-final-signature", "Moderator signature")}</td><th>Date</th><td>{field("moderator-final-date", "Moderator date")}</td></tr></tbody></table>
     </section>
   </>;

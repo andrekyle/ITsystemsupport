@@ -17,7 +17,7 @@ const unitLogbookItems = [...new Map(C.modules.flatMap(module => module.units).m
   .filter(unit => unitRequiresLogbook(C.id, unit.us))
   .map(unit => ({ id: `unit-logbook-${unit.us}`, label: `Completed logbook (US ${unit.us}) — ${unit.title}` }));
 export const POE_SECTIONS = [...C.poeSections, {
-  heading: "Learner Workbook", icon: "book", multi: false,
+  heading: "Assessment Instrument", icon: "book", multi: false,
   items: [...new Map(C.modules.flatMap(module => module.units).map(unit => [unit.us, unit])).values()]
     .filter(unit => unit.us !== "HWSW" && unit.us !== "HWSW2")
     .map(unit => ({ id: `unit-workbook-${unit.us}`, label: `Completed workbook (US ${unit.us}) — ${unit.title}` })),

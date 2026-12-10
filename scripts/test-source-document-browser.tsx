@@ -20,7 +20,7 @@ async function pdfFile(blankSecondPage = false): Promise<File> {
     pdf.on("end", () => resolve(new File(chunks, "source.pdf", { type: "application/pdf" })));
     pdf.on("error", reject);
   });
-  pdf.font("Helvetica").text("Learner Workbook").text("Name:").text("1. Read.").text("Total: 10");
+  pdf.font("Helvetica").text("Assessment Instrument").text("Name:").text("1. Read.").text("Total: 10");
   pdf.addPage();
   if (!blankSecondPage) pdf.text("Sign-off").text("Date:").text("Total: 15").text("End.");
   pdf.end();
@@ -30,7 +30,7 @@ async function pdfFile(blankSecondPage = false): Promise<File> {
 export async function testSourceDocuments() {
   const pdfText = await importUnitSource(await pdfFile());
   assert(pdfText.split("\f").length === 2, "Both PDF pages must survive extraction.");
-  for (const text of ["Learner Workbook", "Name:", "1. Read.", "Total: 10", "Sign-off", "Date:", "Total: 15", "End."]) {
+  for (const text of ["Assessment Instrument", "Name:", "1. Read.", "Total: 10", "Sign-off", "Date:", "Total: 15", "End."]) {
     assert(pdfText.includes(text), `PDF extraction lost ${text}.`);
   }
   let rejected = false;
@@ -51,7 +51,7 @@ export async function testSourceDocuments() {
   assert(table?.kind === "table" && table.rows.length === 2 && table.rows[0][2] === "" && table.rows[1][0] === "Line one\nLine two", "Table rows, blank answers and cell line breaks must survive.");
 
   const source = [
-    "# Learner Workbook", "Name:", "C", "NYS", "1. Read.", "2. Write.",
+    "# Assessment Instrument", "Name:", "C", "NYS", "1. Read.", "2. Write.",
     "| Task | Marks | Answer |", "| --- | --- | --- |", "| Explain | 5 | |",
     "\f", "# Sign-off", "Total: 10", "Total: 15", '<img src="x" onerror="alert(1)">',
   ].join("\n");

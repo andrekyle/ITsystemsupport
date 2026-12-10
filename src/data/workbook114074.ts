@@ -1,6 +1,6 @@
 import type { WorkbookSpec } from "../types";
 
-/** Structured learner workbook for US 114074, using the approved Eruditio
+/** Structured assessment instrument for US 114074, using the approved Eruditio
  * workbook shell rather than the plain PDF text reconstruction. */
 export const WORKBOOK_114074: WorkbookSpec = {
   title: "DEMONSTRATE AN UNDERSTANDING OF DIFFERENT COMPUTER NETWORK ARCHITECTURES AND STANDARDS",

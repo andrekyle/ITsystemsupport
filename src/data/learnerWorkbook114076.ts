@@ -1,6 +1,6 @@
 import type { PracticalTaskDocument } from "../types";
 
-/** Learner workbook for US 114076, presented through the same editable document
+/** Assessment Instrument for US 114076, presented through the same editable document
  * renderer used by the 114046 workbook. The supplied PDF remains available as
  * the source download while these controls preserve learner answers in-app. */
 export const LEARNER_WORKBOOK_114076: PracticalTaskDocument = {

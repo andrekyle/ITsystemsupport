@@ -225,7 +225,7 @@ function SourceDocument({ document, unitId, profile, values, onChange, onSave, p
   const cover = pages[0] && workbookCover(pages[0]);
   return <>
     {workbook ? <div className="lw-workbook-actions source-workbook-actions no-print">
-      <div className="lw-workbook-actions-copy"><strong>Workbook tools</strong><span>Uploaded workbook converted to editable HTML. Answers save automatically; Save verifies your latest changes.</span></div>
+      <div className="lw-workbook-actions-copy"><strong>Assessment instrument tools</strong><span>Uploaded assessment instrument converted to editable HTML. Answers save automatically; Save verifies your latest changes.</span></div>
       <div className="lw-workbook-actions-controls"><DocumentActions name={document.title} onSave={onSave} /></div>
     </div> : <DocumentActions name={document.title} onSave={onSave} />}
     <article className={`source-document document-print-target${workbook ? " source-workbook lw-document" : ""}`}>

@@ -8,7 +8,7 @@ const answers: Record<string, string> = {
 };
 
 export const WORKBOOK_MEMO_114055: WorkbookMemoState = {
-  model: "114055 learner workbook and ethics/professionalism learning material",
+  model: "114055 assessment instrument and ethics/professionalism learning material",
   updatedAt: "2026-11-11T00:00:00.000Z",
   items: WORKBOOK_114055.outcomes.map(outcome => ({
     id: outcome.id, question: outcome.title, maxMarks: outcome.questions.reduce((sum, question) => sum + question.marks, 0),

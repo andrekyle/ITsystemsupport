@@ -91,9 +91,9 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
       .map(section => ({ ...section, items: section.items.filter(item => item.id === `unit-logbook-${logbookUnit}`) }))
     : POE_SECTIONS;
   const [selectedSection, setSelectedSection] = useState(initialLearnerId
-    ? "Learner Workbook"
+    ? "Assessment Instrument"
     : sections[0]?.heading ?? "");
-  const guideOpen = selectedSection === "Learner Workbook";
+  const guideOpen = selectedSection === "Assessment Instrument";
   const assignments = useAssignments();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
   const isSuper = isAdminRole(profile.role);
@@ -1082,7 +1082,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
             }}
           >
             <Icon name={sec.icon} size={14} />
-            {sec.heading === "Learner Workbook" ? "Learner Workbook" : sec.heading === "Unit logbooks" ? "Logbooks" : sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
+            {sec.heading === "Assessment Instrument" ? "Assessment Instrument" : sec.heading === "Unit logbooks" ? "Logbooks" : sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
             {sec.items.filter(item => filesFor(item.id).length > 0).length > 0 && (
               <span className="poe-tab-count poe-tooltip" data-tooltip={`${sec.items.filter(item => filesFor(item.id).length > 0).length} uploaded items in this section`}>
                 {sec.items.filter(item => filesFor(item.id).length > 0).length}
@@ -1108,7 +1108,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
             {sec.heading}
           </h2>
           <div className="card poe-table-card">
-            <table className={`data poe-table${sec.heading === "Learner Workbook" ? " workbook-table" : ""}${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
+            <table className={`data poe-table${sec.heading === "Assessment Instrument" ? " workbook-table" : ""}${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
               <thead>
                 <tr>
                   <th>Item</th>
@@ -1339,7 +1339,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
 
       {((guideOpen && workbookSelection) || preview?.itemId.startsWith("unit-workbook-")) && <div className="workbook-review-backdrop" aria-hidden="true" />}
       {guideOpen && workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel workbook-preview learner-unit-evidence" aria-label="Completed workbook preview">
-        <header><strong>US {evidenceUnit} - Learner Workbook</strong>
+        <header><strong>US {evidenceUnit} - Assessment Instrument</strong>
           <button type="button" className="poe-preview-close" aria-label="Close workbook preview" disabled={workbookBusy} onClick={() => { setWorkbookSelection(null); setPendingWorkbook(false); }}><Icon name="close" size={18} /></button>
         </header>
         {(workbookBusy || guideLoad?.loading) && <p role="status">{workbookProgress || "Loading saved workbook..."}</p>}

@@ -827,7 +827,7 @@ export function buildUnitContent(unit: UnitStandard, source: string, options: Bu
     logbook: logbookFromTopics(unit, topics),
     selfAssessment: selfAssessmentFromTemplate(goals.map(g => `I am able to ${g.charAt(0).toLowerCase()}${g.slice(1)}`), unit.us),
     lessonPlan: lessonPlanFromTemplate(unit, topics, options.minutes),
-    workbook: { title: "Learner Workbook", outcomes: workbookOutcomes },
+    workbook: { title: "Assessment Instrument", outcomes: workbookOutcomes },
   };
 }
 
@@ -847,7 +847,7 @@ export function validateUnitContent(content: UnitContent, requireComplete = true
   }
   if (requireComplete && (!content.logbook || !content.lessonPlan?.sections.length || !content.selfAssessment?.items.length)) throw new Error("Logbook, lesson plan and self assessment must all have content.");
   if (content.workbook) {
-    if (!nonempty(content.workbook.title) || !content.workbook.outcomes.length) throw new Error("The learner workbook needs a title and at least one specific outcome.");
+    if (!nonempty(content.workbook.title) || !content.workbook.outcomes.length) throw new Error("The assessment instrument needs a title and at least one specific outcome.");
     const outcomeIds = content.workbook.outcomes.map(outcome => outcome.id);
     if (outcomeIds.some(id => !nonempty(id)) || new Set(outcomeIds).size !== outcomeIds.length) throw new Error("Workbook outcomes need unique IDs.");
     const taskNumbers = content.workbook.outcomes.flatMap(outcome => outcome.questions.map(question => question.task));

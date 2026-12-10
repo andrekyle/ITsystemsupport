@@ -1,3 +1,4 @@
+import { restore9533Summative } from "../lib/assessmentSections";
 import { Assessment8968 } from "../components/Assessment8968";
 import { usesAssessment8968 } from "../lib/assessment8968";
 import { isAdminRole } from "../types";
@@ -13,6 +14,7 @@ import { COURSE_BLURB, COURSE_META, MODULES, MODULE_FLOW, PROGRAMME_ABOUT, PROGR
 import { activeCourseId, courseStorageKey, deleteCustomCourse } from "../data/courses";
 import { STANDARD_UNIT_TABS } from "../lib/unitTabs";
 import { PresentationEmptyState, PresentationPanel } from "../components/PresentationPanel";
+import { assessmentGuideLabel } from "../lib/assessmentGuideLabel";
 import { unitRequiresLogbook } from "../lib/logbookRequirements";
 import { UnitTabButton } from "../components/UnitTabButton";
 import { useUnitTabLabels, useUnitTabLayout } from "../store";
@@ -3022,7 +3024,10 @@ function UnitPageContent({
   const acts = { ...progress.units[u.us]?.activities };
   if (hasFormativeEvidence(progress.units[u.us])) acts["Formative Assessment"] = true;
   const baseContent: UnitContent = applyActivityOverrides(builtUnit?.content ?? getContent(u.us) ?? { lesson: [], exercises: [], assignments: [], quiz: [] }, lessonEdits.activityOverrides);
-  const content = inlineUnit ?? baseContent;
+  const selectedContent = inlineUnit ?? baseContent;
+  const content = COURSE_META.saqaId === "67465" && unitId === "9533" && selectedContent.workbook
+    ? { ...selectedContent, workbook: restore9533Summative(selectedContent.workbook) }
+    : selectedContent;
   const slideQuizDefinitions = useMemo(() => content?.lesson.map((section, si) => ({
     heading: section.heading,
     questions: lessonEdits.generatedQuizzes?.[si] ?? section.slideQuiz ?? [],
@@ -3892,7 +3897,7 @@ function UnitPageContent({
   }
 
   const tabs: { id: UnitTab; label: string; icon: string; show: boolean }[] = [
-    ...STANDARD_UNIT_TABS.map(item => ({ ...item, label: tabLabels[item.id] || item.label,
+    ...STANDARD_UNIT_TABS.map(item => ({ ...item, label: assessmentGuideLabel(tabLabels[item.id] || item.label),
       show: item.id === "logbook" ? unitRequiresLogbook(activeCourseId(), unitId, content) : item.id !== "memo" || isPrivileged })),
     ...(content?.editableDocuments ?? []).map(item => ({ id: `pdf-${item.id}` as UnitTab, label: tabLabels[`pdf-${item.id}`] || item.title, icon: "document", show: true })),
     ...(content?.customTabs ?? []).map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
@@ -4079,7 +4084,7 @@ function UnitPageContent({
       {/* Keep one uploader mounted across tab switches and first publication so
           conversion progress, the selected file and prepared activities survive. */}
       {isSuperUser && !inlineUnit && !originalAssessment8968 && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
-        <header className="assessment-upload-heading"><span className="assessment-upload-heading-icon"><Icon name="document" size={23}/></span><div><h2>{missingTabContent.workbook?"Create Assessment Guide":"Replace Assessment Guide"}</h2><p>Generate learner answer pages from your official PDF.</p></div></header>
+        <header className="assessment-upload-heading"><span className="assessment-upload-heading-icon"><Icon name="document" size={23}/></span><div><h2>{missingTabContent.workbook?"Create Assessment Instrument":"Replace Assessment Instrument"}</h2><p>Generate learner answer pages from your official PDF.</p></div></header>
         <LearnerWorkbookUpload key={unitId} unit={u} content={content} />
       </section>}
 

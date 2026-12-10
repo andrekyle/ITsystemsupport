@@ -10,7 +10,7 @@ const answers: Record<string, string> = {
 };
 
 export const WORKBOOK_MEMO_114051: WorkbookMemoState = {
-  model: "114051 learner workbook and technical practitioners meeting learning material",
+  model: "114051 assessment instrument and technical practitioners meeting learning material",
   updatedAt: "2026-11-11T00:00:00.000Z",
   items: WORKBOOK_114051.outcomes.map(outcome => ({ id: outcome.id, question: outcome.title, maxMarks: outcome.questions.reduce((sum, question) => sum + question.marks, 0), tasks: outcome.questions.map(question => ({ ...question, modelAnswer: answers[question.id] })), criteria: outcome.questions.map(question => ({ id: `${question.id}-criterion`, taskId: question.id, text: answers[question.id], marks: question.marks })) }))
 };

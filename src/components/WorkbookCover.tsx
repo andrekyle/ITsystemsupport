@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export function WorkbookCover({ title, metadata, children, number, sourcePage = false, label = "LEARNER WORKBOOK", className = "" }: {
+export function WorkbookCover({ title, metadata, children, number, sourcePage = false, label = "ASSESSMENT INSTRUMENT", className = "" }: {
   title: string;
   metadata: string[];
   children?: ReactNode;

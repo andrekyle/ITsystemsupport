@@ -79,7 +79,7 @@ export async function testPdfFirstBuilderUi() {
       assert(mode&&!mode.checked,"PDF-only mode must be the default, even when an older build has lesson source.");
       assert(!fixture.querySelector('textarea'),"Optional generation inputs must not clutter the default PDF flow.");
       assert(fixture.querySelector(".unit-build-step h3")?.textContent==="Convert PDFs to editable HTML","HTML conversion must be the first Build step.");
-      for(const label of ["Upload learner guide PDF","Upload practical task PDF","Upload learner workbook PDF"]){
+      for(const label of ["Upload learner guide PDF","Upload practical task PDF","Upload assessment instrument PDF"]){
         const input=fixture.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
         const transfer=new DataTransfer();
         transfer.items.add(file);
@@ -91,7 +91,7 @@ export async function testPdfFirstBuilderUi() {
       }
       const publish=fixture.querySelector<HTMLButtonElement>(".unit-build-action")!;
       assert(!publish.disabled&&publish.textContent==="Save editable HTML documents","All three HTML uploads must be publishable independently of lesson generation.");
-      assert(fixture.textContent?.includes("Learner Guide: 1 pages (HTML")&&fixture.textContent?.includes("Practical Task: 1 pages (HTML")&&fixture.textContent?.includes("Learner Workbook: 1 pages (HTML"),"Each source PDF must use the HTML importer.");
+      assert(fixture.textContent?.includes("Learner Guide: 1 pages (HTML")&&fixture.textContent?.includes("Practical Task: 1 pages (HTML")&&fixture.textContent?.includes("Assessment Instrument: 1 pages (HTML"),"Each source PDF must use the HTML importer.");
       flushSync(()=>mode.click());
       assert(fixture.querySelector<HTMLTextAreaElement>('textarea')?.value===oldSource,"Opting into lesson generation must retain the existing separate source text.");
       flushSync(()=>mode.click());
@@ -105,7 +105,7 @@ export async function testPdfFirstBuilderUi() {
 
 export async function testUnitPdfReplicas() {
   const files=[
-    ["SAQA-114046 -   Learner Workbook.pdf","Learner Workbook"],
+    ["SAQA-114046 -   Assessment Instrument.pdf","Assessment Instrument"],
     ["SAQA-114046   - Practical task.pdf","Practical Task"],
     ["SAQA -114046   - Learner Guide.pdf","Learner Guide"],
   ];

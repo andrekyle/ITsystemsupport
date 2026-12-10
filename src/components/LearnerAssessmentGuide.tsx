@@ -43,8 +43,8 @@ export function LearnerAssessmentGuide({ learner, progress, unitId, onReady }: {
   else if (unitId === "8252" && !uploaded) document = <Workbook8252 {...props} />;
   else if (unit && workbook) document = <TemplateLearnerWorkbook workbook={workbook} unit={unit} source114076={unitId === "114076"} {...props} />;
   else if (unit && content?.workbook) document = <GeneratedWorkbook workbook={content.workbook} unit={unit} {...props} />;
-  else document = <p>No assessment guide is available for this unit.</p>;
-  return <section className="learner-assessment-review" aria-label={`${learner.name}'s Assessment Guide`}>
+  else document = <p>No assessment instrument is available for this unit.</p>;
+  return <section className="learner-assessment-review" aria-label={`${learner.name}'s Assessment Instrument`}>
     <fieldset disabled className="learner-assessment-readonly" ref={element => {
       if (element) element.querySelectorAll<HTMLElement>('[contenteditable]').forEach(item => item.contentEditable = "false");
     }}>{document}</fieldset>

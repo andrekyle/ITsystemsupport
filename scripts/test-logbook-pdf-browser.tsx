@@ -82,7 +82,7 @@ async function test() {
   const answerKey = `learner-workbook.${outcome.id}.${question.id}.answer`;
   const reportOutcome = WORKBOOK_8252.outcomes[0], reportQuestion = reportOutcome.questions[0];
   localStorage.setItem("itss.progress.learner", JSON.stringify({units: {
-    [unit]: {activities: {}, logbook: {[answerKey]: "Learner's saved assessment guide answer"}},
+    [unit]: {activities: {}, logbook: {[answerKey]: "Learner's saved assessment instrument answer"}},
     "8252": {activities: {}, logbook: {[`learner-workbook.${reportOutcome.id}.${reportQuestion.id}.answer`]: "Completed business report from learner"}},
   }}));
   saveCourse({...activeCourse(), learnerIds: [learner.id]});
@@ -111,8 +111,8 @@ async function test() {
   assert(![...document.querySelectorAll("button")].some(el => el.textContent?.trim() === "Upload completed logbook PDF"), "Evidence upload locked during review");
   await reviews.saveEvidenceVersion(facilitator, learner.id, `unit-workbook-${unit}`, {...original, name: `US-${unit}-completed-workbook.pdf`});
   await render(assessor, unit, true);
-  await click("Open Assessment Guide and Logbook for Learner", true);
-  await until(() => document.querySelector('.poe-section-tabs [data-tooltip="Learner Workbook"]'), "Assessor opens learner workbook list");
+  await click("Open Assessment Instrument and Logbook for Learner", true);
+  await until(() => document.querySelector('.poe-section-tabs [data-tooltip="Assessment Instrument"]'), "Assessor opens assessment instrument list");
   const sectionTabs = document.querySelector(".poe-section-tabs")!;
   assert(!document.querySelector('[aria-label="Learner evidence unit standard"]'), "Workbook unit dropdown removed");
   assert(document.querySelector('[aria-label="View workbook US 8252"]'), "Other workbook units appear in the list with an eye");
@@ -167,7 +167,7 @@ async function test() {
   assert(greenLogoPixels > 30, "Original workbook logo remains visible in the assessment PDF");
   assert(layoutPdf.numPages > 3, "Original workbook page structure is preserved");
   await layoutPdf.cleanup();
-  assert((await text(workbookReview()!.evidence!)).includes("Learner's saved assessment guide answer"), "Assessment PDF includes the learner's saved response");
+  assert((await text(workbookReview()!.evidence!)).includes("Learner's saved assessment instrument answer"), "Assessment PDF includes the learner's saved response");
   await mark("Assessor", workbookReview);
   assert((await text(workbookReview()!.assessmentStamp!)).includes("ASSESSED AND VERIFIED"), "Workbook assessor stamp is saved");
   assert(![...document.querySelectorAll("button")].some(button => button.textContent?.includes("Create updated assessment copy")), "Workbook review has no rebuild control");
@@ -203,7 +203,7 @@ async function test() {
   const workbookText = await text(workbookReview()!.moderationStamp!);
   assert(workbookText.includes("ASSESSED AND VERIFIED") && workbookText.includes("INTERNALLY MODERATED"), "Workbook retains both assessor and moderator stamps");
   await click("Close PDF preview", true);
-  assert(loadProgress(learner.id).units[unit].logbook?.[answerKey] === "Learner's saved assessment guide answer", "Review and moderation preserve learner answers");
+  assert(loadProgress(learner.id).units[unit].logbook?.[answerKey] === "Learner's saved assessment instrument answer", "Review and moderation preserve learner answers");
   await render(learner); await click("View logbook.pdf", true);
   await until(() => document.querySelector(".poe-pdf-page-shell"), "Learner can view signed PDF");
   assert(!document.querySelector('[aria-label="Add moderator stamp"]'), "Signed learner copy is read-only");

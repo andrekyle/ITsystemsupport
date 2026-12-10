@@ -1,7 +1,7 @@
 import type { WorkbookSpec } from "../types";
 
-/** Structured learner workbook for US 8252, transcribed from the 16-page
- * source scan (SAQA-8252 Learner Workbook). Activity wording, marks and the
+/** Structured assessment instrument for US 8252, transcribed from the 16-page
+ * source scan (SAQA-8252 Assessment Instrument). Activity wording, marks and the
  * specific-outcome bullets are kept exactly as printed. */
 export const WORKBOOK_8252: WorkbookSpec = {
   title: "Writing business reports in Retail/Wholesale practices",

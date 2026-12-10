@@ -1,4 +1,5 @@
 import type { PoeDoc, UnitContent } from "../types";
+import { assessmentGuideLabel } from "./assessmentGuideLabel";
 import { unitPackSnapshot } from "./unitStorage";
 import { courseScopedUnit } from "./courseScope";
 import { layoutLessonSections } from "./lessonLayout";
@@ -210,6 +211,8 @@ function cleanLegacyGeneratedContent<T extends BuiltUnit | BuiltUnitVersion>(uni
   if (!content) return unit;
   const cleaned: UnitContent = {
     ...content,
+    workbook: content.workbook ? { ...content.workbook, title: assessmentGuideLabel(content.workbook.title) } : undefined,
+    learnerWorkbook: content.learnerWorkbook ? { ...content.learnerWorkbook, title: assessmentGuideLabel(content.learnerWorkbook.title) } : undefined,
     lesson: layoutLessonSections(content.lesson),
     evaluation: content.evaluation,
     lessonPlan: isLegacyGeneratedLessonPlan(content.lessonPlan, unit.planSource) ? lessonPlanTemplate(us, content) : content.lessonPlan,

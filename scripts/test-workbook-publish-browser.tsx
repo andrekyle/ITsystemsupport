@@ -13,7 +13,7 @@ const learner: Profile = { id: "workbook-publish-test", name: "Test learner", ro
 const admin: Profile = { ...learner, role: "Super User" };
 const content: UnitContent = {
   lesson: [], exercises: [], assignments: [], quiz: [],
-  workbook: { title: "Learner Workbook", outcomes: [] },
+  workbook: { title: "Assessment Instrument", outcomes: [] },
 };
 const packKey = "itss.unitbuilder.114074.shared";
 const render = (profile: Profile) => {
@@ -33,17 +33,17 @@ async function test() {
   localStorage.setItem("itss.unittab", "workbook");
   let root = render(learner);
   await tick();
-  assert(Array.from(fixture.querySelectorAll('[role="tab"]')).some(node => node.textContent?.includes("Learner Workbook")), "114074 Learner Workbook tab is available again");
+  assert(Array.from(fixture.querySelectorAll('[role="tab"]')).some(node => node.textContent?.includes("Assessment Instrument")), "114074 Assessment Instrument tab is available again");
   assert(fixture.querySelector(".workbook-114074"), "114074 built-in workbook still renders before a replacement is published");
-  assert(!fixture.querySelector('[aria-label="Upload Learner Workbook PDF"]'), "Learners do not see the administrator upload control");
+  assert(!fixture.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), "Learners do not see the administrator upload control");
   flushSync(() => root.unmount());
 
   root = render(admin);
   await tick();
   if (window.innerWidth < 600) {
-    assert(!fixture.querySelector('[aria-label="Upload Learner Workbook PDF"]'), "Phone view keeps its existing editor restrictions");
+    assert(!fixture.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), "Phone view keeps its existing editor restrictions");
   } else {
-    assert(fixture.querySelector('[aria-label="Upload Learner Workbook PDF"]'), "Administrators can upload a replacement workbook even when the unit already has one");
+    assert(fixture.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), "Administrators can upload a replacement workbook even when the unit already has one");
   }
   flushSync(() => root.unmount());
 

@@ -98,7 +98,7 @@ export async function testUnitHtml() {
   return withHtmlAi(async calls=>{
     const originalFetch=globalThis.fetch;
     const results=[];
-    for(const name of ["SAQA-114046 -   Learner Workbook.pdf","SAQA-114046   - Practical task.pdf","SAQA -114046   - Learner Guide.pdf"]){
+    for(const name of ["SAQA-114046 -   Assessment Instrument.pdf","SAQA-114046   - Practical task.pdf","SAQA -114046   - Learner Guide.pdf"]){
       const response=await originalFetch("/"+encodeURIComponent(name));
       assert(response.ok,"Source PDF missing.");
       const file=new File([await response.blob()],name,{type:"application/pdf"});
@@ -133,7 +133,7 @@ export async function testUnitHtml() {
         assert(!host.querySelector(".replica-page > img"),"No whole-page image fallback.");
         if(name.includes("Workbook")){
           const vertical=host.querySelector<HTMLElement>(".rp-text[data-rotation]");
-          assert(vertical?.textContent?.includes("LEARNER WORKBOOK"),"The vertical source title must remain rotated HTML text, not an image.");
+          assert(vertical?.textContent?.includes("ASSESSMENT INSTRUMENT"),"The vertical source title must remain rotated HTML text, not an image.");
           await new Promise(resolve=>setTimeout(resolve,100));
           const text=vertical.getBoundingClientRect();
           const page=vertical.closest(".replica-page")!.getBoundingClientRect();

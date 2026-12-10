@@ -428,7 +428,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
           </button>
           {!assessmentOnly && <span>{row.learner.cohortId || "No cohort"}</span>}
           <button type="button" className="btn ghost sm" onClick={() => setEvidenceFor(row.learner.id)}
-            aria-label={`Open Assessment Guide and Logbook for ${row.learner.name}`}>Assessment Guide &amp; Logbook</button>
+            aria-label={`Open Assessment Instrument and Logbook for ${row.learner.name}`}>Assessment Instrument &amp; Logbook</button>
         </td>
         {assessmentOnly ? <>
           <td><span className={`workflow-chip ${workflowStatus}`}>{statusLabel[workflowStatus as DeliveryWorkflowStatus]}</span><span>{row.analytics.poeDone} evidence item{row.analytics.poeDone === 1 ? "" : "s"} · {assessedItems.length} assessed</span></td>

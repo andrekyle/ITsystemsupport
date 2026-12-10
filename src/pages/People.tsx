@@ -2458,7 +2458,7 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
               );
             })}
             {savedWorkbook.length > 0 && <details className="exercise-answers">
-              <summary className="attempt-row acad"><Icon name="book" size={17} /><span className="sc">Saved learner workbook</span><span className="chip done">{savedWorkbook.length} answers</span></summary>
+              <summary className="attempt-row acad"><Icon name="book" size={17} /><span className="sc">Saved assessment instrument</span><span className="chip done">{savedWorkbook.length} answers</span></summary>
               {savedWorkbook.map(row => <section className="workbook-learner-answer" key={row.key}>
                 <strong>{row.question}</strong><div className="workbook-learner-answer-text">{row.answer}</div>
                 {row.mark ? <p>Saved mark: {row.mark.awarded}/{row.mark.maxMarks} ? {row.mark.feedback}</p> : <p>No mark recorded.</p>}
@@ -2492,7 +2492,7 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
               </div>
             )}
             {workbookAnswers.length > 0 && <details className="exercise-answers">
-              <summary className="attempt-row acad"><Icon name="book" size={17} /><span className="sc">Learner workbook answers and model answers</span><span className="cell"><span className="chip done">{workbookAnswers.length} activities</span></span></summary>
+              <summary className="attempt-row acad"><Icon name="book" size={17} /><span className="sc">Assessment Instrument answers and model answers</span><span className="cell"><span className="chip done">{workbookAnswers.length} activities</span></span></summary>
               <div className="workbook-learner-answer-list">{workbookAnswers.map(({ outcome, task, answer, modelAnswer, mark }) => <section className="workbook-learner-answer" key={outcome.id}>
                 <strong>Activity {task.task}: {task.text}</strong>
                 <div className="workbook-learner-answer-caption">Learner answer</div>

@@ -338,7 +338,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
     setError("");setMessage("");
     try{
       setBusy("Converting PDF to HTML with code and AI...");
-      const title={learnerGuide:"Learner Guide",learnerWorkbook:"Learner Workbook",practicalTask:"Practical Task"}[kind];
+      const title={learnerGuide:"Learner Guide",learnerWorkbook:"Assessment Instrument",practicalTask:"Practical Task"}[kind];
       const converted=await importUnitPdf(file,title,(done,total)=>setBusy(`Rebuild agent: converting ${title} to canonical HTML: ${done}/${total} pages...`));
       let generatedWorkbook:UnitContent["workbook"];
       if(kind==="learnerWorkbook"){
@@ -370,10 +370,10 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
       const ordered: {kind:keyof UnitSourceDocuments;file:File;title:string}[]=[];
       for(const file of selected){
         const name=file.name.toLowerCase();
-        const kind:keyof UnitSourceDocuments|undefined=/learner[\s_-]*guide/.test(name)?"learnerGuide":/learner[\s_-]*workbook/.test(name)?"learnerWorkbook":/practical[\s_-]*task/.test(name)?"practicalTask":undefined;
-        if(!kind)throw new Error(`Cannot identify ${file.name}. Include Learner Guide, Learner Workbook, or Practical Task in each PDF filename.`);
+        const kind:keyof UnitSourceDocuments|undefined=/learner[\s_-]*guide/.test(name)?"learnerGuide":/learner[\s_-]*workbook|assessment[\s_-]*guide/.test(name)?"learnerWorkbook":/practical[\s_-]*task/.test(name)?"practicalTask":undefined;
+        if(!kind)throw new Error(`Cannot identify ${file.name}. Include Learner Guide, Assessment Instrument, or Practical Task in each PDF filename.`);
         if(ordered.some(item=>item.kind===kind))throw new Error(`More than one ${kind} PDF was selected. Choose one of each document type.`);
-        ordered.push({kind,file,title:{learnerGuide:"Learner Guide",learnerWorkbook:"Learner Workbook",practicalTask:"Practical Task"}[kind]});
+        ordered.push({kind,file,title:{learnerGuide:"Learner Guide",learnerWorkbook:"Assessment Instrument",practicalTask:"Practical Task"}[kind]});
       }
       const converted=await Promise.all(ordered.map(async item=>{
         setBusy(`Rebuild agent: converting ${item.title} to editable HTML...`);
@@ -550,7 +550,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
                 { value: "customTabs", label: "Custom content tab" }, { value: "lessonPlan", label: "Lesson plan" },
                 { value: "logbook", label: "Logbook" }, { value: "practicalTask", label: "Practical task" }, { value: "selfAssessment", label: "Self assessment" },
                 { value: "evaluation", label: "Evaluation" }, { value: "quizzes", label: "Additional quizzes" },
-                { value: "studyNotes", label: "Notes" }, { value: "lesson", label: "Lesson" }, { value: "exercises", label: "Activities" }, { value: "quiz", label: "Quiz" }, { value: "workbook", label: "Learner Workbook" },
+                { value: "studyNotes", label: "Notes" }, { value: "lesson", label: "Lesson" }, { value: "exercises", label: "Activities" }, { value: "quiz", label: "Quiz" }, { value: "workbook", label: "Assessment Instrument" },
               ]} />
               <button type="button" className="btn ghost" disabled={!!busy} onClick={addTab}><Icon name="plus" size={15}/>Add tab</button>
             </div>
@@ -576,20 +576,20 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
             <section className="unit-build-step">
               <header className="unit-build-step-head"><span className="unit-editor-index">1</span><div><h3>Convert PDFs to editable HTML</h3><p>Code preserves the printed text and table geometry. AI identifies answer fields, colour panels and artwork. No rewritten questions or replacement covers. Review the converted layout before publishing.</p></div></header>
               <div className="unit-settings-card">
-                <div className="unit-source-field"><strong>PDF document agent</strong><span>Upload any one of the Learner Workbook, Learner Guide or Practical Task PDFs, or upload several together. Only the documents you select are converted; the others remain unchanged.</span><div className="unit-settings-row"><span className="unit-settings-copy"><strong>Upload document set</strong><span>Select one, two or three named PDFs. Existing published documents stay unchanged until you save.</span></span><label className="unit-import-button"><span>Choose PDFs</span><input aria-label="Upload learner workbook, learner guide or practical task PDFs" type="file" accept="application/pdf,.pdf" multiple disabled={!!busy} onChange={e=>{const files=Array.from(e.target.files??[]);e.target.value="";void chooseDocumentSet(files);}}/></label></div><span>Or upload one at a time below. Maximum 20 MB and 250 pages per PDF.</span>
+                <div className="unit-source-field"><strong>PDF document agent</strong><span>Upload any one of the Assessment Instrument, Learner Guide or Practical Task PDFs, or upload several together. Only the documents you select are converted; the others remain unchanged.</span><div className="unit-settings-row"><span className="unit-settings-copy"><strong>Upload document set</strong><span>Select one, two or three named PDFs. Existing published documents stay unchanged until you save.</span></span><label className="unit-import-button"><span>Choose PDFs</span><input aria-label="Upload assessment instrument, learner guide or practical task PDFs" type="file" accept="application/pdf,.pdf" multiple disabled={!!busy} onChange={e=>{const files=Array.from(e.target.files??[]);e.target.value="";void chooseDocumentSet(files);}}/></label></div><span>Or upload one at a time below. Maximum 20 MB and 250 pages per PDF.</span>
                   {unit.us==="114076"&&<div className="unit-settings-row"><span className="unit-settings-copy"><strong>Unit 114076 source workbook</strong><span>Use the actual 12-page workbook bundled with this course, not the retired generic activity form.</span></span><button type="button" className="btn ghost sm" disabled={!!busy} onClick={()=>void (async()=>{setError("");try{const response=await fetch("/downloads/US-114076-Learner-Workbook.pdf");if(!response.ok)throw new Error("The bundled Unit 114076 workbook PDF could not be loaded.");await chooseSourceDocument("learnerWorkbook",new File([await response.blob()],"US-114076-Learner-Workbook.pdf",{type:"application/pdf"}));}catch(error){setError(error instanceof Error?error.message:"The source workbook could not be loaded.");}})()}>Convert source workbook</button></div>}
                   {([[
                     "learnerGuide","Learner Guide PDF","Upload learner guide PDF"
                   ],[
                     "practicalTask","Practical Task PDF","Upload practical task PDF"
                   ],[
-                    "learnerWorkbook","Learner Workbook PDF","Upload learner workbook PDF"
+                    "learnerWorkbook","Assessment Instrument PDF","Upload assessment instrument PDF"
                   ]] as [keyof UnitSourceDocuments,string,string][]).map(([kind,label,aria])=><div className="unit-settings-row" key={kind}><span className="unit-settings-copy"><strong>{label}</strong><span>{kind==="practicalTask"?(practicalTaskFileName||sourceDocumentName(kind)):sourceDocumentName(kind)}</span></span><label className="unit-import-button"><span>{built?.files.sourceDocuments?.[kind]||sourceDocumentFiles[kind]?"Replace PDF":"Choose PDF"}</span><input aria-label={aria} type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";void chooseSourceDocument(kind,file);}}/></label></div>)}
                   {learnerGuide?.replica&&<span className="muted">Learner Guide: {learnerGuide.sourcePageCount} pages ({learnerGuide.replica.display==="digital"?"HTML with editable fields":"older image version - rebuild to convert"}).</span>}
                   {practicalTask?.replica&&<span className="muted">Practical Task: {practicalTask.sourcePageCount} pages ({practicalTask.replica.display==="digital"?"HTML with editable fields":"older image version - rebuild to convert"}).</span>}
-                  {learnerWorkbook?.replica&&<span className="muted">Learner Workbook: {learnerWorkbook.sourcePageCount} pages ({learnerWorkbook.replica.display==="digital"?"HTML with editable fields":"older image version - rebuild to convert"}).</span>}
+                  {learnerWorkbook?.replica&&<span className="muted">Assessment Instrument: {learnerWorkbook.sourcePageCount} pages ({learnerWorkbook.replica.display==="digital"?"HTML with editable fields":"older image version - rebuild to convert"}).</span>}
                 </div>
-                <div className="unit-source-field"><strong>Additional editable HTML tabs</strong><span>Each PDF is converted with the same code and AI workflow.</span><div className="unit-settings-row"><span className="unit-settings-copy"><strong>Add another PDF</strong><span>PDF up to 20 MB and 250 pages · multiple documents supported</span></span><label className="unit-import-button"><span>Choose PDF</span><input aria-label="Upload an additional editable PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;setBusy("Converting PDF to HTML with code and AI...");setError("");try{const base=file.name.replace(/\.pdf$/i,"").replace(/^SAQA\s*-?\s*\d+\s*-?\s*/i,"").trim()||"Document";const title=/learner\s*workbook/i.test(base)?"Learner Workbook":/learner\s*guide/i.test(base)?"Learner Guide":/practical/i.test(base)?"Practical Task":base;const document=await importUnitPdf(file,title,(done,total)=>setBusy(`Converting ${title} to HTML with code and AI: ${done}/${total} pages...`));const entry={id:crypto.randomUUID(),title,sourceName:file.name,document};setEditableDocuments(current=>[...current,entry]);setMessage(`Added ${file.name}: ${document.sourcePageCount} HTML pages with editable fields. Review before publishing.`);}catch(err){setError(err instanceof Error?err.message:String(err));}finally{setBusy("");}}}/></label></div>{editableDocuments.map(item=><div className="unit-settings-row" key={item.id}><span className="unit-settings-copy"><strong>{item.title}</strong><span>{item.sourceName} · {item.document.sourcePageCount??item.document.sections.length} pages</span></span><button type="button" className="btn ghost sm" disabled={!!busy} onClick={()=>setEditableDocuments(current=>current.filter(document=>document.id!==item.id))}>Remove</button></div>)}</div>
+                <div className="unit-source-field"><strong>Additional editable HTML tabs</strong><span>Each PDF is converted with the same code and AI workflow.</span><div className="unit-settings-row"><span className="unit-settings-copy"><strong>Add another PDF</strong><span>PDF up to 20 MB and 250 pages · multiple documents supported</span></span><label className="unit-import-button"><span>Choose PDF</span><input aria-label="Upload an additional editable PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={async e=>{const file=e.target.files?.[0];e.target.value="";if(!file)return;setBusy("Converting PDF to HTML with code and AI...");setError("");try{const base=file.name.replace(/\.pdf$/i,"").replace(/^SAQA\s*-?\s*\d+\s*-?\s*/i,"").trim()||"Document";const title=/learner\s*workbook/i.test(base)?"Assessment Instrument":/learner\s*guide/i.test(base)?"Learner Guide":/practical/i.test(base)?"Practical Task":base;const document=await importUnitPdf(file,title,(done,total)=>setBusy(`Converting ${title} to HTML with code and AI: ${done}/${total} pages...`));const entry={id:crypto.randomUUID(),title,sourceName:file.name,document};setEditableDocuments(current=>[...current,entry]);setMessage(`Added ${file.name}: ${document.sourcePageCount} HTML pages with editable fields. Review before publishing.`);}catch(err){setError(err instanceof Error?err.message:String(err));}finally{setBusy("");}}}/></label></div>{editableDocuments.map(item=><div className="unit-settings-row" key={item.id}><span className="unit-settings-copy"><strong>{item.title}</strong><span>{item.sourceName} · {item.document.sourcePageCount??item.document.sections.length} pages</span></span><button type="button" className="btn ghost sm" disabled={!!busy} onClick={()=>setEditableDocuments(current=>current.filter(document=>document.id!==item.id))}>Remove</button></div>)}</div>
               </div>
             </section>
             <section className="unit-build-step">
@@ -609,8 +609,8 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
               <div className="unit-settings-card">
                 <div className="unit-generation-grid">
                   <section className="unit-generation-card">
-                    <div><strong>Learner Workbook</strong><span>Upload an existing workbook or generate one from the activities below. Edit the structured result in Content and structure.</span></div>
-                    <label className="unit-import-button"><span>{sourceDocumentFiles.learnerWorkbook?"Replace workbook":"Upload workbook"}</span><input aria-label="Upload learner workbook for generation" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";void chooseSourceDocument("learnerWorkbook",file);}}/></label>
+                    <div><strong>Assessment Instrument</strong><span>Upload an existing workbook or generate one from the activities below. Edit the structured result in Content and structure.</span></div>
+                    <label className="unit-import-button"><span>{sourceDocumentFiles.learnerWorkbook?"Replace workbook":"Upload workbook"}</span><input aria-label="Upload assessment instrument for generation" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";void chooseSourceDocument("learnerWorkbook",file);}}/></label>
                     <small>Generated when this unit is built</small>
                   </section>
                   <section className="unit-generation-card">
@@ -629,7 +629,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
                     <small>{ai?"Generated with OpenAI on build":"Built-in quiz generated on build"}</small>
                   </section>
                 </div>
-                <div className="unit-source-field"><strong>Activity and learner workbook content</strong><span>Add each activity in its own box. Include its specific outcome, exact question wording and marks. Every distinct marked question becomes its own learner-workbook answer box; questions under the same specific outcome stay grouped together.</span>
+                <div className="unit-source-field"><strong>Activity and assessment instrument content</strong><span>Add each activity in its own box. Include its specific outcome, exact question wording and marks. Every distinct marked question becomes its own learner-workbook answer box; questions under the same specific outcome stay grouped together.</span>
                   {activityBlocks.map((block,index)=><div className="unit-activity-block" key={index}>
                     <div className="unit-activity-block-head"><span className="unit-editor-index">{index+1}</span><strong>Activity {index+1}</strong>
                       <div className="unit-editor-item-actions" role="group" aria-label={`Activity ${index+1} actions`}>
@@ -673,7 +673,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
                 {(["learnerGuide","practicalTask","learnerWorkbook"] as (keyof UnitSourceDocuments)[]).map(kind=>{
                   const document=built.files.sourceDocuments?.[kind];
                   if(!document)return null;
-                  const label={learnerGuide:"Learner Guide PDF",practicalTask:"Practical Task PDF",learnerWorkbook:"Learner Workbook PDF"}[kind];
+                  const label={learnerGuide:"Learner Guide PDF",practicalTask:"Practical Task PDF",learnerWorkbook:"Assessment Instrument PDF"}[kind];
                   return <button type="button" className="btn ghost" key={kind} disabled={!!busy} onClick={()=>void downloadDoc(document).catch(()=>setError(`${label} could not be downloaded. Please retry.`))}><Icon name="download" size={15}/>{label}</button>;
                 })}
               </div>
@@ -827,7 +827,7 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
     if(!prepared){setPendingDocument(undefined);setPendingFile(undefined);}
     setPendingWorkbook(undefined);setError("");setMessage("");setProgress(0);
     try{
-      setBusy("Reading the Assessment Guide PDF...");
+      setBusy("Reading the Assessment Instrument PDF...");
       const document=prepared??await importAssessmentGuidePdf(file,unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);});
       setPendingDocument(document);setPendingFile(file);setProgress(null);
       setBusy("AI is extracting workbook outcomes, activities and marks...");
@@ -841,41 +841,41 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
       if(result.usage)void recordTokenUsage({us:unit.us,model:result.model??"gpt-4.1-mini",promptTokens:result.usage.input_tokens??0,completionTokens:result.usage.output_tokens??0,totalTokens:result.usage.total_tokens??0});
       const renumbered=Math.max(Number(result.renumberedTasks)||0,locallyRenumbered);
       setMessage(`${document.sourcePageCount??0} pages read. ${workbook.outcomes.length} outcomes and ${workbook.outcomes.reduce((total,outcome)=>total+outcome.questions.length,0)} activities ready to review.${renumbered?` ${renumbered} repeated task number${renumbered===1?" was":"s were"} assigned unique numbers so answers save separately.`:""}`);
-    }catch(reason){setError(reason instanceof Error?reason.message:"The Assessment Guide could not be generated.");}
+    }catch(reason){setError(reason instanceof Error?reason.message:"The Assessment Instrument could not be generated.");}
     finally{setBusy("");setProgress(null);}
   };
   const save=async()=>{
     if(!pendingDocument||!pendingWorkbook||!pendingFile||busy)return;
     setError("");setMessage("");
     try{
-      setBusy("Publishing the Assessment Guide...");
+      setBusy("Publishing the Assessment Instrument...");
       const document=structuredClone(pendingDocument);
       validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],learnerWorkbook:document,workbook:pendingWorkbook},false);
       const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}`;
       setProgress(0);
       const sourceDocument=await uploadFile(`${prefix}/source-documents`,pendingFile,setProgress);
-      setProgress(null);setBusy("Saving the editable Assessment Guide...");
+      setProgress(null);setBusy("Saving the editable Assessment Instrument...");
       const current=readBuiltUnit(unit.us)??built;
       const next=structuredClone(current?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
       next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);
       await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}},aiUsed:true,planSource:current?.planSource});
-      setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage("Assessment Guide published. It is now available and editable in this tab.");
-    }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Guide could not be published. The current unit is unchanged.")}`);}
+      setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage("Assessment Instrument published. It is now available and editable in this tab.");
+    }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Instrument could not be published. The current unit is unchanged.")}`);}
     finally{setBusy("");setProgress(null);}
   };
   const outcomes=pendingWorkbook?.outcomes??[];
   return <div className="learner-guide-upload learner-workbook-upload" aria-busy={!!busy}>
-    <p>Upload the official assessment or learner workbook PDF to create an editable guide with a cover, learning outcomes, task tables and learner answer fields.</p>
-    <ol className="assessment-upload-steps" aria-label="Assessment Guide publishing steps"><li className={!pendingDocument?"active":"complete"}>1. Read PDF</li><li className={pendingDocument&&!pendingWorkbook?"active":pendingWorkbook?"complete":""}>2. Extract activities</li><li className={pendingWorkbook?"active":""}>3. Review and publish</li></ol>
+    <p>Upload the official assessment or assessment instrument PDF to create an editable guide with a cover, learning outcomes, task tables and learner answer fields.</p>
+    <ol className="assessment-upload-steps" aria-label="Assessment Instrument publishing steps"><li className={!pendingDocument?"active":"complete"}>1. Read PDF</li><li className={pendingDocument&&!pendingWorkbook?"active":pendingWorkbook?"complete":""}>2. Extract activities</li><li className={pendingWorkbook?"active":""}>3. Review and publish</li></ol>
     <div className="learner-guide-upload-actions">
-      <label className="unit-import-button"><Icon name="upload" size={17}/><span>{pendingFile?"Choose another PDF":"Choose Assessment Guide PDF"}</span><input aria-label="Upload Assessment Guide PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
+      <label className="unit-import-button"><Icon name="upload" size={17}/><span>{pendingFile?"Choose another PDF":"Choose Assessment Instrument PDF"}</span><input aria-label="Upload Assessment Instrument PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       <span className="assessment-upload-file">{pendingFile?.name??"PDF up to 20 MB"}</span>
-      {progress!==null&&<span role="progressbar" aria-label="Assessment Guide processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}
+      {progress!==null&&<span role="progressbar" aria-label="Assessment Instrument processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}
     </div>
-    {outcomes.length>0&&<div className="assessment-upload-review"><h3>Review extracted activities</h3><p>Check the wording and marks against your PDF before publishing.</p>{outcomes.map(outcome=><section key={outcome.id}><h4>SO {outcome.specificOutcome}: {outcome.title}</h4>{outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>{point}</li>)}</ul>}<div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}><td>{question.task}</td><td>{question.text}</td><td>{question.marks||"—"}</td></tr>)}</tbody></table></div></section>)}</div>}
+    {outcomes.length>0&&<div className="assessment-upload-review"><h3>Review extracted activities</h3><p>Check the wording and marks against your PDF before publishing.</p>{outcomes.map(outcome=><section key={outcome.id}><h4>{outcome.assessmentSection === "summative" ? "SUMMATIVE ASSESSMENT ? " : ""}SO {outcome.specificOutcome}: {outcome.title}</h4>{outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>{point}</li>)}</ul>}<div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}><td>{question.sourceLabel ?? question.task}</td><td style={{whiteSpace:"pre-line"}}>{question.text}</td><td>{question.marks||"—"}</td></tr>)}</tbody></table></div></section>)}</div>}
     {(busy||message)&&<p role="status" className="assessment-upload-status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
     {error&&pendingDocument&&pendingFile&&!pendingWorkbook&&<button type="button" className="btn" disabled={!!busy} onClick={()=>void convert(pendingFile,pendingDocument)}>Retry generation</button>}
-    {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":"Publish Assessment Guide"}</button>}
+    {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":"Publish Assessment Instrument"}</button>}
   </div>;
 }
 

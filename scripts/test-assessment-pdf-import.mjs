@@ -9,7 +9,7 @@ import { runBrowserTest } from './browser-test-runner.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'assessment-pdf-import-'));
 const pdf = await PDFDocument.create();
 const font = await pdf.embedFont(StandardFonts.Helvetica);
-for (const text of ['ASSESSMENT GUIDE\nUNIT STANDARD 114046\nTask 1: Identify physical components of LAN.', 'Specific outcome 2\nTask 1: Explain network access control.\nFINAL PAGE TASK']) {
+for (const text of ['ASSESSMENT INSTRUMENT\nUNIT STANDARD 114046\nTask 1: Identify physical components of LAN.', 'Specific outcome 2\nTask 1: Explain network access control.\nFINAL PAGE TASK']) {
   pdf.addPage().drawText(text, { x: 40, y: 700, font, size: 14 });
 }
 const encoded = Buffer.from(await pdf.save()).toString('base64');

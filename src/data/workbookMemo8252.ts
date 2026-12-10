@@ -7,7 +7,7 @@ const detailedAnswers: Record<string, string> = {
   "activity-4": "Business reports turn relevant information into a form the organisation can use.\nThey support planning, monitoring, problem solving and informed decisions.\nThey provide a formal written record of events, evidence, findings, decisions and recommendations.\nInformation must be accurate and verified, with facts distinguished from interpretation or opinion.\nContent, style and format must suit the intended audience.\nReports must be clear, concise and distributed to the correct people by the deadline so the organisation can act."
 };
 
-/** Baseline marking memo for the US 8252 learner workbook, generated from the
+/** Baseline marking memo for the US 8252 assessment instrument, generated from the
  * 8252 lesson content (report structure, types of reports, confidentiality and
  * verification). It enables AI marking out of the box; uploading the official
  * memo in the Memo tab replaces these criteria. */

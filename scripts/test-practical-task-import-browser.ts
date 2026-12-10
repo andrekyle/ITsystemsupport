@@ -39,7 +39,7 @@ export function testPracticalTaskImport() {
   try { validateUnitContent(invalid); } catch { rejected = true; }
   assert(rejected, "Validation must still reject duplicate IDs.");
   const workbookSource = [
-    "# Learner Workbook", "US 12345", "Name:", "C", "NYS", "1. Read.", "2. Write.",
+    "# Assessment Instrument", "US 12345", "Name:", "C", "NYS", "1. Read.", "2. Write.",
     "| Task | Marks | Answer |", "| --- | --- | --- |", "| Identify components | 5 | |",
     "\f", "# Sign-off", "Date:", "Assessor signature:", "Total: 10", "Total: 15", "End.",
     '<img src="x" onerror="alert(1)">',

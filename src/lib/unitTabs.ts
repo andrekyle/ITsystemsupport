@@ -4,7 +4,7 @@ export const STANDARD_UNIT_TABS = [
   { id: "lesson", label: "Video", icon: "play" },
   { id: "material", label: "Facilitator Presentation", icon: "presenter" },
   { id: "notes", label: "Notes", icon: "document" },
-  { id: "workbook", label: "Assessment Guide", icon: "document" },
+  { id: "workbook", label: "Assessment Instrument", icon: "document" },
   { id: "memo", label: "Memo", icon: "clipboard" },
   { id: "guide", label: "Learner Guide", icon: "book" },
   { id: "logbook", label: "Logbook", icon: "book" },

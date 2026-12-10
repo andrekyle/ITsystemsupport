@@ -39,7 +39,7 @@ export async function testUploadedWorkbook() {
     assert(cover.querySelector('img[alt="Eruditio"]')?.getAttribute("src") === "/logos/eruditio.svg", "Use the existing Eruditio logo, not a PDF/image viewer.");
     assert(getComputedStyle(cover.querySelector("aside")!).backgroundColor === "rgb(243, 120, 13)", "The cover must use the reference orange side panel.");
     assert(getComputedStyle(cover.querySelector(".lw-cover-panel")!).backgroundColor === "rgb(236, 208, 166)", "The cover must use the reference beige title panel.");
-    assert(cover.querySelector("aside")?.textContent === "LEARNER WORKBOOK", "Keep the source's workbook label.");
+    assert(cover.querySelector("aside")?.textContent === "ASSESSMENT INSTRUMENT", "Keep the source's workbook label.");
     assert(Array.from(cover.querySelectorAll(".lw-cover-meta b")).map(node => node.textContent).join("|") === "UNIT STANDARD 114046|NQF LEVEL: 5|CREDITS: 4|NOTIONAL HOURS: 40", "Preserve original unit metadata without inventing or substituting values.");
     for (const label of ["Name", "Surname", "ID Number", "Contact"]) {
       assert(cover.querySelector(`input[aria-label="${label}"]`), `Original learner field must be editable: ${label}.`);
@@ -108,7 +108,7 @@ export async function testUploadedWorkbook() {
     assert(JSON.stringify(documentModel) === before, "Presentation must not rewrite the imported content or progress IDs.");
 
     const different = practicalTaskFromSource([
-      "LEARNER WORKBOOK", "A DIFFERENT UNIT", "UNIT STANDARD 54321", "NQF LEVEL: 4", "CREDITS: 9",
+      "ASSESSMENT INSTRUMENT", "A DIFFERENT UNIT", "UNIT STANDARD 54321", "NQF LEVEL: 4", "CREDITS: 9",
       "LEARNER INFORMATION", "Name", "\f", "Custom question?", "Total: 10", "Total: 15",
     ].join("\n"), "other.pdf", "Different unit");
     mount(different, "editable-document.extra.");

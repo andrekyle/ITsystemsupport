@@ -48,7 +48,7 @@ export function Assessment8968({ profile, values, onChange, onSave }: { profile:
     finally { setBusy(''); }
   };
   return <section className="instrument-8968">
-    <header className="instrument-toolbar"><div><h2>Assessment Guide · 8968</h2><p>Original 20-page assessment instrument · Qualification 67465</p></div><div><button className="btn" disabled={!!busy} onClick={() => void download()}><Icon name="download" size={16}/>Editable HTML</button><button className="btn" onClick={() => void onSave().then(() => setNotice('Answers saved.')).catch(() => setError('Answers could not be saved. Please retry.'))}>Save answers</button></div></header>
+    <header className="instrument-toolbar"><div><h2>Assessment Instrument · 8968</h2><p>Original 20-page assessment instrument · Qualification 67465</p></div><div><button className="btn" disabled={!!busy} onClick={() => void download()}><Icon name="download" size={16}/>Editable HTML</button><button className="btn" onClick={() => void onSave().then(() => setNotice('Answers saved.')).catch(() => setError('Answers could not be saved. Please retry.'))}>Save answers</button></div></header>
     {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     <style>{instrument.fontCss}</style>
     <div className="instrument-document">{instrument.pages.map(pageInfo => {

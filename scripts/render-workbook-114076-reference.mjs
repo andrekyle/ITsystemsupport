@@ -4,7 +4,7 @@ import path from 'node:path';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createCanvas } from '@napi-rs/canvas';
 
-const source = process.argv[2] || 'public/logos/SAQA- 114076- Learner workbook.pdf';
+const source = process.argv[2] || 'public/logos/SAQA- 114076- Assessment Instrument.pdf';
 const pdf = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(source)), useSystemFonts: true }).promise;
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'workbook-114076-'));
 console.log(`PAGES ${pdf.numPages}`);

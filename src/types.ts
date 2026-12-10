@@ -547,6 +547,7 @@ export interface LessonPlan {
 }
 
 export interface WorkbookQuestion {
+  assessmentSection?: "formative" | "summative";
   id: string;
   task: number;
   text: string;
@@ -556,6 +557,7 @@ export interface WorkbookQuestion {
 }
 
 export interface WorkbookOutcome {
+  assessmentSection?: "formative" | "summative";
   id: string;
   specificOutcome: number;
   title: string;
@@ -590,7 +592,7 @@ export interface UnitContent {
   questionSessions?: Exercise[];
   /** end-of-unit self assessment checklist — rendered on its own tab with tickable boxes */
   selfAssessment?: SelfAssessment;
-  /** Memo-aligned learner workbook with one answer box per marked task. */
+  /** Memo-aligned assessment instrument with one answer box per marked task. */
   workbook?: WorkbookSpec;
   /** Source-faithful workbook upload; takes precedence over generated workbook activities. */
   learnerWorkbook?: PracticalTaskDocument;
