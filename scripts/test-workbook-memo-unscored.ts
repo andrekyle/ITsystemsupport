@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import handler from '../api/workbook-memo';
+import { learnerWorkbookFeedback } from '../src/lib/workbookMarking';
 
 const originalFetch = globalThis.fetch;
 const originalKey = process.env.OPENAI_API_KEY;
@@ -101,6 +102,31 @@ try {
   result = await request({ ...extraction, learnerGuideText: undefined, learnerGuideUrl: 'https://example.test/9533-guide.pdf' });
   assert.equal(result.status, 200);
   assert(JSON.stringify(lastRequest.input).includes('https://example.test/9533-guide.pdf'), 'Image-only guides reach extraction as PDF references');
+  result = await request({ ...extraction, fileData: undefined, memoText: 'Official memo: Mediation uses an independent facilitator. (4)' });
+  assert.equal(result.status, 200, 'Extracted PDF text can replace binary PDF input');
+  assert.match(JSON.stringify(lastRequest.input), /Official memo: Mediation/);
+  assert(!JSON.stringify(lastRequest.input).includes('input_file'), 'Text extraction avoids rendering the PDF at the model');
+  const callsBeforeOversize = calls;
+  result = await request({ ...extraction, memoText: 'x'.repeat(120_001) });
+  assert.equal(result.status, 400);
+  assert.equal(calls, callsBeforeOversize);
+  const checks = [{ ...items[0], tasks: [{ ...items[0].tasks[0], modelAnswer: '' }], criteria: [] }];
+  responseBody = { output: [{ content: [{ type: 'output_text', text: JSON.stringify({ results: [{ id: 'so1', awarded: 0, feedback: 'Guide supports this answer.', correctSegments: ['Mediation'], incorrectSegments: [], matchedCriteria: [] }] }) }] }] };
+  result = await request({ mode: 'check', items: checks, answers: [{ id: 'so1', answer: 'Mediation' }], learnerGuideText: extraction.learnerGuideText });
+  assert.equal(result.status, 200, 'Learner-guide checks work without model answers or criteria');
+  assert.equal(result.body.results[0].scored, false);
+  assert.equal(result.body.results[0].maxMarks, 0, 'Unspecified marks are not invented');
+  const unscoredFeedback = learnerWorkbookFeedback(result.body.results[0]);
+  assert.match(unscoredFeedback, /No numerical score/);
+  assert(!unscoredFeedback.includes('met all'), 'A zero-mark check never implies a full-score pass');
+  const beforeMissingSource = calls;
+  result = await request({ mode: 'check', items: checks, answers: [{ id: 'so1', answer: 'Mediation' }] });
+  assert.equal(result.status, 400, 'Missing reference material produces an actionable message');
+  assert.match(result.body.error, /learner guide/);
+  assert.equal(calls, beforeMissingSource, 'No unsupported checking request reaches the model');
+  result = await request({ mode: 'check', items: [{ ...scored[0], criteria: [] }], answers: [{ id: 'so1', answer: 'Mediation' }] });
+  assert.equal(result.status, 200, 'A supplied model answer supports checking without a criteria breakdown');
+  assert.equal(result.body.results[0].scored, true, 'Existing positive marks allow a bounded score');
   console.log('PASS: Guide-grounded extraction and marking, flexible totals and numbering, preserved answer keys, incomplete rubric acceptance, unscored memo handling and scoring checks.');
 } finally {
   globalThis.fetch = originalFetch;

@@ -4,7 +4,7 @@ import { isStaff, type Profile } from "../types";
 import { Icon } from "../icons";
 import { WorkbookMarkedAnswer } from "./WorkbookMarkedAnswer";
 import { EditingTools } from "./EditingSidebar";
-import { formatWorkbookModelAnswer, learnerWorkbookFeedback, workbookMarkFingerprint } from "../lib/workbookMarking";
+import { formatWorkbookModelAnswer, learnerWorkbookFeedback, resolveWorkbookTask, workbookMarkFingerprint } from "../lib/workbookMarking";
 import { workbookGuideContext } from "../lib/workbookGuideContext";
 
 type Values = Record<string, string | boolean>;
@@ -13,6 +13,7 @@ type Save = (key: string, value: string | boolean) => void;
 interface TaskMark {
   awarded: number;
   maxMarks: number;
+  scored?: boolean;
   feedback: string;
   correctSegments?: string[];
   incorrectSegments?: string[];
@@ -55,8 +56,9 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
   } catch {
     result = undefined;
   }
-  const criteria = memoItem?.criteria.filter(criterion => criterion.taskId === task.id) ?? [];
-  const rubricTask = memoItem?.tasks?.find(candidate => candidate.id === task.id) ?? task;
+  const { task: rubricTask, criteria } = resolveWorkbookTask(task, memoItem);
+  const hasScoringRubric = rubricTask.marks > 0 && criteria.length > 0
+    && Math.abs(criteria.reduce((sum, criterion) => sum + criterion.marks, 0) - rubricTask.marks) < 0.001;
   const modelAnswer = rubricTask.modelAnswer;
   const updateAnswer = (next: string) => {
     unsavedDraft.current = true;
@@ -73,7 +75,6 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
   const mark = async () => {
     if (marking) return;
     if (!answer.trim()) { setError("Enter an answer before marking."); return; }
-    if (!memoItem || !criteria.length) return;
     setMarking(true);
     setError("");
     try {
@@ -84,10 +85,10 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: "mark",
+          mode: hasScoringRubric ? "mark" : "check",
           unitId,
           ...guideContext,
-          items: [{ id: outcomeId, question: task.text, maxMarks: rubricTask.marks, tasks: [rubricTask], criteria }],
+          items: [{ id: outcomeId, question: task.text, maxMarks: rubricTask.marks, tasks: [rubricTask], criteria: hasScoringRubric ? criteria : [] }],
           answers: [{ id: outcomeId, answer: `Task ${task.task}: ${task.text}\n${submittedAnswer.trim()}` }],
         }),
       });
@@ -116,7 +117,7 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
         />}
     <div className="workbook-task-mark-row">
       <EditingTools active={editing} title={`Task ${task.task} answer`}>
-        <button type="button" className="btn ghost sm" disabled={marking || !criteria.length} onClick={() => void mark()}>
+        <button type="button" className="btn ghost sm" disabled={marking} onClick={() => void mark()}>
           <Icon name="robot" size={15} /> {marking ? "Checking..." : "Check my answer"}
         </button>
         <button type="button" className="btn ghost sm" disabled={marking} onClick={() => setEditing(false)}>
@@ -126,13 +127,13 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
       <span
         hidden={editing}
         className="workbook-task-mark-wrap no-print"
-        data-tooltip={!criteria.length ? "Refresh the memo to enable individual marking" : "Mark this answer with AI"}
+        data-tooltip={hasScoringRubric ? "Mark this answer with AI" : "Check this answer against the learner guide"}
       >
         <button
           type="button"
           className="workbook-task-mark"
-          disabled={marking || !criteria.length}
-          aria-label={!criteria.length ? "Individual marking unavailable until the memo is refreshed" : "Mark this answer with AI"}
+          disabled={marking}
+          aria-label="Check my answer with AI"
           onClick={() => void mark()}
         >
           <Icon name="robot" size={15} />
@@ -141,7 +142,7 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
       </span>
       {result && <button type="button" className="workbook-task-edit no-print" onClick={() => { onChange(markKey, ""); setEditing(true); }}>Edit answer</button>}
       {isStaff(profile.role) && modelAnswer && <button type="button" className="workbook-answer-toggle no-print" onClick={() => setShowAnswer((visible) => !visible)}><Icon name={showAnswer ? "eyeOff" : "checkCircle"} size={15} />{showAnswer ? "Hide answer" : "Check my answer"}</button>}
-      {result && <span className="workbook-task-score">{result.awarded}/{result.maxMarks} — {isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)}</span>}
+      {result && <span className="workbook-task-score">{result.scored === false ? "Answer checked" : `${result.awarded}/${result.maxMarks}`} — {isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)}</span>}
       {error && <span className="workbook-task-notice" role="alert">{error}</span>}
     </div>
     {isStaff(profile.role) && showAnswer && modelAnswer && <div className="workbook-model-answer no-print"><strong><Icon name="document" size={15} /> Correct answer — from the lesson</strong><ul>{formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map((line, index) => <li key={index}><Icon name="checkCircle" size={16} /><span>{line}</span></li>)}</ul></div>}

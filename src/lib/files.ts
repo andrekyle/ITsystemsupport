@@ -60,8 +60,10 @@ export async function userPrefix(): Promise<string> {
 export async function uploadFile(
   prefix: string,
   file: File,
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  options: { signal?: AbortSignal; onStage?: (stage: "session" | "transfer") => void } = {}
 ): Promise<PoeDoc> {
+  options.signal?.throwIfAborted();
   const meta = {
     name: file.name,
     type: file.type || "application/octet-stream",
@@ -70,13 +72,26 @@ export async function uploadFile(
   };
   if (supabase) {
     const path = `${tenantFilePrefix(prefix)}/${Date.now().toString(36)}-${sanitize(file.name)}`;
-    const { data: sess } = await supabase.auth.getSession();
+    options.onStage?.("session");
+    const session = supabase.auth.getSession();
+    // Auth refresh can stall before XHR's own timeout even starts.
+    const { data: sess } = options.signal ? await new Promise<Awaited<typeof session>>((resolve, reject) => {
+      const signal = options.signal!;
+      const abort = () => reject(signal.reason);
+      signal.addEventListener("abort", abort, { once: true });
+      session.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+      if (signal.aborted) abort();
+    }) : await session;
+    options.signal?.throwIfAborted();
     const token = sess.session?.access_token;
     if (!token) throw new Error("Not signed in");
+    options.onStage?.("transfer");
     // XMLHttpRequest is used instead of the supabase client so that real
     // upload progress events can be reported to the UI.
     await new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
+      const abort = () => xhr.abort();
+      const cleanup = () => options.signal?.removeEventListener("abort", abort);
       xhr.open("POST", `${SUPABASE_URL}/storage/v1/object/${FILES_BUCKET}/${path}`);
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
       xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
@@ -85,13 +100,16 @@ export async function uploadFile(
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
       };
-      xhr.onload = () =>
-        xhr.status >= 200 && xhr.status < 300
-          ? resolve()
-          : reject(uploadFailure(xhr));
-      xhr.onerror = () => reject(new Error("Network error during upload"));
+      xhr.onload = () => {
+        cleanup();
+        xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(uploadFailure(xhr));
+      };
+      xhr.onerror = () => { cleanup(); reject(new Error("Network error during upload")); };
+      xhr.onabort = () => { cleanup(); reject(options.signal?.reason ?? new Error("Upload cancelled")); };
       xhr.timeout = 120000;
-      xhr.ontimeout = () => reject(new Error("The upload timed out. Check your connection and try again."));
+      xhr.ontimeout = () => { cleanup(); reject(new Error("The upload timed out. Check your connection and try again.")); };
+      options.signal?.addEventListener("abort", abort, { once: true });
+      if (options.signal?.aborted) { cleanup(); reject(options.signal.reason); return; }
       xhr.send(file);
     });
     onProgress?.(100);
