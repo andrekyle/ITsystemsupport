@@ -2346,7 +2346,7 @@ export function ModulePage({
       {inline.editing && <ModuleTileGenerator key={mod.id} module={mod} courseId={inline.course.id} caption={`Module ${idx + 1} · ${mod.name}`} disabled={inline.busy} onBusyChange={inline.metadataBusy}
         onImage={(us, image) => inline.saveUnitImage(mod.id, us, image)} />}
       {inline.editing && <div className="unit-heading-layout-help">
-        <span>Drag Move or the bottom-right handle on a heading. Layout changes apply to all unit cards in this course.</span>
+        <span>Drag Move or Resize below a tile to adjust its heading. Layout changes apply to all unit cards in this course.</span>
         <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => inline.change(d => { delete d.unitCardLayout; })}>Reset heading layout</button>
       </div>}
       <div className={`module-unit-grid${activeCourseId() === "itss" && mod.id === "m1" ? " personal-development-grid" : ""}`}>
@@ -2367,7 +2367,7 @@ export function ModulePage({
             <span className="module-unit-media">
               <UnitCardBanner src={photo?.src} alt={photo?.alt ?? u.title} referenceHeader={photo?.referenceHeader}
                 code={usLabel(u.us)} title={UNIT_TILE_BANNER_TITLES[u.us] ?? u.title} caption={`Module ${idx + 1} · ${mod.name}`}
-                editable={inline.editing && activeUnit === ui} disabled={inline.busy} onBusyChange={inline.metadataBusy}
+                editable={inline.editing && activeUnit === ui} disabled={inline.busy} onBusyChange={inline.metadataBusy} toolsTargetId={`unit-heading-tools-${ui}`}
                 onUpload={(image, includesText = false) => inline.change(d => { const unit = d.modules[idx].units.find(item => item.us === u.us); if (unit) { unit.image = image; unit.imageIncludesText = includesText; } })} />
               {credit && !u.image && <a className="module-unit-photo-credit" href={credit.sourceUrl}
                 target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
@@ -2375,7 +2375,7 @@ export function ModulePage({
               </a>}
             </span>
             <div className="main">
-              <UnitCardHeading layout={inline.course.unitCardLayout} editable={inline.editing && !inline.busy}
+              <UnitCardHeading layout={inline.course.unitCardLayout} editable={inline.editing && !inline.busy} toolsTargetId={`unit-heading-tools-${ui}`}
                 onChange={layout => inline.change(d => { d.unitCardLayout = layout; })}>
                 <span className="module-unit-code">{inline.editing && activeUnit === ui ? <>US {inline.text(u.us, (d, v) => { d.modules[idx].units[ui].us = v; }, "Unit standard code")}</> : usLabel(u.us)}</span>
                 <span className="t">
@@ -2388,6 +2388,7 @@ export function ModulePage({
               <Icon name={locked ? "lock" : "chevronRight"} size={17} />
             </span>
           </div>
+          {inline.editing && <div id={`unit-heading-tools-${ui}`} className="unit-heading-tools" aria-label="Tile heading tools" />}
           {inline.editing && <UnitLiveActions module={mod} index={ui} editing={activeUnit === ui} onEdit={active => setActiveUnit(active ? ui : null)} disabled={inline.busy} onBusyChange={inline.metadataBusy}
             onChange={update => inline.change(d => { const target = d.modules.find(item => item.id === mod.id); if (target) update(target); })} />}
           </div>

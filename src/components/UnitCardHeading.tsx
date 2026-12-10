@@ -1,17 +1,21 @@
-import { useRef, type ReactNode, type PointerEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import type { UnitCardLayout } from "../data/courses";
 
 const DEFAULT_LAYOUT: UnitCardLayout = { x: 0, y: 0, width: 90, height: 0 };
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** One course-wide layout, measured relative to each card's available width. */
-export function UnitCardHeading({ layout = DEFAULT_LAYOUT, editable, onChange, children }: {
+export function UnitCardHeading({ layout = DEFAULT_LAYOUT, editable, toolsTargetId, onChange, children }: {
   layout?: UnitCardLayout;
   editable: boolean;
+  toolsTargetId: string;
   onChange: (layout: UnitCardLayout) => void;
   children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  const [toolsTarget, setToolsTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => { setToolsTarget(editable ? document.getElementById(toolsTargetId) : null); }, [editable, toolsTargetId]);
   const gesture = useRef<{ pointer: number; mode: "move" | "resize"; left: number; top: number; width: number; initial: UnitCardLayout }>();
   function start(event: PointerEvent<HTMLButtonElement>, mode: "move" | "resize") {
     if (event.button !== 0 || !stage.current) return;
@@ -47,12 +51,12 @@ export function UnitCardHeading({ layout = DEFAULT_LAYOUT, editable, onChange, c
     onClick={event => event.stopPropagation()} onPointerDown={event => start(event, mode)} onPointerMove={move}
     onPointerUp={() => { gesture.current = undefined; }} onPointerCancel={() => { gesture.current = undefined; }}
     onLostPointerCapture={() => { gesture.current = undefined; }} onKeyDown={event => key(event, mode)}>
-    {mode === "move" ? "Move" : "↘"}
+    {mode === "move" ? "Move" : "Resize"}
   </button>;
   return <div ref={stage} className={`unit-heading-stage${editable ? " is-editing" : ""}`} style={{ paddingTop: layout.y }}>
     <div className="module-unit-heading" style={{ marginLeft: `${layout.x}%`, width: `${layout.width}%`, minHeight: layout.height }}>
       {children}
-      {editable && <>{handle("move")}{handle("resize")}</>}
+      {editable && toolsTarget && createPortal(<>{handle("move")}{handle("resize")}</>, toolsTarget)}
     </div>
   </div>;
 }
