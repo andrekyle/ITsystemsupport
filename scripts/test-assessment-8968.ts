@@ -16,6 +16,11 @@ for (const field of instrument.fields) {
 const pdf=readFileSync('artifacts/8968 - Assessment Instrument.pdf');
 assert.equal(createHash('sha256').update(pdf).digest('hex'),instrument.sha256);
 const svgs=instrument.pages.map(page=>readFileSync('public'+page.src,'utf8'));
+for (const [index, page] of instrument.pages.entries()) {
+  const hash=createHash('sha256').update(svgs[index].replace(/\r\n/g,'\n')).digest('hex').slice(0,12);
+  assert(page.src.endsWith(`/artwork-${page.number}-${hash}.svg`),'Artwork URLs must change with content, avoiding cached full-page images');
+  assert(!/<text\b|id="(?:font|glyph)_/i.test(svgs[index]),'Artwork must not duplicate the HTML text');
+}
 const html=buildAssessment8968Html(svgs,{[instrumentAnswerKey('a-q2')]:'</textarea><script>alert(1)</script>'});
 assert.equal((html.match(/class="paper"/g)||[]).length,20);
 assert(html.includes('&lt;/textarea&gt;&lt;script&gt;'));

@@ -70,9 +70,13 @@ for index, page in enumerate(document):
     artwork.insert_pdf(document, from_page=index, to_page=index)
     artwork[0].add_redact_annot(artwork[0].rect, fill=False)
     artwork[0].apply_redactions(images=0, graphics=0, text=0)
+    assert not artwork[0].get_text().strip(), f'Page {number} artwork still contains source text'
     svg = artwork[0].get_svg_image(text_as_path=True)
-    (target / f'page-{number}.svg').write_text(svg, encoding='utf-8')
-    pages.append({'number': number, 'width': page.rect.width, 'height': page.rect.height, 'text': page.get_text(), 'html': content_html, 'src': f'/assessments/67465/8968/page-{number}.svg'})
+    # Never reuse the old full-page image URLs: installed apps cache those SVGs.
+    # Content-addressed artwork also stays in sync with HTML on future updates.
+    artwork_name = f'artwork-{number}-{hashlib.sha256(svg.encode("utf-8")).hexdigest()[:12]}.svg'
+    (target / artwork_name).write_bytes(svg.encode('utf-8'))
+    pages.append({'number': number, 'width': page.rect.width, 'height': page.rect.height, 'text': page.get_text(), 'html': content_html, 'src': f'/assessments/67465/8968/{artwork_name}'})
     if number not in [1, 4, 8, 9, 11, 12, 16, 17, 18, 19]:
         continue
     for table in page.find_tables().tables:
