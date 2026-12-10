@@ -133,7 +133,7 @@ export function ClientDashboard({ data, cohort }: { data: ClientDashboardData | 
           <div><span>Attendance rate</span><strong>{attendanceRate === null ? '—' : `${(attendanceRate * 100).toFixed(2)}%`}</strong></div>
           <div><span>Absent</span><strong>{absentCount}</strong></div>
         </div>
-        <div className="client-table-wrap"><table><thead><tr><th>Learner</th>{registers.map(register => <th key={register.date}>{new Date(`${register.date}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}</th>)}<th>Rate</th></tr></thead><tbody>{cohort.filter(learner => registers.some(register => isEnrolledForRegister(register, learner))).map(learner => {
+        <div className="client-table-wrap" role="region" aria-label="Attendance register learners" tabIndex={0}><table><thead><tr><th>Learner</th>{registers.map(register => <th key={register.date}>{new Date(`${register.date}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}</th>)}<th>Rate</th></tr></thead><tbody>{cohort.filter(learner => registers.some(register => isEnrolledForRegister(register, learner))).map(learner => {
           const eligible = registers.filter(register => isEnrolledForRegister(register, learner));
           const attended = eligible.filter(register => clientLearnerSigned(register, learner)).length;
           const rate = eligible.length ? attended / eligible.length : null;

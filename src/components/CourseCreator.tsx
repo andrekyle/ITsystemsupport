@@ -81,7 +81,7 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
     <button className="btn ghost" disabled={saving || !pack} onClick={() => void (draft ? save() : readPack())}>{saving ? draft ? "Creating tiles..." : "Reading pack..." : pending ? "Retry save" : draft ? "Create course and tiles" : "Read qualification pack"}</button>
   </>}>
     {!draft ? <>
-      <p>Select a pack already uploaded under Qualification Packs. AI will use its folder names to identify the qualification, modules and unit standards, and suggest descriptions and outcomes. Unit titles, NQF levels and credits will be filled from SAQA records using the extracted codes. Legacy unit-standard qualifications and section references such as 8968.1 are supported; SAQA lookups use the parent standard 8968. Pack documents will not be read. Review the result before creating the course and its cover images.</p>
+      <p>Select a pack already uploaded under Qualification Packs. AI will use its folder names to identify the qualification, modules and unit standards, and suggest descriptions and outcomes.</p>
       <div className="field course-pack-field"><label htmlFor={packSelectId}>Qualification pack</label><Select
         id={packSelectId}
         value={packId}

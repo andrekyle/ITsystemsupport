@@ -13,6 +13,7 @@ import { getFileBlob, getFileUrl, uploadFile } from "../lib/files";
 import { ConfirmModal, Modal } from "../components/Modal";
 import { Select } from "../components/Select";
 import { CourseCreator } from "../components/CourseCreator";
+import "./onboarding-upload.css";
 import { Button } from "@fluentui/react-components";
 import {
   ArchiveRegular,
@@ -21,9 +22,9 @@ import {
 } from "@fluentui/react-icons";
 import { logAudit } from "../lib/audit";
 import {
-  archiveFilePaths, fileTypeLabel, filesFromDirectoryHandle, filesFromDroppedEntry,
+  archiveFilePaths, fileTypeLabel, filesFromDroppedEntry,
   onboardingFilePath, onboardingFolders, parentFolder, selectedFiles, withoutUploadRoot,
-  type DirectoryHandleLike, type DroppedEntry, type UploadSelection,
+  type DroppedEntry, type UploadSelection,
 } from "../lib/onboardingFiles";
 import windowsFolderUrl from "../../scripts/windows.svg?url";
 
@@ -158,13 +159,45 @@ function ExplorerFolderIcon({ open = false }: { open?: boolean }) {
   return <img className={`ob-real-folder-icon${open ? " is-open" : ""}`} src={windowsFolderUrl} alt="" aria-hidden="true" />;
 }
 
-/** In-app replacement for the browser's unstyleable folder-upload prompt. */
+interface UploadProgress {
+  totalFiles: number;
+  completedFiles: number;
+  failedFiles: number;
+  totalBytes: number;
+  transferredBytes: number;
+  fileIndex: number;
+  fileName: string;
+  filePercent: number;
+  stage: "uploading" | "saving" | "failed";
+}
+
+function uploadPercent(progress: UploadProgress) {
+  const fraction = progress.totalBytes > 0 ? progress.transferredBytes / progress.totalBytes : progress.completedFiles / progress.totalFiles;
+  return Math.min(100, Math.max(0, Math.floor(fraction * 100)));
+}
+
+function UploadStatus({ progress }: { progress: UploadProgress }) {
+  const percent = uploadPercent(progress);
+  return <div className="ob-upload-progress" aria-live="polite">
+    <div className="ob-upload-progress-heading"><strong>{progress.stage === "saving" ? "Saving pack…" : progress.stage === "failed" ? "Upload interrupted" : "Uploading files"}</strong><strong>{percent}%</strong></div>
+    <progress value={percent} max={100} aria-label="Overall upload progress" />
+    <span>{progress.completedFiles} of {progress.totalFiles} files uploaded · {fmtSize(progress.transferredBytes)} of {fmtSize(progress.totalBytes)}</span>
+    {progress.failedFiles > 0 && <span className="ob-error">{progress.failedFiles} {progress.failedFiles === 1 ? "file failed" : "files failed"}</span>}
+    {progress.stage === "uploading" && <span className="ob-upload-current-file">File {progress.fileIndex} of {progress.totalFiles}: {progress.fileName} ({progress.filePercent}%)</span>}
+  </div>;
+}
+
+/** Review the selected files in the app before uploading the qualification pack. */
 function UploadPackDialog({
   busy,
+  progress,
+  error,
   onUpload,
   onCancel,
 }: {
   busy: boolean;
+  progress: UploadProgress | null;
+  error: string | null;
   onUpload: (name: string, description: string, audience: "learners" | "staff", files: UploadSelection[]) => void;
   onCancel: () => void;
 }) {
@@ -175,12 +208,15 @@ function UploadPackDialog({
   const [audience, setAudience] = useState<"learners" | "staff">("learners");
   const [folderMode, setFolderMode] = useState(true);
   const [files, setFiles] = useState<UploadSelection[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const totalBytes = useMemo(() => files.reduce((sum, item) => sum + item.file.size, 0), [files]);
   const isOverLimit = totalBytes > MAX_PACK_MB * 1024 * 1024;
 
   function acceptFiles(next: UploadSelection[], suggestedName?: string) {
+    if (!next.length) return;
     setFiles(next);
+    setSelectedFolder(suggestedName ?? null);
     setSelectionError(
       next.reduce((sum, item) => sum + item.file.size, 0) > MAX_PACK_MB * 1024 * 1024
         ? `This folder is larger than ${MAX_PACK_MB} MB. Remove files or choose a smaller folder.`
@@ -189,21 +225,8 @@ function UploadPackDialog({
     if (!name.trim() && suggestedName) setName(suggestedName);
   }
 
-  async function chooseFolder() {
-    const picker = (window as Window & {
-      showDirectoryPicker?: () => Promise<DirectoryHandleLike>;
-    }).showDirectoryPicker;
-    if (!picker) {
-      folderRef.current?.click();
-      return;
-    }
-    try {
-      const directory = await picker.call(window);
-      acceptFiles(withoutUploadRoot(await filesFromDirectoryHandle(directory)), directory.name);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setSelectionError(error instanceof Error ? error.message : "The folder could not be read.");
-    }
+  function chooseFolder() {
+    folderRef.current?.click();
   }
 
   async function handleDrop(event: React.DragEvent<HTMLDivElement>) {
@@ -244,13 +267,15 @@ function UploadPackDialog({
       }}
       actions={
         <>
+          {progress && <UploadStatus progress={progress} />}
+          {error && <p className="ob-upload-error" role="alert">{error}</p>}
           <button className="btn ghost" disabled={busy} onClick={onCancel}>Cancel</button>
           <button
             className="btn solid"
             disabled={busy || !name.trim() || !files.length || isOverLimit}
             onClick={() => onUpload(name, description, audience, files)}
           >
-            {busy ? "Uploading…" : `Upload ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
+            {busy ? progress?.stage === "saving" ? "Saving pack…" : `Uploading ${progress ? uploadPercent(progress) : 0}%` : `Upload ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
           </button>
         </>
       }
@@ -283,7 +308,7 @@ function UploadPackDialog({
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => void handleDrop(e)}
         onClick={() => {
-          if (!busy) folderMode ? void chooseFolder() : fileRef.current?.click();
+          if (!busy) folderMode ? chooseFolder() : fileRef.current?.click();
         }}
       >
         <Icon name={folderMode ? "folder" : "document"} size={24} />
@@ -331,6 +356,15 @@ function UploadPackDialog({
         }}
       />
       {selectionError && <div className="ob-selection-error" role="alert">{selectionError}</div>}
+      {!!files.length && <section className="ob-upload-review" aria-label="Review selected files">
+        <div className="ob-upload-review-heading">
+          <div><strong>{selectedFolder ?? "Selected files"}</strong><span>{files.length} {files.length === 1 ? "file" : "files"} · {fmtSize(totalBytes)}</span></div>
+          <button type="button" className="btn ghost sm" disabled={busy} onClick={() => { setFiles([]); setSelectedFolder(null); setSelectionError(null); }}>Clear selection</button>
+        </div>
+        <ul>{files.slice(0, 8).map(({ file, relativePath }, index) => <li key={`${relativePath}-${index}`}>{relativePath || file.name}</li>)}</ul>
+        {files.length > 8 && <p>And {files.length - 8} more files</p>}
+        <p>Review your selection, then choose Upload to add it to the pack.</p>
+      </section>}
       {!!groups.length && (
         <div className="ob-selected-groups" aria-label="Selected file types">
           {groups.map(([label, count]) => <span key={label}>{label} · {count}</span>)}
@@ -792,6 +826,7 @@ export function OnboardingPage({
   const [confirmPack, setConfirmPack] = useState<OnboardingPack | null>(null);
   const [confirmFile, setConfirmFile] = useState<OnboardingFile | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const canAccessStaffPacks = isAdminRole(profile.role) || staffRoles.has("Facilitator");
@@ -803,6 +838,7 @@ export function OnboardingPage({
 
   async function uploadDocuments(packId: string, files: UploadSelection[]): Promise<OnboardingFile[]> {
     setError(null);
+    setUploadProgress(null);
     const totalBytes = files.reduce((sum, item) => sum + item.file.size, 0);
     if (totalBytes > MAX_PACK_MB * 1024 * 1024) {
       throw new Error(`This upload is ${fmtSize(totalBytes)}. Onboarding folders may be up to ${MAX_PACK_MB} MB.`);
@@ -811,11 +847,18 @@ export function OnboardingPage({
 
     const uploaded: OnboardingFile[] = [];
     const failures: string[] = [];
+    let uploadedBytes = 0;
     for (let i = 0; i < files.length; i++) {
       const { file, relativePath } = files[i];
+      const report = (percent: number, currentBytes = file.size * percent / 100) => setUploadProgress({
+        totalFiles: files.length, completedFiles: uploaded.length, failedFiles: failures.length,
+        totalBytes, transferredBytes: Math.min(totalBytes, uploadedBytes + currentBytes),
+        fileIndex: i + 1, fileName: file.name, filePercent: percent, stage: "uploading",
+      });
+      report(0);
       setBusy(`Uploading ${i + 1} of ${files.length} — ${file.name}`);
       try {
-        const doc = await uploadFile(`shared/onboarding/${packId}/${crypto.randomUUID()}`, file);
+        const doc = await uploadFile(`shared/onboarding/${packId}/${crypto.randomUUID()}`, file, percent => report(Math.min(100, Math.max(0, percent))));
         uploaded.push({
           ...doc,
           relativePath,
@@ -824,8 +867,11 @@ export function OnboardingPage({
           by: profile.name,
           byId: profile.id,
         });
+        uploadedBytes += file.size;
+        report(100, 0);
       } catch (uploadError) {
         failures.push(uploadError instanceof Error ? uploadError.message : `Could not upload ${file.name}`);
+        report(0, 0);
       }
     }
     setBusy(null);
@@ -836,6 +882,7 @@ export function OnboardingPage({
     if (failures.length) {
       setError(`${failures.length} of ${files.length} files could not be uploaded. ${failures[0]}`);
     }
+    setUploadProgress(current => current ? { ...current, stage: "saving" } : null);
     return uploaded;
   }
 
@@ -844,9 +891,11 @@ export function OnboardingPage({
       const uploaded = await uploadDocuments(packId, files);
       if (!uploaded.length) return;
       await addFiles(packId, uploaded);
+      setUploadProgress(null);
       logAudit(profile, "onboarding.upload", `Uploaded ${uploaded.length} file(s) to onboarding pack ${packId}`);
     } catch (uploadError) {
       setBusy(null);
+      setUploadProgress(current => current ? { ...current, stage: "failed" } : null);
       setError(uploadError instanceof Error ? uploadError.message : "The files could not be uploaded.");
     }
   }
@@ -866,11 +915,13 @@ export function OnboardingPage({
       logAudit(profile, "onboarding.pack.create", `Created onboarding pack "${pack.name}"`);
       logAudit(profile, "onboarding.upload", `Uploaded ${uploaded.length} file(s) to onboarding pack ${pack.id}`);
       setUploadDialog(false);
+      setUploadProgress(null);
       navigate({ page: "onboarding", packId: pack.id });
     } catch (uploadError) {
       // A failed cloud save can still have a durable pending pack referencing
       // these objects. Keep them available for the next sync retry.
       setBusy(null);
+      setUploadProgress(current => current ? { ...current, stage: "failed" } : null);
       setError(uploadError instanceof Error ? uploadError.message : "The pack could not be uploaded.");
     } finally {
       setDialogBusy(false);
@@ -911,7 +962,7 @@ export function OnboardingPage({
           <div className="ob-toolbar">
             {canManage && (
               <div className="ob-toolbar-actions">
-                <button className="btn solid sm" onClick={() => setUploadDialog(true)}>
+                <button className="btn solid sm" onClick={() => { setError(null); setUploadProgress(null); setUploadDialog(true); }}>
                   <Icon name="folder" size={14} />
                   Upload pack
                 </button>
@@ -1022,8 +1073,9 @@ export function OnboardingPage({
         </div>
       )}
 
-      {(busy || error) && (
+      {!uploadDialog && (busy || error || uploadProgress) && (
         <div className="ob-status" role="status">
+          {uploadProgress && <UploadStatus progress={uploadProgress} />}
           {busy && <span className="ob-busy">{busy}</span>}
           {error && <span className="ob-error">{error}</span>}
         </div>
@@ -1042,6 +1094,8 @@ export function OnboardingPage({
       {uploadDialog && (
         <UploadPackDialog
           busy={dialogBusy}
+          progress={uploadProgress}
+          error={error}
           onUpload={(name, description, audience, files) => void handlePackUpload(name, description, audience, files)}
           onCancel={() => setUploadDialog(false)}
         />

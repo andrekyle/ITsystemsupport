@@ -1,8 +1,8 @@
 /** The standard navigation is independent of how much content a unit has. */
 export const STANDARD_UNIT_TABS = [
   { id: "overview", label: "Learning activities", icon: "checklist" },
-  { id: "lesson", label: "Lesson", icon: "book" },
-  { id: "material", label: "Video", icon: "play" },
+  { id: "lesson", label: "Video", icon: "book" },
+  { id: "material", label: "Lesson", icon: "play" },
   { id: "notes", label: "Notes", icon: "document" },
   { id: "workbook", label: "Assessment Guide", icon: "document" },
   { id: "memo", label: "Memo", icon: "clipboard" },
