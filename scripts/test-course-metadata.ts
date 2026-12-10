@@ -48,12 +48,14 @@ try {
   assert.deepEqual((await response.json()).modules, modules);
   for (mode of ["duplicate", "unlisted", "wrong-count", "renamed", "reordered"]) assert.equal((await handler(request())).status, 502, mode);
   mode = "valid";
-  details.unitCodes[0][0] = '8968.1';
-  modules[0].units[0].us = '8968.1';
-  const legacyResponse = await handler(request());
-  assert.equal(legacyResponse.status, 200);
-  assert.equal((await legacyResponse.json()).modules[0].units[0].us, '8968.1');
+  for (const reference of ['8968.1', '8968_1']) {
+    details.unitCodes[0][0] = reference;
+    modules[0].units[0].us = reference;
+    const legacyResponse = await handler(request());
+    assert.equal(legacyResponse.status, 200);
+    assert.equal((await legacyResponse.json()).modules[0].units[0].us, reference);
+    assert.ok(sourceUrls.every(url => !url.includes(reference)), 'SAQA receives the parent standard ID');
+  }
   assert.ok(sourceUrls.some(url => url.endsWith('id=8968')));
-  assert.ok(sourceUrls.every(url => !url.includes('8968.1')), 'SAQA receives the parent standard ID');
   console.log("Course metadata API tests passed.");
 } finally { globalThis.fetch = originalFetch; }

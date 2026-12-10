@@ -31,7 +31,7 @@ correction, partial cover failure and saving.
 
 Legacy SETA/unit-standard packs retain their supplied module structure rather
 than being converted into QCTO occupational modules. Local section references
-such as `8968.1` remain distinct course units; registration lookups use the
+such as `8968.1` and `8968_1` remain distinct course units; registration lookups use the
 parent SAQA unit standard `8968`. Section titles and entered credit allocations
 survive metadata refresh. Missing metadata comes from the parent standard, and
 review notes explain that its credits apply to the whole standard. Review the

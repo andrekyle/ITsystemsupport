@@ -30,7 +30,7 @@ export function validateCourseDetails(details: CourseDetails) {
     const units = details.unitCodes[index];
     if (!Array.isArray(units) || units.length !== count) throw new Error(`Enter ${count} unit standard codes for Module ${index + 1}.`);
     units.forEach((code, unitIndex) => {
-      if (!saqaUnitStandardId(code)) throw new Error(`Enter a SAQA unit standard code or legacy section reference (for example, 8968.1) for Module ${index + 1}, unit standard ${unitIndex + 1}.`);
+      if (!saqaUnitStandardId(code)) throw new Error(`Enter a SAQA unit standard code or legacy section reference (for example, 8968.1 or 8968_1) for Module ${index + 1}, unit standard ${unitIndex + 1}.`);
       if (codes.has(code)) throw new Error(`Unit standard ${code} is listed more than once. Each code must be unique.`);
       codes.add(code);
     });

@@ -68,5 +68,19 @@ try {
   invalidQualification.qualification.nqfLevel = 0;
   await assert.rejects(completeQualificationMetadata(invalidQualification, 'token', 'gpt-4.1-mini', () => {}, () => {}), /lookup was not sent/);
   assert.deepEqual(legacy.modules[0].units.map(unit => unit.credits), [-1, 2], 'Do not mutate the input draft');
+  const underscore = structuredClone(legacy);
+  underscore.modules[0].units.forEach(unit => { unit.us = unit.us.replace('.', '_'); });
+  const completedUnderscore = await completeQualificationMetadata(underscore, 'token', 'gpt-4.1-mini', () => {}, () => {}, true);
+  assert.deepEqual(completedUnderscore.modules[0].units.map(unit => unit.us), ['8968_1', '8968_2'], 'Preserve underscore references');
+  assert.equal(completedUnderscore.modules[0].units[0].title, 'Communication section one');
+  assert.equal(completedUnderscore.modules[0].units[1].credits, 2);
+  const underscoreDetails = packCourseDetails(completedUnderscore);
+  validateCourseDetails(underscoreDetails);
+  validateCourseModules(completedUnderscore.modules, underscoreDetails.unitCounts, underscoreDetails);
+  const placeholderSection = structuredClone(completedUnderscore);
+  placeholderSection.modules[0].units[0].title = 'Unit Standard 8968_1';
+  const filled = await completeQualificationMetadata(placeholderSection, 'token', 'gpt-4.1-mini', () => {}, () => {});
+  assert.equal(filled.modules[0].units[0].title, 'Official parent standard', 'Recognise underscore placeholder titles on save');
+  for (const code of ['8968_', '8968__1', '8968_bad', '8968_1/other', '0_1']) assert.equal(saqaUnitStandardId(code), null);
   console.log('PASS: metadata progress, partial failure, plain-text error, resumable lookup and invalid SAQA codes.');
 } finally { globalThis.fetch = original; }

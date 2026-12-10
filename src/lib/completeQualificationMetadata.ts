@@ -15,7 +15,7 @@ export async function completeQualificationMetadata(
   const q = next.qualification;
   if (!q.title.trim() || q.nqfLevel < 1 || q.credits < 0) tasks.push({ code: q.saqaId, kind: "qualification", apply: metadata => { q.title = metadata.title; q.nqfLevel = metadata.nqf; q.credits = metadata.credits; } });
   next.modules.forEach(module => module.units.forEach(unit => {
-    const placeholder = !unit.title.trim() || /^unit standard\s+\d+(?:\.\d+)*$/i.test(unit.title.trim());
+    const placeholder = !unit.title.trim() || /^unit standard\s+\d+(?:[._]\d+)*$/i.test(unit.title.trim());
     if (refreshUnits || placeholder || unit.nqf < 1 || unit.credits < 0) tasks.push({ code: unit.us, kind: "unit", apply: metadata => {
       const parentId = saqaUnitStandardId(unit.us);
       if (parentId && parentId !== unit.us) {
@@ -34,7 +34,7 @@ export async function completeQualificationMetadata(
     onProgress(`Looking up ${label} (${index + 1} of ${tasks.length})`, index, tasks.length);
     const lookupCode = task.kind === "unit" ? saqaUnitStandardId(task.code) : /^[1-9]\d{0,8}$/.test(task.code) ? task.code : null;
     if (!lookupCode) {
-      throw new Error(`${label} lookup was not sent: the SAQA code must be a non-zero number with at most 9 digits. Legacy unit section references such as 8968.1 are also supported. Correct it in the course review and retry.`);
+      throw new Error(`${label} lookup was not sent: the SAQA code must be a non-zero number with at most 9 digits. Legacy unit section references such as 8968.1 and 8968_1 are also supported. Correct it in the course review and retry.`);
     }
     let response: Response;
     try {
