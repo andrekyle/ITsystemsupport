@@ -32,7 +32,7 @@ function render(unitId,role='Admin'){
  assert(!document.querySelector('.course-material-upload')&&!document.querySelector('.deck-chips'),'No duplicate uploader or fake presentation chips');
  assert(panel().textContent.includes('No presentation uploaded'),'Empty state has no generated export fallback');
  assert(!panel().querySelector('.presentation-test-viewer'),'No viewer without an uploaded PDF');
- assert(!panel().querySelector('.presentation-source').open,'Optional source controls start collapsed');
+ assert(panel().querySelector('.presentation-source-toggle').getAttribute('aria-expanded')==='false','Optional source controls start collapsed');
  assert([...panel().querySelectorAll('button')].filter(b=>b.textContent.includes('Upload presentation')).length===1,'One primary presentation upload action');
  const input=()=>panel().querySelector('input[accept=".pdf,application/pdf"]');
  selectFile(input(),'First.pdf','application/pdf');await until(()=>readBuiltUnit(unit.us).files.material?.name==='First.pdf');await until(()=>panel().querySelector('.presentation-test-viewer'));
@@ -43,7 +43,8 @@ function render(unitId,role='Admin'){
  assert(readBuiltUnit(unit.us).revision==='presentation-test','Replacing files preserves content revision and slide edits');
  selectFile(input(),'Wrong.txt','text/plain');await until(()=>panel().querySelector('[role=alert]'));
  assert(readBuiltUnit(unit.us).files.material.name==='Second.pdf','Invalid replacement preserves the current presentation');
- panel().querySelector('.presentation-source').open=true;
+ panel().querySelector('.presentation-source-toggle').click();await tick();
+ assert(!panel().querySelector('.presentation-source-actions').hidden,'App source control expands the file actions');
  selectFile(panel().querySelector('input[accept^=".ppt,"]'),'Source.pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation');
  await until(()=>readBuiltUnit(unit.us).files.materialEditable?.name==='Source.pptx');await tick();
  assert(document.querySelectorAll('.presentation-test-viewer').length===1,'Editable source is not a second presentation');

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { UnitPage } from '../src/pages/Course';
 import { rememberUnitPack } from '../src/lib/unitStorage';
+import { readBuiltUnit } from '../src/lib/builtUnits';
 import '../src/styles.css';
 
 const state = globalThis as any;
@@ -17,21 +18,27 @@ function tab(label: string) {
 async function test() {
   const originalFetch = window.fetch;
   let finishAi: (() => void) | undefined;
+  let generationAttempts = 0;
   window.fetch = async (input, init) => {
     if (String(input).includes('/api/build-learner-workbook')) {
+      generationAttempts++;
       await new Promise<void>(resolve => { finishAi = resolve; });
-      return new Response(JSON.stringify({ workbook: { title: 'Assessment upload', outcomes: [{ id: 'so1', specificOutcome: 1, title: 'Retained outcome', questions: [{ task: 1, text: 'Retained activity', marks: 5 }] }] } }), { status: 200 });
+      if (generationAttempts === 1) return Response.json({ error: 'Temporary generation failure' }, { status: 503 });
+      return new Response(JSON.stringify({ workbook: { title: 'Assessment upload', outcomes: [{ id: 'so1', specificOutcome: 1, title: 'Retained outcome', learningOutcomes: ['Identify network resources.'], questions: [{ task: 1, text: 'Retained activity', marks: 5 }] }] } }), { status: 200 });
     }
     return originalFetch(input, init);
   };
-  // 114059 has no built-in assessment guide: exercise the initially empty tab.
+  // Keep a separate presentation while replacing this unit's assessment.
   rememberUnitPack('itss.unitbuilder.114059.shared', JSON.stringify({ revision: 'tabs-fixture', source: '', files: {}, content: { lesson: [], exercises: [], assignments: [], quiz: [] } }));
   const root = createRoot(document.getElementById('fixture')!);
-  root.render(<UnitPage unitId="114059" profile={{ id: 'upload-tab-admin', name: 'Admin', role: 'Super User' } as any}
+  root.render(<UnitPage unitId="114059" profile={{ id: 'upload-tab-admin', name: 'Admin', role: 'Admin' } as any}
     progress={{ units: {} }} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await tick(); await tick();
   tab('Assessment Guide').click(); await tick();
-  const input = document.querySelector<HTMLInputElement>('[aria-label="Upload Learner Workbook PDF"]')!;
+  const upload = document.querySelector<HTMLElement>('.unit-workbook-publish')!;
+  assert(!document.querySelector('.unit-tab-empty'), 'Do not stack a redundant empty card above the app upload panel');
+  assert(upload.querySelector('.assessment-upload-heading'), 'Assessment upload has an app heading');
+  const input = document.querySelector<HTMLInputElement>('[aria-label="Upload Assessment Guide PDF"]')!;
   assert(input, 'Assessment upload is available');
   const transfer = new DataTransfer(); transfer.items.add(new File(['%PDF-fixture'], 'assessment.pdf', { type: 'application/pdf' }));
   input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -42,10 +49,18 @@ async function test() {
   assert(getComputedStyle(panel).display === 'none', 'Upload panel is hidden on another tab');
   assert(input.isConnected, 'Uploader remains mounted after switching tabs');
   tab('Assessment Guide').click(); await tick();
-  assert(document.querySelector('[aria-label="Upload Learner Workbook PDF"]') === input, 'Same upload instance is restored');
+  assert(document.querySelector('[aria-label="Upload Assessment Guide PDF"]') === input, 'Same upload instance is restored');
   assert(input.disabled && panel.textContent?.includes('50%'), 'In-flight progress is preserved');
   tab('Notes').click(); await tick();
   state.finishConversion();
+  await waitFor(() => !!finishAi);
+  finishAi!();
+  await waitFor(() => !!panel.querySelector('[role="alert"]'));
+  tab('Assessment Guide').click(); await tick();
+  const retry = [...panel.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Retry generation');
+  assert(retry, 'Failed extraction offers retry without selecting the PDF again');
+  finishAi = undefined;
+  retry.click();
   await waitFor(() => !!finishAi);
   finishAi!();
   await waitFor(() => !!panel.querySelector('.unit-guide-save'));
@@ -55,8 +70,35 @@ async function test() {
   tab('Notes').click(); await tick(); tab('Assessment Guide').click(); await tick();
   assert(panel.textContent?.includes('Retained outcome'), 'Prepared results survive repeated tab switches');
   assert(state.conversionCalls === 1, 'Tab switches never restart processing');
-  root.unmount(); window.fetch = originalFetch;
+  const latest = readBuiltUnit('114059')!;
+  latest.content.studyNotes = [{ title: 'Concurrent edit', text: 'Retain this change' }];
+  latest.files.material = { name: 'Keep presentation.pdf', type: 'application/pdf', size: 1, data: 'data:application/pdf;base64,eA==', uploadedAt: '2026-12-10' };
+  rememberUnitPack('itss.unitbuilder.114059.shared', JSON.stringify(latest));
+  panel.querySelector<HTMLButtonElement>('.unit-guide-save')!.click();
+  await waitFor(() => !!readBuiltUnit('114059')?.content.learnerWorkbook?.workbookTemplateBuilt);
+  const published = readBuiltUnit('114059')!;
+  assert(published.files.material?.name === 'Keep presentation.pdf', 'Publishing retains the presentation');
+  assert(published.content.studyNotes?.[0].text === 'Retain this change', 'Publishing merges with the newest course edits');
+  assert(published.files.sourceDocuments?.learnerWorkbook?.name === 'assessment.pdf', 'The original PDF is archived');
+  await waitFor(() => !!document.querySelector('.lw-cover'));
+  assert(document.querySelector('.lw-cover h1')?.textContent === 'ASSESSMENT UPLOAD', 'Published guide uses the extracted cover title');
+  assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Extracted outcomes render as an editable workbook');
+  assert(document.querySelector('.lw-document textarea'), 'Published activities have learner answer fields');
+  assert(!document.querySelector('iframe,object,embed'), 'The published assessment is app HTML');
+  root.unmount();
+  // This filename used to force 114076 back to its bundled workbook even
+  // after a newly generated editable assessment had been published.
+  rememberUnitPack('itss.unitbuilder.114076.shared', JSON.stringify({ ...published, content: { ...published.content, learnerWorkbook: { ...published.content.learnerWorkbook, sourceName: 'US-114076-Learner-Workbook.pdf' } } }));
+  localStorage.setItem('itss.unittab.us', '114076');localStorage.setItem('itss.unittab', 'workbook');
+  const learnerRoot = createRoot(document.getElementById('fixture')!);
+  learnerRoot.render(<UnitPage unitId="114076" profile={{ id: 'assessment-learner', name: 'Learner', role: 'Learner' } as any}
+    progress={{ units: { '114076': { activities: {}, logbook: { 'learner-workbook.outcome-1.outcome-1-task-1.answer': 'My saved response' } } } } as any} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
+  await waitFor(() => !!document.querySelector('.lw-outcome-head'));
+  assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
+  assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input => input.value === 'My saved response'), 'Learner answers reload into the generated answer fields');
+  assert(!document.querySelector('[aria-label="Upload Assessment Guide PDF"]'), 'Learners cannot replace assessment content');
+  learnerRoot.unmount(); window.fetch = originalFetch;
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = 'PASS: Assessment Guide upload continues across tab switches; progress, AI results and the publish action are retained.';
+  document.getElementById('result')!.textContent = 'PASS: Admin assessment extraction, review and publication; tab progress retained; editable cover, outcomes and answers; original PDF, presentation and concurrent edits preserved; no unrelated exports.';
 }
 test().catch(error => { document.body.dataset.result = 'failed'; document.getElementById('result')!.textContent = String(error); });

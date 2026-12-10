@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Icon } from "../icons";
 import "./presentation-panel.css";
 
@@ -25,4 +25,17 @@ export function PresentationEmptyState({ staff, hasSource = false }: { staff: bo
     <h3>{hasSource ? "Add a PDF to present these slides" : "No presentation uploaded"}</h3>
     <p>{staff ? "Upload a PDF up to 10 MB. Export PowerPoint slides as a PDF first. Replacing the PDF updates this presentation." : "Your facilitator has not uploaded a presentation yet."}</p>
   </div>;
+}
+
+export function PresentationSource({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const contentId = useId();
+  return <section className="presentation-source">
+    <button type="button" className="presentation-source-toggle" aria-expanded={open} aria-controls={contentId} onClick={() => setOpen(value => !value)}>
+      <span className="presentation-source-icon"><Icon name="presenter" size={21}/></span>
+      <span className="presentation-source-copy"><span className="presentation-source-title">PowerPoint source <span className="presentation-source-badge">Optional</span></span><span className="presentation-source-description">Keep the editable slides with this presentation.</span></span>
+      <span className="presentation-source-chevron" aria-hidden="true"><Icon name="chevronDown" size={18}/></span>
+    </button>
+    <div id={contentId} className="presentation-source-actions" hidden={!open}>{children}</div>
+  </section>;
 }

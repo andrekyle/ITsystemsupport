@@ -138,7 +138,7 @@ function officeDocumentText(doc: XMLDocument, presentation: boolean, listPrefix:
   return blocks.join("\n\n");
 }
 
-export async function importUnitSource(file: File): Promise<string> {
+export async function importUnitSource(file: File, onProgress?: (done: number, total: number) => void): Promise<string> {
   if (file.size > 20 * 1024 * 1024) throw new Error("Choose a source document under 20 MB.");
   const extension = file.name.split(".").pop()?.toLowerCase();
   let text = "";
@@ -150,6 +150,7 @@ export async function importUnitSource(file: File): Promise<string> {
     const task = pdfjs.getDocument({ data: await file.arrayBuffer() });
     try {
       const doc = await task.promise;
+      onProgress?.(0, doc.numPages);
       for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);
         const data = await page.getTextContent();
@@ -170,6 +171,7 @@ export async function importUnitSource(file: File): Promise<string> {
         if (!pageText.trim()) throw new Error(`Page ${n} has no readable text. Run OCR or upload a text-based document so no page is lost.`);
         text += (n > 1 ? "\n\f\n" : "") + pageText.trim();
         if (text.length > MAX_SOURCE_LENGTH) throw new Error("The source exceeds 120,000 characters. Split the document.");
+        onProgress?.(n, doc.numPages);
       }
     } finally { await task.destroy(); }
   } else if (extension === "docx" || extension === "pptx") {

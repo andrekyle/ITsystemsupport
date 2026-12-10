@@ -3033,7 +3033,7 @@ function UnitPageContent({
     if (!slideQuizDefinitions.length) return;
     localStorage.setItem(lessonQuizKey(profile.id, unitId), JSON.stringify(lessonQuiz));
   }, [lessonQuiz, slideQuizDefinitions, unitId, profile.id]);
-  const workbookDocument = unitId === "114076" && content?.learnerWorkbook?.sourceName === "US-114076-Learner-Workbook.pdf" && !content.learnerWorkbook.replica
+  const workbookDocument = unitId === "114076" && content?.learnerWorkbook?.sourceName === "US-114076-Learner-Workbook.pdf" && !content.learnerWorkbook.replica && !content.learnerWorkbook.workbookTemplateBuilt
     ? undefined
     : content?.learnerWorkbook;
   const visibleLessonIndices = content?.lesson.flatMap((_, si) => lessonEdits.deletedSections?.includes(si) ? [] : [si]) ?? [];
@@ -3901,7 +3901,7 @@ function UnitPageContent({
     if (!visibleTabs.some(item => item.id === tab) && visibleTabs.length) setTab(visibleTabs[0].id);
   }, [tab, visibleTabIds]);
 
-  const hasBuiltInWorkbook = ["10135", "114046", "114074", "114076", "8252"].includes(unitId);
+  const hasBuiltInWorkbook = ["10135", "114046", "114074", "114076", "8252", "114055", "114050", "114051", "114059", "114183", "114058"].includes(unitId);
   const memoWorkbook = unitId === "10135" ? WORKBOOK_10135 : unitId === "114074" ? WORKBOOK_114074 : unitId === "114076" ? WORKBOOK_114076 : unitId === "8252" ? WORKBOOK_8252 : content?.workbook;
   const memoBlueprint = unitId === "114046"
     ? WORKBOOK_114046_BLUEPRINT
@@ -3910,7 +3910,7 @@ function UnitPageContent({
     lesson: visibleLessonIndices.length === 0,
     material: !builtUnit && decks.length === 0,
     exercises: visibleActivities.length === 0,
-    workbook: !hasBuiltInWorkbook && !workbookDocument && !content?.workbook,
+    workbook: !hasBuiltInWorkbook && !workbookDocument && !content?.workbook?.outcomes.length,
     memo: false,
     guide: !["114074", "114076", "114046"].includes(unitId) && !content?.learnerGuide,
     logbook: false,
@@ -4064,7 +4064,7 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
-      {missingTabContent[tab] && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
+      {missingTabContent[tab] && !(tab === "workbook" && isSuperUser && !inlineUnit) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
         <p>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</p>
       </section>}
@@ -4076,7 +4076,7 @@ function UnitPageContent({
       {/* Keep one uploader mounted across tab switches and first publication so
           conversion progress, the selected file and prepared activities survive. */}
       {isSuperUser && !inlineUnit && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
-        {!missingTabContent.workbook && <h2>Replace Learner Workbook</h2>}
+        <header className="assessment-upload-heading"><span className="assessment-upload-heading-icon"><Icon name="document" size={23}/></span><div><h2>{missingTabContent.workbook?"Create Assessment Guide":"Replace Assessment Guide"}</h2><p>Generate learner answer pages from your official PDF.</p></div></header>
         <LearnerWorkbookUpload key={unitId} unit={u} content={content} />
       </section>}
 

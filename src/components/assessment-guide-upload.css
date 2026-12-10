@@ -1,0 +1,33 @@
+section.unit-workbook-publish.card { padding: 22px 24px; margin: 0 0 24px; min-width: 0; }
+.unit-workbook-publish[hidden] { display: none; }
+.assessment-upload-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.assessment-upload-heading-icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: var(--surface-2, #f6f8fb); color: var(--azure, #0078d4); }
+.assessment-upload-heading h2 { margin: 0 0 5px; font-size: 21px; line-height: 1.3; }
+.assessment-upload-heading p, .learner-workbook-upload > p { margin: 0; color: var(--ink-3); font-size: 14px; line-height: 1.6; }
+.learner-workbook-upload { min-width: 0; }
+.assessment-upload-steps { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 8px 0; list-style: none; }
+.assessment-upload-steps li { padding: 8px 12px; border: 1px solid var(--border-2); border-radius: 8px; font-size: 13px; color: var(--ink-3); }
+.assessment-upload-steps .active { color: var(--azure, #0078d4); border-color: currentColor; background: var(--surface-2, #f6f8fb); }
+.assessment-upload-steps .complete { color: var(--ink-2); }
+.learner-workbook-upload .learner-guide-upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border: 1px dashed var(--border-2); border-radius: 10px; }
+.learner-workbook-upload .unit-import-button { gap: 8px; min-height: 40px; }
+.learner-workbook-upload[aria-busy="true"] .unit-import-button { opacity: .6; cursor: wait; }
+.assessment-upload-file { min-width: 0; font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
+.assessment-upload-review { max-height: 440px; overflow: auto; border: 1px solid var(--border-2); border-radius: 10px; padding: 16px; }
+.assessment-upload-review h3 { margin: 0 0 6px; font-size: 16px; }
+.assessment-upload-review > p { margin: 0 0 16px; font-size: 13px; color: var(--ink-3); }
+.assessment-upload-review h4 { margin: 16px 0 10px; font-size: 14px; }
+.assessment-upload-review ul { padding-left: 20px; font-size: 13px; }
+.assessment-upload-table { overflow-x: auto; }
+.assessment-upload-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.assessment-upload-table th, .assessment-upload-table td { padding: 10px 12px; border: 1px solid var(--border-2); text-align: left; vertical-align: top; }
+.assessment-upload-table th { background: var(--surface-2, #f6f8fb); }
+.assessment-upload-table td:nth-child(2) { min-width: 180px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assessment-upload-status { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.learner-workbook-upload .unit-guide-save { justify-self: start; margin: 4px 0 0; }
+@media (max-width: 640px) {
+  section.unit-workbook-publish.card { padding: 18px 16px; }
+  .assessment-upload-heading { align-items: flex-start; }
+  .assessment-upload-steps { flex-direction: column; }
+  .learner-workbook-upload .unit-import-button, .learner-workbook-upload .unit-guide-save { width: 100%; }
+}

@@ -9,6 +9,8 @@ import { unitHistory, unitVersionArchive, MAX_UNIT_HISTORY, readBuiltUnit, type 
 import { importUnitSource } from "../lib/unitSourceImport";
 import { importUnitPdf, importLearnerGuidePdf } from "../lib/unitPdfImport";
 import { importLearnerGuideHtml } from "../lib/learnerGuideHtmlImport";
+import { importAssessmentGuidePdf } from "../lib/assessmentGuideImport";
+import { parseAssessmentWorkbook } from "../lib/assessmentWorkbook";
 import { storeUnitReplicaPages } from "../lib/forms";
 import { makeUnitExports } from "../lib/unitExports";
 import { createAiPresentation, type AiPresentationSlide } from "../lib/aiPresentation";
@@ -19,9 +21,10 @@ import { loadContentModel, loadPresentationModel, recordTokenUsage } from "../li
 import { UnitContentEditor, contentSections } from "./UnitContentEditor";
 import { Select } from "./Select";
 import { SlideViewer } from "./SlideViewer";
-import { PresentationEmptyState, PresentationPanel } from "./PresentationPanel";
+import { PresentationEmptyState, PresentationPanel, PresentationSource } from "./PresentationPanel";
 import { Icon } from "../icons";
 import "./unit-builder.css";
+import "./assessment-guide-upload.css";
 import { courseScopedUnit } from "../lib/courseScope";
 import { cachedLessonEdits, flushLessonEdits, loadLessonEdits } from "../lib/lessonEditStore";
 import { isStaleChunkError, recoverFromStaleChunk } from "../lib/chunkRecovery";
@@ -809,8 +812,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
   </div>;
 }
 
-/** Upload a learner workbook on its own tab, convert the source pages to
- * editable HTML, and let AI build the structured activities shown by the app. */
+/** Extract assessed activities once, review, then publish the editable workbook. */
 export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?:UnitContent}) {
   const built=useBuiltUnit(unit.us);
   const [pendingDocument,setPendingDocument]=useState<UnitContent["learnerWorkbook"]>();
@@ -820,63 +822,60 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
   const [progress,setProgress]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
-  const convert=async(file?:File)=>{
+  const convert=async(file?:File,prepared?:UnitContent["learnerWorkbook"])=>{
     if(!file)return;
-    setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setError("");setMessage("");setProgress(0);
+    if(!prepared){setPendingDocument(undefined);setPendingFile(undefined);}
+    setPendingWorkbook(undefined);setError("");setMessage("");setProgress(0);
     try{
-      setBusy("Converting the Learner Workbook to editable HTML...");
-      const document=await importUnitPdf(file,"Learner Workbook",(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Converting workbook: ${done}/${total} pages...`);});
+      setBusy("Reading the Assessment Guide PDF...");
+      const document=prepared??await importAssessmentGuidePdf(file,unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);});
+      setPendingDocument(document);setPendingFile(file);setProgress(null);
       setBusy("AI is extracting workbook outcomes, activities and marks...");
       const token=(await supabase?.auth.getSession())?.data.session?.access_token;
       const response=await fetch("/api/build-learner-workbook",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({unit,sourceText:document.sourceText,model:loadContentModel()}),signal:AbortSignal.timeout(120_000)});
       const result=await readApiJson(response,"The workbook generator");
       if(!response.ok||!result.workbook)throw new Error(result.error??"The workbook could not be generated.");
-      const workbook=structuredClone(result.workbook) as NonNullable<UnitContent["workbook"]>;
-      const usedTaskNumbers=new Set<number>();let nextTaskNumber=1;let locallyRenumbered=0;
-      for(const question of workbook.outcomes.flatMap(outcome=>outcome.questions)){
-        if(!Number.isInteger(question.task)||question.task<1||usedTaskNumbers.has(question.task)){
-          while(usedTaskNumbers.has(nextTaskNumber))nextTaskNumber+=1;
-          question.task=nextTaskNumber;locallyRenumbered+=1;
-        }
-        usedTaskNumbers.add(question.task);while(usedTaskNumbers.has(nextTaskNumber))nextTaskNumber+=1;
-      }
+      const {workbook,renumberedTasks:locallyRenumbered}=parseAssessmentWorkbook(result.workbook);
+      validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],workbook},false);
       setPendingDocument({...document,workbookTemplateBuilt:true});setPendingWorkbook(workbook);setPendingFile(file);
       if(result.usage)void recordTokenUsage({us:unit.us,model:result.model??"gpt-4.1-mini",promptTokens:result.usage.input_tokens??0,completionTokens:result.usage.output_tokens??0,totalTokens:result.usage.total_tokens??0});
       const renumbered=Math.max(Number(result.renumberedTasks)||0,locallyRenumbered);
-      setMessage(`${document.sourcePageCount??document.replica?.pages.length??0} pages converted. AI found ${workbook.outcomes.length} outcomes and ${workbook.outcomes.reduce((total,outcome)=>total+outcome.questions.length,0)} activities.${renumbered?` ${renumbered} repeated task number${renumbered===1?" was":"s were"} changed to unique internal numbers so every answer saves separately.`:""} Review the breakdown below, then publish it to this course.`);
-    }catch(reason){setError(reason instanceof Error?reason.message:"The Learner Workbook could not be generated.");}
+      setMessage(`${document.sourcePageCount??0} pages read. ${workbook.outcomes.length} outcomes and ${workbook.outcomes.reduce((total,outcome)=>total+outcome.questions.length,0)} activities ready to review.${renumbered?` ${renumbered} repeated task number${renumbered===1?" was":"s were"} assigned unique numbers so answers save separately.`:""}`);
+    }catch(reason){setError(reason instanceof Error?reason.message:"The Assessment Guide could not be generated.");}
     finally{setBusy("");setProgress(null);}
   };
   const save=async()=>{
     if(!pendingDocument||!pendingWorkbook||!pendingFile||busy)return;
     setError("");setMessage("");
     try{
-      setBusy("Publishing the Learner Workbook...");
+      setBusy("Publishing the Assessment Guide...");
       const document=structuredClone(pendingDocument);
-      if(document.replica)document.replica.pages=await storeUnitReplicaPages(document.replica.pages);
-      const latest=readBuiltUnit(unit.us)??built;
-      const next=structuredClone(latest?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
-      next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);
       validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],learnerWorkbook:document,workbook:pendingWorkbook},false);
-      const exports=await makeUnitExports(unit,next);
       const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}`;
-      const [pdf,pptx,answers,sourceDocument]=await Promise.all([uploadFile(prefix,exports.pdf),uploadFile(prefix,exports.pptx),uploadFile(prefix,exports.answers),uploadFile(`${prefix}/source-documents`,pendingFile)]);
-      const current=readBuiltUnit(unit.us)??latest;
-      await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files:{pdf,pptx,answers,material:current?.files.material,materialEditable:current?.files.materialEditable,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}},aiUsed:true,planSource:current?.planSource});
-      setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage("Learner Workbook published. It is now available and editable in this tab.");
-    }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Learner Workbook could not be published. The current unit is unchanged.")}`);}
-    finally{setBusy("");}
+      setProgress(0);
+      const sourceDocument=await uploadFile(`${prefix}/source-documents`,pendingFile,setProgress);
+      setProgress(null);setBusy("Saving the editable Assessment Guide...");
+      const current=readBuiltUnit(unit.us)??built;
+      const next=structuredClone(current?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
+      next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);
+      await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}},aiUsed:true,planSource:current?.planSource});
+      setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage("Assessment Guide published. It is now available and editable in this tab.");
+    }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Guide could not be published. The current unit is unchanged.")}`);}
+    finally{setBusy("");setProgress(null);}
   };
   const outcomes=pendingWorkbook?.outcomes??[];
-  return <div className="learner-guide-upload learner-workbook-upload">
-    <p>Upload the official Learner Workbook PDF. The app preserves its pages while AI generates the editable workbook activities for this tab. You can switch to another tab in this unit and return without losing upload progress or the prepared workbook.</p>
+  return <div className="learner-guide-upload learner-workbook-upload" aria-busy={!!busy}>
+    <p>Upload the official assessment or learner workbook PDF to create an editable guide with a cover, learning outcomes, task tables and learner answer fields.</p>
+    <ol className="assessment-upload-steps" aria-label="Assessment Guide publishing steps"><li className={!pendingDocument?"active":"complete"}>1. Read PDF</li><li className={pendingDocument&&!pendingWorkbook?"active":pendingWorkbook?"complete":""}>2. Extract activities</li><li className={pendingWorkbook?"active":""}>3. Review and publish</li></ol>
     <div className="learner-guide-upload-actions">
-      <label className="unit-import-button"><span>{busy||"Choose Learner Workbook PDF"}</span><input aria-label="Upload Learner Workbook PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
-      {progress!==null&&<span role="progressbar" aria-label="Learner Workbook processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}
+      <label className="unit-import-button"><Icon name="upload" size={17}/><span>{pendingFile?"Choose another PDF":"Choose Assessment Guide PDF"}</span><input aria-label="Upload Assessment Guide PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
+      <span className="assessment-upload-file">{pendingFile?.name??"PDF up to 20 MB"}</span>
+      {progress!==null&&<span role="progressbar" aria-label="Assessment Guide processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}
     </div>
-    {outcomes.length>0&&<div className="unit-workspace-notice learner-workbook-review"><header><div><strong>Generated workbook</strong><p>AI extraction ready for review</p></div><span>{outcomes.length} outcome{outcomes.length===1?"":"s"} · {outcomes.reduce((total,outcome)=>total+outcome.questions.length,0)} activit{outcomes.reduce((total,outcome)=>total+outcome.questions.length,0)===1?"y":"ies"}</span></header><ol>{outcomes.map(outcome=>{const marks=outcome.questions.reduce((total,question)=>total+question.marks,0);return <li key={outcome.id}><span className="learner-workbook-review-number">{outcome.specificOutcome}</span><div><strong>{outcome.title}</strong><span>{outcome.questions.length} activit{outcome.questions.length===1?"y":"ies"} · {marks>0?`${marks} marks`:"No printed marks"}</span></div></li>;})}</ol><footer><strong>Ready to publish</strong><p>Publishing adds these learner answer pages to the course and closes this upload panel.</p></footer></div>}
-    {message&&<p role="status">{message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
-    {pendingWorkbook&&<button type="button" className="btn unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy||"Publish Learner Workbook"}</button>}
+    {outcomes.length>0&&<div className="assessment-upload-review"><h3>Review extracted activities</h3><p>Check the wording and marks against your PDF before publishing.</p>{outcomes.map(outcome=><section key={outcome.id}><h4>SO {outcome.specificOutcome}: {outcome.title}</h4>{outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>{point}</li>)}</ul>}<div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}><td>{question.task}</td><td>{question.text}</td><td>{question.marks||"—"}</td></tr>)}</tbody></table></div></section>)}</div>}
+    {(busy||message)&&<p role="status" className="assessment-upload-status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
+    {error&&pendingDocument&&pendingFile&&!pendingWorkbook&&<button type="button" className="btn" disabled={!!busy} onClick={()=>void convert(pendingFile,pendingDocument)}>Retry generation</button>}
+    {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":"Publish Assessment Guide"}</button>}
   </div>;
 }
 
@@ -1121,10 +1120,10 @@ export function BuiltUnitDownloads({us,staff,onSaveChanges,savingChanges=false}:
     <input ref={editableRef} type="file" hidden accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={e=>{const file=e.target.files?.[0];e.target.value="";void onEditable(file);}}/>
     {uploadPct!==null&&<div className="upload-progress plan-upload-progress" role="progressbar" aria-label="Presentation upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct}><div className="track"><div className="fill" style={{width:`${uploadPct}%`}}/></div><span className="pct">Uploading {uploadPct}%</span></div>}
     {displayMaterial?(materialUrl?<SlideViewer src={materialUrl} allowDownload={staff}/>:<p role="status">Loading presentation...</p>):<PresentationEmptyState staff={staff} hasSource={!!editableMaterial}/>}
-    {(staff||editableMaterial)&&<details className="presentation-source"><summary>PowerPoint source (optional)</summary><div className="presentation-source-actions">
+    {(staff||editableMaterial)&&<PresentationSource>
       {editableMaterial&&<><span>{editableMaterial.name}</span><button type="button" className="btn ghost sm" onClick={()=>void downloadDoc(editableMaterial).catch(()=>setError("The PowerPoint could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Download PowerPoint</button></>}
       {staff&&<button type="button" className="btn ghost sm" disabled={!!busy} onClick={()=>editableRef.current?.click()}><Icon name="upload" size={15}/>{editableMaterial?"Replace source (.pptx)":"Add source (.pptx)"}</button>}
-    </div></details>}
+    </PresentationSource>}
     {(busy||message)&&<p role="status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
     {confirmRemove&&<ConfirmModal title="Remove presentation?" message="Delete the uploaded presentation PDF and its optional PowerPoint source from this unit? This cannot be undone." confirmLabel="Remove presentation" danger busy={!!busy} onCancel={()=>setConfirmRemove(false)} onConfirm={()=>void removeMaterial()}/>}
   </PresentationPanel>;

@@ -12,16 +12,16 @@ await build({ entryPoints: [resolve('scripts/test-assessment-upload-tabs.tsx')],
     b.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: 'test-url' }));
     b.onLoad({ filter: /.*/, namespace: 'test-url' }, () => ({ contents: 'export default "unused-worker";', loader: 'js' }));
     b.onResolve({ filter: /^\// }, args => ({ path: resolve('public', args.path.slice(1)) }));
-    b.onLoad({ filter: /[\\/]unitPdfImport\.ts$/ }, () => ({ contents: `
-      export async function importUnitPdf(file, title, progress) {
+    b.onLoad({ filter: /[\\/]assessmentGuideImport\.ts$/ }, () => ({ contents: `
+      export async function importAssessmentGuidePdf(file, title, progress) {
         globalThis.conversionCalls = (globalThis.conversionCalls || 0) + 1;
         progress(1, 2);
         await new Promise(resolve => { globalThis.finishConversion = resolve; });
         progress(2, 2);
-        return { title, sourceName: file.name, sourcePageCount: 2, sourceText: 'Source workbook', sections: [] };
+        return { title, sourceName: file.name, sourcePageCount: 2, sourceText: 'Source workbook', sections: [1,2].map(number=>({id:'page-'+number,title:'Page '+number,blocks:[{kind:'page',number}]})) };
       }
-      export const importLearnerGuidePdf = importUnitPdf;
     ` }));
+    b.onLoad({ filter: /[\\/]unitExports\.ts$/ }, () => ({ contents: 'export async function makeUnitExports(){throw new Error("Assessment publishing must not generate unrelated course exports")}' }));
   } }],
 });
 writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><link rel="stylesheet" href="test.css"></head><body><div id="fixture"></div><pre id="result">Running</pre><script>window.onerror=function(m){document.body.dataset.result="failed";document.getElementById("result").textContent=String(m);};</script><script src="test.js"></script></body></html>');

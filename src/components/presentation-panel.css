@@ -16,9 +16,19 @@
 .presentation-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 20px; text-align: center; color: var(--ink-3); border: 1px dashed var(--border-2); border-radius: 8px; }
 .presentation-empty h3 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; }
 .presentation-empty p { max-width: 460px; margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
-.presentation-source { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-2); font-size: 13px; }
-.presentation-source summary { cursor: pointer; color: var(--ink-2); }
-.presentation-source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; }
+.presentation-source { margin-top: 18px; border: 1px solid var(--border-2); border-radius: 10px; font-size: 13px; background: var(--surface); }
+.presentation-source-toggle { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.presentation-source-toggle:hover { background: var(--surface-2, #f6f8fb); }
+.presentation-source-toggle:focus-visible { outline: 2px solid var(--accent, #0078d4); outline-offset: 3px; }
+.presentation-source-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; color: var(--accent, #0078d4); background: var(--surface-2, #f6f8fb); }
+.presentation-source-copy { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.presentation-source-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; }
+.presentation-source-badge { padding: 2px 7px; border-radius: 20px; background: var(--surface-2, #f6f8fb); color: var(--ink-3); font-size: 11px; font-weight: 400; }
+.presentation-source-description { color: var(--ink-3); line-height: 1.5; }
+.presentation-source-chevron { display: flex; flex-shrink: 0; color: var(--ink-3); }
+.presentation-source-toggle[aria-expanded="true"] .presentation-source-chevron { transform: rotate(180deg); }
+.presentation-source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-top: 1px solid var(--border-2); }
+.presentation-source-actions[hidden] { display: none; }
 .presentation-source-actions > span { min-width: 0; overflow-wrap: anywhere; }
 .presentation-panel .upload-progress { margin: 0 0 16px; }
 @media (max-width: 640px) {
