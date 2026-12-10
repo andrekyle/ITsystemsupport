@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runBrowserTest } from './browser-test-runner.mjs';
@@ -24,21 +24,38 @@ window.fetch=async(url,options)=>{
  return Response.json({draft:{qualification:{title:'Management',saqaId:'12345',nqfLevel:5,credits:10,description:'Management qualification'},modules:[{name:'Team development',description:'Team skills',outcomes:['Lead teams'],units:[{us:'123',title:'Unit Standard 123',nqf:null,credits:null,description:'Work in teams',outcomes:['Support a team']}]}],issues:['Review module grouping']}});
 };
 (async()=>{try{
+ localStorage.clear();
  let closed=false;createRoot(document.getElementById('root')).render(<CourseCreator onClose={()=>closed=true}/>);
- await until(()=>document.querySelector('select'));
+ await until(()=>document.querySelector('.course-pack-field .nice-select-btn'));
  assert(!document.querySelector('input[type=file]'),'Select existing uploaded packs');
- const select=document.querySelector('select');select.value='pack-1';select.dispatchEvent(new Event('change',{bubbles:true}));await tick();
+ const select=document.querySelector('.course-pack-field .nice-select-btn');
+ const label=document.querySelector('.course-pack-field > label');
+ assert(label.control===select,'Label is linked to the dropdown trigger');
+ assert(select.getBoundingClientRect().top-label.getBoundingClientRect().bottom>=7,'Label and dropdown have clear spacing');
+ assert(select.getBoundingClientRect().right<=document.querySelector('.modal-card').getBoundingClientRect().right,'Dropdown fits the dialog');
+ const choose=async value=>{select.click();await tick();assert(select.getAttribute('aria-expanded')==='true','Dropdown can reopen');document.querySelector('[role=option][data-idx="'+value+'"]').click();await tick();assert(select.getAttribute('aria-expanded')==='false','Picking an option closes the menu');assert(!document.querySelector('[role=listbox]'),'No stuck menu after selection');};
+ await choose(0);assert(select.textContent.includes('Management pack'),'Selected pack displayed');
+ assert(!document.querySelector('.course-pack-description'),'Do not repeat the selected name below the dropdown');
+ await choose(1);assert(select.textContent.includes('Business Administration'),'Can change the selection');
+ assert(document.querySelector('.course-pack-description')?.textContent==='Legacy administration training','Show a distinct description');
+ const description=document.querySelector('.course-pack-description');
+ assert(description.getBoundingClientRect().top-select.getBoundingClientRect().bottom>=7,'Description is spaced below the dropdown');
+ select.click();await tick();select.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));await tick();select.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await tick();
+ assert(select.textContent.includes('Management pack')&&select.getAttribute('aria-expanded')==='false','Keyboard can select and close');
+ select.click();await tick();select.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await tick();assert(select.getAttribute('aria-expanded')==='false','Escape closes the menu');
+ label.click();await tick();assert(select.getAttribute('aria-expanded')==='true','Clicking label opens the dropdown');
+ document.querySelector('.modal-title').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await tick();assert(select.getAttribute('aria-expanded')==='false','Clicking outside closes the menu');
  document.querySelector('.modal-overlay').click();window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));assert(!closed,'Explicit dismissal only');
- click('Read qualification pack');await until(()=>document.querySelector('[role=alert]'));assert(select.value==='pack-1','Read failure preserves pack selection');
+ click('Read qualification pack');await until(()=>document.querySelector('[role=alert]'));assert(select.textContent.includes('Management pack'),'Read failure preserves pack selection');
  fail=false;click('Read qualification pack');await until(()=>document.querySelector('[role=progressbar]'));assert(document.querySelector('[role=progressbar]').getAttribute('aria-valuenow')!==null,'Percentage progress is visible');await until(()=>document.querySelector('[aria-label="Qualification pack review"]')&&!document.querySelector('[role=progressbar]'));
  assert(document.body.textContent.includes('Team development'),'Extracted modules shown');assert(document.body.textContent.includes('123: Teamwork'),'Unit mapped to module');assert(document.body.textContent.includes('Review module grouping'),'Review warnings shown');assert(!localStorage.length,'Review does not save');
  input('Module 1: name','Reviewed module');await tick();click('Create course and tiles');await until(()=>document.querySelector('[role=alert]'));assert(!window.savedCourse,'No save on partial cover failure');click('Retry save');await until(()=>window.savedCourse);
  assert(window.savedCourse.modules[0].name==='Reviewed module','Review edits saved');assert(window.savedCourse.sourcePack.id==='pack-1','Source pack preserved');assert(window.savedCourse.modules[0].units[0].imageIncludesText,'Unit artwork saved');assert(covers===3,'Retry keeps completed cover');assert(calls===2,'Save does not re-read pack');
- document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: uploaded pack selection, extraction review, correction, images, retry and source tracking.';
+ document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: dropdown spacing, selection, reopening, keyboard/outside dismissal, extraction review, correction, images, retry and source tracking.';
 }catch(e){document.body.dataset.result='failed';document.getElementById('result').textContent=e.stack}})();`;
 
 const mocks = {
-  'src/store.ts': 'export function useOnboardingPacks(){return{packs:[{id:"pack-1",name:"Management pack",files:[{name:"outline.pdf"}]}]}};',
+  'src/store.ts': 'export function useOnboardingPacks(){return{packs:[{id:"pack-1",name:"Management pack",description:"Management pack",files:[{name:"outline.pdf"}]},{id:"pack-2",name:"67465 Business Administration Level 3",description:"Legacy administration training",files:[]}]}};',
   'src/lib/supabase.ts': 'export const supabase={auth:{async getSession(){return{data:{session:{access_token:"test"}}}}},storage:{from(){return{async upload(){return{error:null}},getPublicUrl(path){return{data:{publicUrl:"https://example.invalid/"+path}}}}}}};',
   'src/lib/tenant.ts': 'export const TENANT_ID="test";',
   'src/lib/sync.ts': 'export async function flushKey(){}',
@@ -46,5 +63,7 @@ const mocks = {
   'src/data/courses/index.ts': 'export const courseStorageKey=id=>id;export const createCourse=(details,modules)=>({id:"custom-test",meta:details,modules});export function saveCustomCourse(course){window.savedCourse=course;localStorage.setItem(course.id,JSON.stringify(course))}export function setActiveCourse(){}',
 };
 await build({ stdin: { contents: entry, resolveDir: resolve('.'), sourcefile: 'course-creator-test.tsx', loader: 'tsx' }, bundle: true, outfile: join(dir, 'test.js'), jsx: 'automatic', plugins: [{ name: 'mocks', setup(b) { b.onLoad({ filter: /\.[tj]sx?$/ }, args => { const key = args.path.replaceAll('\\', '/').slice(resolve('.').replaceAll('\\', '/').length + 1); return mocks[key] ? { contents: mocks[key], loader: 'tsx' } : undefined; }); } }] });
-writeFileSync(join(dir, 'index.html'), '<!doctype html><html><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
+writeFileSync(join(dir, 'app.css'), readFileSync('src/styles.css', 'utf8'));
+writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
 await runBrowserTest(dir, { width: 1200, height: 900 });
+await runBrowserTest(dir, { width: 390, height: 844 });

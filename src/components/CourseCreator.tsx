@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Modal } from "./Modal";
 import { createCourse, courseStorageKey, saveCustomCourse, setActiveCourse } from "../data/courses";
 import { useOnboardingPacks } from "../store";
@@ -13,6 +13,7 @@ import { Select } from "./Select";
 import "./course-creator-progress.css";
 
 export function CourseCreator({ onClose }: { onClose: () => void }) {
+  const packSelectId = useId();
   const { packs } = useOnboardingPacks();
   const [packId, setPackId] = useState("");
   const [draft, setDraft] = useState<QualificationDraft | null>(null);
@@ -81,15 +82,17 @@ export function CourseCreator({ onClose }: { onClose: () => void }) {
   </>}>
     {!draft ? <>
       <p>Select a pack already uploaded under Qualification Packs. AI will use its folder names to identify the qualification, modules and unit standards, and suggest descriptions and outcomes. Unit titles, NQF levels and credits will be filled from SAQA records using the extracted codes. Legacy unit-standard qualifications and section references such as 8968.1 are supported; SAQA lookups use the parent standard 8968. Pack documents will not be read. Review the result before creating the course and its cover images.</p>
-      <label className="field"><span>Qualification pack</span><Select
+      <div className="field course-pack-field"><label htmlFor={packSelectId}>Qualification pack</label><Select
+        id={packSelectId}
         value={packId}
         disabled={saving || !packs.length}
         placeholder="Select a qualification pack"
         ariaLabel="Qualification pack"
         options={packs.map(item => ({ value: item.id, label: item.name, hint: `${item.files.length} files` }))}
         onChange={value => { setPackId(value); setError(""); }}
-      /></label>
-      {pack && <p>{pack.description || pack.name}</p>}
+      />
+      {pack?.description?.trim() && pack.description.trim() !== pack.name.trim() && <p className="course-pack-description">{pack.description}</p>}
+      </div>
       {!packs.length && <p role="status">No qualification packs are available. Upload one under Qualification Packs, then return here.</p>}
     </> : <section aria-label="Qualification pack review">
       <p>Read from {pack?.name}. Review the qualification, module assignments and unit metadata. Covers will be generated when you create the course.</p>

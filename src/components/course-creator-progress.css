@@ -1,4 +1,11 @@
 .course-creator-modal .modal-actions { flex-wrap: wrap; }
+.course-creator-modal .field { display: grid; gap: 8px; margin-bottom: 16px; min-width: 0; }
+.course-creator-modal .course-pack-field > label { margin: 0; line-height: 1.4; }
+.course-creator-modal .course-pack-field .nice-select { display: block; width: 100%; min-width: 0; }
+.course-creator-modal .course-pack-field .nice-select-btn { width: 100%; min-height: 44px; padding: 10px 12px; justify-content: space-between; text-align: left; }
+.course-creator-modal .course-pack-field .nice-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.course-creator-modal .course-pack-field .nice-select-panel { width: 100%; min-width: 0; }
+.course-creator-modal .course-pack-description { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .course-creation-status { flex: 0 0 100%; display: flex; align-items: center; gap: 12px; text-align: left; }
 .course-creation-status:empty { display: none; }
 .course-creation-status .auth-error { min-width: 0; margin: 0; overflow-wrap: anywhere; }
