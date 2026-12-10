@@ -1,4 +1,5 @@
 import type { QualificationDraft } from "./qualificationPack";
+import { saqaUnitStandardId } from "./saqaCodes";
 
 /** Resolve registration facts from SAQA rather than guessing from folder names. */
 export async function completeQualificationMetadata(
@@ -14,18 +15,30 @@ export async function completeQualificationMetadata(
   const q = next.qualification;
   if (!q.title.trim() || q.nqfLevel < 1 || q.credits < 0) tasks.push({ code: q.saqaId, kind: "qualification", apply: metadata => { q.title = metadata.title; q.nqfLevel = metadata.nqf; q.credits = metadata.credits; } });
   next.modules.forEach(module => module.units.forEach(unit => {
-    if (refreshUnits || !unit.title.trim() || /^unit standard\s+\d+$/i.test(unit.title.trim()) || unit.nqf < 1 || unit.credits < 0) tasks.push({ code: unit.us, kind: "unit", apply: metadata => { Object.assign(unit, metadata); } });
+    const placeholder = !unit.title.trim() || /^unit standard\s+\d+(?:\.\d+)*$/i.test(unit.title.trim());
+    if (refreshUnits || placeholder || unit.nqf < 1 || unit.credits < 0) tasks.push({ code: unit.us, kind: "unit", apply: metadata => {
+      const parentId = saqaUnitStandardId(unit.us);
+      if (parentId && parentId !== unit.us) {
+        // Preserve section titles and locally allocated credits when refreshing.
+        if (placeholder) unit.title = metadata.title;
+        if (unit.nqf < 1) unit.nqf = metadata.nqf;
+        if (unit.credits < 0) unit.credits = metadata.credits;
+        const note = `Legacy section ${unit.us} uses SAQA unit standard ${parentId}. SAQA credits describe the whole standard; review section credit allocations to avoid counting them more than once.`;
+        if (!next.issues.includes(note)) next.issues.push(note);
+      } else Object.assign(unit, metadata);
+    } });
   }));
   for (const [index, task] of tasks.entries()) {
     const recordType = task.kind === "unit" ? "unit standard" : "qualification";
     const label = `SAQA ${recordType} ${task.code}`;
     onProgress(`Looking up ${label} (${index + 1} of ${tasks.length})`, index, tasks.length);
-    if (!/^[1-9]\d{0,8}$/.test(task.code)) {
-      throw new Error(`${label} lookup was not sent: the SAQA code must be a non-zero number with at most 9 digits. Correct it in the course review and retry.`);
+    const lookupCode = task.kind === "unit" ? saqaUnitStandardId(task.code) : /^[1-9]\d{0,8}$/.test(task.code) ? task.code : null;
+    if (!lookupCode) {
+      throw new Error(`${label} lookup was not sent: the SAQA code must be a non-zero number with at most 9 digits. Legacy unit section references such as 8968.1 are also supported. Correct it in the course review and retry.`);
     }
     let response: Response;
     try {
-      response = await fetch("/api/unit-metadata", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ us: task.code, kind: task.kind, model }), signal: AbortSignal.timeout(60000) });
+      response = await fetch("/api/unit-metadata", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ us: lookupCode, kind: task.kind, model }), signal: AbortSignal.timeout(60000) });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(`${label} lookup request failed before the server responded: ${reason || "network or timeout error"}. Retry or enter the metadata manually.`);
@@ -51,7 +64,7 @@ export async function completeQualificationMetadata(
       throw new Error(`${label}: ${detail}${response.ok ? "" : ` (HTTP ${response.status})`}`);
     }
     const metadata = result.metadata;
-    if (metadata?.us !== task.code || typeof metadata.title !== "string" || !metadata.title.trim() || typeof metadata.nqf !== "number" || !Number.isInteger(metadata.nqf) || metadata.nqf < 1 || metadata.nqf > 10 || typeof metadata.credits !== "number" || !Number.isInteger(metadata.credits) || metadata.credits < 0) throw new Error(`${label} did not provide a complete title, NQF level and credits. Check this code or retry.`);
+    if (metadata?.us !== lookupCode || typeof metadata.title !== "string" || !metadata.title.trim() || typeof metadata.nqf !== "number" || !Number.isInteger(metadata.nqf) || metadata.nqf < 1 || metadata.nqf > 10 || typeof metadata.credits !== "number" || !Number.isInteger(metadata.credits) || metadata.credits < 0) throw new Error(`${label} did not provide a complete title, NQF level and credits. Check this code or retry.`);
     task.apply({ title: metadata.title, nqf: metadata.nqf, credits: metadata.credits });
     onUpdate(structuredClone(next));
     onProgress(`Completed SAQA metadata for ${task.code}`, index + 1, tasks.length);

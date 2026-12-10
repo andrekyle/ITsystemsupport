@@ -1,3 +1,5 @@
+import { saqaUnitStandardId } from "./saqaCodes";
+
 export interface CourseDetails {
   title: string;
   saqaId: string;
@@ -28,7 +30,7 @@ export function validateCourseDetails(details: CourseDetails) {
     const units = details.unitCodes[index];
     if (!Array.isArray(units) || units.length !== count) throw new Error(`Enter ${count} unit standard codes for Module ${index + 1}.`);
     units.forEach((code, unitIndex) => {
-      if (typeof code !== "string" || !/^[1-9]\d{0,8}$/.test(code)) throw new Error(`Enter a numeric code for Module ${index + 1}, unit standard ${unitIndex + 1}.`);
+      if (!saqaUnitStandardId(code)) throw new Error(`Enter a SAQA unit standard code or legacy section reference (for example, 8968.1) for Module ${index + 1}, unit standard ${unitIndex + 1}.`);
       if (codes.has(code)) throw new Error(`Unit standard ${code} is listed more than once. Each code must be unique.`);
       codes.add(code);
     });
@@ -40,7 +42,7 @@ export function validateCourseModules(value: unknown, counts: number[], requeste
   const codes = new Set<string>();
   if (!Array.isArray(value) || value.length !== counts.length || !value.every((module, index) =>
     module && text(module.name) && text(module.description) && outcomes(module.outcomes) && Array.isArray(module.units) && module.units.length === counts[index] && module.units.every((unit: GeneratedCourseModule["units"][number]) => {
-      if (!unit || !text(unit.us) || !/^\d{1,9}$/.test(unit.us) || codes.has(unit.us) || !text(unit.title) || !text(unit.description) || !outcomes(unit.outcomes) || !Number.isInteger(unit.nqf) || unit.nqf < 1 || unit.nqf > 10 || !Number.isInteger(unit.credits) || unit.credits < 0) return false;
+      if (!unit || !text(unit.us) || !saqaUnitStandardId(unit.us) || codes.has(unit.us) || !text(unit.title) || !text(unit.description) || !outcomes(unit.outcomes) || !Number.isInteger(unit.nqf) || unit.nqf < 1 || unit.nqf > 10 || !Number.isInteger(unit.credits) || unit.credits < 0) return false;
       codes.add(unit.us); return true;
     }))) throw new Error("AI returned incomplete metadata or a different course structure. Retry generation or check the requested unit counts.");
   if (requested) (value as GeneratedCourseModule[]).forEach((module, index) => {

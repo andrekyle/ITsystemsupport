@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { completeQualificationMetadata } from '../src/lib/completeQualificationMetadata';
 import type { QualificationDraft } from '../src/lib/qualificationPack';
+import { validateCourseDetails, validateCourseModules } from '../src/lib/courseMetadata';
+import { packCourseDetails } from '../src/lib/qualificationPack';
+import { saqaUnitStandardId } from '../src/lib/saqaCodes';
 const draft: QualificationDraft = { qualification: { title: 'Management', saqaId: '59201', nqfLevel: 0, credits: -1, description: 'Management skills' }, modules: [{ name: 'Team development', description: 'Team skills', outcomes: ['Lead teams'], units: [{ us: '252034', title: 'Unit Standard 252034', nqf: 0, credits: -1, description: 'Manage teams', outcomes: ['Develop teams'] }] }], issues: [] };
 const original = globalThis.fetch;
 let current = draft;
@@ -38,5 +41,32 @@ try {
     /SAQA unit standard 252034: invalid code lookup was not sent: the SAQA code must be a non-zero number with at most 9 digits/,
   );
   assert.equal(requests.length, 4, 'Invalid codes are rejected before making a request');
+  const legacy = structuredClone(current);
+  legacy.modules[0].units = [
+    { ...legacy.modules[0].units[0], us: '8968.1', title: 'Communication section one', nqf: 0, credits: -1 },
+    { ...legacy.modules[0].units[0], us: '8968.2', title: 'Communication section two', nqf: 3, credits: 2 },
+  ];
+  globalThis.fetch = async (_input, init) => {
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.us, '8968', 'Legacy sections look up their parent SAQA record');
+    assert.equal(body.kind, 'unit');
+    return Response.json({ metadata: { us: '8968', title: 'Official parent standard', nqf: 3, credits: 5 } });
+  };
+  const completedLegacy = await completeQualificationMetadata(legacy, 'token', 'gpt-4.1-mini', () => {}, () => {}, true);
+  assert.deepEqual(completedLegacy.modules[0].units.map(unit => unit.us), ['8968.1', '8968.2']);
+  assert.equal(completedLegacy.modules[0].units[0].title, 'Communication section one');
+  assert.equal(completedLegacy.modules[0].units[0].nqf, 3);
+  assert.equal(completedLegacy.modules[0].units[1].credits, 2, 'Keep allocated section credits on refresh');
+  assert.equal(completedLegacy.issues.length, 2, 'Explain parent registration and credit allocation');
+  const details = packCourseDetails(completedLegacy);
+  validateCourseDetails(details);
+  validateCourseModules(completedLegacy.modules, details.unitCounts, details);
+  assert.throws(() => validateCourseDetails({ ...details, unitCodes: [['8968.1', '8968.1']] }), /more than once/);
+  for (const code of ['0', '8968.', '8968.bad', '8968.1/other', '1234567890', '8968: invalid']) assert.equal(saqaUnitStandardId(code), null);
+  const invalidQualification = structuredClone(completedLegacy);
+  invalidQualification.qualification.saqaId = '59201.1';
+  invalidQualification.qualification.nqfLevel = 0;
+  await assert.rejects(completeQualificationMetadata(invalidQualification, 'token', 'gpt-4.1-mini', () => {}, () => {}), /lookup was not sent/);
+  assert.deepEqual(legacy.modules[0].units.map(unit => unit.credits), [-1, 2], 'Do not mutate the input draft');
   console.log('PASS: metadata progress, partial failure, plain-text error, resumable lookup and invalid SAQA codes.');
 } finally { globalThis.fetch = original; }

@@ -7,12 +7,16 @@ process.env.SUPABASE_ANON_KEY = "test-only";
 const details = { title: "Test course", saqaId: "12345", nqfLevel: 4, credits: 10, description: "Course summary", unitCounts: [2, 1], moduleNames: ["Module 1", "Module 2"], unitCodes: [["11", "12"], ["21"]] };
 const modules = details.unitCounts.map((count, index) => ({ name: `Module ${index + 1}`, description: "Summary", outcomes: ["Apply knowledge"], units: Array.from({ length: count }, (_, i) => ({ us: `${index + 1}${i + 1}`, title: `Unit ${index + 1}.${i + 1}`, nqf: 4, credits: 3, description: "Unit summary", outcomes: ["Demonstrate competence"] })) }));
 const originalFetch = globalThis.fetch;
+const sourceUrls: string[] = [];
 let mode = "valid";
 let aiCalls = 0;
 globalThis.fetch = async (input, init) => {
   const url = String(input);
   if (url.includes("/rpc/is_admin")) return Response.json(mode !== "forbidden");
-  if (url.includes("showUnitStandard")) return new Response(`Unit standard ${new URL(url).searchParams.get("id")}; ${"Source record metadata. ".repeat(20)}`);
+  if (url.includes("showUnitStandard")) {
+    sourceUrls.push(url);
+    return new Response(`Unit standard ${new URL(url).searchParams.get("id")}; ${"Source record metadata. ".repeat(20)}`);
+  }
   if (url.includes("api.openai.com")) {
     aiCalls++;
     const request = JSON.parse(String(init?.body));
@@ -43,5 +47,13 @@ try {
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).modules, modules);
   for (mode of ["duplicate", "unlisted", "wrong-count", "renamed", "reordered"]) assert.equal((await handler(request())).status, 502, mode);
+  mode = "valid";
+  details.unitCodes[0][0] = '8968.1';
+  modules[0].units[0].us = '8968.1';
+  const legacyResponse = await handler(request());
+  assert.equal(legacyResponse.status, 200);
+  assert.equal((await legacyResponse.json()).modules[0].units[0].us, '8968.1');
+  assert.ok(sourceUrls.some(url => url.endsWith('id=8968')));
+  assert.ok(sourceUrls.every(url => !url.includes('8968.1')), 'SAQA receives the parent standard ID');
   console.log("Course metadata API tests passed.");
 } finally { globalThis.fetch = originalFetch; }

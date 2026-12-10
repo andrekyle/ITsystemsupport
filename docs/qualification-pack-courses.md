@@ -28,3 +28,12 @@ Validation: scripts/test-qualification-pack.ts uses mixed document fixtures and
 mocked storage/AI to exercise access checks, extraction, cleanup and missing
 metadata. scripts/test-course-creator-browser.mjs covers pack selection, review,
 correction, partial cover failure and saving.
+
+Legacy SETA/unit-standard packs retain their supplied module structure rather
+than being converted into QCTO occupational modules. Local section references
+such as `8968.1` remain distinct course units; registration lookups use the
+parent SAQA unit standard `8968`. Section titles and entered credit allocations
+survive metadata refresh. Missing metadata comes from the parent standard, and
+review notes explain that its credits apply to the whole standard. Review the
+section allocations before saving to avoid counting those credits repeatedly.
+Qualification SAQA IDs still require a whole-number registration ID.
