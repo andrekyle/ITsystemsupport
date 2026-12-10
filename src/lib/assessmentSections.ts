@@ -1,5 +1,12 @@
 import type { WorkbookSpec, WorkbookOutcome, WorkbookQuestion } from '../types';
 
+/** Keep printed question numbers while dropping SO/AC annotations from task labels. */
+export function assessmentTaskLabel(question: WorkbookQuestion): string | number {
+  const label = question.sourceLabel ?? question.task;
+  const number = String(label).match(/\bquestion\s*(\d+)/i)?.[1];
+  return number ? `Question ${number}` : label;
+}
+
 /** Keep answer and memo identifiers intact when displaying sections separately. */
 export function assessmentOutcomeSections(workbook: WorkbookSpec): WorkbookOutcome[] {
   const groups: WorkbookOutcome[] = [];

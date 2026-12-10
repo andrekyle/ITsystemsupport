@@ -1,4 +1,4 @@
-import { assessmentOutcomeSections } from "../lib/assessmentSections";
+import { assessmentOutcomeSections, assessmentTaskLabel } from "../lib/assessmentSections";
 import { isAdminRole } from "../types";
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import type { Profile, UnitStandard, WorkbookSpec } from "../types";
@@ -229,7 +229,7 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
           {outcome.questions.map(question => <div className="lw-task-answer" key={question.id}>
             <table className="lw-table lw-question">
               <thead><tr><th>Task</th><th>Questions Description</th><th>SO</th><th>Mark</th></tr></thead>
-              <tbody><tr><td>{question.sourceLabel ?? question.task}</td><td style={{ whiteSpace: "pre-line" }}>{question.text}</td><td>{outcome.specificOutcome}</td><td>{question.marks}</td></tr></tbody>
+              <tbody><tr><td>{assessmentTaskLabel(question)}</td><td style={{ whiteSpace: "pre-line" }}>{question.text}</td><td>{outcome.specificOutcome}</td><td>{question.marks}</td></tr></tbody>
             </table>
             <WorkbookTaskAnswer
               profile={profile}

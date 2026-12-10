@@ -594,6 +594,8 @@ export interface UnitContent {
   selfAssessment?: SelfAssessment;
   /** Memo-aligned assessment instrument with one answer box per marked task. */
   workbook?: WorkbookSpec;
+  /** Explicit deletion also suppresses bundled assessment instruments. */
+  assessmentInstrumentDeleted?: boolean;
   /** Source-faithful workbook upload; takes precedence over generated workbook activities. */
   learnerWorkbook?: PracticalTaskDocument;
   /** Uploaded guide shown as its original PDF pages with editable answer fields. */

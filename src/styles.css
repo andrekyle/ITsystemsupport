@@ -4430,6 +4430,8 @@ textarea:focus {
 .lw-question { font-size:12px; text-align:center; }
 .lw-question th { background:#d1d2d2; }
 .lw-question th:first-child,.lw-question th:last-child { width:65px; }
+.lw-question th:first-child { width:100px; }
+.lw-question td:first-child { white-space:nowrap; overflow-wrap:normal; word-break:normal; }
 .lw-question th:nth-child(3) { width:55px; }
 .lw-question td:nth-child(2) { text-align:left; line-height:1.45; }
 .lw-template-114076 .lw-question th:first-child,

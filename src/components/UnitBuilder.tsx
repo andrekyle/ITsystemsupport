@@ -277,6 +277,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
         ? structuredClone(latestSavedContent ?? content ?? {lesson:[],exercises:[],assignments:[],quiz:[]})
         : buildUnitContent(unit,source,{minutes});
       if(!documentsOnly){
+        next.assessmentInstrumentDeleted=content?.assessmentInstrumentDeleted;
         next.practicalTask=content?.practicalTask;
         next.learnerWorkbook=content?.learnerWorkbook;
         next.learnerGuide=content?.learnerGuide;
@@ -286,7 +287,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
       if(practical)next.practicalTask=practical;
       if(workbook){
         if(!workbookTemplate)throw new Error("OpenAI has not built the structured workbook. Upload the PDF again; nothing was published.");
-        next.learnerWorkbook=workbook;next.workbook=workbookTemplate;
+        next.learnerWorkbook=workbook;next.workbook=workbookTemplate;delete next.assessmentInstrumentDeleted;
       }
       if(guide)next.learnerGuide=guide;
       next.editableDocuments=editableDocuments;
@@ -857,7 +858,7 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
       setProgress(null);setBusy("Saving the editable Assessment Instrument...");
       const current=readBuiltUnit(unit.us)??built;
       const next=structuredClone(current?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
-      next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);
+      next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);delete next.assessmentInstrumentDeleted;
       await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}},aiUsed:true,planSource:current?.planSource});
       setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage("Assessment Instrument published. It is now available and editable in this tab.");
     }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Instrument could not be published. The current unit is unchanged.")}`);}

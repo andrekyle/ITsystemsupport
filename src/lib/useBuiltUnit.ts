@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import { forgetUnitPack, loadUnitPack, persistUnitPack, rememberUnitPack, unitPackSnapshot } from "./unitStorage";
 import { TENANT_ID } from "./tenant";
 import { watchSharedUnit } from "./sharedUnitRefresh";
+import type { UnitContent } from "../types";
 
 const subscribe = (listener: () => void) => {
   window.addEventListener("storage", listener);
@@ -65,6 +66,23 @@ export async function deleteBuiltUnitVersion(us: string, revision: string): Prom
     await persistUnitPack(key, value);
   }
   rememberUnitPack(key, value);
+}
+
+/** Remove only the assessment, keeping the previous pack restorable in history. */
+export async function deleteAssessmentInstrument(us: string, fallback: UnitContent): Promise<void> {
+  await loadUnitPack(builtUnitKey(us));
+  const current = readBuiltUnit(us);
+  const content = structuredClone(current?.content ?? fallback);
+  delete content.workbook;
+  delete content.learnerWorkbook;
+  content.assessmentInstrumentDeleted = true;
+  const files = structuredClone(current?.files ?? {});
+  if (files.sourceDocuments) delete files.sourceDocuments.learnerWorkbook;
+  await saveBuiltUnit(us, {
+    revision: crypto.randomUUID(), createdAt: new Date().toISOString(),
+    source: current?.source ?? "", content, files,
+    aiUsed: current?.aiUsed ?? false, planSource: current?.planSource,
+  });
 }
 
 export async function deleteBuiltUnit(us: string): Promise<void> {

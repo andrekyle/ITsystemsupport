@@ -43,6 +43,7 @@ import { fiveResearchSelfAssessment } from "../lib/selfAssessment114076";
 import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHtml, hydrateSlideImages, normalizeSlideDocument, inlineFigureReferences } from "../lib/slideRichText";
 import { SlideViewer } from "../components/SlideViewer";
 import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, LearnerWorkbookUpload, effectiveBuiltContent } from "../components/UnitBuilder";
+import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
 import { lessonEditsAfterInsert, lessonEditsAfterSplit } from "../lib/lessonSectionEdits";
 import { InlineText, InlineIconBtn } from "../components/InlineText";
 import { ActivityQuestionEditor } from "../components/ActivityQuestionEditor";
@@ -3040,7 +3041,7 @@ function UnitPageContent({
     if (!slideQuizDefinitions.length) return;
     localStorage.setItem(lessonQuizKey(profile.id, unitId), JSON.stringify(lessonQuiz));
   }, [lessonQuiz, slideQuizDefinitions, unitId, profile.id]);
-  const originalAssessment8968 = usesAssessment8968(COURSE_META.saqaId, unitId);
+  const originalAssessment8968 = usesAssessment8968(COURSE_META.saqaId, unitId) && !content.assessmentInstrumentDeleted && !content.learnerWorkbook?.workbookTemplateBuilt;
   const workbookDocument = unitId === "114076" && content?.learnerWorkbook?.sourceName === "US-114076-Learner-Workbook.pdf" && !content.learnerWorkbook.replica && !content.learnerWorkbook.workbookTemplateBuilt
     ? undefined
     : content?.learnerWorkbook;
@@ -3051,7 +3052,7 @@ function UnitPageContent({
   const practicalTask = u.us === "114076" ? undefined : content?.practicalTask ?? (hasPublishedPdfDocuments ? undefined : practicalTaskForUnit(u.us));
   // A workbook tab is available whenever the unit supplies one (including
   // uploaded learner-workbook PDFs). Do not hide it for a specific unit.
-  const workbookEnabled = true;
+  const workbookEnabled = !content.assessmentInstrumentDeleted;
   // The lesson plan shown on the tab: inline table edits (shared, cloud-synced) win over the generated plan.
   const planData: LessonPlan | undefined = content?.lessonPlan ? (lessonEdits.lessonPlan ?? content.lessonPlan) : undefined;
   const updatePlan = (mutate: (draft: LessonPlan) => void) => {
@@ -3092,8 +3093,7 @@ function UnitPageContent({
   // learner profile. Learners return to their workbook, while AI marking in
   // the workbook remains available without exposing the memo screen.
   useEffect(() => {
-    if (!workbookEnabled && tab === "workbook") setTab("overview");
-    else if (!isPrivileged && tab === "memo") setTab(workbookEnabled ? "workbook" : "overview");
+    if (!isPrivileged && tab === "memo") setTab(workbookEnabled ? "workbook" : "overview");
   }, [isPrivileged, tab, workbookEnabled]);
   const unitText = (value: string, update: (draft: UnitContent, text: string) => void, label = "Content") => <InlineText value={value} editable={isSuperUser && !!inlineUnit} multiline placeholder={label} onSave={text => setInlineUnit(current => { if (!current) return current; const next = structuredClone(current); update(next, text); return next; })} />;
   const deleteLessonSlide = async (si: number) => {
@@ -3918,7 +3918,7 @@ function UnitPageContent({
     lesson: visibleLessonIndices.length === 0,
     material: !builtUnit && decks.length === 0,
     exercises: visibleActivities.length === 0,
-    workbook: !originalAssessment8968 && !hasBuiltInWorkbook && !workbookDocument && !content?.workbook?.outcomes.length,
+    workbook: !workbookEnabled || (!originalAssessment8968 && !hasBuiltInWorkbook && !workbookDocument && !content?.workbook?.outcomes.length),
     memo: false,
     guide: !["114074", "114076", "114046"].includes(unitId) && !content?.learnerGuide,
     logbook: false,
@@ -4083,6 +4083,9 @@ function UnitPageContent({
 
       {/* Keep one uploader mounted across tab switches and first publication so
           conversion progress, the selected file and prepared activities survive. */}
+      {isSuperUser && !inlineUnit && tab === "workbook" && !missingTabContent.workbook && <section className="card">
+        <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
+      </section>}
       {isSuperUser && !inlineUnit && !originalAssessment8968 && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
         <header className="assessment-upload-heading"><span className="assessment-upload-heading-icon"><Icon name="document" size={23}/></span><div><h2>{missingTabContent.workbook?"Create Assessment Instrument":"Replace Assessment Instrument"}</h2><p>Generate learner answer pages from your official PDF.</p></div></header>
         <LearnerWorkbookUpload key={unitId} unit={u} content={content} />

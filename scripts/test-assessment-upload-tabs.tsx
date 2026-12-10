@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { UnitPage } from '../src/pages/Course';
-import { rememberUnitPack } from '../src/lib/unitStorage';
+import { rememberUnitPack, storedUnitPacks } from '../src/lib/unitStorage';
 import { assessmentGuideLabel } from '../src/lib/assessmentGuideLabel';
 import { readBuiltUnit } from '../src/lib/builtUnits';
 import '../src/styles.css';
@@ -10,7 +10,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 100));
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 async function waitFor(check: () => boolean) {
   for (let i = 0; i < 100; i++) { if (check()) return; await tick(); }
-  throw new Error('Timed out waiting for upload state');
+  throw new Error(`Timed out waiting for upload state: ${check.toString()}\n${document.getElementById('fixture')?.textContent?.slice(-1800)}`);
 }
 function tab(label: string) {
   const button = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(button => button.textContent?.trim() === label);
@@ -37,6 +37,19 @@ async function test() {
     progress={{ units: {} }} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await tick(); await tick();
   tab('Assessment Instrument').click(); await tick();
+  function button(label: string, scope: ParentNode = document) {
+    const found = [...scope.querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent?.trim() === label);
+    assert(found, `Button exists: ${label}`); return found;
+  }
+  button('Delete Assessment Instrument').click(); await tick();
+  button('Cancel', document.querySelector('[role="dialog"]')!).click(); await tick();
+  assert(!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted, 'Cancel preserves the bundled assessment');
+  button('Delete Assessment Instrument').click(); await tick();
+  button('Delete', document.querySelector('[role="dialog"]')!).click();
+  await waitFor(() => !!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted);
+  await tick();
+  assert(!document.querySelector('.lw-document'), 'Deleting a bundled instrument suppresses its fallback');
+  assert(document.querySelector('.assessment-upload-heading h2')?.textContent === 'Create Assessment Instrument', 'Deletion leaves the upload control ready for a replacement');
   const upload = document.querySelector<HTMLElement>('.unit-workbook-publish')!;
   assert(!document.querySelector('.unit-tab-empty'), 'Do not stack a redundant empty card above the app upload panel');
   assert(upload.querySelector('.assessment-upload-heading'), 'Assessment upload has an app heading');
@@ -82,11 +95,35 @@ async function test() {
   assert(published.files.material?.name === 'Keep presentation.pdf', 'Publishing retains the presentation');
   assert(published.content.studyNotes?.[0].text === 'Retain this change', 'Publishing merges with the newest course edits');
   assert(published.files.sourceDocuments?.learnerWorkbook?.name === 'assessment.pdf', 'The original PDF is archived');
+  tab('Assessment Instrument').click(); await tick();
   await waitFor(() => !!document.querySelector('.lw-cover'));
   assert(document.querySelector('.lw-cover h1')?.textContent === 'ASSESSMENT UPLOAD', 'Published guide uses the extracted cover title');
   assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Extracted outcomes render as an editable workbook');
   assert(document.querySelector('.lw-document textarea'), 'Published activities have learner answer fields');
   assert(!document.querySelector('iframe,object,embed'), 'The published assessment is app HTML');
+  assert(!published.content.assessmentInstrumentDeleted, 'Publishing clears the deletion marker');
+  button('Delete Assessment Instrument').click(); await tick();
+  button('Delete', document.querySelector('[role="dialog"]')!).click();
+  await waitFor(() => !!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted);
+  await tick();
+  const deleted = readBuiltUnit('114059')!;
+  assert(!deleted.content.workbook && !deleted.content.learnerWorkbook && !deleted.files.sourceDocuments?.learnerWorkbook, 'Deletion removes both assessment representations and the active source reference');
+  assert(deleted.content.studyNotes?.[0].text === 'Retain this change' && deleted.files.material?.name === 'Keep presentation.pdf', 'Deleting preserves other unit content and files');
+  assert(deleted.history?.some(version => version.content.workbook), 'Previous assessment remains restorable in version history');
+  const durable = (await storedUnitPacks()).find(([key]) => key === 'itss.unitbuilder.114059.shared');
+  assert(durable && JSON.parse(durable[1]).content.assessmentInstrumentDeleted, 'Deletion persists in IndexedDB');
+  assert(!document.querySelector('.lw-document'), 'Deleted uploaded instrument does not reveal the bundled one');
+  const replacementInput = document.querySelector<HTMLInputElement>('[aria-label="Upload Assessment Instrument PDF"]')!;
+  const replacement = new DataTransfer(); replacement.items.add(new File(['%PDF-fixture'], 'replacement.pdf', { type: 'application/pdf' }));
+  state.finishConversion = undefined; finishAi = undefined;
+  replacementInput.files = replacement.files; replacementInput.dispatchEvent(new Event('change', { bubbles: true }));
+  await waitFor(() => !!state.finishConversion); state.finishConversion();
+  await waitFor(() => !!finishAi); finishAi!();
+  await waitFor(() => !!panel.querySelector('.unit-guide-save'));
+  panel.querySelector<HTMLButtonElement>('.unit-guide-save')!.click();
+  await waitFor(() => readBuiltUnit('114059')?.files.sourceDocuments?.learnerWorkbook?.name === 'replacement.pdf');
+  await waitFor(() => !!document.querySelector('.lw-document textarea'));
+  assert(!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted, 'Reupload restores the assessment after deletion');
   root.unmount();
   // This filename used to force 114076 back to its bundled workbook even
   // after a newly generated editable assessment had been published.
@@ -99,8 +136,9 @@ async function test() {
   assert(document.querySelector('.lw-outcome-head')?.textContent?.includes('Retained outcome'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
   assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input => input.value === 'My saved response'), 'Learner answers reload into the generated answer fields');
   assert(!document.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Learners cannot replace assessment content');
+  assert(![...document.querySelectorAll('button')].some(item => item.textContent?.includes('Delete Assessment Instrument')), 'Learners cannot delete assessment content');
   learnerRoot.unmount(); window.fetch = originalFetch;
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = 'PASS: Admin assessment extraction, review and publication; tab progress retained; editable cover, outcomes and answers; original PDF, presentation and concurrent edits preserved; no unrelated exports.';
+  document.getElementById('result')!.textContent = 'PASS: Assessment deletion, cancellation, durable storage, bundled fallback suppression and reupload; extraction and publication; tab progress retained; editable answers; other content and files preserved; learner controls restricted.';
 }
 test().catch(error => { document.body.dataset.result = 'failed'; document.getElementById('result')!.textContent = String(error); });
