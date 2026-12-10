@@ -10,7 +10,7 @@ export function formatWorkbookModelAnswer(answer: string = ""): string {
 export function workbookMarkFingerprint(answer: string, rubric: unknown): string {
   // Recheck older cached marks when the user requests AI marking again, so
   // results that lost their concept annotations can be replaced.
-  const source = `segments-v3-persisted\n${answer.trim()}\n${JSON.stringify(rubric)}`;
+  const source = `segments-v4-line-checks\n${answer.trim()}\n${JSON.stringify(rubric)}`;
   let hash = 0x811c9dc5;
   for (let index = 0; index < source.length; index += 1) {
     hash ^= source.charCodeAt(index);

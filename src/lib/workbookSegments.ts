@@ -6,13 +6,17 @@ export function workbookSegmentRanges(answer: string, segments: readonly string[
     const starts: number[] = [];
     const ends: number[] = [];
     for (let index = 0; index < text.length; index++) {
-      const character = text[index];
+      const character = text[index].toLowerCase();
       const next = /\s/.test(character) ? " "
         : /[‘’]/.test(character) ? "'"
         : /[“”]/.test(character) ? '"'
         : /[–—]/.test(character) ? "-" : character;
       if (next === " " && value.endsWith(" ")) ends[ends.length - 1] = index + 1;
-      else { value += next; starts.push(index); ends.push(index + 1); }
+      else {
+        for (let unit = 0; unit < next.length; unit++) {
+          value += next[unit]; starts.push(index); ends.push(index + 1);
+        }
+      }
     }
     return { value, starts, ends };
   };

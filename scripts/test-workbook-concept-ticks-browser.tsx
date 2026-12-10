@@ -57,6 +57,8 @@ try {
   check("Saved answer has changed.", { ...result }, 0, false);
   check("Supported learner answer.", { awarded: 0, maxMarks: 0, scored: false, feedback: "Checked against the learner guide", correctSegments: ["Supported learner answer."] }, 1);
   check("Incorrect learner answer.", { awarded: 0, maxMarks: 4, feedback: "Revise this answer", incorrectSegments: ["Incorrect learner answer."] }, 0, false);
+  check("Different Values\nCompetition\nMisunderstandings\nFighting", { awarded: 0, maxMarks: 0, scored: false, feedback: "Checked",
+    correctSegments: ["different values", "competition", "misunderstandings"], incorrectSegments: ["fighting"] }, 3);
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: workbook double ticks, saved marks, incorrect concepts, overlaps, accessibility and responsive wrapping.";
 } catch (error) {

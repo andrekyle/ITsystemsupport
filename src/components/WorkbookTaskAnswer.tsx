@@ -89,7 +89,7 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
           unitId,
           ...guideContext,
           items: [{ id: outcomeId, question: task.text, maxMarks: rubricTask.marks, tasks: [rubricTask], criteria: hasScoringRubric ? criteria : [] }],
-          answers: [{ id: outcomeId, answer: `Task ${task.task}: ${task.text}\n${submittedAnswer.trim()}` }],
+          answers: [{ id: outcomeId, answer: submittedAnswer.trim() }],
         }),
       });
       const data = await response.json() as { results?: Array<TaskMark & { id: string }>; error?: string };
