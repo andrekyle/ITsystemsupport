@@ -1,4 +1,5 @@
 import { assessmentOutcomeSections, assessmentTaskLabel } from "../lib/assessmentSections";
+import { workbookGuideContext } from "../lib/workbookGuideContext";
 import { isAdminRole } from "../types";
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import type { Profile, UnitStandard, WorkbookSpec } from "../types";
@@ -138,14 +139,15 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
     setMarking(true);
     setError("");
     try {
+      const guideContext = await workbookGuideContext(unit.us);
       const entries = displayedOutcomes.flatMap(outcome => outcome.questions.map(question => {
         const memoItem = memoItems.find(item => item.id === outcome.id);
         const memoTask = memoItem?.tasks?.find(task => task.id === question.id);
         const criteria = memoItem?.criteria.filter(criterion => criterion.taskId === question.id) ?? [];
         if (!memoItem || !memoTask || !criteria.length) throw new Error("Replace the memo PDF to enable marking for every question.");
-        const item = { id: `${outcome.id}--${question.id}`, question: question.text, maxMarks: question.marks, tasks: [memoTask], criteria };
+        const item = { id: `${outcome.id}--${question.id}`, question: question.text, maxMarks: memoTask.marks, tasks: [memoTask], criteria };
         const answer = String(values[`built-workbook.${outcome.id}.${question.id}`] ?? "").trim();
-        const answerHash = workbookMarkFingerprint(answer, { task: memoTask, criteria });
+        const answerHash = workbookMarkFingerprint(answer, { task: memoTask, criteria, guideContext });
         let cached: (MarkResult & { id?: string }) | undefined;
         try { cached = JSON.parse(String(values[`built-workbook.task-mark.${outcome.id}.${question.id}`] ?? "")); } catch { cached = undefined; }
         return { outcome, question, item, answer, answerHash, cached };
@@ -156,7 +158,7 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
         const response = await fetch("/api/workbook-memo", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode: "mark", items: pending.map(entry => entry.item), answers: pending.map(entry => ({ id: entry.item.id, answer: entry.answer })) }),
+          body: JSON.stringify({ mode: "mark", unitId: unit.us, ...guideContext, items: pending.map(entry => entry.item), answers: pending.map(entry => ({ id: entry.item.id, answer: entry.answer })) }),
         });
         const data = await response.json() as { results?: typeof fresh; error?: string };
         if (!response.ok || !data.results) throw new Error(data.error || "The workbook could not be marked.");
@@ -229,7 +231,7 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
               <thead><tr><th>Task</th><th>Questions Description</th><th>SO</th><th>Mark</th></tr></thead>
               <tbody><tr><td>{assessmentTaskLabel(question)}</td><td style={{ whiteSpace: "pre-line" }}>{question.text}</td><td>{outcome.specificOutcome}</td><td>{question.marks}</td></tr></tbody>
             </table>
-            <WorkbookTaskAnswer
+            <WorkbookTaskAnswer unitId={unit.us}
               profile={profile}
               outcomeId={outcome.id}
               task={question}

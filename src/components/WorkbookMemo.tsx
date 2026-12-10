@@ -5,12 +5,14 @@ import { Icon } from "../icons";
 import type { WorkbookMemoState } from "../store";
 import { isStaff, type Profile } from "../types";
 import { deleteFile, downloadDoc, getFileUrl, uploadFile } from "../lib/files";
+import type { PracticalTaskDocument } from "../types";
+import { workbookGuideContext } from "../lib/workbookGuideContext";
 
 export interface WorkbookMemoBlueprint {
   id: string;
   question: string;
   maxMarks: number;
-  tasks: { task: number; text: string; marks: number }[];
+  tasks: { id?: string; task: number; text: string; marks: number; sourceLabel?: string; assessmentSection?: string }[];
 }
 
 type MemoApiResponse = { jobId?: string; status?: string; items?: WorkbookMemoState["items"]; model?: string; error?: string };
@@ -27,12 +29,14 @@ async function memoRequest(body: Record<string, unknown>) {
 
 const pause = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange }: { profile: Profile; unitId: string; blueprint: WorkbookMemoBlueprint[]; memo: WorkbookMemoState; onChange: (next: WorkbookMemoState) => void }) {
+export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learnerGuide }: { profile: Profile; unitId: string; blueprint: WorkbookMemoBlueprint[]; memo: WorkbookMemoState; onChange: (next: WorkbookMemoState) => void; learnerGuide?: PracticalTaskDocument }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const canManage = isAdminRole(profile.role);
+  const hasUnscoredTasks = memo.items.some(item => item.tasks?.some(task => task.marks === 0));
+  const hasUnresolvedTasks = memo.items.some(item => item.tasks?.some(task => !task.modelAnswer?.trim() || (task.marks > 0 && !item.criteria.some(criterion => criterion.taskId === task.id))));
 
   const pick = async (file?: File) => {
     if (!canManage || !file) return;
@@ -53,7 +57,8 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange }: { p
       // body limit. Local-only mode falls back to the data URL.
       const fileData = fileUrl?.startsWith("data:") ? fileUrl : undefined;
       setProgress(45);
-      let parsed = await memoRequest({ mode: "extract", unitId, blueprint, filename: file.name, fileUrl: fileData ? undefined : fileUrl, fileData });
+      const guideContext = await workbookGuideContext(unitId, learnerGuide);
+      let parsed = await memoRequest({ mode: "extract", unitId, blueprint, filename: file.name, fileUrl: fileData ? undefined : fileUrl, fileData, ...guideContext });
       for (let attempt = 0; !parsed.items?.length && parsed.jobId && attempt < 120; attempt += 1) {
         await pause(2_000);
         setProgress(Math.min(89, 46 + Math.floor(attempt / 3)));
@@ -90,8 +95,10 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange }: { p
       {memo.file && <>{(memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download memo</button>}<span className="muted">{memo.file.name}</span></>}
     </div>
     {error && <p className="auth-error" role="alert">{error}</p>}
-    {!!memo.items.length && <div className="workbook-memo-ready"><Icon name="checkCircle" size={18}/><div><strong>Memo ready for marking</strong><span>{memo.items.length} activities · {memo.items.reduce((sum,item)=>sum+item.criteria.length,0)} marking criteria{memo.updatedAt ? ` · updated ${new Date(memo.updatedAt).toLocaleString()}` : ""}</span></div></div>}
+    {hasUnscoredTasks && <p role="status">Memo accepted. Some questions have no assigned marks. Their answers are saved, but a memo with stated marks is needed before they can receive a score.</p>}
+    {hasUnresolvedTasks && <p role="status">Memo saved. Some questions still need a supported answer or marking criteria. Upload the matching learner guide and replace the memo to complete them.</p>}
+    {!!memo.items.length && <div className="workbook-memo-ready"><Icon name="checkCircle" size={18}/><div><strong>{hasUnresolvedTasks ? "Memo uploaded — some answers need review" : hasUnscoredTasks ? "Memo uploaded — marks incomplete" : "Memo ready for marking"}</strong><span>{memo.items.length} activities · {memo.items.reduce((sum,item)=>sum+item.criteria.length,0)} marking criteria{memo.updatedAt ? ` · updated ${new Date(memo.updatedAt).toLocaleString()}` : ""}</span></div></div>}
     {!blueprint.length && memo.file && <div className="workbook-memo-ready"><Icon name="checkCircle" size={18}/><div><strong>Memo uploaded</strong><span>{memo.file.name}{memo.updatedAt ? ` · updated ${new Date(memo.updatedAt).toLocaleString()}` : ""}</span></div></div>}
-    {!!memo.items.length && <div className="workbook-memo-list">{memo.items.map(item=><details key={item.id}><summary><span>{item.question}</span><b>{item.maxMarks} marks</b></summary>{item.tasks?.length ? <table className="workbook-memo-table"><thead><tr><th>Question and model answer</th><th>Marks</th></tr></thead><tbody>{[...item.tasks].sort((a,b)=>a.task-b.task).map(task=><tr key={task.id}><td><strong>Task {task.task}</strong><span>{task.text}</span><p style={{ whiteSpace: "pre-wrap" }}>{formatWorkbookModelAnswer(task.modelAnswer)}</p></td><td>{task.marks}</td></tr>)}</tbody></table> : null}<h4>Marking criteria</h4><table className="workbook-memo-table"><thead><tr><th>Criterion</th><th>Marks</th></tr></thead><tbody>{item.criteria.map(criterion=><tr key={criterion.id}><td>{criterion.text}</td><td>{criterion.marks}</td></tr>)}</tbody></table></details>)}</div>}
+    {!!memo.items.length && <div className="workbook-memo-list">{memo.items.map(item=><details key={item.id}><summary><span>{item.question}</span><b>{item.maxMarks > 0 ? `${item.maxMarks} marks` : "Marks not specified"}</b></summary>{item.tasks?.length ? <table className="workbook-memo-table"><thead><tr><th>Question and model answer</th><th>Marks</th></tr></thead><tbody>{[...item.tasks].sort((a,b)=>a.task-b.task).map(task=><tr key={task.id}><td><strong>Task {task.task}</strong><span>{task.text}</span><p style={{ whiteSpace: "pre-wrap" }}>{formatWorkbookModelAnswer(task.modelAnswer)}</p></td><td>{task.marks > 0 ? task.marks : "Not specified"}</td></tr>)}</tbody></table> : null}<h4>Marking criteria</h4><table className="workbook-memo-table"><thead><tr><th>Criterion</th><th>Marks</th></tr></thead><tbody>{item.criteria.map(criterion=><tr key={criterion.id}><td>{criterion.text}</td><td>{criterion.marks}</td></tr>)}</tbody></table></details>)}</div>}
   </section>;
 }
