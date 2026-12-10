@@ -868,7 +868,7 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
   };
   const outcomes=pendingWorkbook?.outcomes??[];
   return <div className="learner-guide-upload learner-workbook-upload">
-    <p>Upload the official Learner Workbook PDF. The app preserves its pages while AI generates the editable workbook activities for this tab.</p>
+    <p>Upload the official Learner Workbook PDF. The app preserves its pages while AI generates the editable workbook activities for this tab. You can switch to another tab in this unit and return without losing upload progress or the prepared workbook.</p>
     <div className="learner-guide-upload-actions">
       <label className="unit-import-button"><span>{busy||"Choose Learner Workbook PDF"}</span><input aria-label="Upload Learner Workbook PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       {progress!==null&&<span role="progressbar" aria-label="Learner Workbook processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}

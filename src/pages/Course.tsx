@@ -4065,16 +4065,17 @@ function UnitPageContent({
       {missingTabContent[tab] && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
         <p>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</p>
-        {tab === "workbook" && isSuperUser && !inlineUnit && <LearnerWorkbookUpload unit={u} content={content} />}
       </section>}
 
       {missingTabContent.guide && isSuperUser && !inlineUnit && <div hidden={tab !== "guide"}>
         <LearnerGuideUpload key={unitId} unit={u} content={content} />
       </div>}
 
-      {tab === "workbook" && isSuperUser && !inlineUnit && !missingTabContent.workbook && <section className="card unit-workbook-publish">
-        <h2>Replace Learner Workbook</h2>
-        <LearnerWorkbookUpload unit={u} content={content} />
+      {/* Keep one uploader mounted across tab switches and first publication so
+          conversion progress, the selected file and prepared activities survive. */}
+      {isSuperUser && !inlineUnit && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
+        {!missingTabContent.workbook && <h2>Replace Learner Workbook</h2>}
+        <LearnerWorkbookUpload key={unitId} unit={u} content={content} />
       </section>}
 
       {tab === "overview" && (

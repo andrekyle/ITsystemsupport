@@ -1,0 +1,28 @@
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { runBrowserTest } from './browser-test-runner.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'assessment-upload-tabs-'));
+await build({ entryPoints: [resolve('scripts/test-assessment-upload-tabs.tsx')], bundle: true,
+  outfile: join(dir, 'test.js'), jsx: 'automatic', define: { 'import.meta.env': '{}' },
+  loader: { '.svg': 'dataurl', '.png': 'dataurl', '.ttf': 'dataurl' },
+  plugins: [{ name: 'fixture-assets', setup(b) {
+    b.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: 'test-url' }));
+    b.onLoad({ filter: /.*/, namespace: 'test-url' }, () => ({ contents: 'export default "unused-worker";', loader: 'js' }));
+    b.onResolve({ filter: /^\// }, args => ({ path: resolve('public', args.path.slice(1)) }));
+    b.onLoad({ filter: /[\\/]unitPdfImport\.ts$/ }, () => ({ contents: `
+      export async function importUnitPdf(file, title, progress) {
+        globalThis.conversionCalls = (globalThis.conversionCalls || 0) + 1;
+        progress(1, 2);
+        await new Promise(resolve => { globalThis.finishConversion = resolve; });
+        progress(2, 2);
+        return { title, sourceName: file.name, sourcePageCount: 2, sourceText: 'Source workbook', sections: [] };
+      }
+      export const importLearnerGuidePdf = importUnitPdf;
+    ` }));
+  } }],
+});
+writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><link rel="stylesheet" href="test.css"></head><body><div id="fixture"></div><pre id="result">Running</pre><script>window.onerror=function(m){document.body.dataset.result="failed";document.getElementById("result").textContent=String(m);};</script><script src="test.js"></script></body></html>');
+await runBrowserTest(dir, { width: 1440, height: 1000 });
