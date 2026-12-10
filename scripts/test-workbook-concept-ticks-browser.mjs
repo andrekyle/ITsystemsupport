@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { runBrowserTest } from "./browser-test-runner.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "workbook-concept-ticks-"));
@@ -23,5 +23,7 @@ try {
   await runBrowserTest(dir, { width: 1280, height: 900 });
   await runBrowserTest(dir, { width: 390, height: 844 });
 } finally {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  const cleanupTarget = resolve(dir);
+  if (dirname(cleanupTarget) !== resolve(tmpdir()) || !basename(cleanupTarget).startsWith("workbook-concept-ticks-")) throw new Error("Unexpected browser-test cleanup path");
+  rmSync(cleanupTarget, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

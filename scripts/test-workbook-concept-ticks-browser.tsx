@@ -8,7 +8,7 @@ const root = createRoot(fixture);
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
 }
-function check(answer: string, result: WorkbookAnswerMark, pairs: number) {
+function check(answer: string, result: WorkbookAnswerMark, pairs: number, answerTick = true) {
   flushSync(() => root.render(<WorkbookMarkedAnswer answer={answer} result={result} />));
   assert(fixture.textContent === answer, "Marking preserves the learner's exact answer");
   const ticks = fixture.querySelectorAll<HTMLElement>(".workbook-concept-ticks");
@@ -20,6 +20,15 @@ function check(answer: string, result: WorkbookAnswerMark, pairs: number) {
     assert(getComputedStyle(tick.parentElement!).whiteSpace === "nowrap", "Ticks stay with their concept");
   }
   assert(!fixture.querySelector(".is-incorrect .workbook-concept-ticks"), "Incorrect concepts never receive green ticks");
+  const credit = fixture.querySelector<HTMLElement>('.workbook-answer-ticks');
+  assert(!!credit === answerTick, 'Answer marker reflects actual credited work');
+  if (credit) {
+    assert(getComputedStyle(credit).color === 'rgb(16, 124, 16)', 'Answer ticks are green');
+    assert(credit.querySelectorAll('svg').length === 2, 'Credited answers display two clear ticks');
+    const box = credit.getBoundingClientRect();
+    const answerBox = fixture.querySelector('.workbook-marked-answer')!.getBoundingClientRect();
+    assert(box.width > 0 && box.right <= answerBox.right, 'Ticks remain visible inside the answer on narrow screens');
+  }
 }
 try {
   const answer = "NAC restricts network access.\nCompliant devices can connect.\nAll attacks are impossible.";
@@ -43,8 +52,11 @@ try {
   check(auditAnswer, { ...auditMark, correctSegments: [auditAnswer] }, 4);
   check("Correct definition.\nCorrect explanation.", { awarded: 5, maxMarks: 5, feedback: "" }, 2);
   check("Unclassified answer.", { awarded: 1, maxMarks: 5, feedback: "" }, 0);
-  check("Unclassified answer.", { awarded: 0, maxMarks: 0, feedback: "" }, 0);
-  check("Saved answer has changed.", { ...result }, 0);
+  check("Unclassified answer.", { awarded: 0, maxMarks: 0, feedback: "" }, 0, false);
+  check("", { awarded: 2, maxMarks: 4, feedback: "Old saved mark" }, 0, false);
+  check("Saved answer has changed.", { ...result }, 0, false);
+  check("Supported learner answer.", { awarded: 0, maxMarks: 0, scored: false, feedback: "Checked against the learner guide", correctSegments: ["Supported learner answer."] }, 1);
+  check("Incorrect learner answer.", { awarded: 0, maxMarks: 4, feedback: "Revise this answer", incorrectSegments: ["Incorrect learner answer."] }, 0, false);
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: workbook double ticks, saved marks, incorrect concepts, overlaps, accessibility and responsive wrapping.";
 } catch (error) {

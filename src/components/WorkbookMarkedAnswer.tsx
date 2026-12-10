@@ -6,6 +6,7 @@ export interface WorkbookAnswerMark {
   awarded: number;
   maxMarks: number;
   feedback: string;
+  scored?: boolean;
   correctSegments?: string[];
   incorrectSegments?: string[];
 }
@@ -72,5 +73,13 @@ export function WorkbookMarkedAnswer({ answer, result }: { answer: string; resul
     cursor = range.end;
   }
   if (cursor < answer.length) nodes.push(answer.slice(cursor));
-  return <div className="workbook-marked-answer" aria-label="Marked answer">{nodes}</div>;
+  const hasCorrectConcepts = ranges.some(range => range.kind === "correct");
+  const hasLegacyCredit = !!answer.trim() && !result.correctSegments?.length && result.scored !== false && result.maxMarks > 0 && result.awarded > 0;
+  const creditLabel = result.scored !== false && result.maxMarks > 0 && result.awarded >= result.maxMarks
+    ? "Correct answer" : hasCorrectConcepts ? "Correct concepts identified" : "Answer earned marks";
+  return <div className="workbook-marked-answer" aria-label="Marked answer">{nodes}
+    {(hasCorrectConcepts || hasLegacyCredit) && <span className="workbook-answer-ticks" role="img" aria-label={creditLabel} title={creditLabel}>
+      <Icon name="check" size={20} /><Icon name="check" size={20} />
+    </span>}
+  </div>;
 }
