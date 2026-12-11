@@ -1,9 +1,13 @@
 import type { PracticalTaskDocument } from "../types";
-import { readBuiltUnit } from "./builtUnits";
+import { builtUnitKey, readBuiltUnit } from "./builtUnits";
 import { getFileUrl } from "./files";
+import { loadUnitPack } from "./unitStorage";
 
 /** Use the selected unit's published guide, never another unit's material. */
 export async function workbookGuideContext(us: string, guide?: PracticalTaskDocument) {
+  // Uploaded guides can still be hydrating from IndexedDB when View answers
+  // is clicked. Wait before deciding that no reference material is available.
+  await loadUnitPack(builtUnitKey(us));
   const built = readBuiltUnit(us);
   const document = guide ?? built?.content.learnerGuide;
   const learnerGuideName = document?.sourceName ?? document?.title ?? "Learner Guide";

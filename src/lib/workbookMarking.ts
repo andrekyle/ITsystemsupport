@@ -1,8 +1,9 @@
 import type { WorkbookMemoItem, WorkbookMemoTask } from "../store";
 
-/** Remove rubric labels from model-answer display without changing the rubric. */
+/** Remove rubric labels and redundant bullet dashes from model-answer display. */
 export function formatWorkbookModelAnswer(answer: string = ""): string {
-  return answer.replace(/^[\t ]*Criterion\s+\d+[\t ]*:[\t ]*/gim, "");
+  return answer.replace(/^[\t ]*Criterion\s+\d+[\t ]*:[\t ]*/gim, "")
+    .replace(/^[^\S\r\n]*(?:[-\u2010-\u2015\u2212\u2022*][^\S\r\n]+)+/gm, "");
 }
 
 /** Stable, non-sensitive fingerprint used to reuse a mark while the answer and
