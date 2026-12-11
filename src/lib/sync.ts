@@ -150,6 +150,17 @@ export async function refreshSharedKeys(keys: readonly string[]): Promise<void> 
   }
 }
 
+/** Course rosters need a small independent read, even if bulk content sync fails. */
+export async function refreshCourseCatalogue(): Promise<void> {
+  if (!supabase) return;
+  const owner = userId;
+  const { data, error } = await supabase.from("shared_state").select("key,value")
+    .eq("tenant_id", TENANT_ID).like("key", "itss.course.%.shared");
+  if (userId !== owner) return;
+  if (error) throw new Error(`Could not check course assignments: ${error.message}`);
+  for (const row of data ?? []) await writeFromCloud(row.key, row.value);
+}
+
 async function reconcileCloudProgress(key: string, value: string): Promise<void> {
   const owner = userId;
   const cloud = parseProgressSnapshot(value);
@@ -443,6 +454,9 @@ export async function startSync(authUserId: string): Promise<void> {
   }
   const dirtyAtStart = new Set(pendingWrites().filter(write => write.userId === authUserId && write.tenantId === TENANT_ID).map(write => write.key));
 
+  // Load access records separately before the much larger content download.
+  // A failed content request must not make an enrolled learner look unassigned.
+  await refreshCourseCatalogue().catch(error => console.error("Could not refresh course assignments:", error));
   const [own, shared] = await Promise.all([
     // app_state is readable across accounts (staff directory) — hydrate
     // strictly from THIS user's own rows
@@ -461,7 +475,12 @@ export async function startSync(authUserId: string): Promise<void> {
   }
   for (const row of shared.error ? [] : shared.data ?? []) {
     cloudKeys.add(row.key);
-    if (!LOCAL_ONLY.has(row.key) && !dirtyAtStart.has(row.key)) await writeFromCloud(row.key, row.value);
+    if (!LOCAL_ONLY.has(row.key) && !dirtyAtStart.has(row.key)) {
+      try { await writeFromCloud(row.key, row.value); }
+      catch (error) {
+        console.error("Could not cache shared record:", row.key, error);
+      }
+    }
   }
   // When this account already has an authoritative cloud profile list, only
   // upload per-profile state for ids still present in that list. Without this

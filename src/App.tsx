@@ -41,6 +41,7 @@ import { authTenant, TENANT, TENANT_ID } from "./lib/tenant";
 import { startPresence } from "./lib/presence";
 import { showAppDialog } from "./lib/dialogs";
 import { profileMatchesCloudIdentity, resolveCloudProfile } from "./lib/cloudProfile";
+import { useCourseCatalogue } from "./lib/useCourseCatalogue";
 
 // mirror every itss.* localStorage write to the cloud (no-op until signed in)
 installSync();
@@ -141,6 +142,7 @@ function Shell({
   const MOBILE_BP = 860;
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < MOBILE_BP);
   const assignments = useAssignments();
+  const catalogue = useCourseCatalogue();
   const courseRoles = staffRolesForProfile(profile, assignments, loadProfiles());
   const routeRole = !isAssignedStaff(profile) ? profile.role
     : courseRoles.has("Facilitator") ? "Facilitator"
@@ -235,7 +237,11 @@ function Shell({
         )}
         <main className="content">
           <div className="content-inner">
-            {!courseAllowed ? <section className="card"><h1>{allowedCourses.length ? "Opening assigned course..." : "No courses assigned"}</h1><p>{isAssignedStaff(profile) ? "An administrator must assign your courses before you can access course content." : "This course is unavailable."}</p></section> : <>
+            {!courseAllowed ? <section className="card">
+              <h1>{allowedCourses.length ? "Opening assigned course..." : catalogue.error ? "Could not check course assignments" : !catalogue.checked ? "Checking course assignments..." : "No courses assigned"}</h1>
+              {catalogue.error ? <><p role="alert">{catalogue.error}</p><button type="button" className="btn" onClick={() => window.location.reload()}>Retry</button></>
+                : catalogue.checked && <p>{isAssignedStaff(profile) ? "An administrator must assign your courses before you can access course content." : "This course is unavailable."}</p>}
+            </section> : <>
             {route.page === "adminDashboard" && isAdminRole(profile.role) && <AdminDashboardPage profile={profile} navigate={navigate} />}
             {route.page === "evidenceRegister" && isAdminRole(profile.role) && <EvidenceRegisterPage profile={profile} />}
             {route.page === "dashboard" && (

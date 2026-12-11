@@ -16,6 +16,8 @@ const cloud = new Map([[key, "old text"]]);
 type AppRow = { key: string; value: string; updated_at: string; user_id: string; tenant_id: string };
 const appCloud = new Map<string, AppRow>();
 let failure = false;
+let bulkReadFailure = false;
+let catalogueReadFailure = false;
 let beforeSave: (() => void) | undefined;
 let beforeProgressSave: (() => void) | undefined;
 Object.assign(globalThis, { testCloud: { from(table: string) {
@@ -50,8 +52,19 @@ Object.assign(globalThis, { testCloud: { from(table: string) {
   }
   return {
     select() {
-      const result = Promise.resolve({ data: [...cloud].map(([key, value]) => ({ key, value })), error: null });
-      return Object.assign(result, { eq: () => result });
+      let catalogue = false;
+      const query = {
+        eq: () => query,
+        like: () => { catalogue = true; return query; },
+        then(resolve: (value: unknown) => void) {
+          const failed = catalogue ? catalogueReadFailure : bulkReadFailure;
+          return Promise.resolve({
+            data: failed ? null : [...cloud].filter(([key]) => !catalogue || /^itss\.course\..+\.shared$/.test(key)).map(([key, value]) => ({ key, value })),
+            error: failed ? { message: "Content download failed" } : null,
+          }).then(resolve);
+        },
+      };
+      return query;
     },
     async upsert(row: { key: string; value: string }) {
       if (failure) return { error: { message: "Offline" } };
@@ -123,7 +136,28 @@ async function boot(user = "user-a"): Promise<Sync> {
 }
 
 async function test() {
+  const courseKey = "itss.course.itss.shared";
+  const enrolled = JSON.stringify({ id: "itss", learnerIds: ["learner-1", "account-1"] });
+  cloud.set(courseKey, enrolled);
+  bulkReadFailure = true;
   let sync = await boot();
+  assert(localStorage.getItem(courseKey) === enrolled, "A failed bulk content download must not hide saved course assignments");
+  bulkReadFailure = false;
+  const reassigned = JSON.stringify({ id: "itss", learnerIds: ["learner-1", "account-1", "learner-2"] });
+  cloud.set(courseKey, reassigned);
+  await sync.refreshCourseCatalogue();
+  assert(localStorage.getItem(courseKey) === reassigned, "An open session must receive newly assigned learners");
+  catalogueReadFailure = true;
+  await rejects(sync.refreshCourseCatalogue(), /Could not check course assignments/);
+  assert(localStorage.getItem(courseKey) === reassigned, "A failed course check must retain the last saved roster");
+  catalogueReadFailure = false;
+  sync.stopSync();
+  cloud.set("itss.oversized-cache.shared", "x".repeat(6_000_000));
+  cloud.set("itss.after-oversized.shared", "remaining shared data");
+  sync = await boot();
+  assert(localStorage.getItem(courseKey) === reassigned, "Quota failure in another shared record must not hide enrolment");
+  assert(localStorage.getItem("itss.after-oversized.shared") === "remaining shared data", "One cache quota failure must not abort remaining hydration");
+  cloud.delete("itss.oversized-cache.shared");
   localStorage.setItem(key, "new text before debounce");
   await waitStored("new text before debounce");
   sync.stopSync();
