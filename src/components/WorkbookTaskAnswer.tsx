@@ -6,6 +6,7 @@ import { WorkbookMarkedAnswer } from "./WorkbookMarkedAnswer";
 import { EditingTools } from "./EditingSidebar";
 import { formatWorkbookModelAnswer, learnerWorkbookFeedback, resolveWorkbookTask, workbookMarkFingerprint } from "../lib/workbookMarking";
 import { workbookGuideContext } from "../lib/workbookGuideContext";
+import { generateWorkbookModelAnswer } from "../lib/workbookModelAnswer";
 
 type Values = Record<string, string | boolean>;
 type Save = (key: string, value: string | boolean) => void;
@@ -41,6 +42,7 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [showAnswer, setShowAnswer] = useState(revealAnswer);
+  const [generatingAnswer, setGeneratingAnswer] = useState(false);
   // Progress is hydrated from IndexedDB/cloud after the workbook first
   // renders. Reflect that late-arriving value instead of leaving the input at
   // the empty snapshot it saw on mount.
@@ -59,7 +61,29 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
   const { task: rubricTask, criteria } = resolveWorkbookTask(task, memoItem);
   const hasScoringRubric = rubricTask.marks > 0 && criteria.length > 0
     && Math.abs(criteria.reduce((sum, criterion) => sum + criterion.marks, 0) - rubricTask.marks) < 0.001;
-  const modelAnswer = rubricTask.modelAnswer;
+  const modelAnswerKey = `${valueKey}.model-answer`;
+  const modelAnswerSource = workbookMarkFingerprint(task.text, { unitId, task: rubricTask, criteria });
+  let generatedAnswer = "";
+  try {
+    const cached = JSON.parse(String(values[modelAnswerKey] ?? ""));
+    if (cached.source === modelAnswerSource) generatedAnswer = String(cached.answer ?? "");
+  } catch { /* No generated answer for this version of the memo. */ }
+  const modelAnswer = rubricTask.modelAnswer?.trim() || task.modelAnswer?.trim() || generatedAnswer;
+  const toggleModelAnswer = async () => {
+    if (!isStaff(profile.role) || generatingAnswer) return;
+    if (showAnswer) { setShowAnswer(false); return; }
+    setShowAnswer(true);
+    if (modelAnswer) return;
+    setGeneratingAnswer(true);
+    setError("");
+    try {
+      const answer = await generateWorkbookModelAnswer(unitId, outcomeId, rubricTask, criteria);
+      onChange(modelAnswerKey, JSON.stringify({ source: modelAnswerSource, answer }));
+    } catch (reason) {
+      setShowAnswer(false);
+      setError(reason instanceof Error ? reason.message : "The model answer could not be prepared.");
+    } finally { setGeneratingAnswer(false); }
+  };
   const updateAnswer = (next: string) => {
     unsavedDraft.current = true;
     latestAnswer.current = next;
@@ -141,10 +165,10 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
         </button>
       </span>
       {result && <button type="button" className="workbook-task-edit no-print" onClick={() => { onChange(markKey, ""); setEditing(true); }}>Edit answer</button>}
-      {isStaff(profile.role) && modelAnswer && <button type="button" className="workbook-answer-toggle no-print" onClick={() => setShowAnswer((visible) => !visible)}><Icon name={showAnswer ? "eyeOff" : "checkCircle"} size={15} />{showAnswer ? "Hide answer" : "Check my answer"}</button>}
+      {isStaff(profile.role) && <button type="button" className="workbook-answer-toggle no-print" aria-expanded={showAnswer} disabled={generatingAnswer} onClick={() => void toggleModelAnswer()}><Icon name={showAnswer ? "eyeOff" : "checkCircle"} size={15} />{generatingAnswer ? "Preparing answers…" : showAnswer ? "Hide answers" : "View answers"}</button>}
       {result && <span className="workbook-task-score">{result.scored === false ? "Answer checked" : `${result.awarded}/${result.maxMarks}`} — {isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)}</span>}
       {error && <span className="workbook-task-notice" role="alert">{error}</span>}
     </div>
-    {isStaff(profile.role) && showAnswer && modelAnswer && <div className="workbook-model-answer no-print"><strong><Icon name="document" size={15} /> Correct answer — from the lesson</strong><ul>{formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map((line, index) => <li key={index}><Icon name="checkCircle" size={16} /><span>{line}</span></li>)}</ul></div>}
+    {isStaff(profile.role) && showAnswer && <div className="workbook-model-answer no-print"><strong><Icon name="document" size={15} /> Model answer</strong>{modelAnswer ? <ul>{formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map((line, index) => <li key={index}><Icon name="checkCircle" size={16} /><span>{line}</span></li>)}</ul> : <p role="status">Preparing a model answer from the memo and learner guide…</p>}</div>}
   </div>;
 }

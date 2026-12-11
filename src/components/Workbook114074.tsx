@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import type { Profile } from "../types";
 import { isStaff } from "../types";
-import { formatWorkbookModelAnswer, learnerWorkbookFeedback } from "../lib/workbookMarking";
+import { formatWorkbookModelAnswer, learnerWorkbookFeedback, resolveWorkbookTask, workbookMarkFingerprint } from "../lib/workbookMarking";
+import { generateWorkbookModelAnswer } from "../lib/workbookModelAnswer";
 import type { WorkbookMemoItem } from "../store";
 import { Icon } from "../icons";
 import { DocumentActions } from "./DocumentActions";
@@ -49,6 +50,8 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
   const [markError, setMarkError] = useState("");
   const [marks, setMarks] = useState<Record<number, WorkbookAnswerMark>>({});
   const [revealedAnswers, setRevealedAnswers] = useState<number[]>([]);
+  const [preparingAnswer, setPreparingAnswer] = useState<number | null>(null);
+  const [answerError, setAnswerError] = useState("");
   const saveActivity = (number: number, key: string, value: string) => {
     if (String(values[key] ?? "") === value) return;
     onChange(key, value);
@@ -121,9 +124,25 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
     try { previousMark = JSON.parse(String(values[`built-workbook.mark.${outcome.id}`] ?? "")); } catch { /* No mark yet. */ }
     const result = marks[task.task] ?? previousMark;
     const feedback = result ? (isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)) : "";
-    const memoTask = memoItems.find(item => item.id === outcome.id)?.tasks?.find(item => item.id === task.id || item.task === task.task);
-    const modelAnswer = memoTask?.modelAnswer?.trim() ?? "";
-    const answerPoints = task.task === 1 ? lessonAnswer114074Task1 : formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map(line => line.trim()).filter(Boolean);
+    const { task: memoTask, criteria } = resolveWorkbookTask(task, memoItems.find(item => item.id === outcome.id));
+    const answerKey = `${key}.model-answer`;
+    const source = workbookMarkFingerprint(task.text, { task: memoTask, criteria });
+    let generatedAnswer = "";
+    try { const cached = JSON.parse(String(values[answerKey] ?? "")); if (cached.source === source) generatedAnswer = String(cached.answer ?? ""); } catch { /* No generated answer. */ }
+    const modelAnswer = memoTask.modelAnswer?.trim() || generatedAnswer;
+    const answerPoints = modelAnswer ? formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map(line => line.trim()).filter(Boolean) : task.task === 1 ? lessonAnswer114074Task1 : [];
+    const reveal = async () => {
+      setRevealedAnswers(current => current.includes(task.task) ? current : [...current, task.task]);
+      if (answerPoints.length || preparingAnswer !== null) return;
+      setPreparingAnswer(task.task); setAnswerError("");
+      try {
+        const answer = await generateWorkbookModelAnswer("114074", outcome.id, memoTask, criteria);
+        onChange(answerKey, JSON.stringify({ source, answer }));
+      } catch (reason) {
+        setRevealedAnswers(current => current.filter(number => number !== task.task));
+        setAnswerError(reason instanceof Error ? reason.message : "The model answer could not be prepared.");
+      } finally { setPreparingAnswer(null); }
+    };
     const answerShown = revealedAnswers.includes(task.task);
     return <Page number={page} className="workbook-114074-activity" key={page}>
       <div className="lw-outcome-head"><strong>SPECIFIC OUTCOME {outcome.specificOutcome}.</strong><b>{outcome.title}</b><span>Learning Outcomes</span><ol>{outcome.learningOutcomes.map(line => <li key={line}>{line}</li>)}</ol></div>
@@ -132,7 +151,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
         <div className="workbook-task-response">{result ? <WorkbookMarkedAnswer answer={String(values[key] ?? "")} result={result} /> : <textarea data-activity={task.task} data-primary-activity={task.task} key={key} aria-label={`Task ${task.task}: ${task.text}`} placeholder="Type your answer here…" value={String(values[key] ?? "")} onChange={event => saveActivity(task.task, key, event.target.value)} />}
           <div className="workbook-task-mark-row no-print"><button type="button" className="workbook-task-mark" disabled={!!marking} onClick={() => void markActivities([task.task])}><Icon name="robot" size={15}/>{marking === task.task ? "Marking…" : "Mark answer"}</button>{result && <button type="button" className="workbook-task-edit" onClick={() => { onChange(`built-workbook.mark.${outcome.id}`, ""); setMarks(current => { const next = { ...current }; delete next[task.task]; return next; }); }}>Edit answer</button>}{result && <span className="workbook-task-score">{result.awarded}/{result.maxMarks} — {feedback}</span>}{markError && <span className="workbook-task-notice" role="alert">{markError}</span>}</div>
         </div>
-        {isStaff(profile.role) && <div className="workbook-114074-model no-print"><div className="workbook-114074-model-actions"><button type="button" className="workbook-114074-model-toggle" aria-expanded={answerShown} onClick={() => setRevealedAnswers(current => current.includes(task.task) ? current : [...current, task.task])}><Icon name="checkCircle" size={15}/>Check my answer</button>{answerShown && <button type="button" className="workbook-114074-model-toggle" onClick={() => setRevealedAnswers(current => current.filter(number => number !== task.task))}><Icon name="eyeOff" size={15}/>Hide answer</button>}</div>{answerShown && <div className="workbook-114074-model-panel"><h4><Icon name="book" size={14}/>Correct answer — from {task.task === 1 ? "the lesson" : "the marking memo"}</h4>{answerPoints.length ? <ul>{answerPoints.map((line, index) => <li key={index}><Icon name="checkCircle" size={16}/><span>{line}</span></li>)}</ul> : <p>No model answer is available in the current marking memo.</p>}</div>}</div>}
+        {isStaff(profile.role) && <div className="workbook-114074-model no-print"><div className="workbook-114074-model-actions"><button type="button" className="workbook-114074-model-toggle" aria-expanded={answerShown} disabled={preparingAnswer !== null} onClick={() => void reveal()}><Icon name="checkCircle" size={15}/>View answers</button>{answerShown && <button type="button" className="workbook-114074-model-toggle" onClick={() => setRevealedAnswers(current => current.filter(number => number !== task.task))}><Icon name="eyeOff" size={15}/>Hide answers</button>}</div>{answerError && <p role="alert">{answerError}</p>}{answerShown && <div className="workbook-114074-model-panel"><h4><Icon name="book" size={14}/>Correct answer — from {task.task === 1 ? "the lesson" : "the marking memo"}</h4>{answerPoints.length ? <ul>{answerPoints.map((line, index) => <li key={index}><Icon name="checkCircle" size={16}/><span>{line}</span></li>)}</ul> : <p role="status">Preparing a model answer from the memo and learner guide…</p>}</div>}</div>}
       </div>
     </Page>;
   };
