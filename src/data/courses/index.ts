@@ -157,6 +157,13 @@ export function activeCourse(): CourseData {
 export function setActiveCourse(id: string) {
   if (id === activeCourseId()) return;
   try {
+    // Unit/module IDs belong to the previous qualification. Reset both route
+    // sources because App prefers the URL over the saved route after reload.
+    const route = { page: "course" };
+    const url = new URL(window.location.href);
+    url.searchParams.set("itssRoute", JSON.stringify(route));
+    window.history.replaceState(route, "", `${url.pathname}${url.search}${url.hash}`);
+    localStorage.setItem("itss.route", JSON.stringify(route));
     localStorage.setItem(KEY, id);
   } catch {
     return;
