@@ -73,7 +73,7 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
     if (!isStaff(profile.role) || generatingAnswer) return;
     if (showAnswer) { setShowAnswer(false); return; }
     setShowAnswer(true);
-    if (modelAnswer) return;
+    if (rubricTask.modelAnswer?.trim() || task.modelAnswer?.trim()) return;
     setGeneratingAnswer(true);
     setError("");
     try {

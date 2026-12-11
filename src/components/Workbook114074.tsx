@@ -133,7 +133,7 @@ export function Workbook114074({ values, onChange, onSave, profile, memoItems }:
     const answerPoints = modelAnswer ? formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map(line => line.trim()).filter(Boolean) : task.task === 1 ? lessonAnswer114074Task1 : [];
     const reveal = async () => {
       setRevealedAnswers(current => current.includes(task.task) ? current : [...current, task.task]);
-      if (answerPoints.length || preparingAnswer !== null) return;
+      if (memoTask.modelAnswer?.trim() || (task.task === 1 && !modelAnswer) || preparingAnswer !== null) return;
       setPreparingAnswer(task.task); setAnswerError("");
       try {
         const answer = await generateWorkbookModelAnswer("114074", outcome.id, memoTask, criteria);

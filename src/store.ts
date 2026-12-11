@@ -777,6 +777,7 @@ export interface WorkbookMemoCriterion { id: string; taskId?: string; text: stri
 export interface WorkbookMemoTask { id: string; task: number; text: string; marks: number; modelAnswer?: string }
 export interface WorkbookMemoItem { id: string; question: string; maxMarks: number; tasks?: WorkbookMemoTask[]; criteria: WorkbookMemoCriterion[] }
 export interface WorkbookMemoState {
+  generatedModelAnswers?: Record<string, string>;
   file?: PoeDoc;
   items: WorkbookMemoItem[];
   updatedAt?: string;

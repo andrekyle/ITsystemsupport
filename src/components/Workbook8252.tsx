@@ -111,7 +111,7 @@ export function Workbook8252({ values, onChange, onSave, profile, memoItems }: {
       {index === 0 && outcomeResult && <div className="lw-ai-result"><Icon name="checkCircle" size={15}/><strong>AI mark: {outcomeResult.awarded}/{outcomeResult.maxMarks}</strong><span>{isStaff(profile.role) ? outcomeResult.feedback : learnerWorkbookFeedback(outcomeResult)}</span></div>}
       <div className="lw-task-answer">
         <table className="lw-table lw-question"><thead><tr><th>Activity</th><th>Questions Description</th><th>Mark</th></tr></thead><tbody><tr><td>{question.sourceLabel ?? question.task}</td><td>{question.text}</td><td>{question.marks}</td></tr></tbody></table>
-        <WorkbookTaskAnswer profile={profile} outcomeId={outcome.id} task={question} memoItem={memoItem} valueKey={`learner-workbook.${outcome.id}.${question.id}.answer`} markKey={`learner-workbook.task-mark.${question.id}`} values={values} onChange={(key, value) => saveTaskAnswer(question.id, key, value)} />
+        <WorkbookTaskAnswer unitId="8252" profile={profile} outcomeId={outcome.id} task={question} memoItem={memoItem} valueKey={`learner-workbook.${outcome.id}.${question.id}.answer`} markKey={`learner-workbook.task-mark.${question.id}`} values={values} onChange={(key, value) => saveTaskAnswer(question.id, key, value)} />
       </div>
     </section>;
   };

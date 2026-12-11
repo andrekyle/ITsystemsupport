@@ -17135,7 +17135,6 @@ table.data th.sortable.sorted { color: var(--ink); }
   color: var(--ink);
 }
 
-.reports-gpt-pill,
 .reports-list {
   width: min(976px, calc(100% - 48px));
 }
@@ -17150,6 +17149,7 @@ table.data th.sortable.sorted { color: var(--ink); }
   background: var(--surface);
 }
 
+  width: min(720px, calc(100% - 48px));
 .reports-gpt-pill textarea {
   height: 48px;
   min-height: 48px;
@@ -17209,7 +17209,7 @@ table.data th.sortable.sorted { color: var(--ink); }
 }
 
 .chat-composer .reports-gpt-pill {
-  width: min(936px, calc(100% - 24px));
+  width: min(720px, calc(100% - 24px));
 }
 
 @media (max-width: 640px) {
