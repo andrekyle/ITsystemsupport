@@ -1,4 +1,4 @@
-export type TenantId = "investec" | "discovery";
+export type TenantId = "investec" | "discovery" | "mpact";
 
 export interface TenantBrand {
   id: TenantId;
@@ -13,6 +13,16 @@ export interface TenantBrand {
 }
 
 const TENANTS: Record<TenantId, TenantBrand> = {
+  mpact: {
+    id: "mpact",
+    name: "Mpact",
+    location: "South Africa",
+    appName: "Mpact Client Portal",
+    logo: "/logos/mpact.svg",
+    accent: "#9dc434",
+    superUserName: "Andre Snell",
+    superUserEmail: "andresnell29@gmail.com",
+  },
   investec: {
     id: "investec",
     name: "Investec",
@@ -40,8 +50,8 @@ function configuredTenant(): TenantId {
   // Presentation-only alias: keep the Investec client account/data scope while
   // exposing a Discovery-labelled URL for demonstrations.
   if (/^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname)) return "investec";
-  const client = window.location.pathname.match(/^\/clients\/(investec|discovery)(?:\/|$)/)?.[1];
-  if (client === "discovery" || client === "investec") return client;
+  const client = window.location.pathname.match(/^\/clients\/(investec|discovery|mpact)(?:\/|$)/)?.[1];
+  if (client === "discovery" || client === "investec" || client === "mpact") return client;
   const env = String(import.meta.env.VITE_TENANT ?? "").toLowerCase();
   if (env === "discovery") return "discovery";
   if (env === "investec") return "investec";

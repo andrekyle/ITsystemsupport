@@ -10,6 +10,7 @@ import { PasswordInput } from '../components/PasswordInput';
 import type { Profile } from '../types';
 import { ReportsPage } from './Reports';
 import './client-portal.css';
+import './client-mpact.css';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -258,8 +259,9 @@ export function ClientPortal() {
     assistantRoot.current?.render(active ? <ReportsPage profile={assistantProfile} presentation="client-portal" /> : null);
   }, [assistantProfile, portalTab, providerPreview]);
   const investec = TENANT_ID === 'investec';
+  const mpact = TENANT_ID === 'mpact';
   const discoveryDemo = /^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname);
-  const portalClass = `client-portal${investec ? ' client-investec' : ''}${discoveryDemo ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
+  const portalClass = `client-portal${investec ? ' client-investec' : ''}${mpact ? ' client-mpact' : ''}${discoveryDemo ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
   const brand = <div className="client-brand">{discoveryDemo ? <img className="client-logo-discovery" src="/discovery/FullLighmode.svg" alt="Discovery" width="300" height="82" /> : investec ? <img className="client-logo-standard" src="/logos/investec.svg" alt="Investec" width="300" height="60" /> : TENANT.logo ? <img src={TENANT.logo} alt={TENANT.name} /> : <strong>{TENANT.name}</strong>}<span>Client portal</span></div>;
   if ((!session || recovery) && discoveryDemo) {
     const showLogin = recovery || loginOpen;
@@ -284,7 +286,7 @@ export function ClientPortal() {
       </div>}
     </main>;
   }
-  if (!session || recovery) return <main className={`${portalClass} client-login`}><section className="client-intro">{brand}<span className="client-eyebrow">{TENANT.name.toUpperCase()} / CLIENT ACCESS</span><h1>Your programme.<br />Clear evidence.</h1><p>View your cohort, published evidence, programme reports and B-BBEE compliance documents in one place.</p><small>Provided by Eruditio Skills Development Consultants</small></section><section className="client-login-form"><div><h2>{recovery ? 'Set your password' : `Sign in to ${TENANT.name}`}</h2><p>{recovery ? 'Choose a password for your account.' : 'Use the client account issued by your training provider.'}</p>{!supabase && <p role="alert">Online client access needs to be configured before sign-in is available.</p>}<form onSubmit={signIn}>{!recovery && <label>Email address<input type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required /></label>}<label>Password<PasswordInput id="client-password" value={password} onChange={setPassword} autoComplete={recovery ? 'new-password' : 'current-password'} minLength={recovery ? 12 : undefined} required /></label>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}<button className="client-primary" disabled={busy || loading || !supabase}>{busy || loading ? 'Please wait...' : recovery ? 'Save password' : 'Sign in'}</button></form>{!recovery && <button className="client-link" disabled={busy || !supabase} onClick={() => void reset()}>Forgot password?</button>}<p className="client-account-help">Need access? Contact your Eruditio programme administrator.</p></div></section></main>;
+  if (!session || recovery) return <main className={`${portalClass} client-login`}><section className="client-intro">{brand}<span className="client-eyebrow">{TENANT.name.toUpperCase()} / CLIENT ACCESS</span><h1>{mpact ? <>Grow skills.<br /><em>Make an impact.</em></> : <>Your programme.<br />Clear evidence.</>}</h1><p>View your cohort, published evidence, programme reports and B-BBEE compliance documents in one place.</p><small>Provided by Eruditio Skills Development Consultants</small></section><section className="client-login-form"><div><h2>{recovery ? 'Set your password' : `Sign in to ${TENANT.name}`}</h2><p>{recovery ? 'Choose a password for your account.' : 'Use the client account issued by your training provider.'}</p>{!supabase && <p role="alert">Online client access needs to be configured before sign-in is available.</p>}<form onSubmit={signIn}>{!recovery && <label>Email address<input type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required /></label>}<label>Password<PasswordInput id="client-password" value={password} onChange={setPassword} autoComplete={recovery ? 'new-password' : 'current-password'} minLength={recovery ? 12 : undefined} required /></label>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}<button className="client-primary" disabled={busy || loading || !supabase}>{busy || loading ? 'Please wait...' : recovery ? 'Save password' : 'Sign in'}</button></form>{!recovery && <button className="client-link" disabled={busy || !supabase} onClick={() => void reset()}>Forgot password?</button>}<p className="client-account-help">Need access? Contact your Eruditio programme administrator.</p></div></section></main>;
   const filtered = documents.filter(doc => (category === 'All' || doc.category === category) && `${doc.title} ${doc.filename}`.toLowerCase().includes(search.toLowerCase()));
   const monthlyReports: Array<{ label: string; key: string; document?: ClientDocument }> = [];
   const starts = learners.map(item => item.start_date).filter(Boolean).sort();

@@ -8,6 +8,7 @@ const other='00000000-0000-0000-0000-000000000003';
 try {
   await db.exec(`create role authenticated; create schema auth; create schema storage;
     create table auth.users(id uuid primary key, raw_app_meta_data jsonb default '{}');
+    create table public.account_tenants(user_id uuid primary key references auth.users(id),tenant_id text check(tenant_id in ('investec','discovery')));
     insert into auth.users(id) values('${staff}'),('${client}'),('${other}');
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
     create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('test.jwt',true),''),'{}')::jsonb$$;
@@ -28,6 +29,7 @@ try {
   await db.exec(readFileSync('supabase/migrations/20261117_client_portal.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/20261117_client_portal_bbbee.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/20261209_provider_admin_portal_preview.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261211_mpact_client_portal.sql','utf8'));
   await db.exec(`insert into public.client_portal_accounts(user_id,tenant_id,display_name,email) values
     ('${client}','investec','Investec Client','client@example.test'),('${other}','discovery','Discovery Client','other@example.test');
     insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('investec','a','Alice','ITSS'),('discovery','b','Bob','ITSS');
@@ -74,5 +76,31 @@ try {
   await assert.rejects(db.exec("insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('investec','x','Forbidden','ITSS')"),/row-level security/);
   await db.exec(`reset role; update public.app_state set value='[{"role":"Learner","cloudUserId":"${staff}"}]' where user_id='${staff}'; set role authenticated;`);
   assert.equal((await db.query("select public.can_preview_client_portal('investec') as allowed")).rows[0].allowed,false);
-  console.log('PASS: client isolation, revoked access, Super User management, verified Admin read-only preview, forged role denial and role demotion.');
+  const mpact='00000000-0000-0000-0000-000000000004';
+  await db.exec(`reset role;
+    insert into auth.users(id) values('${mpact}');
+    insert into public.account_tenants(user_id,tenant_id) values('${mpact}','mpact');
+    insert into public.client_portal_accounts(user_id,tenant_id,display_name,email) values('${mpact}','mpact','Mpact','mpact@example.test');
+    insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('mpact','m','Mpact Learner','Mpact Programme');
+    insert into public.client_portal_documents(tenant_id,title,category,filename,storage_path,file_size,published) values
+      ('mpact','Mpact Published','Reports','report.pdf','mpact/report.pdf',1,true),
+      ('mpact','Mpact Draft','Reports','draft.pdf','mpact/draft.pdf',1,false);
+    insert into storage.objects(bucket_id,name) values('client-evidence','mpact/report.pdf'),('client-evidence','mpact/draft.pdf');
+    set role authenticated; set test.uid='${mpact}'; set test.admin='no';
+    set test.jwt='{"app_metadata":{"tenant_id":"mpact","portal_role":"client"}}';`);
+  assert.deepEqual((await db.query('select name from public.client_portal_learners')).rows.map(r=>r.name),['Mpact Learner']);
+  assert.deepEqual((await db.query('select title from public.client_portal_documents')).rows.map(r=>r.title),['Mpact Published']);
+  assert.deepEqual((await db.query('select name from storage.objects')).rows.map(r=>r.name),['mpact/report.pdf']);
+  assert.equal((await db.query('select * from public.app_state')).rows.length,0);
+  assert.equal((await db.query("select public.can_manage_client_portal('mpact') as allowed")).rows[0].allowed,false);
+  await assert.rejects(db.exec("insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('mpact','x','Injected','ITSS')"),/row-level security/);
+  await db.exec(`set test.uid='${staff}'; set test.admin='yes'; set test.jwt='{"app_metadata":{"tenant_id":"investec"}}';`);
+  assert.equal((await db.query("select public.can_manage_client_portal('mpact') as allowed")).rows[0].allowed,true);
+  assert.equal((await db.query("select public.can_manage_client_portal('discovery') as allowed")).rows[0].allowed,false);
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='mpact'")).rows.length,2);
+  assert.equal((await db.query("select * from storage.objects where name like 'mpact/%'")).rows.length,2);
+  await db.exec("update public.client_portal_accounts set enabled=false where tenant_id='mpact'");
+  await db.exec(`set test.uid='${mpact}'; set test.admin='no'; set test.jwt='{"app_metadata":{"tenant_id":"mpact","portal_role":"client"}}';`);
+  assert.equal((await db.query('select * from public.client_portal_documents')).rows.length,0);
+  console.log('PASS: client isolation, Mpact management and read-only scope, revoked access, verified Admin preview, forged role denial and role demotion.');
 } finally { await db.close(); }

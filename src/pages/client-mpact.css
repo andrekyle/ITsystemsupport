@@ -1,0 +1,56 @@
+/* Brand source: Mpact's official corporate wordmark and its #9dc434 green. */
+.client-mpact {
+  --client-accent: #6c8c16;
+  --client-hero: #27351c;
+  --client-font: Arial, Helvetica, sans-serif;
+  color: #202820;
+  background: #f5f6f1;
+}
+.client-mpact.client-login { grid-template-columns: 1.08fr 1fr; }
+.client-mpact .client-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100dvh;
+  padding: clamp(32px, 5.5vw, 88px);
+  background: #f1f4e9;
+  color: #202820;
+}
+.client-mpact .client-intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 50% -30% -35% 28%;
+  background: #9dc434;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  opacity: .7;
+}
+.client-mpact .client-brand { align-items: flex-start; }
+.client-mpact .client-brand img { width: 200px; height: auto; padding: 0; border-radius: 0; background: transparent; }
+.client-mpact .client-intro .client-brand { margin-bottom: clamp(60px, 10vh, 120px); }
+.client-mpact .client-intro .client-brand > span { color: #526427; border-color: #9dc434; }
+.client-mpact .client-eyebrow { color: #536b20; font-weight: 700; letter-spacing: .16em; }
+.client-mpact .client-intro h1 { max-width: 580px; font-size: clamp(44px, 4.8vw, 74px); font-weight: 700; line-height: 1.06; letter-spacing: -.045em; }
+.client-mpact .client-intro h1 em { color: #567414; font-style: normal; }
+.client-mpact .client-intro p { max-width: 370px; margin-top: 14px; font-size: 16px; line-height: 1.75; opacity: 1; color: #4e5748; }
+.client-mpact .client-intro small { opacity: 1; color: #3d482e; }
+.client-mpact .client-login-form { padding: 48px 32px; border-left: 0; background: #fff; }
+.client-mpact .client-login-form h2 { color: #202820; font-size: 32px; letter-spacing: -.025em; font-weight: 700; }
+.client-mpact .client-login-form p { color: #60685c; }
+.client-mpact .client-login-form label { color: #303a29; font-size: 13px; font-weight: 600; }
+.client-mpact .client-login-form input { min-height: 50px; border: 1px solid #cbd2c1; border-radius: 5px; background: #fff; color: #202820; }
+.client-mpact .client-login-form input:focus-visible { outline: 2px solid #6c8c16; outline-offset: 2px; }
+.client-mpact .client-login-form .client-primary { min-height: 50px; border: 0; border-radius: 5px; background: #9dc434; color: #1f2e0c; font-weight: 700; }
+.client-mpact .client-login-form .client-primary:hover { background: #8db42a; }
+.client-mpact .client-link { color: #526d12; }
+.client-mpact .client-header .client-brand img { width: 145px; }
+.client-mpact .client-side-tabs button.active { background: #eaf1d9; color: #435b13; border-color: #9dc434; }
+@media (max-width: 760px) {
+  .client-mpact.client-login { grid-template-columns: 1fr; }
+  .client-mpact .client-intro { min-height: auto; padding: 28px 26px 36px; }
+  .client-mpact .client-intro .client-brand { margin-bottom: 38px; }
+  .client-mpact .client-brand img { width: 155px; }
+  .client-mpact .client-intro h1 { font-size: 44px; }
+  .client-mpact .client-intro small { padding-top: 30px; }
+  .client-mpact .client-login-form { padding: 38px 26px 50px; }
+}

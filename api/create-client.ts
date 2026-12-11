@@ -20,13 +20,18 @@ export default async function handler(request: Request): Promise<Response> {
     ]);
     if (identity.error || !identity.data.user || permission.error || permission.data !== true || client.error || client.data !== false || tenant.error || !['investec', 'discovery'].includes(tenant.data)) return Response.json({ error: 'Provider administrator access is required.' }, { status: 403 });
     const body = JSON.parse(await request.text());
+    const targetTenant = String(body.tenantId ?? tenant.data);
+    if (targetTenant !== tenant.data) {
+      const managed = await caller.rpc('can_manage_client_portal', { target_tenant: targetTenant });
+      if (managed.error || managed.data !== true) return Response.json({ error: 'You cannot manage this client organisation.' }, { status: 403 });
+    }
     const name = String(body.name ?? '').trim();
     const email = String(body.email ?? '').trim().toLowerCase();
     const password = String(body.password ?? '');
     if (!name || name.length > 120 || !/^\S+@\S+\.\S+$/.test(email) || password.length < 12) return Response.json({ error: 'Provide a name, valid email address and a password of at least 12 characters.' }, { status: 422 });
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: name }, app_metadata: { tenant_id: tenant.data, portal_role: 'client' } });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: name }, app_metadata: { tenant_id: targetTenant, portal_role: 'client' } });
     if (created.error || !created.data.user) return Response.json({ error: created.error?.message || 'The client account could not be created.' }, { status: 400 });
-    const membership = await admin.from('client_portal_accounts').insert({ user_id: created.data.user.id, tenant_id: tenant.data, display_name: name, email });
+    const membership = await admin.from('client_portal_accounts').insert({ user_id: created.data.user.id, tenant_id: targetTenant, display_name: name, email });
     if (membership.error) return Response.json({ error: 'The account was created but client portal membership could not be saved.' }, { status: 500 });
     return Response.json({ message: 'Client account created.' });
   } catch (error) { return Response.json({ error: error instanceof SyntaxError ? 'Invalid request.' : 'The client account could not be created.' }, { status: 500 }); }
