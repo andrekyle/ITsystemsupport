@@ -1,0 +1,7 @@
+.client-report-assistant form { display: grid; gap: 14px; margin-top: 24px; }
+.client-report-assistant label { display: grid; gap: 8px; font-weight: 600; }
+.client-report-assistant textarea { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 100px; padding: 12px; border: 1px solid #cbd5de; border-radius: 6px; background: #fff; color: #202820; font: inherit; resize: vertical; }
+.client-report-assistant textarea:focus-visible { outline: 2px solid var(--client-accent); outline-offset: 2px; }
+.client-report-assistant .client-primary { justify-self: start; padding: 10px 20px; }
+.client-report-message { padding: 18px 0; border-bottom: 1px solid #e2e5e8; }
+.client-report-message.user { color: #536273; }

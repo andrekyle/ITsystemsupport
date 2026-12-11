@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {runBrowserTest} from './browser-test-runner.mjs';
 const preview=process.argv.includes('--provider-preview');
 const mpact=process.argv.includes('--mpact');
+const emptyCohort=process.argv.includes('--empty-cohort');
 const dir=mkdtempSync(join(tmpdir(),'client-portal-'));
 const entry=`
 import React from 'react';import{createRoot}from'react-dom/client';import{ClientPortal}from'./src/pages/ClientPortal';
@@ -13,7 +14,16 @@ const tick=()=>new Promise(r=>setTimeout(r,50));
 const until=async f=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('Timed out: '+document.body.textContent+' Errors: '+browserErrors.join('; '))};
 function input(id,value){const el=document.querySelector(id);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));}
 function assert(v,m){if(!v)throw Error(m)}
+let aiRequest;
+const nativeFetch=window.fetch;
+window.fetch=(url,options)=>{
+ if(url==='/api/generate-report'){aiRequest=JSON.parse(options.body);return Promise.resolve(Response.json({error:'direct',answer:'Published client cohort only.'}));}
+ return nativeFetch(url,options);
+};
 (async()=>{try{
+localStorage.setItem('itss.profiles',JSON.stringify([{id:'foreign',name:'Foreign cached learner',role:'Learner'}]));
+sessionStorage.setItem('itss.aiAssistant.v1',JSON.stringify({msgs:[{role:'assistant',text:'Foreign cached learner report'}],promptHist:['Foreign cached learner'],question:'Foreign cached learner'}));
+localStorage.setItem('itss.reportBriefHistory.v1',JSON.stringify(['Foreign cached learner brief']));
 createRoot(document.getElementById('root')).render(<ClientPortal/>);
 await until(()=>document.querySelector('input[type=email]'));
 assert(document.body.textContent.includes('Sign in to ${mpact ? 'Mpact' : 'Investec'}'),'Client branded login');
@@ -21,10 +31,14 @@ ${mpact ? "assert(document.querySelector('.client-mpact'),'Mpact portal theme');
 assert(document.documentElement.scrollWidth<=window.innerWidth,'Login fits the viewport');
 assert(!document.body.textContent.includes('Create account'),'No public signup');
 input('input[type=email]','client@example.test');input('#client-password','client-password');await tick();document.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
-await until(()=>document.body.textContent.includes('Alice Example'));
+await until(()=>document.body.textContent.includes('${emptyCohort ? 'Published report' : 'Alice Example'}'));
 assert(!document.body.textContent.includes('Bob Other Tenant'),'No other client cohort');
 assert(document.body.textContent.includes('Published report'),'Published document');
 ${preview ? "assert(document.body.textContent.includes('Provider preview'),'Provider preview label'); assert(document.body.textContent.includes('Manage client access'),'Provider management link');" : ''}
+${preview ? `document.querySelector('.client-ai-tab').click();await until(()=>document.querySelector('.client-report-assistant'));
+assert(!document.body.textContent.includes('Foreign cached learner'),'Client AI never displays staff browser profiles or chat history');
+${emptyCohort ? `assert(document.querySelector('.client-report-assistant').textContent.includes('No learners have been published'),'Empty client cohort is explicit');assert(!document.querySelector('.client-report-assistant textarea'),'Empty cohort cannot request a report');assert(!aiRequest,'Empty cohort never sends AI requests');` : `const prompt=document.querySelector('.client-report-assistant textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(prompt,'Summarise this cohort');prompt.dispatchEvent(new Event('input',{bubbles:true}));await tick();prompt.closest('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await until(()=>aiRequest);assert(aiRequest.data.totalLearners===1,'Published cohort count sent to AI');assert(aiRequest.data.learners[0].name==='Alice Example','Only published learners sent to AI');assert(!JSON.stringify(aiRequest).includes('Foreign cached learner'),'Cached staff records absent from AI payload and history');`}
+` : ''}
 assert(document.querySelectorAll('.client-brand img').length===1,'Exactly one client logo');
 assert(document.querySelector('.client-compliance'),'B-BBEE compliance section');
 assert(!document.querySelector('input[type=file]'),'Client cannot upload');
@@ -32,10 +46,10 @@ assert(!document.body.textContent.includes('Edit learner'),'No edit controls');
 const category=[...document.querySelectorAll('.client-filters button')].find(b=>b.textContent==='Registers');category.click();await tick();assert(document.body.textContent.includes('No published documents match'),'Category filter');
 document.querySelector('.client-header button').click();await until(()=>document.querySelector('input[type=email]'));
 assert(!document.body.textContent.includes('Alice Example'),'Sign out clears client data');
-document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: branded client login, read-only cohort, published documents, filtering and sign-out data clearing.';
+document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: branded client login, published-only AI reports, staff-cache isolation, filtering and sign-out data clearing.';
 }catch(e){document.body.dataset.result='failed';document.getElementById('result').textContent=e.stack}})();`;
 const mocks={
- 'src/lib/supabase.ts':`let listener;let session=null;const identity={user:{id:'client-user',email:'client@example.test'}};export const supabase={async rpc(){return{data:null,error:null}},auth:{async getUser(){return{data:{user:identity.user},error:null}},onAuthStateChange(fn){listener=fn;return{data:{subscription:{unsubscribe(){}}}}},async getSession(){return{data:{session}}},async signInWithPassword(){session=identity;listener('SIGNED_IN',session);return{error:null}},async signOut(){session=null;listener('SIGNED_OUT',null);return{error:null}}},from(table){const chain={select(){return chain},eq(){return chain},order(){return chain},async maybeSingle(){return{data:{user_id:'client-user',display_name:'Client Viewer',tenant_id:'investec',enabled:true}}},then(resolve){resolve({data:table==='client_portal_learners'?[{learner_ref:'alice',name:'Alice Example',programme:'IT Systems Support',status:'Enrolled',start_date:'2026-07-17',end_date:'2027-07-30'}]:[{id:'doc',title:'Published report',category:'Reports',filename:'report.pdf',file_size:100,storage_path:'investec/report.pdf',published:true}]})}};return chain}};`,
+ 'src/lib/supabase.ts':`let listener;let session=null;const identity={user:{id:'client-user',email:'client@example.test'}};export const supabase={async rpc(){return{data:null,error:null}},auth:{async getUser(){return{data:{user:identity.user},error:null}},onAuthStateChange(fn){listener=fn;return{data:{subscription:{unsubscribe(){}}}}},async getSession(){return{data:{session}}},async signInWithPassword(){session=identity;listener('SIGNED_IN',session);return{error:null}},async signOut(){session=null;listener('SIGNED_OUT',null);return{error:null}}},from(table){if(table==='app_state'||table==='shared_state')throw Error('Client reports must not read staff data');const chain={select(){return chain},eq(){return chain},order(){return chain},async maybeSingle(){return{data:{user_id:'client-user',display_name:'Client Viewer',tenant_id:'investec',enabled:true}}},then(resolve){resolve({data:table==='client_portal_learners'?[{learner_ref:'alice',name:'Alice Example',programme:'IT Systems Support',status:'Enrolled',start_date:'2026-07-17',end_date:'2027-07-30'}]:[{id:'doc',title:'Published report',category:'Reports',filename:'report.pdf',file_size:100,storage_path:'investec/report.pdf',published:true}]})}};return chain}};`,
  'src/lib/tenant.ts':`export const TENANT={id:'investec',name:'Investec',logo:null,superUserName:'Provider',superUserEmail:'provider@example.test'};export const TENANT_ID='investec';`,
  'src/icons.tsx':`export const Icon=()=>null;`,
 };
@@ -44,6 +58,7 @@ if(mpact) {
   mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replaceAll("'investec'","'mpact'");
   mocks['src/lib/tenant.ts']="export const TENANT={id:'mpact',name:'Mpact',logo:'/logos/mpact.svg',superUserName:'Provider',superUserEmail:'provider@example.test'};export const TENANT_ID='mpact';";
 }
+if(emptyCohort) mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replace(/table==='client_portal_learners'\?\[\{.*?\}\]:/,"table==='client_portal_learners'?[]:");
 mocks['src/lib/supabase.ts']+="export const cloudEnabled=true;export const SUPABASE_URL='';export const SUPABASE_ANON_KEY='';";
 await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'client-portal-test.tsx',loader:'tsx'},bundle:true,outfile:join(dir,'test.js'),jsx:'automatic',define:{'import.meta.env':'{}'},plugins:[{name:'mocks',setup(b){b.onResolve({filter:/\?url$/},args=>({path:args.path,namespace:'mock-url'}));b.onLoad({filter:/.*/,namespace:'mock-url'},()=>({contents:'export default \"unused-test-worker\";',loader:'js'}));b.onResolve({filter:/^\//},args=>args.kind==='url-token'?{path:args.path,external:true}:undefined);b.onLoad({filter:/\.[tj]sx?$/},args=>{const key=args.path.replaceAll('\\','/').slice(resolve('.').replaceAll('\\','/').length+1);return mocks[key]?{contents:mocks[key],loader:'tsx'}:undefined})}}]});
 writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -7,8 +7,7 @@ import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientAcco
 import { ClientDashboard } from '../components/ClientDashboard';
 import { ClientAccountPage } from '../components/ClientAccountPage';
 import { PasswordInput } from '../components/PasswordInput';
-import type { Profile } from '../types';
-import { ReportsPage } from './Reports';
+import { ClientReportAssistant } from '../components/ClientReportAssistant';
 import './client-portal.css';
 import './client-mpact.css';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
@@ -61,13 +60,6 @@ export function ClientPortal() {
   const assistantRoot = useRef<Root | null>(null);
   const assistantTab = useRef<HTMLButtonElement | null>(null);
   const assistantPanel = useRef<HTMLElement | null>(null);
-  const assistantProfile = useMemo<Profile>(() => ({
-    id: session?.user.id ?? `provider-preview-${TENANT_ID}`,
-    name: account?.display_name || session?.user.email || 'Provider administrator',
-    role: 'Admin',
-    createdAt: session?.user.created_at || new Date().toISOString(),
-    cloudUserId: session?.user.id,
-  }), [session?.user.id, session?.user.email, session?.user.created_at, account?.display_name]);
   useEffect(() => {
     if (!supabase) return;
     const sb = supabase;
@@ -256,8 +248,8 @@ export function ClientPortal() {
     if (active) assistantTab.current?.setAttribute('aria-current', 'page');
     else assistantTab.current?.removeAttribute('aria-current');
     if (assistantPanel.current) assistantPanel.current.hidden = !active;
-    assistantRoot.current?.render(active ? <ReportsPage profile={assistantProfile} presentation="client-portal" /> : null);
-  }, [assistantProfile, portalTab, providerPreview]);
+    assistantRoot.current?.render(active ? <ClientReportAssistant key={`${TENANT_ID}:${session?.user.id}`} client={TENANT.name} learners={learners} dashboard={dashboard} /> : null);
+  }, [session?.user.id, learners, dashboard, portalTab, providerPreview]);
   const investec = TENANT_ID === 'investec';
   const mpact = TENANT_ID === 'mpact';
   const discoveryDemo = /^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname);
