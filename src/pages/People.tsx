@@ -1634,6 +1634,7 @@ function quizStats(progress: ProgressState): QuizStats {
 interface SummaryCol {
   id: string;
   label: string;
+  learnerOnly?: boolean;
   cell: (ctx: SummaryRowCtx) => React.ReactNode;
   /** value used when sorting by this column — null sorts last */
   sort: (ctx: SummaryRowCtx) => string | number | null;
@@ -1699,12 +1700,14 @@ const SUMMARY_COLS: SummaryCol[] = [
   {
     id: "docs",
     label: "POE documents",
+    learnerOnly: true,
     cell: ({ p, docs }) => (p.role === "Learner" ? `${docs} / ${POE_TOTAL}` : "—"),
     sort: ({ p, docs }) => (p.role === "Learner" ? docs : null),
   },
   {
     id: "quizScore",
     label: "Quiz score",
+    learnerOnly: true,
     cell: ({ p, stats }) =>
       p.role !== "Learner"
         ? "—"
@@ -1716,6 +1719,7 @@ const SUMMARY_COLS: SummaryCol[] = [
   {
     id: "quizzes",
     label: "Quizzes competent",
+    learnerOnly: true,
     cell: ({ p, stats }) =>
       p.role !== "Learner"
         ? "—"
@@ -1783,7 +1787,10 @@ function PeopleSummary({
   const [sortBy, setSortBy] = useState<{ col: string; dir: 1 | -1 } | null>(null);
   const [roleFilter, setRoleFilter] = useState<Role | "all">("Learner");
 
-  const needScores = cols.includes("quizScore") || cols.includes("quizzes");
+  const hasLearners = (roleFilter === "all" || roleFilter === "Learner")
+    && people.some(person => person.role === "Learner");
+  const availableCols = SUMMARY_COLS.filter(column => !column.learnerOnly || hasLearners);
+  const needScores = hasLearners && (cols.includes("quizScore") || cols.includes("quizzes"));
 
   useEffect(() => {
     if (!needScores) return;
@@ -1818,7 +1825,7 @@ function PeopleSummary({
     });
   }
 
-  const active = SUMMARY_COLS.filter((c) => cols.includes(c.id));
+  const active = availableCols.filter((c) => cols.includes(c.id));
   const hasActiveFilters = roleFilter !== "Learner";
 
   function genderBucket(p: Profile): "male" | "female" | "other" | "notSet" {
@@ -2083,7 +2090,7 @@ function PeopleSummary({
 
       {pickerOpen && (
         <div className="summary-fields">
-          {SUMMARY_COLS.map((c) => (
+          {availableCols.map((c) => (
             <label key={c.id} className="summary-field">
               <input
                 type="checkbox"
