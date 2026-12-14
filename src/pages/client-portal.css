@@ -1461,3 +1461,20 @@ main.client-portal.client-tab-documents .client-main-panels > section.client-pan
   line-height: 16px;
   border-radius: 6px;
 }
+
+.client-admin-panel .client-management-dialog .client-file-picker,
+.client-admin-panel .client-management-dialog form > .client-form-action {
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  border-radius: 5px;
+}
+.client-admin-panel .client-management-dialog .client-file-picker {
+  justify-self: start;
+  max-width: min(260px, 100%);
+}
