@@ -24,6 +24,7 @@ export function parseAssessmentWorkbook(value: unknown): { workbook: WorkbookSpe
         while (used.has(next)) next++;
         return { id: `${id}-task-${questionIndex + 1}`, task, text: question.text, marks: question.marks,
           sourceLabel: text(question.sourceLabel) ? question.sourceLabel : undefined,
+          sourceOrder: Number.isInteger(question.sourceOrder) && Number(question.sourceOrder) > 0 ? Number(question.sourceOrder) : undefined,
           assessmentSection: question.assessmentSection === 'summative' ? 'summative' as const : question.assessmentSection === 'formative' ? 'formative' as const : undefined };
       }),
     };

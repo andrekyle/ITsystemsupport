@@ -27,3 +27,23 @@ const source='SUMMATIVE ASSESSMENT\nQuestion 1 (SO 1)\nQuestion 2 (SO 2)\nQuesti
 assertSummativeCoverage(parsed,source);
 assert.throws(()=>assertSummativeCoverage(workbook,source),/Question 1 is missing/);
 console.log('Passed: instrument labels, all 9533 summative questions and sub-parts, original answers, separate sections, idempotence and missing-question validation.');
+
+const question = (n: number) => ({ id: `q${n}`, task: n + 20, sourceLabel: `Question ${n}`, text: `Original question ${n}`, marks: 5 });
+const interleaved = { title: 'Original order', outcomes: [
+  { id: 'a', specificOutcome: 1, title: 'A', learningOutcomes: [], questions: [question(3), question(1)] },
+  { id: 'b', specificOutcome: 2, title: 'B', learningOutcomes: [], questions: [question(10), question(2)] },
+] };
+const before = JSON.stringify(interleaved);
+for (const assessmentSection of ['formative', 'summative'] as const) {
+  const ordered = assessmentOutcomeSections({ ...interleaved, outcomes: interleaved.outcomes.map(o => ({ ...o, assessmentSection })) });
+  assert.deepEqual(ordered.flatMap(o => o.questions.map(q => q.sourceLabel)), ['Question 1', 'Question 2', 'Question 3', 'Question 10']);
+  assert.deepEqual(ordered.map(o => o.id), ['a', 'b', 'a', 'b'], 'Interleaved outcomes retain their answer namespaces');
+  assert(ordered[0].questions[0] === interleaved.outcomes[0].questions[1], 'Question identity is retained');
+}
+assert.equal(JSON.stringify(interleaved), before, 'Display sorting does not mutate stored questions');
+const explicit = { ...interleaved, outcomes: interleaved.outcomes.map((o, i) => ({ ...o, questions: o.questions.map((q, j) => ({ ...q, sourceOrder: i * 2 + j + 1 })) })) };
+assert.deepEqual(assessmentOutcomeSections(explicit).flatMap(o => o.questions.map(q => q.id)), ['q3', 'q1', 'q10', 'q2'], 'Source position takes precedence over printed numbering');
+assert.deepEqual(parseAssessmentWorkbook(explicit).workbook.outcomes.flatMap(o => o.questions.map(q => q.sourceOrder)), [1, 2, 3, 4], 'Import retains source positions');
+const restarted = { ...interleaved, outcomes: interleaved.outcomes.map(o => ({ ...o, questions: [question(1), question(2)] })) };
+assert.deepEqual(assessmentOutcomeSections(restarted).map(o => o.id), ['a', 'b'], 'Repeated numbering stays in its original groups');
+console.log('Passed: formative and summative source order, interleaved outcomes, numeric labels, preserved answers, repeated numbering and source-position imports.');

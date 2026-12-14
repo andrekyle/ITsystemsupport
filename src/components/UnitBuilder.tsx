@@ -728,6 +728,7 @@ async function publishUnitPart(unit:UnitStandard,built:BuiltUnitVersion,next:Uni
 /** Upload and publish only a learner guide PDF or page-based HTML guide. */
 export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:UnitContent}) {
   const built=useBuiltUnit(unit.us);
+  const currentGuide=built?.content.learnerGuide??content?.learnerGuide;
   const [pendingGuide,setPendingGuide]=useState<UnitContent["learnerGuide"]>();
   const [pendingFile,setPendingFile]=useState<File>();
   const [busy,setBusy]=useState("");
@@ -794,9 +795,10 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     finally{setBusy("");}
   };
   return <div className="learner-guide-upload">
-    <p>Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied.</p>
+    <p>{currentGuide ? "Uploaded the wrong guide? Choose the correct PDF or page-based HTML file to replace it automatically. The current guide stays available until the replacement is published." : "Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied."}</p>
+    {currentGuide&&<p>Current guide: {built?.files.sourceDocuments?.learnerGuide?.name??currentGuide.sourceName??currentGuide.title}</p>}
     <div className="learner-guide-upload-actions">
-      <label className="unit-import-button"><span>{busy||"Choose Learner Guide PDF or HTML"}</span><input aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
+      <label className="unit-import-button"><span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span><input aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       {processingProgress!==null&&<div className="learner-guide-progress" role="progressbar" aria-label="Learner Guide file processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={processingProgress}>
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle className="learner-guide-progress-track" cx="22" cy="22" r="18"/><circle className="learner-guide-progress-value" cx="22" cy="22" r="18" pathLength={100} strokeDasharray={`${processingProgress} 100`}/></svg>
         <span>{processingProgress}%</span>

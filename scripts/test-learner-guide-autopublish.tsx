@@ -32,6 +32,8 @@ async function test() {
   assert(first.content.lesson[0].heading === 'Existing lesson', 'Existing lessons are preserved');
   assert(first.files.sourceDocuments?.learnerGuide?.name === 'guide.pdf', 'Original source file is uploaded');
   assert(!fixture.querySelector('.unit-guide-save'), 'Successful uploads require no Save button');
+  assert(fixture.textContent?.includes('Replace Learner Guide PDF or HTML'), 'After publication the uploader offers replacement');
+  assert(fixture.textContent?.includes('Current guide: guide.pdf'), 'The uploaded filename is visible');
 
   const emptyId = `${unit.us}-empty`;
   mount(emptyId); await choose();
@@ -42,6 +44,7 @@ async function test() {
   mount(unit.us, content); await choose('replacement.pdf');
   const replaced = readBuiltUnit(unit.us)!;
   assert(replaced.files.sourceDocuments?.learnerGuide?.name === 'replacement.pdf', 'Replacement publishes automatically');
+  assert(fixture.textContent?.includes('Current guide: replacement.pdf'), 'Replacement updates the displayed filename');
   assert(replaced.files.sourceDocuments?.practicalTask && replaced.source === 'Keep source' && replaced.planSource === 'Keep plan', 'Other files and metadata are preserved');
 
   mount(unit.us, content); await choose('invalid.pdf');

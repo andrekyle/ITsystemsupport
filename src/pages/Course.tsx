@@ -4077,9 +4077,10 @@ function UnitPageContent({
         <p>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</p>
       </section>}
 
-      {missingTabContent.guide && isSuperUser && !inlineUnit && <div hidden={tab !== "guide"}>
+      {isSuperUser && !inlineUnit && <section className="card unit-guide-publish" hidden={tab !== "guide"}>
+        <h2>{missingTabContent.guide ? "Upload Learner Guide" : "Replace Learner Guide"}</h2>
         <LearnerGuideUpload key={unitId} unit={u} content={content} />
-      </div>}
+      </section>}
 
       {/* Keep one uploader mounted across tab switches and first publication so
           conversion progress, the selected file and prepared activities survive. */}
@@ -6747,10 +6748,10 @@ function UnitPageContent({
       {workbookEnabled && tab === "workbook" && unitId === "114076" && !workbookDocument && <TemplateLearnerWorkbook source114076 workbook={WORKBOOK_114076} unit={u} profile={profile} memoItems={WORKBOOK_MEMO_114076.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "8252" && !workbookDocument && <Workbook8252 profile={profile} memoItems={effectiveWorkbookMemo.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {tab === "memo" && isPrivileged && <WorkbookMemo learnerGuide={content.learnerGuide} profile={profile} unitId={unitId} blueprint={memoBlueprint} memo={unitId === "10135" ? (workbookMemo.items.length ? workbookMemo : WORKBOOK_MEMO_10135) : unitId === "114076" ? workbookMemo : effectiveWorkbookMemo} onChange={next=>setWorkbookMemo(()=>next)} />}
-      {tab === "guide" && unitId === "114074" && <LearnerGuide114074 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
-      {tab === "guide" && unitId !== "114074" && unitId !== "114046" && unitId !== "114076" && content?.learnerGuide && <PracticalTask document={content.learnerGuide} unitId={u.us} profile={profile} storagePrefix="learner-guide." values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
-      {tab === "guide" && unitId === "114076" && <LearnerGuide114076 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
-      {tab === "guide" && unitId === "114046" && <LearnerGuide114046 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      {tab === "guide" && !content?.learnerGuide && unitId === "114074" && <LearnerGuide114074 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      {tab === "guide" && content?.learnerGuide && <PracticalTask document={content.learnerGuide} unitId={u.us} profile={profile} storagePrefix="learner-guide." values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      {tab === "guide" && !content?.learnerGuide && unitId === "114076" && <LearnerGuide114076 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      {tab === "guide" && !content?.learnerGuide && unitId === "114046" && <LearnerGuide114046 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {content?.editableDocuments?.filter(item => `pdf-${item.id}` === tab).map(item => <PracticalTask key={item.id} document={item.document} unitId={u.us} presentation={/workbook/i.test(item.title) ? "workbook" : undefined} storagePrefix={`editable-document.${item.id}.`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key,value)=>setLogbookField(u.us,key,value)} onSave={() => flushProgress(profile.id)} />)}
       {tab === "evaluation" && content?.evaluation && <section className="unit-evaluation"><h2>Lesson evaluation</h2><p>{unitText(content.evaluation.intro, (d, v) => { d.evaluation!.intro = v; })}</p>{content.evaluation.questions.map((question, i) => <label className="field" key={`${builtUnit?.revision}:${i}`}>{unitText(question, (d, v) => { d.evaluation!.questions[i] = v; })}<textarea rows={3} defaultValue={String(progress.units[u.us]?.logbook?.[`unit-evaluation.${builtUnit?.revision}.${i}`] ?? "")} onBlur={e => setLogbookField(u.us, `unit-evaluation.${builtUnit?.revision}.${i}`, e.target.value)} /></label>)}<p className="muted">Your responses save when you leave each field.</p></section>}
       {tab === "evaluation" && !content?.evaluation && (

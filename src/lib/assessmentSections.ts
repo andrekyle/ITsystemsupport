@@ -10,16 +10,29 @@ export function assessmentTaskLabel(question: WorkbookQuestion): string | number
 /** Keep answer and memo identifiers intact when displaying sections separately. */
 export function assessmentOutcomeSections(workbook: WorkbookSpec): WorkbookOutcome[] {
   const groups: WorkbookOutcome[] = [];
-  const printedNumber = (question: WorkbookQuestion) => Number(question.sourceLabel?.match(/\d+/)?.[0] ?? question.task);
   for (const section of ['formative', 'summative'] as const) {
-    const sectionGroups: WorkbookOutcome[] = [];
-    for (const outcome of workbook.outcomes) {
-      const questions = outcome.questions.filter(question => (question.assessmentSection ?? outcome.assessmentSection ?? 'formative') === section);
-      if (section === 'summative') questions.sort((a,b) => printedNumber(a)-printedNumber(b));
-      if (questions.length) sectionGroups.push({ ...outcome, assessmentSection: section, questions });
+    const entries = workbook.outcomes.flatMap(outcome => outcome.questions
+      .filter(question => (question.assessmentSection ?? outcome.assessmentSection ?? 'formative') === section)
+      .map(question => ({ outcome, question })));
+    const hasSourceOrder = entries.every(({ question }) => Number.isInteger(question.sourceOrder) && question.sourceOrder! > 0);
+    // Older imports have no source position. Only use printed labels when they
+    // identify a unique sequence; repeated numbering belongs to separate groups.
+    const labels = entries.map(({ question }) => question.sourceLabel?.match(/^(?:question\s*)?(\d+(?:\.\d+)*)(?=\s|$|[):])/i)?.[1]);
+    if (hasSourceOrder) entries.sort((a, b) => a.question.sourceOrder! - b.question.sourceOrder!);
+    else if (labels.every(Boolean) && new Set(labels).size === labels.length) {
+      const numbers = new Map(entries.map((entry, index) => [entry.question, labels[index]!]));
+      entries.sort((a, b) => numbers.get(a.question)!.localeCompare(numbers.get(b.question)!, 'en', { numeric: true }));
     }
-    if (section === 'summative') sectionGroups.sort((a,b) => printedNumber(a.questions[0])-printedNumber(b.questions[0]));
-    groups.push(...sectionGroups);
+    // Split an outcome when another outcome occurs between its questions.
+    // Keep its original ID so answer and memo keys remain valid.
+    let previous: WorkbookOutcome | undefined;
+    for (const { outcome, question } of entries) {
+      if (previous?.id === outcome.id) previous.questions.push(question);
+      else {
+        previous = { ...outcome, assessmentSection: section, questions: [question] };
+        groups.push(previous);
+      }
+    }
   }
   return groups;
 }

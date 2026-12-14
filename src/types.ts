@@ -554,6 +554,8 @@ export interface WorkbookQuestion {
   marks: number;
   /** Printed activity/question label when it differs from the unique task number. */
   sourceLabel?: string;
+  /** One-based question position in the original assessment PDF. */
+  sourceOrder?: number;
 }
 
 export interface WorkbookOutcome {

@@ -31,12 +31,19 @@ async function test() {
     return originalFetch(input, init);
   };
   // Keep a separate presentation while replacing this unit's assessment.
-  rememberUnitPack('itss.unitbuilder.114059.shared', JSON.stringify({ revision: 'tabs-fixture', source: '', files: {}, content: { lesson: [], exercises: [], assignments: [], quiz: [] } }));
+  rememberUnitPack('itss.unitbuilder.114059.shared', JSON.stringify({ revision: 'tabs-fixture', source: '', files: {}, content: { lesson: [], exercises: [], assignments: [], quiz: [], learnerGuide: { title: 'Published learner guide', sourceName: 'original-guide.pdf', sections: [] } } }));
   const root = createRoot(document.getElementById('fixture')!);
   root.render(<UnitPage unitId="114059" profile={{ id: 'upload-tab-admin', name: 'Admin', role: 'Admin' } as any}
     progress={{ units: {} }} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await tick(); await tick();
+  tab('Learner Guide').click(); await tick();
+  const guideUpload = document.querySelector<HTMLElement>('.unit-guide-publish');
+  assert(guideUpload && !guideUpload.hidden, 'Published guides keep the replacement uploader available on their tab');
+  assert(guideUpload.querySelector('h2')?.textContent === 'Replace Learner Guide', 'Existing guide offers a clear replacement action');
+  assert(guideUpload.textContent?.includes('original-guide.pdf'), 'Current guide filename is shown');
+  assert(guideUpload.querySelector('input[type="file"]'), 'A replacement file can be selected');
   tab('Assessment Instrument').click(); await tick();
+  assert(guideUpload.hidden, 'Guide replacement is hidden on other tabs');
   function button(label: string, scope: ParentNode = document) {
     const found = [...scope.querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent?.trim() === label);
     assert(found, `Button exists: ${label}`); return found;

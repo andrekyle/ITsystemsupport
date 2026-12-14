@@ -219,7 +219,7 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
         const result = resultFor(outcome.id);
         const sourcePageStart = outcomeIndex === 0 ? 8 : outcomeIndex === 1 ? 11 : 14;
         const continuationPages = outcomeIndex === 0 ? 2 : outcomeIndex === 1 ? 2 : 1;
-        return <React.Fragment key={`${outcome.id}-${outcome.assessmentSection}`}><section className="lw-page" data-page={String(unit.us).trim() === "114074" ? sourcePageStart : outcomeIndex + 2}>
+        return <React.Fragment key={`${outcome.id}-${outcome.assessmentSection}-${outcome.questions[0]?.id}`}><section className="lw-page" data-page={String(unit.us).trim() === "114074" ? sourcePageStart : outcomeIndex + 2}>
           {outcome.assessmentSection === "summative" && sections[outcomeIndex-1]?.assessmentSection !== "summative" && <header className="assessment-section-heading"><h2>SUMMATIVE ASSESSMENT</h2><p>Answer the following questions</p></header>}
           <div className="lw-outcome-head">
             <strong>SPECIFIC OUTCOME {outcome.specificOutcome}.</strong>
