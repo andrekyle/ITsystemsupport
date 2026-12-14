@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { recoverFromStaleChunk } from "./lib/chunkRecovery";
+import { migrateLegacyLargeState } from "./lib/unitStorage";
 import "./styles.css";
 import "./lib/install"; // capture the PWA install prompt before React mounts
 
@@ -36,10 +37,12 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   });
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+void migrateLegacyLargeState().catch(error => {
+  console.warn("Could not migrate the legacy browser cache:", error);
+}).finally(() => ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <App />
     </AppErrorBoundary>
   </React.StrictMode>
-);
+));

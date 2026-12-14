@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { clearDeviceSessions } from "./deviceSession";
 import { isLargeStateKey, isProgressKey, loadUnitPack, unitPackSnapshot, receiveUnitPack, storedUnitPacks, clearUnitPacks } from "./unitStorage";
 import { mergeProgressChanges, mergeProgressEvidence, parseProgressSnapshot } from "./progressEvidence";
 import { hasPendingLessonEdits, receiveLessonEdits } from "./lessonEditStore";
@@ -530,6 +531,7 @@ export function stopSync() {
 
 /** Remove all synced app data from this browser (used on cloud sign-out). */
 export function wipeLocalData() {
+  clearDeviceSessions();
   clearUnitPacks();
   void clearOnboardingPacks();
   const doomed: string[] = [];

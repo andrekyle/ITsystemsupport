@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deletedProfileIds } from './lib/deletedProfiles';
+import { readDeviceSession, writeDeviceSession } from './lib/deviceSession';
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity, UnitProgress } from "./types";
 import { canUpholdPoeResult } from "./lib/poeModeration";
 import { evidenceVersions, replaceEvidence, returnEvidence, type PoeVersion } from "./lib/poeVersions";
@@ -375,7 +376,7 @@ export function updateProfile(id: string, patch: Partial<Profile>): Profile | un
 }
 
 export function getSession(): string | null {
-  return localStorage.getItem(SESSION_KEY);
+  return readDeviceSession(SESSION_KEY);
 }
 
 const LAST_PROFILE_KEY = "itss.lastprofile";
@@ -384,22 +385,22 @@ const LAST_PROFILE_KEY = "itss.lastprofile";
  *  the right card on the SignIn picker so a super/facilitator who has many
  *  seeded student profiles doesn't accidentally click a student's row. */
 export function getLastProfileId(): string | null {
-  return localStorage.getItem(LAST_PROFILE_KEY);
+  return readDeviceSession(LAST_PROFILE_KEY);
 }
 
 /** Forget the most-recently-used profile on this device — called when the user
  *  removes that profile from the sign-in picker. */
 export function forgetLastProfileId() {
-  localStorage.removeItem(LAST_PROFILE_KEY);
+  writeDeviceSession(LAST_PROFILE_KEY, null);
 }
 
 export function setSession(profileId: string | null) {
   if (profileId) {
-    localStorage.setItem(SESSION_KEY, profileId);
-    localStorage.setItem(LAST_PROFILE_KEY, profileId);
+    writeDeviceSession(SESSION_KEY, profileId);
+    writeDeviceSession(LAST_PROFILE_KEY, profileId);
     touchLastOnline(profileId);
   } else {
-    localStorage.removeItem(SESSION_KEY);
+    writeDeviceSession(SESSION_KEY, null);
   }
 }
 
@@ -415,14 +416,14 @@ export function touchLastOnline(profileId: string) {
   // online — but the actively-signed-in profile *is* the person, even when
   // their auth account happens to be an admin. Never suppress the stamp for
   // the current session.
-  const currentSessionId =
-    typeof localStorage !== "undefined" ? localStorage.getItem(SESSION_KEY) : null;
+  const currentSessionId = getSession();
   const isCurrentSession = currentSessionId === profileId;
   const superViewing =
     cloudEnabled && onSuperAccount() && p?.role !== "Super User" && !isCurrentSession;
   if (p && !superViewing) {
     p.lastLogin = new Date().toISOString();
-    write(PROFILES_KEY, profiles);
+    try { write(PROFILES_KEY, profiles); }
+    catch (error) { console.warn("Could not update last-online time:", error); }
   }
 }
 

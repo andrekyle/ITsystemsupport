@@ -194,7 +194,8 @@ function Shell({
   }, [routeRole]);
 
   useEffect(() => {
-    localStorage.setItem(ROUTE_KEY, JSON.stringify(route));
+    try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); }
+    catch { /* Navigation must still work when the optional route cache is full. */ }
     // scroll content to top on navigation
     document.querySelector(".content")?.scrollTo({ top: 0 });
   }, [route]);

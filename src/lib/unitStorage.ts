@@ -12,6 +12,21 @@ export const isUnitPackKey = (key:string) => /^itss\.unitbuilder\.(?:custom-[^.]
 export const isProgressKey = (key: string) => /^itss\.progress\.(?:custom-[^.]+\.)?[^.]+$/.test(key);
 /** Large shared records that must bypass quota-limited localStorage. */
 export const isLargeStateKey = (key:string) => isUnitPackKey(key) || /^itss\.workbookmemo\..+\.shared$/.test(key) || /^itss\.progress\..+$/.test(key);
+/** Free legacy quota before sign-in. Never remove a value until its copy commits. */
+export async function migrateLegacyLargeState(): Promise<void> {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && isLargeStateKey(key)) keys.push(key);
+  }
+  for (const key of keys) {
+    const value = localStorage.getItem(key);
+    if (value !== null) {
+      try { await persistUnitPack(key, value, true); }
+      catch (error) { console.warn("Kept original local record because migration failed:", key, error); }
+    }
+  }
+}
 let database: Promise<IDBDatabase> | undefined;
 function db() {
   return database ??= new Promise<IDBDatabase>((resolve,reject)=>{
@@ -24,6 +39,7 @@ function db() {
 function notify(){ window.dispatchEvent(new Event("unit-built")); }
 export function rememberUnitPack(key:string,value:string){cache.set(key,value);notify();}
 export async function persistUnitPack(key:string,value:string, preservePrevious = false){
+  const legacyAtStart = localStorage.getItem(key);
   const database=await db();
   await new Promise<void>((resolve,reject)=>{
     const tx=database.transaction("packs","readwrite");
@@ -40,7 +56,9 @@ export async function persistUnitPack(key:string,value:string, preservePrevious 
     tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
   });
   // Bypass sync's removeItem wrapper: migration is not a shared deletion.
-  try { Storage.prototype.removeItem.call(localStorage,key); } catch { /* cache cleanup is best effort */ }
+  try {
+    if (localStorage.getItem(key) === legacyAtStart) Storage.prototype.removeItem.call(localStorage,key);
+  } catch { /* cache cleanup is best effort */ }
 }
 /** Local recovery copies never enter the cloud sync upload list. */
 export async function archiveCourseCopy(key: string, value: string): Promise<void> {
