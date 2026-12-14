@@ -1,7 +1,7 @@
 .client-organisation-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 18px; margin: 22px 0 28px; }
 .client-organisation-tile { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); transition: border-color .18s ease, box-shadow .18s ease; }
-.client-organisation-tile.is-selected { border-color: var(--organisation-accent); box-shadow: 0 0 0 1px var(--organisation-accent); }
-.client-organisation-brand { display: flex; align-items: center; justify-content: center; height: 138px; padding: 28px 34px; background: #fff; border-top: 5px solid var(--organisation-accent); }
+.client-organisation-tile.is-selected { border-color: var(--ink-3); box-shadow: 0 0 0 1px var(--ink-3); }
+.client-organisation-brand { display: flex; align-items: center; justify-content: center; height: 138px; padding: 28px 34px; background: #fff; }
 .client-organisation-brand img { display: block; width: 100%; max-width: 210px; height: 66px; object-fit: contain; }
 .client-organisation-copy { display: flex; flex-direction: column; flex: 1; padding: 22px; }
 .client-organisation-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -9,10 +9,10 @@
 .client-organisation-badge { border: 1px solid var(--border); border-radius: 999px; padding: 4px 9px; color: var(--ink-2); font-size: 11px; font-weight: 500; white-space: nowrap; }
 .client-organisation-copy > p { margin: 12px 0 24px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
 .client-organisation-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; }
-.client-organisation-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.client-organisation-actions button[aria-pressed="true"] { border-color: var(--organisation-accent); background: color-mix(in srgb, var(--organisation-accent) 12%, var(--surface)); }
-.client-organisation-actions button:hover:not(:disabled) { border-color: var(--organisation-accent); }
-.client-organisation-actions button:disabled { cursor: wait; opacity: .55; }
-.client-organisation-actions a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
-.client-organisation-actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.client-organisation-actions :is(button, a):focus-visible { outline: 2px solid var(--organisation-accent); outline-offset: 4px; }
+/* Use the same shared buttons as the surrounding client management controls. */
+.client-organisation-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.client-organisation-actions .btn[aria-pressed="true"] { border-color: var(--ink-3); background: var(--surface-2); color: var(--ink); }
+.client-organisation-actions .btn:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
+[data-theme="dark"] .client-organisation-actions .btn,
+[data-theme="dark"] .client-organisation-actions .btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); border-color: var(--border); }
+[data-theme="dark"] .client-organisation-actions .btn[aria-pressed="true"] { border-color: var(--ink-3); }
