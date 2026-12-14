@@ -166,7 +166,12 @@ export function Select({
               }`}
               onPointerMove={() => { revealActive.current = false; setActive(i); }}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => pick(o.value)}
+              onClick={(event) => {
+                // An enclosing label otherwise forwards the option click to the
+                // trigger button, reopening the list immediately after selection.
+                event.preventDefault();
+                pick(o.value);
+              }}
             >
               <span className="nice-select-opt-label">
                 {o.label}

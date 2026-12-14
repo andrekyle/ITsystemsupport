@@ -1,18 +1,35 @@
-.client-organisation-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 18px; margin: 22px 0 28px; }
-.client-organisation-tile { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); transition: border-color .18s ease, box-shadow .18s ease; }
-.client-organisation-tile.is-selected { border-color: var(--ink-3); box-shadow: 0 0 0 1px var(--ink-3); }
-.client-organisation-brand { display: flex; align-items: center; justify-content: center; height: 138px; padding: 28px 34px; background: #fff; }
-.client-organisation-brand img { display: block; width: 100%; max-width: 210px; height: 66px; object-fit: contain; }
-.client-organisation-copy { display: flex; flex-direction: column; flex: 1; padding: 22px; }
+.client-organisation-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin: 16px 0 20px; }
+.client-organisation-tile { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.client-organisation-tile[data-brand="investec"] { --brand-fill: #303749; --brand-ink: #fff; --brand-line: #ffffff40; }
+.client-organisation-tile[data-brand="mpact"] { --brand-fill: #9dc434; --brand-ink: #172006; --brand-line: #17200630; }
+.client-organisation-tile[data-brand="discovery"] { --brand-fill: #184785; --brand-ink: #fff; --brand-line: #ffffff40; }
+.client-organisation-brand { display: flex; align-items: center; justify-content: flex-start; height: 72px; box-sizing: border-box; padding: 16px; background: var(--brand-fill); border-bottom: 0; }
+.client-organisation-brand img { display: block; width: 150px; max-width: 100%; height: 38px; object-fit: contain; object-position: left center; }
+.client-organisation-copy { display: flex; flex-direction: column; flex: 1; padding: 14px; }
 .client-organisation-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.client-organisation-tile .client-organisation-heading h3 { margin: 0; padding: 0; border: 0; color: var(--ink); font-size: 20px; line-height: 1.3; }
-.client-organisation-badge { border: 1px solid var(--border); border-radius: 999px; padding: 4px 9px; color: var(--ink-2); font-size: 11px; font-weight: 500; white-space: nowrap; }
-.client-organisation-copy > p { margin: 12px 0 24px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
-.client-organisation-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; }
-/* Use the same shared buttons as the surrounding client management controls. */
-.client-organisation-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
-.client-organisation-actions .btn[aria-pressed="true"] { border-color: var(--ink-3); background: var(--surface-2); color: var(--ink); }
-.client-organisation-actions .btn:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
-[data-theme="dark"] .client-organisation-actions .btn,
-[data-theme="dark"] .client-organisation-actions .btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); border-color: var(--border); }
-[data-theme="dark"] .client-organisation-actions .btn[aria-pressed="true"] { border-color: var(--ink-3); }
+.client-organisation-tile .client-organisation-heading h3 { margin: 0; padding: 0; border: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.client-organisation-badge { padding: 3px 7px; border-radius: 4px; background: var(--surface-2); color: var(--ink-2); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.client-organisation-copy > p { margin: 8px 0 12px; color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.client-organisation-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+.client-organisation-tile .client-organisation-actions .btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 32px; box-sizing: border-box; padding: 5px 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 500; line-height: 20px; text-decoration: none; cursor: pointer; }
+.client-organisation-tile .client-organisation-actions .btn:hover:not(:disabled) { background: var(--surface); }
+.client-organisation-tile .client-organisation-actions .btn:focus { outline: none; box-shadow: none; }
+.client-organisation-tile .client-organisation-actions .btn:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.client-organisation-actions .btn:disabled { opacity: .5; cursor: wait; }
+[data-theme="dark"] .client-organisation-tile { background: #242424; border-color: #3b3b3b; color: var(--ink); }
+[data-theme="dark"] .client-organisation-tile .client-organisation-actions .btn { background: #303030; border-color: #484848; color: #eee; }
+[data-theme="dark"] .client-organisation-tile .client-organisation-actions .btn:hover:not(:disabled) { background: #3a3a3a; }
+
+/* Reversed logo treatments keep each mark legible on its solid brand colour. */
+.client-organisation-tile[data-brand="investec"] .client-organisation-brand img,
+.client-organisation-tile[data-brand="discovery"] .client-organisation-brand img { filter: brightness(0) invert(1); }
+.client-organisation-tile[data-brand="mpact"] .client-organisation-brand { background: #eeeae5; padding: 8px 16px; }
+.client-organisation-tile[data-brand="mpact"] .client-organisation-brand img { filter: none; background: transparent; border-radius: 0; padding: 0; width: 200px; height: 56px; }
+
+/* Selected client matches the tile branding in both themes. */
+.client-organisation-tiles .client-organisation-tile .client-organisation-actions .btn[aria-pressed="true"],
+.client-organisation-tiles .client-organisation-tile .client-organisation-actions .btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--brand-fill);
+  border-color: var(--brand-fill);
+  color: var(--brand-ink);
+}
