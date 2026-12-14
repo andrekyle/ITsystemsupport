@@ -1,0 +1,26 @@
+.mpact-regional-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.mpact-regional-heading h2 { margin: 0; }
+.mpact-regional-heading p { color: var(--ink-3); font-size: 13px; }
+.mpact-folder-trail { display: flex; flex-wrap: wrap; gap: 4px; margin: 18px 0; }
+.client-portal .mpact-folder-trail button { border: 0; background: transparent; padding: 4px; min-height: 28px; font-size: 12px; color: var(--ink-2); }
+.client-portal .mpact-folder-trail button[aria-current] { color: #526d12; text-decoration: underline; }
+.client-portal .mpact-folder-search { width: min(100%, 380px); margin-bottom: 18px; }
+.mpact-folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.client-portal .mpact-folder-tile { display: flex; flex-direction: column; align-items: start; text-align: left; gap: 9px; padding: 16px; min-height: 110px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; color: var(--ink); }
+.mpact-folder-tile svg { color: #6c8c16; }
+.mpact-folder-tile span { font-size: 13px; font-weight: 500; }
+.mpact-folder-tile small { font-size: 11px; color: var(--ink-3); overflow-wrap: anywhere; }
+.client-portal .mpact-folder-tile:hover:not(:disabled) { border-color: #9dc434; background: var(--surface); }
+.mpact-regional-panel h3 { margin-top: 24px; }
+.mpact-regional-upload fieldset { display: grid; gap: 12px; border: 1px solid var(--border); padding: 16px; border-radius: 8px; min-width: 0; margin: 16px 0; }
+.mpact-regional-upload label { display: grid; gap: 6px; font-size: 13px; }
+.mpact-regional-upload input, .mpact-regional-upload select { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.mpact-regional-upload small { color: var(--ink-3); }
+.client-portal .mpact-regional-upload button { justify-self: start; background: #9dc434; color: #1f2e0c; }
+.mpact-regional-files { list-style: none; padding: 0; }
+.mpact-regional-files li { display: flex; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.mpact-regional-files li > div { flex: 1; min-width: 0; }
+.mpact-regional-files strong { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.mpact-regional-files small { color: var(--ink-3); font-size: 11px; }
+.client-portal .mpact-regional-panel button { font-size: 12px; }
+@media(max-width: 520px) { .mpact-folder-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .mpact-regional-files li { flex-wrap: wrap; } .mpact-regional-files li > div { flex-basis: 80%; } }

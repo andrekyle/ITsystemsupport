@@ -13,7 +13,7 @@ export function ClientOrganisationTiles({ value, disabled, onChange }: {
       return <article key={id} data-brand={id} className={`client-organisation-tile${selected ? ' is-selected' : ''}`}>
         <div className="client-organisation-brand"><img src={id === 'mpact' ? '/logos/mpact-recycling-transparent.svg' : brand.logo!} alt={`${brand.name} logo`} /></div>
         <div className="client-organisation-copy">
-          <div className="client-organisation-heading"><h3>{brand.name}</h3><span className="client-organisation-badge">Client portal</span></div>
+          <div className="client-organisation-heading"><h3>{brand.name}</h3></div>
           <p>Client accounts, published cohorts and approved documents.</p>
           <div className="client-organisation-actions">
             {manageable && <button type="button" className="btn" disabled={disabled} aria-pressed={selected} onClick={() => onChange(id)}>

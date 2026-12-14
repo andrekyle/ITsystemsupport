@@ -30,6 +30,8 @@ try {
   await db.exec(readFileSync('supabase/migrations/20261117_client_portal_bbbee.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/20261209_provider_admin_portal_preview.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/20261211_mpact_client_portal.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261215_mpact_regional_documents.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261215_mpact_regional_documents.sql','utf8')); // Safe migration rerun.
   await db.exec(`insert into public.client_portal_accounts(user_id,tenant_id,display_name,email) values
     ('${client}','investec','Investec Client','client@example.test'),('${other}','discovery','Discovery Client','other@example.test');
     insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('investec','a','Alice','ITSS'),('discovery','b','Bob','ITSS');
@@ -102,5 +104,30 @@ try {
   await db.exec("update public.client_portal_accounts set enabled=false where tenant_id='mpact'");
   await db.exec(`set test.uid='${mpact}'; set test.admin='no'; set test.jwt='{"app_metadata":{"tenant_id":"mpact","portal_role":"client"}}';`);
   assert.equal((await db.query('select * from public.client_portal_documents')).rows.length,0);
-  console.log('PASS: client isolation, Mpact management and read-only scope, revoked access, verified Admin preview, forged role denial and role demotion.');
+  // Regional document uploads require a provider-issued, revocable permission.
+  await db.exec(`reset role; update public.client_portal_accounts set enabled=true where user_id='${mpact}'; set role authenticated;`);
+  assert.equal((await db.query('select public.can_manage_mpact_documents() as allowed')).rows[0].allowed,false);
+  assert.equal((await db.query(`update public.client_portal_accounts set can_upload_documents=true where user_id='${mpact}' returning user_id`)).rows.length,0);
+  await assert.rejects(db.exec("insert into storage.objects(bucket_id,name) values('client-evidence','mpact/regional/learner/denied.pdf')"),/row-level security/);
+  await db.exec(`set test.uid='${staff}'; set test.admin='yes'; set test.jwt='{"app_metadata":{"tenant_id":"investec"}}';
+    update public.client_portal_accounts set can_upload_documents=true where user_id='${mpact}';
+    set test.uid='${mpact}'; set test.admin='no'; set test.jwt='{"app_metadata":{"tenant_id":"mpact","portal_role":"client"}}';`);
+  assert.equal((await db.query('select public.can_manage_mpact_documents() as allowed')).rows[0].allowed,true);
+  await db.exec("insert into storage.objects(bucket_id,name) values('client-evidence','mpact/regional/learner/file.pdf')");
+  await db.exec("insert into public.client_portal_documents(tenant_id,title,category,filename,storage_path,file_size) values('mpact','Learner file','Evidence','file.pdf','mpact/regional/learner/file.pdf',1)");
+  assert.equal((await db.query("select * from public.client_portal_documents where storage_path='mpact/regional/learner/file.pdf'")).rows.length,1);
+  assert.equal((await db.query("select * from storage.objects where name='mpact/regional/learner/file.pdf'")).rows.length,1);
+  assert.equal((await db.query("select * from public.client_portal_documents where storage_path='mpact/draft.pdf'")).rows.length,0);
+  await assert.rejects(db.exec("insert into storage.objects(bucket_id,name) values('client-evidence','investec/regional/evil.pdf')"),/row-level security/);
+  await assert.rejects(db.exec("insert into storage.objects(bucket_id,name) values('files','mpact/regional/evil.pdf')"),/row-level security/);
+  await assert.rejects(db.exec("insert into public.client_portal_documents(tenant_id,title,category,filename,storage_path,file_size) values('mpact','Forbidden','Evidence','x.pdf','mpact/general/x.pdf',1)"),/row-level security/);
+  await assert.rejects(db.exec("update public.client_portal_documents set storage_path='mpact/escape.pdf' where storage_path='mpact/regional/learner/file.pdf'"),/row-level security/);
+  await db.exec("update public.client_portal_documents set published=true where storage_path='mpact/regional/learner/file.pdf'");
+  await db.exec(`reset role; update public.client_portal_accounts set can_upload_documents=false where user_id='${mpact}'; set role authenticated;`);
+  assert.equal((await db.query('select public.can_manage_mpact_documents() as allowed')).rows[0].allowed,false);
+  assert.equal((await db.query("select * from public.client_portal_documents where storage_path='mpact/regional/learner/file.pdf'")).rows.length,1);
+  assert.equal((await db.query("update public.client_portal_documents set published=false where storage_path='mpact/regional/learner/file.pdf' returning id")).rows.length,0);
+  await db.exec(`reset role; update public.client_portal_accounts set can_upload_documents=true, enabled=false where user_id='${mpact}'; set role authenticated;`);
+  assert.equal((await db.query('select public.can_manage_mpact_documents() as allowed')).rows[0].allowed,false);
+  console.log('PASS: client isolation, regional uploads, publication, cross-tenant denial, permission delegation and revocation.');
 } finally { await db.close(); }

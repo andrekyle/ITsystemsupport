@@ -54,3 +54,6 @@
   .client-mpact .client-intro small { padding-top: 30px; }
   .client-mpact .client-login-form { padding: 38px 26px 50px; }
 }
+
+main.client-mpact.client-tab-regional .client-main-panels > :not(.mpact-regional-panel) { display: none !important; }
+main.client-mpact.client-tab-regional .client-main-panels > .mpact-regional-panel { display: block !important; }

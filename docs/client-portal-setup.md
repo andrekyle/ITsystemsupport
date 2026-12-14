@@ -2,8 +2,8 @@
 
 Client users sign in at `/clients/investec` or `/clients/discovery`. They can only
 read their organisation's published learner register and download published files.
-They cannot enter staff/learner screens, edit records, upload files, or access raw
-learning data. Branding is selected from the existing tenant registry.
+They cannot enter staff/learner screens or access raw learning data. Client
+accounts are read-only except designated MPACT document administrators, described below. Branding is selected from the existing tenant registry.
 
 ## Deployment
 
@@ -47,3 +47,36 @@ Run `node scripts/test-client-portal-policy.mjs` for database isolation and read
 permissions, `node scripts/test-client-portal-browser.mjs` for client UI flows, and
 `npm run build`. The tests use local fixtures and do not send invitations or change
 the production database.
+
+## MPACT regional learner documents
+
+The MPACT portal at `/clients/mpact` has a **Regional learner documents** tab.
+Its directory mirrors `artifacts/MPACT Regional Groups`, including employed and
+unemployed learners, operations, trainee folders and attendance-register folders.
+No local file contents are uploaded automatically.
+
+Apply `supabase/migrations/20261215_mpact_regional_documents.sql` after the existing
+MPACT portal migrations. This adds scoped database and storage policies and a
+provider-controlled upload permission without changing existing memberships.
+
+Provider administrators with MPACT management permission can upload directly.
+To delegate to a client administrator, select MPACT in provider portal management,
+open **Client accounts**, then select **Allow learner uploads** for that account.
+**Remove upload permission** revokes uploads; disabling the account also revokes access.
+Ordinary client accounts remain read-only.
+
+Open a learner folder, choose a category and files, then **Upload drafts**.
+Each file may be up to 50 MB. **Publish** shares it with MPACT client accounts;
+**Unpublish** returns it to a private draft. Publication is organisation-wide.
+Files use the private `client-evidence` bucket and existing document table, with
+paths `mpact/regional/<stable-folder-id>/<upload-id>/<filename>`.
+A failed record insert triggers storage cleanup. Partial batch uploads retain
+remaining files for retry.
+
+Run `node scripts/generate-mpact-regional-folders.mjs` to refresh the directory
+snapshot in `src/lib/mpactRegionalFolders.ts` after adding local folders.
+Folder IDs are stable for unchanged paths. Renaming or moving folders with
+uploaded files requires migrating their IDs to retain their document links.
+
+Validate with `node scripts/test-client-portal-policy.mjs`,
+`node scripts/test-mpact-regional-browser.mjs`, and `npm run build`.

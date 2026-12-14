@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { TENANT_ID } from './tenant';
 
-export interface ClientAccount { user_id: string; display_name: string; email: string; tenant_id: string; enabled: boolean }
+export interface ClientAccount { user_id: string; display_name: string; email: string; tenant_id: string; enabled: boolean; can_upload_documents?: boolean }
 export interface ClientLearner { id?: string; learner_ref: string; name: string; programme: string; status: string; start_date: string | null; end_date: string | null }
 export interface ClientDocument { id: string; title: string; category: string; filename: string; storage_path: string; file_size: number; created_at: string; published: boolean }
 export interface ClientDashboardLearner { learner_ref: string; name: string; progress: { units?: Record<string, { activities?: Record<string, boolean>; quiz?: { attempts?: number }; quizzes?: Record<string, { attempts?: number }>; exercises?: Record<string, { attempts?: number }>; logbook?: Record<string, unknown> }> } }
