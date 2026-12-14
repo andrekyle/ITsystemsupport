@@ -1,3 +1,18 @@
+.modal-overlay .modal-card.course-creator-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+}
+.course-creator-modal > .modal-title,
+.course-creator-modal > .modal-actions { flex-shrink: 0; }
+.course-creator-modal > .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+/* Keep the long pack list in the dialog's layout so it cannot cover its actions. */
+.course-creator-modal .course-pack-field .nice-select-panel {
+  position: static;
+  margin-top: 6px;
+  max-height: min(260px, 35dvh);
+}
 .course-creator-modal .modal-actions { flex-wrap: wrap; }
 .course-creator-modal .field { display: grid; gap: 8px; margin-bottom: 16px; min-width: 0; }
 .course-creator-modal .course-pack-field > label { margin: 0; line-height: 1.4; }

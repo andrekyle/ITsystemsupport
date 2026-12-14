@@ -33,6 +33,16 @@ window.fetch=async(url,options)=>{
  assert(label.control===select,'Label is linked to the dropdown trigger');
  assert(select.getBoundingClientRect().top-label.getBoundingClientRect().bottom>=7,'Label and dropdown have clear spacing');
  assert(select.getBoundingClientRect().right<=document.querySelector('.modal-card').getBoundingClientRect().right,'Dropdown fits the dialog');
+ select.click();await tick();
+ const panel=document.querySelector('[role=listbox]');
+ assert(panel.scrollHeight>panel.clientHeight,'Long pack list scrolls');
+ panel.scrollTop=panel.scrollHeight;await tick();
+ const last=panel.querySelector('[role=option]:last-child');
+ assert(last.getBoundingClientRect().bottom<=panel.getBoundingClientRect().bottom+1,'Last pack is reachable');
+ const actions=document.querySelector('.modal-actions').getBoundingClientRect();
+ assert(actions.bottom<=innerHeight&&actions.top>=0,'Dialog actions remain on screen');
+ assert(panel.getBoundingClientRect().bottom<=actions.top,'Pack list does not cover the actions');
+ last.click();await tick();assert(select.textContent.includes('Extra pack 29'),'Last pack can be selected');
  const choose=async value=>{select.click();await tick();assert(select.getAttribute('aria-expanded')==='true','Dropdown can reopen');document.querySelector('[role=option][data-idx="'+value+'"]').click();await tick();assert(select.getAttribute('aria-expanded')==='false','Picking an option closes the menu');assert(!document.querySelector('[role=listbox]'),'No stuck menu after selection');};
  await choose(0);assert(select.textContent.includes('Management pack'),'Selected pack displayed');
  assert(!document.querySelector('.course-pack-description'),'Do not repeat the selected name below the dropdown');
@@ -55,7 +65,7 @@ window.fetch=async(url,options)=>{
 }catch(e){document.body.dataset.result='failed';document.getElementById('result').textContent=e.stack}})();`;
 
 const mocks = {
-  'src/store.ts': 'export function useOnboardingPacks(){return{packs:[{id:"pack-1",name:"Management pack",description:"Management pack",files:[{name:"outline.pdf"}]},{id:"pack-2",name:"67465 Business Administration Level 3",description:"Legacy administration training",files:[]}]}};',
+  'src/store.ts': 'export function useOnboardingPacks(){return{packs:[{id:"pack-1",name:"Management pack",description:"Management pack",files:[{name:"outline.pdf"}]},{id:"pack-2",name:"67465 Business Administration Level 3",description:"Legacy administration training",files:[]},...Array.from({length:30},(_,i)=>({id:"extra-"+i,name:"Extra pack "+i,files:[]}))]}};',
   'src/lib/supabase.ts': 'export const supabase={auth:{async getSession(){return{data:{session:{access_token:"test"}}}}},storage:{from(){return{async upload(){return{error:null}},getPublicUrl(path){return{data:{publicUrl:"https://example.invalid/"+path}}}}}}};',
   'src/lib/tenant.ts': 'export const TENANT_ID="test";',
   'src/lib/sync.ts': 'export async function flushKey(){}',
@@ -67,3 +77,4 @@ writeFileSync(join(dir, 'app.css'), readFileSync('src/styles.css', 'utf8'));
 writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
 await runBrowserTest(dir, { width: 1200, height: 900 });
 await runBrowserTest(dir, { width: 390, height: 844 });
+await runBrowserTest(dir, { width: 894, height: 650 });
