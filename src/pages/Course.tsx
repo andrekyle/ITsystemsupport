@@ -11,7 +11,7 @@ import type { Exercise, ExerciseCheck, LessonFigure, LessonPlan, LessonPlanRow, 
 import { UNIT_ACTIVITIES, isStaff } from "../types";
 import { hasFormativeEvidence } from "../lib/academicEvidence";
 import { COURSE_BLURB, COURSE_META, MODULES, MODULE_FLOW, PROGRAMME_ABOUT, PROGRAMME_PURPOSE, TOTAL_UNITS, WHAT_YOULL_LEARN, findModule, findUnit, isSaqaUnit, usLabel } from "../data/course";
-import { activeCourseId, courseStorageKey, deleteCustomCourse } from "../data/courses";
+import { activeCourse, activeCourseId, courseStorageKey, deleteCustomCourse, type CourseData } from "../data/courses";
 import { STANDARD_UNIT_TABS } from "../lib/unitTabs";
 import { PresentationEmptyState, PresentationPanel } from "../components/PresentationPanel";
 import { assessmentGuideLabel } from "../lib/assessmentGuideLabel";
@@ -2464,11 +2464,34 @@ function loadLessonQuizState(profileId: string, unitId: string): LessonQuizState
   return raw === null ? { answers: {}, checked: {}, attempts: {} } : parseLessonQuizState(raw);
 }
 
-export function UnitPage(props: React.ComponentProps<typeof UnitPageContent>) {
-  return <UnitPageContent key={`${props.profile.id}:${props.unitId}`} {...props} />;
+export function UnitPage(props: Omit<React.ComponentProps<typeof UnitPageContent>, "course" | "found">) {
+  const [course, setCourse] = useState(activeCourse);
+  useEffect(() => {
+    const refresh = () => setCourse(activeCourse());
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key === "itss.activeCourse" || event.key === courseStorageKey(activeCourseId())) refresh();
+    };
+    refresh();
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  const mod = course.modules.find(module => module.units.some(unit => unit.us === props.unitId));
+  const unit = mod?.units.find(unit => unit.us === props.unitId);
+  useEffect(() => {
+    if (!unit) props.navigate({ page: "course" });
+  }, [unit, props.navigate]);
+  // Resolve the unit before mounting its hooks, including after catalogue updates.
+  if (!mod || !unit) return null;
+  return <UnitPageContent key={`${course.id}:${props.profile.id}:${props.unitId}`} {...props} course={course} found={{ module: mod, unit }} />;
 }
 
 function UnitPageContent({
+  course,
+  found,
   unitId,
   profile,
   progress,
@@ -2479,6 +2502,8 @@ function UnitPageContent({
   saveExerciseResult,
   navigate,
 }: {
+  course: CourseData;
+  found: NonNullable<ReturnType<typeof findUnit>>;
   unitId: string;
   profile: Profile;
   progress: ProgressState;
@@ -2489,6 +2514,8 @@ function UnitPageContent({
   saveExerciseResult: (us: string, exId: string, score: number, total: number) => void;
   navigate: (r: Route) => void;
 }) {
+  const MODULES = course.modules;
+  const COURSE_META = course.meta;
   const [tab, setTab] = useState<UnitTab>(() => loadUnitTab(unitId));
   const [tabLabels, updateTabLabels] = useUnitTabLabels(unitId);
   const [tabLayout, updateTabLayout] = useUnitTabLayout(unitId);
@@ -3017,8 +3044,6 @@ function UnitPageContent({
   const [copiedFigure, setCopiedFigure] = useState<string | null>(null);
   const [copyingFigure, setCopyingFigure] = useState(false);
   const [deckId, setDeckId] = useState<string | null>(null);
-  const found = findUnit(unitId);
-  if (!found) return <p>Unit standard not found.</p>;
   const { module: mod, unit: u } = found;
   const idx = MODULES.indexOf(mod);
   const uc = unitCompletion(progress, u.us);
