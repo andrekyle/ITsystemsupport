@@ -8,6 +8,7 @@ import { cloudProfileIds, type CloudLearnerData } from '../lib/directory';
 import type { Profile } from '../types';
 import { Select } from './Select';
 import { Icon } from '../icons';
+import { getCourses } from '../data/courses';
 import { ClientDocumentGroups } from './ClientDocumentGroups';
 import { ClientOrganisationTiles } from './ClientOrganisationTiles';
 import '../pages/client-portal.css';
@@ -27,6 +28,11 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
   function openDialog(section: 'management' | 'accounts' | 'cohort' | 'documents') {
     setError(''); setMessage(''); setFileName(''); setActiveDialog(section);
   }
+  const [qualificationId, setQualificationId] = useState('');
+  const [qualificationError, setQualificationError] = useState('');
+  const courses = getCourses().filter(course => Array.isArray(course.modules) && course.meta?.title);
+  const qualification = courses.find(course => course.id === qualificationId);
+  const qualifiedLearners = qualification ? learners.filter(learner => [...cloudProfileIds(learner, cloud), learner.id].some(id => qualification.learnerIds?.includes(id))) : [];
   const [accounts, setAccounts] = useState<ClientAccount[]>([]);
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [busy, setBusy] = useState(false);
@@ -44,14 +50,17 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
   const [setup, setSetup] = useState<{ invitationsReady: boolean; serviceKeyReady: boolean; portalUrlReady: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [clientTenant, setClientTenant] = useState<TenantId>(TENANT_ID);
-  useEffect(() => { setAccounts([]); setDocuments([]); setReady(false); if (supabase) void run(refresh); }, [clientTenant]);
+  useEffect(() => { setAccounts([]); setDocuments([]); setReady(false); setQualificationId(''); setQualificationError(''); if (supabase) void run(refresh); }, [clientTenant]);
   async function refresh() {
     if (!supabase) return;
-    const [users, files] = await Promise.all([
+    const [users, files, assignment] = await Promise.all([
       supabase.from('client_portal_accounts').select('*').eq('tenant_id', clientTenant).order('display_name'),
       supabase.from('client_portal_documents').select('*').eq('tenant_id', clientTenant).order('created_at', { ascending: false }),
+      supabase.from('client_portal_qualifications').select('course_id').eq('tenant_id', clientTenant).maybeSingle(),
     ]);
     if (users.error || files.error) throw new Error(portalError(users.error || files.error));
+    setQualificationId(assignment.data?.course_id ?? '');
+    setQualificationError(assignment.error ? 'Apply the client qualification migration before assigning a qualification.' : '');
     setAccounts(users.data ?? []); setDocuments(files.data ?? []); setReady(true);
     const { data } = await supabase.auth.getSession();
     if (data.session) {
@@ -77,15 +86,27 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       setMessage('Client account created.'); setName(''); setEmail(''); setPassword(''); await refresh();
     });
   }
+  async function saveQualification() {
+    if (!qualification) throw new Error('Choose a qualification for this client.');
+    const result = await supabase!.from('client_portal_qualifications').upsert({
+      tenant_id: clientTenant, source_tenant_id: TENANT_ID, course_id: qualification.id,
+      title: qualification.meta.title,
+      modules: qualification.modules.map(module => ({ id: module.id, name: module.name, units: module.units.map(unit => ({ us: unit.us })) })),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'tenant_id' });
+    if (result.error) throw new Error(portalError(result.error));
+    setMessage(`Qualification assigned to ${TENANTS[clientTenant].name}.`);
+  }
   async function publishCohort() {
     await run(async () => {
       if (clientTenant !== TENANT_ID) throw new Error('Choose this organisation?s learner cohort before publishing.');
-      if (!learners.length) throw new Error('No learners are available to publish.');
+      if (!qualification || !qualifiedLearners.length) throw new Error('No learners are enrolled in the selected qualification.');
       if (start && end && start > end) throw new Error('The programme end date must follow its start date.');
-      const cohort = learners.map(learner => {
+      await saveQualification();
+      const cohort = qualifiedLearners.map(learner => {
         const firstRegisterDate = attendanceSignedDates(learner)[0];
         return {
-          tenant_id: TENANT_ID, learner_ref: learner.id, name: learner.name, programme: 'IT Systems Support',
+          tenant_id: TENANT_ID, learner_ref: learner.id, name: learner.name, programme: qualification.meta.title,
           progress_refs: [...cloudProfileIds(learner, cloud)],
           start_date: latestIsoDate(start, firstRegisterDate ?? learner.enrolment?.signedDate),
           end_date: end || null, status: 'Enrolled', published_at: new Date().toISOString(),
@@ -93,7 +114,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       });
       const { error } = await supabase!.from('client_portal_learners').upsert(cohort, { onConflict: 'tenant_id,learner_ref' });
       if (error) throw new Error(portalError(error));
-      setMessage(`${learners.length} learners published with linked progress profiles and their first qualifying signed register where available.`);
+      setMessage(`${qualifiedLearners.length} learners published with linked progress profiles and their first qualifying signed register where available.`);
     });
   }
   async function upload(event: FormEvent) {
@@ -119,12 +140,12 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
     </div>
     <footer className="client-management-footer"><button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('management')}>Portal management</button></footer>
     {activeDialog && <dialog ref={dialog} className="client-management-dialog" aria-labelledby="client-dialog-title" onCancel={event => { event.preventDefault(); closeDialog(); }} onClose={() => setActiveDialog(null)}>
-      <header className="client-dialog-header"><div><small>{TENANTS[clientTenant].name}</small><h2 id="client-dialog-title">{activeDialog === 'management' ? 'Portal management' : activeDialog === 'accounts' ? 'Client accounts' : activeDialog === 'cohort' ? 'Publish learner cohort' : 'Evidence and compliance documents'}</h2></div><button type="button" className="btn" disabled={busy} onClick={closeDialog} aria-label="Close dialog">Close</button></header>
+      <header className="client-dialog-header"><div><small>{TENANTS[clientTenant].name}</small><h2 id="client-dialog-title">{activeDialog === 'management' ? 'Portal management' : activeDialog === 'accounts' ? 'Client accounts' : activeDialog === 'cohort' ? 'Qualification and cohort' : 'Evidence and compliance documents'}</h2></div><button type="button" className="btn" disabled={busy} onClick={closeDialog} aria-label="Close dialog">Close</button></header>
       {activeDialog === 'management' ? <>
       <aside className="client-management-sidebar" aria-label="Client portal actions">
         <h3>Portal management</h3><p>{TENANTS[clientTenant].name}</p>
         <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('accounts')}><Icon name="person" size={24} /><span className="client-action-label">Client accounts</span><span className="client-action-count" aria-label={`${accounts.length} accounts`}>{accounts.length}</span></button>
-        <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('cohort')}><Icon name="people" size={24} /><span className="client-action-label">Publish learner cohort</span></button>
+        <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('cohort')}><Icon name="people" size={24} /><span className="client-action-label">Qualification and cohort</span></button>
         <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('documents')}><Icon name="folder" size={24} /><span className="client-action-label">Evidence and compliance</span><span className="client-action-count" aria-label={`${documents.length} documents`}>{documents.length}</span></button>
       </aside>
       </> : <button type="button" className="btn client-management-back" disabled={busy} onClick={() => openDialog('management')}>Back to portal management</button>}
@@ -136,7 +157,11 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       await refresh();
     })}>{account.can_upload_documents ? 'Remove upload permission' : 'Allow learner uploads'}</button>}</li>)}</ul>}
     </>}
-    {activeDialog === 'cohort' && <><div className="client-admin-row"><label>Programme start<input type="date" value={start} onChange={event => setStart(event.target.value)} /></label><label>Programme end<input type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label><button className="btn" disabled={busy || !learners.length || clientTenant !== TENANT_ID} onClick={() => void publishCohort()}>Publish cohort ({learners.length} learners)</button></div><p>Start dates use each learner’s first qualifying signed register when available; the enrolment form date is a fallback.</p>
+    {activeDialog === 'cohort' && <>
+      <div className="client-admin-row"><label>Client qualification<Select ariaLabel="Client qualification" value={qualificationId} placeholder="Choose a qualification" disabled={busy} options={courses.map(course => ({ value: course.id, label: course.meta.title }))} onChange={setQualificationId} /></label><button type="button" className="btn" disabled={busy || !qualification || !!qualificationError} onClick={() => void run(saveQualification)}>Save qualification</button></div>
+      {qualificationError && <p role="alert">{qualificationError}</p>}
+      <p>The client dashboard uses this qualification's modules and unit standards.</p>
+      <div className="client-admin-row"><label>Programme start<input type="date" value={start} onChange={event => setStart(event.target.value)} /></label><label>Programme end<input type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label><button className="btn" disabled={busy || !qualifiedLearners.length || !!qualificationError || clientTenant !== TENANT_ID} onClick={() => void publishCohort()}>Publish cohort ({qualifiedLearners.length} learners)</button></div><p>Start dates use each learner’s first qualifying signed register when available; the enrolment form date is a fallback.</p>
     </>}
     {activeDialog === 'documents' && <><form onSubmit={upload}><label>Document title<input value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></label><label>Category<Select disabled={busy} value={category} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} onChange={setCategory} /></label><label className="client-file-field">File<button type="button" className="btn ghost client-file-picker" onClick={() => file.current?.click()} disabled={busy}>{fileName || 'Select document'}</button><input type="file" ref={file} className="client-dialog-file-input" onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} required /></label><button className="btn primary client-form-action" disabled={busy}>Upload draft</button></form>
     {documents.length > 0 && <ClientDocumentGroups documents={documents} busy={busy} onTogglePublished={document => void run(async () => {

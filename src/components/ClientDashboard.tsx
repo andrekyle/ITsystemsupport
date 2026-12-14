@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MODULES } from '../data/course';
 import { MIN_ATTENDANCE_REGISTER_LEARNERS } from '../lib/attendanceEvidence';
 import { clientLearnerAttendanceStartDate, clientLearnerEnrolledForRegister, clientLearnerSigned } from '../lib/clientPortalAttendance';
 import { UNIT_ACTIVITIES } from '../types';
-import type { ClientAttendanceRegister, ClientDashboardData, ClientLearner } from '../lib/clientPortal';
+import type { ClientAttendanceRegister, ClientCurriculum, ClientDashboardData, ClientLearner } from '../lib/clientPortal';
 
 type Detail = 'attendance' | 'progress' | null;
 
@@ -18,7 +17,9 @@ function unitCompletion(unit: DashboardUnit | undefined) {
   return done / UNIT_ACTIVITIES.length;
 }
 
-export function ClientDashboard({ data, cohort }: { data: ClientDashboardData | null; cohort: ClientLearner[] }) {
+export function ClientDashboard({ data, cohort, curriculum = null, curriculumError = '' }: { data: ClientDashboardData | null; cohort: ClientLearner[]; curriculum?: ClientCurriculum | null; curriculumError?: string }) {
+  const modules = curriculum?.modules ?? [];
+  const progressAvailable = modules.some(module => module.units.length > 0);
   const [detail, setDetail] = useState<Detail>(null);
   const [teamSearch, setTeamSearch] = useState('');
   const [monthOpen, setMonthOpen] = useState(false);
@@ -71,18 +72,18 @@ export function ClientDashboard({ data, cohort }: { data: ClientDashboardData | 
   const attendanceRingCircumference = 2 * Math.PI * 28;
   const attendanceRingOffset = attendanceRingCircumference * (1 - (attendanceRate ?? 0));
   const learnerProgress = useMemo(() => cohort.map(learner => {
-    const record = data?.learners.find(item => item.learner_ref === learner.learner_ref);
-    const units = MODULES.flatMap(module => module.units);
+    const record = curriculum?.learners.find(item => item.learner_ref === learner.learner_ref);
+    const units = modules.flatMap(module => module.units);
     const completions = units.map(unit => unitCompletion(record?.progress.units?.[unit.us]));
     const actual = completions.length ? completions.reduce((sum, value) => sum + value, 0) / completions.length : 0;
     const start = learner.start_date ? new Date(`${learner.start_date}T00:00:00`) : null;
     const end = learner.end_date ? new Date(`${learner.end_date}T23:59:59`) : null;
     const now = new Date();
     const expected = start && end && end > start ? Math.max(0, Math.min(1, (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()))) : 0;
-    return { learner, actual, expected, onTrack: actual + .05 >= expected };
-  }), [cohort, data]);
+    return { learner, actual, expected, onTrack: progressAvailable && actual + .05 >= expected };
+  }), [cohort, curriculum]);
   const onTrack = learnerProgress.filter(item => item.onTrack).length;
-  const onTrackRate = learnerProgress.length ? onTrack / learnerProgress.length : null;
+  const onTrackRate = progressAvailable && learnerProgress.length ? onTrack / learnerProgress.length : null;
   const onTrackPercentage = onTrackRate === null ? null : Math.round(onTrackRate * 100);
   const progressRingOffset = attendanceRingCircumference * (1 - (onTrackRate ?? 0));
   const visibleTeam = cohort.filter(learner => `${learner.name} ${learner.programme}`.toLowerCase().includes(teamSearch.trim().toLowerCase()));
@@ -93,12 +94,12 @@ export function ClientDashboard({ data, cohort }: { data: ClientDashboardData | 
       <header><div><h2>Team</h2></div></header>
       <div className="client-team-summary">
         <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="8" r="5"/><path d="M4 28v-5a9 9 0 0 1 13-8M20 23l7-7 2 2-7 7-4 1Z"/></svg><p><span>Learners <b title="Published cohort members">?</b></span><strong>{cohort.length}</strong></p></div>
-        <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M20 17h9v8h-9z"/></svg><p><span>On track</span><strong>{onTrack}</strong></p></div>
-        <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M24 18v10M19 23h10"/></svg><p><span>Behind <b title="Learners behind expected programme progress">?</b></span><strong>{learnerProgress.length - onTrack}</strong></p></div>
+        <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M20 17h9v8h-9z"/></svg><p><span>On track</span><strong>{progressAvailable ? onTrack : '?'}</strong></p></div>
+        <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M24 18v10M19 23h10"/></svg><p><span>Behind <b title="Learners behind expected programme progress">?</b></span><strong>{progressAvailable ? learnerProgress.length - onTrack : '?'}</strong></p></div>
         <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="9" r="4"/><circle cx="22" cy="9" r="4"/><path d="M2 27v-4a8 8 0 0 1 14-5M30 27v-4a8 8 0 0 0-14-5"/></svg><p><span>Members</span><strong>{cohort.length}</strong></p></div>
       </div>
       <label className="client-team-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search by name or programme ..." value={teamSearch} onChange={event => setTeamSearch(event.target.value)} /></label>
-      <div className="client-team-qualifications">{qualifications.map(qualification => { const members = visibleTeam.filter(learner => (learner.programme || 'Qualification not assigned') === qualification); return <details key={qualification}><summary><span><small>Qualification</small><strong>{qualification}</strong></span><span>{members.length} learner{members.length === 1 ? '' : 's'} <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></span></summary><div className="client-team-table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Progress</th></tr></thead><tbody>{members.map(learner => { const progress = learnerProgress.find(item => item.learner.learner_ref === learner.learner_ref); return <tr key={learner.learner_ref}><td><span className="client-team-avatar">{learner.name.split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()}</span><span><strong>{learner.name}</strong><small>{learner.learner_ref}</small></span></td><td>Learner</td><td><button type="button" onClick={() => setDetail('progress')}>↗ {progress ? `${Math.round(progress.actual * 100)}%` : 'View'}</button></td></tr>; })}</tbody></table></div></details>; })}{!visibleTeam.length && <p className="client-team-empty">No members match your search.</p>}</div>
+      <div className="client-team-qualifications">{qualifications.map(qualification => { const members = visibleTeam.filter(learner => (learner.programme || 'Qualification not assigned') === qualification); return <details key={qualification}><summary><span><small>Qualification</small><strong>{qualification}</strong></span><span>{members.length} learner{members.length === 1 ? '' : 's'} <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></span></summary><div className="client-team-table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Progress</th></tr></thead><tbody>{members.map(learner => { const progress = learnerProgress.find(item => item.learner.learner_ref === learner.learner_ref); return <tr key={learner.learner_ref}><td><span className="client-team-avatar">{learner.name.split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()}</span><span><strong>{learner.name}</strong><small>{learner.learner_ref}</small></span></td><td>Learner</td><td><button type="button" onClick={() => setDetail('progress')}>↗ {progressAvailable && progress ? `${Math.round(progress.actual * 100)}%` : 'Not available'}</button></td></tr>; })}</tbody></table></div></details>; })}{!visibleTeam.length && <p className="client-team-empty">No members match your search.</p>}</div>
     </section>
     <header className="client-dashboard-heading"><div><h2>Programme dashboard</h2><p>Attendance, learner results and module progress</p></div><span>{cohort.length} member{cohort.length === 1 ? '' : 's'}</span></header>
     <div className="client-dashboard-grid">
@@ -110,19 +111,19 @@ export function ClientDashboard({ data, cohort }: { data: ClientDashboardData | 
       </article>
       <article className="client-dashboard-card client-module-card">
         <span className="client-card-kicker">Module overview</span>
-        <h2>Current learning position</h2>
-        <div className="client-module-list">{MODULES.map(module => {
-          const records = data?.learners ?? [];
-          const averages = module.units.map(unit => records.length ? records.reduce((sum, record) => sum + unitCompletion(record.progress.units?.[unit.us]), 0) / records.length : 0);
+        <h2>{curriculum?.title || 'Client qualification'}</h2>{curriculumError ? <p role="status">{curriculumError}</p> : !curriculum ? <p>No qualification assigned to this client yet.</p> : !progressAvailable ? <p>No modules have been added to this qualification.</p> : !cohort.length ? <p>No learners have been published for this client yet.</p> : null}
+        <div className="client-module-list">{modules.map(module => {
+          const records = cohort.map(learner => curriculum?.learners.find(record => record.learner_ref === learner.learner_ref));
+          const averages = module.units.map(unit => records.length ? records.reduce((sum, record) => sum + unitCompletion(record?.progress.units?.[unit.us]), 0) / records.length : 0);
           const current = averages.findIndex(value => value < 1);
           const position = current < 0 ? module.units.length : current + 1;
           const progress = averages.length ? averages.reduce((sum, value) => sum + value, 0) / averages.length : 0;
-          return <div key={module.id}><div><strong>{module.name}</strong><span>Unit standard {position} of {module.units.length}</span></div><progress value={progress} max={1} aria-label={`${module.name} ${Math.round(progress * 100)}% complete`} /><small>{Math.round(progress * 100)}%</small></div>;
+          return <div key={module.id}><div><strong>{module.name}</strong><span>{records.length && module.units.length ? `Unit standard ${position} of ${module.units.length}` : `${module.units.length} unit standards`}</span></div><progress value={progress} max={1} aria-label={`${module.name} ${Math.round(progress * 100)}% complete`} /><small>{records.length && module.units.length ? `${Math.round(progress * 100)}%` : '?'}</small></div>;
         })}</div>
       </article>
       <article className="client-dashboard-card client-chart-card client-progress-card">
         <div className="client-tile-heading"><span>Learner results</span><span className="client-tile-info" title="Learners on track against programme progress">i</span></div>
-        <div className="client-tile-metric"><button type="button" className="client-donut client-progress-donut" onClick={() => setDetail('progress')} aria-haspopup="dialog" aria-label="View learner submission progress"><svg viewBox="0 0 64 64" aria-hidden="true"><circle className="client-donut-track" cx="32" cy="32" r="28" /><circle className="client-donut-value" cx="32" cy="32" r="28" strokeDasharray={attendanceRingCircumference} strokeDashoffset={progressRingOffset} /></svg><strong>{onTrackPercentage === null ? '—' : `${onTrackPercentage}%`}</strong></button><div className="client-tile-legend"><span><i className="is-complete" />On track <strong>{onTrack}</strong></span><span><i className="is-behind" />Behind <strong>{learnerProgress.length - onTrack}</strong></span><span><i className="is-neutral" />Learners <strong>{learnerProgress.length}</strong></span></div></div>
+        <div className="client-tile-metric"><button type="button" className="client-donut client-progress-donut" onClick={() => setDetail('progress')} aria-haspopup="dialog" aria-label="View learner submission progress"><svg viewBox="0 0 64 64" aria-hidden="true"><circle className="client-donut-track" cx="32" cy="32" r="28" /><circle className="client-donut-value" cx="32" cy="32" r="28" strokeDasharray={attendanceRingCircumference} strokeDashoffset={progressRingOffset} /></svg><strong>{onTrackPercentage === null ? '—' : `${onTrackPercentage}%`}</strong></button><div className="client-tile-legend"><span><i className="is-complete" />On track <strong>{progressAvailable ? onTrack : '?'}</strong></span><span><i className="is-behind" />Behind <strong>{progressAvailable ? learnerProgress.length - onTrack : '?'}</strong></span><span><i className="is-neutral" />Learners <strong>{learnerProgress.length}</strong></span></div></div>
         <button type="button" className="client-tile-link" onClick={() => setDetail('progress')}>View submission status</button>
       </article>
     </div>
@@ -147,7 +148,7 @@ export function ClientDashboard({ data, cohort }: { data: ClientDashboardData | 
             <td className={rate !== null && rate < 1 ? 'client-attendance-rate-low' : undefined}>{rate === null ? '—' : `${Math.round(rate * 100)}%`}</td>
           </tr>;
         })}</tbody></table></div>
-      </> : <p>{feedAvailable ? `No attendance registers have been recorded for ${monthLabel}.` : 'The attendance feed is not available. Apply the latest Supabase migration, then refresh the portal.'}</p>) : <div className="client-progress-groups">{(['On track', 'Behind'] as const).map(group => { const grouped = learnerProgress.filter(item => item.onTrack === (group === 'On track')); return <section key={group}><h3>{group} <span>{grouped.length}</span></h3>{grouped.length ? grouped.map(item => <div key={item.learner.learner_ref}><strong>{item.learner.name}</strong><span>{Math.round(item.actual * 100)}% complete · {Math.round(item.expected * 100)}% expected</span></div>) : <p>No learners</p>}</section>; })}</div>}
+      </> : <p>{feedAvailable ? `No attendance registers have been recorded for ${monthLabel}.` : 'The attendance feed is not available. Apply the latest Supabase migration, then refresh the portal.'}</p>) : !progressAvailable ? <p>Assign a qualification with modules to view learner progress.</p> : <div className="client-progress-groups">{(['On track', 'Behind'] as const).map(group => { const grouped = learnerProgress.filter(item => item.onTrack === (group === 'On track')); return <section key={group}><h3>{group} <span>{grouped.length}</span></h3>{grouped.length ? grouped.map(item => <div key={item.learner.learner_ref}><strong>{item.learner.name}</strong><span>{Math.round(item.actual * 100)}% complete · {Math.round(item.expected * 100)}% expected</span></div>) : <p>No learners</p>}</section>; })}</div>}
     </div></div>}
   </section>;
 }

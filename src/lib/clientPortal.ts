@@ -24,3 +24,5 @@ export async function downloadClientDocument(document: ClientDocument) {
   const link = window.document.createElement('a'); link.href = url; link.download = document.filename; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export interface ClientCurriculum { course_id: string; title: string; modules: { id: string; name: string; units: { us: string }[] }[]; learners: ClientDashboardLearner[] }

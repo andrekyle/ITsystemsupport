@@ -16,7 +16,7 @@
 .mpact-regional-upload label { display: grid; gap: 6px; font-size: 13px; }
 .mpact-regional-upload input, .mpact-regional-upload select { max-width: 100%; min-width: 0; box-sizing: border-box; }
 .mpact-regional-upload small { color: var(--ink-3); }
-.client-portal .mpact-regional-upload button { justify-self: start; background: #9dc434; color: #1f2e0c; }
+
 .mpact-regional-files { list-style: none; padding: 0; }
 .mpact-regional-files li { display: flex; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
 .mpact-regional-files li > div { flex: 1; min-width: 0; }
@@ -24,3 +24,24 @@
 .mpact-regional-files small { color: var(--ink-3); font-size: 11px; }
 .client-portal .mpact-regional-panel button { font-size: 12px; }
 @media(max-width: 520px) { .mpact-folder-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .mpact-regional-files li { flex-wrap: wrap; } .mpact-regional-files li > div { flex-basis: 80%; } }
+
+.mpact-regional-panel, .mpact-upload-fields, .mpact-upload-field { min-width: 0; }
+.mpact-regional-upload, .mpact-regional-upload fieldset { width: 100%; max-width: 100%; box-sizing: border-box; }
+.mpact-folder-heading, .mpact-regional-upload h4 { display: flex; align-items: center; gap: 9px; }
+.mpact-regional-upload h4 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
+.mpact-folder-heading svg, .mpact-regional-upload h4 svg { flex-shrink: 0; color: #6c8c16; }
+.mpact-upload-fields { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; }
+.mpact-upload-field { display: grid; align-content: start; gap: 7px; font-size: 13px; }
+.mpact-file-control { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 38px; }
+.client-portal .mpact-regional-upload .mpact-choose-files { display: inline-flex; align-items: center; gap: 7px; width: auto; min-height: 34px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); border-radius: 6px; }
+.mpact-file-count { font-size: 12px; color: var(--ink-3); }
+.client-portal .mpact-regional-upload .nice-select { width: 100%; min-width: 0; }
+.client-portal .mpact-regional-upload .nice-select-btn { width: 100%; min-height: 38px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
+.client-portal .mpact-regional-upload .nice-select-panel { width: 100%; min-width: 0; box-sizing: border-box; }
+.client-portal .mpact-regional-upload .mpact-upload-submit { display: inline-flex; align-items: center; justify-self: start; gap: 7px; width: auto; min-height: 32px; padding: 6px 10px; border: 0; border-radius: 6px; background: #9dc434; color: #1f2e0c; }
+.mpact-selected-files { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.mpact-selected-files li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.mpact-selected-files li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.mpact-selected-files svg { flex-shrink: 0; }
+.client-portal .mpact-selected-files button { display: grid; place-items: center; flex-shrink: 0; min-height: 28px; width: 28px; padding: 4px; background: transparent; border: 0; color: var(--ink-2); }
+@media (max-width: 600px) { .mpact-upload-fields { grid-template-columns: minmax(0, 1fr); } }

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { MPACT_REGIONAL_FOLDERS as folders } from '../lib/mpactRegionalFolders';
 import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument } from '../lib/clientPortal';
 import { Icon } from '../icons';
+import { Select } from './Select';
 import './mpact-regional-documents.css';
 
 export function MpactRegionalDocuments() {
@@ -87,8 +88,22 @@ export function MpactRegionalDocuments() {
       return <button type="button" key={item.id} className="mpact-folder-tile" disabled={busy} onClick={() => navigate(item.id)}><Icon name={nested.length || /data|learner|register/i.test(item.name) ? 'folder' : 'person'} size={24} /><span>{item.name}</span><small>{search ? item.path.split('/').slice(0, -1).join(' / ') : nested.length ? `${nested.length} folders` : `${count} documents`}</small></button>;
     })}</div>
     {search && !visibleFolders.length && <p>No matching learners or operations.</p>}
-    {!search && folder && <><h3>{folder.name}</h3>{!children.length && !visibleDocuments.length && !loading && <p>No documents uploaded in this folder yet.</p>}
-      {canUpload && uploadTarget && <form className="mpact-regional-upload" onSubmit={upload}><fieldset disabled={busy || loading}><legend>Upload documents</legend><label>Category<select value={category} onChange={event => setCategory(event.target.value)}>{CLIENT_CATEGORIES.map(value => <option key={value}>{value}</option>)}</select></label><label>Documents<input type="file" multiple ref={input} onChange={event => setSelectedFiles(Array.from(event.target.files ?? []))} /></label><small>Up to 50 MB per file. New uploads remain private drafts until published.</small>{selectedFiles.length > 0 && <p>{selectedFiles.map(file => file.name).join(', ')}</p>}<button type="submit" disabled={busy || loading || !selectedFiles.length}>{busy ? 'Uploading...' : 'Upload drafts'}</button></fieldset></form>}
+    {!search && folder && <><h3 className="mpact-folder-heading"><Icon name={/register/i.test(folder.name) ? 'clipboard' : 'folder'} size={22} />{folder.name}</h3>{!children.length && !visibleDocuments.length && !loading && <p>No documents uploaded in this folder yet.</p>}
+      {canUpload && uploadTarget && <form className="mpact-regional-upload" onSubmit={upload}>
+        <fieldset disabled={busy || loading} aria-labelledby="mpact-upload-title">
+          <h4 id="mpact-upload-title"><Icon name="upload" size={20} />Upload documents</h4>
+          <div className="mpact-upload-fields">
+            <div className="mpact-upload-field"><label htmlFor="mpact-upload-category">Category</label><Select id="mpact-upload-category" value={category} onChange={setCategory} disabled={busy || loading} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} /></div>
+            <div className="mpact-upload-field"><span id="mpact-file-label">Documents</span>
+              <div className="mpact-file-control"><button type="button" className="btn mpact-choose-files" aria-labelledby="mpact-file-label mpact-choose-label" onClick={() => input.current?.click()}><Icon name="folder" size={18} /><span id="mpact-choose-label">Choose documents</span></button><span className="mpact-file-count" role="status">{selectedFiles.length ? `${selectedFiles.length} selected` : 'No documents selected'}</span></div>
+              <input type="file" multiple ref={input} hidden aria-label="Choose documents" onChange={event => setSelectedFiles(Array.from(event.target.files ?? []))} />
+            </div>
+          </div>
+          <small>Up to 50 MB per file. New uploads remain private drafts until published.</small>
+          {selectedFiles.length > 0 && <ul className="mpact-selected-files">{selectedFiles.map((file, index) => <li key={`${file.name}-${index}`}><Icon name="document" size={18} /><span>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => { setSelectedFiles(current => current.filter((_, item) => item !== index)); if (input.current) input.current.value = ''; }}><Icon name="close" size={16} /></button></li>)}</ul>}
+          <button className="btn mpact-upload-submit" type="submit" disabled={busy || loading || !selectedFiles.length}><Icon name="upload" size={16} />{busy ? 'Uploading...' : 'Upload drafts'}</button>
+        </fieldset>
+      </form>}
       <ul className="mpact-regional-files">{visibleDocuments.map(document => <li key={document.id}><Icon name="document" /><div><strong>{document.filename}</strong><small>{document.category} · {Math.max(1, Math.round(document.file_size / 1024))} KB · {document.published ? 'Published' : 'Draft'}</small></div><button disabled={busy} onClick={() => void downloadClientDocument(document).catch(cause => setError(cause.message))}>Download</button>{canUpload && <button disabled={busy} onClick={() => void toggle(document)}>{document.published ? 'Unpublish' : 'Publish'}</button>}</li>)}</ul>
     </>}
   </section>;

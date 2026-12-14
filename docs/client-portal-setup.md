@@ -80,3 +80,25 @@ uploaded files requires migrating their IDs to retain their document links.
 
 Validate with `node scripts/test-client-portal-policy.mjs`,
 `node scripts/test-mpact-regional-browser.mjs`, and `npm run build`.
+
+## Client-specific qualifications
+
+Apply `supabase/migrations/20261215_client_qualifications.sql` to enable explicit
+qualification assignments. No client receives a default qualification.
+In provider portal management, select the client, open **Qualification and cohort**,
+choose a qualification from the catalogue and select **Save qualification**.
+Saving the assignment does not publish learners or grant access to course materials.
+
+The dashboard reads module labels and unit codes from the assigned source course.
+Saved shared course edits are reflected on refresh; built-in courses without a
+shared override use the published module snapshot. Deleted or unassigned courses
+show no default module overview. Learner progress comes only from the assigned
+qualification's scoped progress records for published cohort members.
+
+Cohort publishing uses the selected qualification's title and enrolled learner IDs,
+instead of labelling every cohort IT Systems Support. Cross-organisation cohort
+publication retains its existing restriction. Qualification assignment is available
+for any client the provider is authorised to manage.
+
+Validate using `node scripts/test-client-qualifications.mjs` and
+`node scripts/test-client-curriculum-browser.mjs`.
