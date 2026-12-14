@@ -4,7 +4,8 @@ import { isStaff, type Profile } from "../types";
 import { Icon } from "../icons";
 import { WorkbookMarkedAnswer } from "./WorkbookMarkedAnswer";
 import { EditingTools } from "./EditingSidebar";
-import { formatWorkbookModelAnswer, learnerWorkbookFeedback, resolveWorkbookTask, workbookMarkFingerprint } from "../lib/workbookMarking";
+import { learnerWorkbookFeedback, resolveWorkbookTask, workbookMarkFingerprint } from "../lib/workbookMarking";
+import { WorkbookModelAnswer } from "./WorkbookModelAnswer";
 import { workbookGuideContext } from "../lib/workbookGuideContext";
 import { generateWorkbookModelAnswer } from "../lib/workbookModelAnswer";
 
@@ -169,6 +170,6 @@ export function WorkbookTaskAnswer({ profile, outcomeId, task, memoItem, valueKe
       {result && <span className="workbook-task-score">{result.scored === false ? "Answer checked" : `${result.awarded}/${result.maxMarks}`} — {isStaff(profile.role) ? result.feedback : learnerWorkbookFeedback(result)}</span>}
       {error && <span className="workbook-task-notice" role="alert">{error}</span>}
     </div>
-    {isStaff(profile.role) && showAnswer && <div className="workbook-model-answer no-print"><strong><Icon name="document" size={15} /> Model answer</strong>{modelAnswer ? <ul>{formatWorkbookModelAnswer(modelAnswer).split(/\n+/).map((line, index) => <li key={index}><Icon name="checkCircle" size={16} /><span>{line}</span></li>)}</ul> : <p role="status">Preparing a model answer from the memo and learner guide…</p>}</div>}
+    {isStaff(profile.role) && showAnswer && <WorkbookModelAnswer answer={modelAnswer || ""} />}
   </div>;
 }

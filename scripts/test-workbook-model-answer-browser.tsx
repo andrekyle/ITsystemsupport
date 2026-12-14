@@ -4,11 +4,13 @@ import { flushSync } from "react-dom";
 import handler from "../api/workbook-memo";
 import { WorkbookTaskAnswer } from "../src/components/WorkbookTaskAnswer";
 import type { Role } from "../src/types";
+import { rememberUnitPack, storedUnitPacks } from "../src/lib/unitStorage";
+import { generateWorkbookModelAnswer } from "../src/lib/workbookModelAnswer";
 
 const task = { id: "wan", task: 3, text: "Explain wide area networks.", marks: 10, modelAnswer: "" };
 const memo = { id: "networks", question: task.text, maxMarks: 10, tasks: [task],
   criteria: [{ id: "c1", taskId: task.id, text: "WANs connect networks over large geographical areas using carrier links.", marks: 10 }] };
-const modelAnswer = "WANs connect networks over large geographical areas using carrier links.";
+const modelAnswer = "Wide area coverage — WANs connect networks over large geographical areas.\nCarrier links — WANs use carrier links to connect those networks.";
 const root = createRoot(document.getElementById("fixture")!);
 let calls = 0, fail = false;
 let saved: Record<string, string | boolean> = { answer: "gggh", mark: JSON.stringify({ awarded: 0, maxMarks: 10, feedback: "Review WANs." }) };
@@ -20,12 +22,13 @@ globalThis.fetch = async (input, init) => {
   calls++;
   const body = JSON.parse(String(init?.body));
   assert(JSON.stringify(body.input).includes(memo.criteria[0].text), "Uploaded memo criteria reach AI generation");
+  assert(JSON.stringify(body.input).includes("Key point — explanation"), "AI receives the requested label and explanation format");
   assert(!JSON.stringify(body.input).includes("gggh"), "Generation does not use the learner response as source material");
   return Response.json({ output_text: JSON.stringify({ modelAnswer: fail ? "" : modelAnswer }) });
 };
 function Harness({ role = "Facilitator", answer = "" }: { role?: Role; answer?: string }) {
   const [values, setValues] = useState(saved);
-  return <WorkbookTaskAnswer profile={{ id: "test", name: "Test", role, createdAt: "2026-12-10" }}
+  return <WorkbookTaskAnswer unitId="114046" profile={{ id: "test", name: "Test", role, createdAt: "2026-12-10" }}
     outcomeId={memo.id} task={task} memoItem={{ ...memo, tasks: [{ ...task, modelAnswer: answer }] }}
     valueKey="answer" markKey="mark" values={values} onChange={(key, value) => setValues(current => (saved = { ...current, [key]: value }))} />;
 }
@@ -35,6 +38,8 @@ async function waitFor(check: () => boolean) {
   throw Error(document.getElementById("fixture")?.textContent || "Timed out");
 }
 async function test() {
+  rememberUnitPack("itss.workbookmemo.114046.shared", JSON.stringify({ items: [memo], model: "existing-model" }));
+  rememberUnitPack("itss.workbookmemo.custom-other.114046.shared", JSON.stringify({ items: [] }));
   const before = calls;
   const unsupported = await handler(new Request("https://test.invalid/api/workbook-memo", { method: "POST",
     body: JSON.stringify({ mode: "model-answer", items: [{ ...memo, criteria: [] }] }) }));
@@ -42,21 +47,38 @@ async function test() {
   flushSync(() => root.render(<Harness />));
   assert(toggle().textContent === "View answers", "Marked tasks retain View answers when memo model answer is blank");
   toggle().click();
-  await waitFor(() => !!document.querySelector(".workbook-model-answer")?.textContent?.includes(modelAnswer));
+  await waitFor(() => document.querySelectorAll(".workbook-model-answer li").length === 2 && !toggle().disabled);
   assert(calls === 1 && saved["answer.model-answer"], "Generated answer is saved");
+  const panel = document.querySelector<HTMLElement>(".workbook-model-answer")!;
+  assert(panel.querySelector("h4")?.textContent === "Model answer", "Panel has the model answer heading");
+  assert(panel.querySelectorAll("li").length === 2, "Each complete point occupies one checkmarked row");
+  assert(panel.querySelectorAll("li svg").length === 2, "Every point has a check icon");
   assert(saved.answer === "gggh" && String(saved.mark).includes('"awarded":0'), "Revealing a model answer preserves the learner response and mark");
   flushSync(() => root.render(null));
   flushSync(() => root.render(<Harness />));
   toggle().click();
   await waitFor(() => !!document.querySelector(".workbook-model-answer"));
   assert(calls === 1, "Reopening uses the saved generated answer");
+  const shared = (await storedUnitPacks()).find(([key]) => key === "itss.workbookmemo.114046.shared");
+  assert(shared && Object.values(JSON.parse(shared[1]).generatedModelAnswers).includes(modelAnswer), "Model answer is durable shared workbook content");
+  assert(JSON.parse(shared[1]).items[0].id === memo.id && JSON.parse(shared[1]).model === "existing-model", "Saving a model answer preserves the existing memo");
+  saved = { answer: "Another person's response" };
+  flushSync(() => root.render(null));
+  flushSync(() => root.render(<Harness role="Assessor" />));
+  toggle().click();
+  await waitFor(() => document.querySelectorAll(".workbook-model-answer li").length === 2 && !toggle().disabled);
+  assert(calls === 1, "A different staff member reuses the shared answer without an AI request or the first person's progress");
+  assert(saved.answer === "Another person's response", "Sharing model answers preserves each person's response");
   flushSync(() => root.render(<Harness role="Learner" />));
   assert(!document.querySelector(".workbook-model-answer,.workbook-answer-toggle"), "Role switch hides the generated answer");
   flushSync(() => root.render(null));
-  flushSync(() => root.render(<Harness answer="Official memo answer" />));
+  flushSync(() => root.render(<Harness answer={"- Official memo answer\n– - Cost: Keep wide-area connections and in-text dashes."} />));
   toggle().click();
   await waitFor(() => !!document.querySelector(".workbook-model-answer"));
   assert(document.querySelector(".workbook-model-answer")?.textContent?.includes("Official memo answer") && calls === 1, "Existing memo answers take precedence without an AI request");
+  const officialPoints = [...document.querySelectorAll(".workbook-model-answer li span")].map(point => point.textContent);
+  assert(officialPoints[0] === "Official memo answer" && officialPoints[1] === "Cost: Keep wide-area connections and in-text dashes.", "Leading dashes are removed while punctuation inside the answer is preserved");
+  rememberUnitPack("itss.workbookmemo.114046.shared", JSON.stringify({ items: [] }));
   saved = { answer: "gggh" }; fail = true;
   flushSync(() => root.render(null));
   flushSync(() => root.render(<Harness />));
@@ -65,8 +87,15 @@ async function test() {
   assert(toggle().textContent === "View answers" && !toggle().disabled, "Unsupported generation can be retried");
   assert(!saved["answer.model-answer"], "Unsupported output is not saved");
   fail = false; toggle().click();
-  await waitFor(() => !!document.querySelector(".workbook-model-answer")?.textContent?.includes(modelAnswer));
+  await waitFor(() => document.querySelectorAll(".workbook-model-answer li").length === 2);
+  const previousCalls = calls;
+  await generateWorkbookModelAnswer("114046", memo.id, { ...task, text: "Explain WAN carrier links." }, memo.criteria);
+  assert(calls === previousCalls + 1, "Changing the question generates a fresh model answer");
+  localStorage.setItem("itss.activeCourse", "custom-other");
+  await generateWorkbookModelAnswer("114046", memo.id, task, memo.criteria);
+  assert(calls === previousCalls + 2, "Another qualification has independent model answers");
+  localStorage.removeItem("itss.activeCourse");
   document.body.dataset.result = "passed";
-  document.getElementById("result")!.textContent = "PASS: memo criteria → AI model answer → saved reveal; official answer precedence; role guard; failed generation and retry.";
+  document.getElementById("result")!.textContent = "PASS: durable shared model answers, reuse by another staff member, memo preservation, question/qualification isolation, role guard and generation retry.";
 }
 test().catch(error => { document.body.dataset.result = "failed"; document.getElementById("result")!.textContent = String(error); });

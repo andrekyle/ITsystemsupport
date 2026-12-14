@@ -4281,11 +4281,20 @@ textarea:focus {
 .workbook-task-score { color:#666; font-size:11px; }
 .workbook-answer-toggle { display:inline-flex; align-items:center; gap:8px; padding:0 8px; border:0; color:#26374f; background:transparent; font:inherit; font-size:14px; cursor:pointer; }
 .workbook-answer-toggle:hover { color:#075dcc; }
-.workbook-model-answer { margin-top: 14px; padding: 18px 20px 20px; border: 1px solid #dfe3e9; border-radius: 5px; background: #fff; color: #26374f; font-size: 16px; line-height: 1.75; }
-.workbook-model-answer strong { display:flex; align-items:center; gap:9px; margin-bottom: 14px; color:#637188; font-size:14px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
-.workbook-model-answer ul { display:grid; gap:18px; margin:0; padding:0; list-style:none; }
-.workbook-model-answer li { display:flex; align-items:flex-start; gap:14px; }
-.workbook-model-answer li svg { flex:none; margin-top:7px; color:#1683ff; }
+.workbook-model-answer { margin-top: 20px; padding: 16px 0; background: #fff; color: #26374f; font-size: 22px; line-height: 1.8; }
+.workbook-model-answer h4 { display:flex; align-items:center; gap:16px; margin:0 0 28px; color:#637188; font-size:20px; font-weight:500; line-height:1.5; letter-spacing:.08em; text-transform:uppercase; }
+.workbook-model-answer ul { display:grid; gap:28px; margin:0; padding:0; list-style:none; }
+.workbook-model-answer li { display:flex; align-items:flex-start; gap:24px; margin:0; padding:0; font-size:inherit; line-height:inherit; }
+.workbook-model-answer li span { min-width:0; overflow-wrap:anywhere; }
+.workbook-model-answer li svg { flex:none; margin-top:10px; color:#1683ff; }
+.workbook-model-answer p { margin:0; }
+@media (max-width:600px) {
+  .workbook-model-answer { font-size:17px; }
+  .workbook-model-answer h4 { font-size:16px; gap:12px; margin-bottom:22px; }
+  .workbook-model-answer ul { gap:22px; }
+  .workbook-model-answer li { gap:14px; }
+  .workbook-model-answer li svg { margin-top:5px; }
+}
 .lw-feedback-view-answers { display: block; margin: 0 0 14px auto; padding: 9px 16px; border: 1px solid #216bd6; border-radius: 7px; background: #216bd6; color: #fff; font-size: 13px; cursor: pointer; }
 .lw-feedback-view-answers:hover { background: #174fa4; }
 /* Workbook pages are paper documents: editable fields must remain readable
@@ -17140,6 +17149,7 @@ table.data th.sortable.sorted { color: var(--ink); }
 }
 
 .reports-gpt-pill {
+  width: min(720px, calc(100% - 48px));
   min-height: 74px;
   align-items: center;
   gap: 12px;
@@ -17149,7 +17159,6 @@ table.data th.sortable.sorted { color: var(--ink); }
   background: var(--surface);
 }
 
-  width: min(720px, calc(100% - 48px));
 .reports-gpt-pill textarea {
   height: 48px;
   min-height: 48px;
