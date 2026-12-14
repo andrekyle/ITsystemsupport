@@ -12,7 +12,7 @@ export interface TenantBrand {
   superUserEmail: string;
 }
 
-const TENANTS: Record<TenantId, TenantBrand> = {
+export const TENANTS: Record<TenantId, TenantBrand> = {
   mpact: {
     id: "mpact",
     name: "Mpact",

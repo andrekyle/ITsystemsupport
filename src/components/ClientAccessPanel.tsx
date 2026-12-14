@@ -8,6 +8,7 @@ import { cloudProfileIds, type CloudLearnerData } from '../lib/directory';
 import type { Profile } from '../types';
 import { Select } from './Select';
 import { ClientDocumentGroups } from './ClientDocumentGroups';
+import { ClientOrganisationTiles } from './ClientOrganisationTiles';
 import '../pages/client-portal.css';
 
 export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cloud: CloudLearnerData | null }) {
@@ -92,9 +93,6 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       setTitle(''); setFileName(''); if (file.current) file.current.value = ''; await refresh(); setMessage('Document uploaded as a draft. Publish it below when ready for the client.');
     });
   }
-  const portalUrl = `${window.location.origin}/clients/${clientTenant}`;
-  const mpactUrl = `${window.location.origin}/clients/mpact`;
-  const discoveryDemoUrl = `${window.location.origin}/clients/discovery-demo`;
   return <details open className="client-admin-panel">
     <summary className="client-admin-trigger">
       <span className="client-admin-icon" aria-hidden="true">
@@ -106,7 +104,9 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       </span>
       <svg className="client-admin-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
     </summary>
-    <p>Clients can view published cohort details and download approved documents. They cannot edit learner records.</p><p>Client sign-in: <a href={portalUrl} target="_blank" rel="noopener">{portalUrl}</a></p><p>Mpact sign-in: <a href={mpactUrl} target="_blank" rel="noopener">{mpactUrl}</a></p><label>Client organisation<Select ariaLabel="Client organisation" value={clientTenant} disabled={busy} options={[{ value: TENANT_ID, label: TENANT_ID === "discovery" ? "Discovery" : TENANT_ID === "mpact" ? "Mpact" : "Investec" }, ...(TENANT_ID === "investec" ? [{ value: "mpact", label: "Mpact" }] : [])]} onChange={value => setClientTenant(value as TenantId)} /></label><p>Discovery demo: <a href={discoveryDemoUrl} target="_blank" rel="noopener">{discoveryDemoUrl}</a></p>{!supabase ? <p>Enable cloud access to invite clients and publish evidence.</p> : <>
+    <p>Choose a client to manage their portal. Clients can view published cohorts and download approved documents.</p>
+    <ClientOrganisationTiles value={clientTenant} disabled={busy} onChange={setClientTenant} />
+    {!supabase ? <p>Enable cloud access to invite clients and publish evidence.</p> : <>
     <div className="client-admin-status"><strong>{ready ? 'Portal database connected' : 'Checking portal setup...'}</strong><span>{accounts.length} client accounts / {documents.filter(document => document.published).length} published documents</span><button type="button" className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh</button></div>
     <h3>Client accounts</h3><form onSubmit={createClient}><label>Client name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label><label>Email<input type="email" value={email} onChange={event => setEmail(event.target.value)} required /></label><label>Temporary password<input type="password" value={password} onChange={event => setPassword(event.target.value)} minLength={12} required /></label><button className="btn" disabled={busy || !ready || !setup?.serviceKeyReady}>Create client account</button></form>
     {accounts.length > 0 && <ul>{accounts.map(account => <li key={account.user_id}><span>{account.display_name} · {account.email} · {account.enabled ? 'Active' : 'Access disabled'}</span><button className="btn ghost" disabled={busy} onClick={() => void run(async () => { const result = await supabase!.from('client_portal_accounts').update({ enabled: !account.enabled }).eq('user_id', account.user_id).eq('tenant_id', clientTenant); if (result.error) throw new Error(portalError(result.error)); await refresh(); })}>{account.enabled ? 'Disable access' : 'Enable access'}</button></li>)}</ul>}
