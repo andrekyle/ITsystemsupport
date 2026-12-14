@@ -37,10 +37,10 @@
 .client-mpact .client-login-form { padding: 48px 32px; border-left: 0; background: #fff; }
 .client-mpact .client-login-form h2 { color: #202820; font-size: 32px; letter-spacing: -.025em; font-weight: 700; }
 .client-mpact .client-login-form p { color: #60685c; }
-.client-mpact .client-login-form label { color: #303a29; font-size: 13px; font-weight: 600; }
-.client-mpact .client-login-form input { min-height: 50px; border: 1px solid #cbd2c1; border-radius: 5px; background: #fff; color: #202820; }
+.client-mpact .client-login-form label { color: #303a29; font-size: 13px; font-weight: 400; }
+.client-mpact .client-login-form input { min-height: 50px; border: 1px solid #cbd2c1; border-radius: 5px; background: #fff; color: #202820; font-weight: 400; }
 .client-mpact .client-login-form input:focus-visible { outline: 2px solid #6c8c16; outline-offset: 2px; }
-.client-mpact .client-login-form .client-primary { min-height: 50px; border: 0; border-radius: 5px; background: #9dc434; color: #1f2e0c; font-weight: 700; }
+.client-mpact .client-login-form .client-primary { min-height: 50px; border: 0; border-radius: 5px; background: #9dc434; color: #1f2e0c; font-weight: 400; }
 .client-mpact .client-login-form .client-primary:hover { background: #8db42a; }
 .client-mpact .client-link { color: #526d12; }
 .client-mpact .client-header .client-brand img { width: 145px; }
