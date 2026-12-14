@@ -4,6 +4,7 @@ import {
   archiveFilePaths, filesFromDirectoryHandle, filesFromDroppedEntry,
   normalizeFilePath, onboardingFilePath, onboardingFolders, parentFolder,
   selectedFiles, withoutUploadRoot,
+  renameOnboardingEntry, entryFiles,
   type DirectoryHandleLike, type DroppedEntry,
 } from "../src/lib/onboardingFiles";
 import type { OnboardingFile } from "../src/store";
@@ -11,6 +12,33 @@ import type { OnboardingFile } from "../src/store";
 const document = (relativePath?: string, id = relativePath ?? "legacy"): OnboardingFile => ({
   id, name: "Guide.docx", relativePath, type: "", size: 10,
   uploadedAt: "2026-10-01T12:00:00Z", by: "Staff", byId: "staff",
+});
+
+test("folder rename preserves nested paths, file identities and storage references", () => {
+  const files = [
+    { ...document("Module/Guide.docx"), path: "cloud/original.docx" },
+    document("Module/Nested/Guide.docx"), document("Module extra/Guide.docx"),
+  ];
+  const renamed = renameOnboardingEntry(files, { folder: "Module" }, "Renamed module");
+  assert.deepEqual(renamed.map(onboardingFilePath), ["Renamed module/Guide.docx", "Renamed module/Nested/Guide.docx", "Module extra/Guide.docx"]);
+  assert.equal(renamed[0].id, files[0].id);
+  assert.equal(renamed[0].path, "cloud/original.docx");
+  assert.equal(renamed[0].name, "Guide.docx");
+  assert.equal(entryFiles(files, { folder: "Module" }).length, 2);
+});
+
+test("file rename handles legacy paths and prevents sibling file/folder collisions", () => {
+  const files = [document(), document("Answers/Guide.docx"), document("Other.docx")];
+  const renamed = renameOnboardingEntry(files, { fileId: "legacy" }, "Notes.docx");
+  assert.equal(renamed[0].name, "Notes.docx");
+  assert.equal(onboardingFilePath(renamed[0]), "Notes.docx");
+  assert.throws(() => renameOnboardingEntry(files, { fileId: "legacy" }, "answers"), /already exists/);
+  assert.throws(() => renameOnboardingEntry(files, { fileId: "legacy" }, "other.DOCX"), /already exists/);
+  assert.throws(() => renameOnboardingEntry(files, { folder: "Answers" }, "Guide.docx"), /already exists/);
+  for (const name of ["", "..", "../elsewhere", "a/b", "a\\b", "a:", "trailing."]) {
+    assert.throws(() => renameOnboardingEntry(files, { fileId: "legacy" }, name), /valid name/);
+  }
+  assert.throws(() => renameOnboardingEntry(files, { fileId: "missing" }, "Name.docx"), /no longer available/);
 });
 
 function file(name: string, path?: string) {

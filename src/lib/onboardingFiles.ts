@@ -42,6 +42,38 @@ export function parentFolder(path: string): string {
   return path.split("/").slice(0, -1).join("/");
 }
 
+export type OnboardingEntry = { folder: string } | { fileId: string };
+
+export function entryFiles(files: OnboardingFile[], entry: OnboardingEntry): OnboardingFile[] {
+  return files.filter(file => "folder" in entry
+    ? onboardingFilePath(file).startsWith(`${entry.folder}/`)
+    : file.id === entry.fileId);
+}
+
+/** Rename display paths while keeping storage references and file identities intact. */
+export function renameOnboardingEntry(files: OnboardingFile[], entry: OnboardingEntry, name: string): OnboardingFile[] {
+  name = name.trim();
+  if (!name || name === "." || name === ".." || /[\\/:*?"<>|\u0000-\u001f]/.test(name) || /[. ]$/.test(name)) {
+    throw new Error("Enter a valid name without slashes or special filename characters.");
+  }
+  const targets = entryFiles(files, entry);
+  if (!targets.length) throw new Error("This item is no longer available. Refresh the pack and try again.");
+  const original = "folder" in entry ? entry.folder : onboardingFilePath(targets[0]);
+  const next = parentFolder(original) ? `${parentFolder(original)}/${name}` : name;
+  if (next === original) return files;
+  const targetIds = new Set(targets.map(file => file.id));
+  const otherFiles = files.filter(file => !targetIds.has(file.id));
+  const occupied = new Set([...otherFiles.map(onboardingFilePath), ...onboardingFolders(otherFiles)].map(path => path.toLowerCase()));
+  if (occupied.has(next.toLowerCase())) {
+    throw new Error("A file or folder with that name already exists here.");
+  }
+  return files.map(file => targetIds.has(file.id) ? {
+    ...file,
+    name: "folder" in entry ? file.name : name,
+    relativePath: next + onboardingFilePath(file).slice(original.length),
+  } : file);
+}
+
 export function selectedFiles(files: File[], stripRoot = false): UploadSelection[] {
   const selections = files.map(file => ({
     file,

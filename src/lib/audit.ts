@@ -33,6 +33,9 @@ export type AuditType =
   | "onboarding.upload"
   | "onboarding.pack.create"
   | "onboarding.pack.delete"
+  | "onboarding.entry.rename"
+  | "onboarding.entry.edit"
+  | "onboarding.entry.delete"
   | "onboarding.file.delete";
 
 export interface AuditEvent {

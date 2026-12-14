@@ -3265,7 +3265,27 @@ export function useOnboardingPacks() {
     [commit]
   );
 
-  return { packs, createPack, renamePack, removePack, addFiles, removeFile };
+  /** Apply a folder/file change to fresh metadata in a single saved update. */
+  const updateFiles = useCallback(
+    async (packId: string, mutate: (files: OnboardingFile[]) => OnboardingFile[]) => {
+      let previousPaths: string[] = [];
+      const next = await commit(fresh => {
+        if (!fresh.some(pack => pack.id === packId)) throw new Error("This pack is no longer available.");
+        previousPaths = fresh.find(pack => pack.id === packId)!.files.map(file => file.path).filter((path): path is string => !!path);
+        return fresh.map(pack => pack.id === packId ? { ...pack, files: mutate(pack.files) } : pack);
+      });
+      // Remove unused objects only after the metadata has saved successfully.
+      const referenced = new Set(next.flatMap(pack => pack.files.map(file => file.path)));
+      const obsolete = previousPaths.filter(path => !referenced.has(path));
+      if (obsolete.length && supabase) {
+        void supabase.storage.from("files").remove(obsolete).catch(() => {});
+      }
+      return next;
+    },
+    [commit]
+  );
+
+  return { packs, createPack, renamePack, removePack, addFiles, removeFile, updateFiles };
 }
 
 /* ---------- super-user lesson edits (per unit, saved locally) ---------- */

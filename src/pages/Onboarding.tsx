@@ -11,6 +11,7 @@ import {
 } from "../store";
 import { getFileBlob, getFileUrl, uploadFile } from "../lib/files";
 import { ConfirmModal, Modal } from "../components/Modal";
+import { OnboardingEntryDialog, type EntryAction, type UpdatePackFiles } from "../components/OnboardingEntryDialog";
 import { Select } from "../components/Select";
 import { CourseCreator } from "../components/CourseCreator";
 import "./onboarding-upload.css";
@@ -382,6 +383,7 @@ export function PackExplorer({
   onBack,
   onUpload,
   onRemoveFile,
+  onUpdateFiles,
 }: {
   pack: OnboardingPack;
   canManage: boolean;
@@ -389,6 +391,7 @@ export function PackExplorer({
   onBack: () => void;
   onUpload: (files: UploadSelection[]) => void;
   onRemoveFile: (file: OnboardingFile) => void;
+  onUpdateFiles?: UpdatePackFiles;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const folderRef = useRef<HTMLInputElement | null>(null);
@@ -404,6 +407,7 @@ export function PackExplorer({
     column: "type", descending: false,
   });
   const [opening, setOpening] = useState<string | null>(null);
+  const [entryAction, setEntryAction] = useState<EntryAction | null>(null);
   const [preview, setPreview] = useState<{ file: OnboardingFile; url: string } | null>(null);
   const [previewWidth, setPreviewWidth] = useState(420);
   const [downloadingPack, setDownloadingPack] = useState(false);
@@ -636,6 +640,19 @@ export function PackExplorer({
       </div>
 
       {error && <div className="ob-error" role="alert">{error}</div>}
+      {entryAction && canManage && onUpdateFiles && <OnboardingEntryDialog pack={pack} action={entryAction}
+        onUpdate={onUpdateFiles} onClose={() => setEntryAction(null)} onSaved={newName => {
+          if (newName && "folder" in entryAction.entry) {
+            const oldPath = entryAction.entry.folder;
+            const newPath = parentFolder(oldPath) ? `${parentFolder(oldPath)}/${newName}` : newName;
+            const remap = (path: string) => path === oldPath || path.startsWith(`${oldPath}/`) ? newPath + path.slice(oldPath.length) : path;
+            setFolder(remap);
+            setExpandedFolders(current => new Set([...current].map(remap)));
+          }
+          setPreview(null);
+          logAudit(profile, `onboarding.entry.${entryAction.mode}`, `${entryAction.mode} ${"folder" in entryAction.entry ? entryAction.entry.folder : entryAction.entry.fileId}${newName ? ` to "${newName}"` : ""} in pack ${pack.id}`);
+          setEntryAction(null);
+        }} />}
       <div className={`ob-explorer${preview ? " has-preview" : ""}`} ref={explorerRef} style={{ "--ob-folder-pane": `${folderPaneWidth}px`, "--ob-preview-width": `${previewWidth}px` } as React.CSSProperties}>
         <nav className="ob-folder-nav" aria-label="Pack folders">
           <Button appearance="subtle" className={!currentFolder ? "active" : ""} aria-current={!currentFolder ? "location" : undefined}
@@ -709,7 +726,12 @@ export function PackExplorer({
                     .toLocaleString(undefined, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
                   <td>File folder</td>
                   <td />
-                  <td />
+                  <td>{canManage && onUpdateFiles && <div className="ob-file-actions">
+                    <button className="ob-icon-btn" title={`Rename ${path.split("/").pop()}`} aria-label={`Rename folder ${path}`}
+                      onClick={() => setEntryAction({ mode: "rename", entry: { folder: path } })}><Icon name="pencil" size={15} /></button>
+                    <button className="ob-icon-btn danger" title={`Delete ${path.split("/").pop()}`} aria-label={`Delete folder ${path}`}
+                      onClick={() => setEntryAction({ mode: "delete", entry: { folder: path } })}><Icon name="trash" size={15} /></button>
+                  </div>}</td>
                 </tr>
               ))}
               {fileGroups.map(({ group, files }) => (
@@ -755,14 +777,22 @@ export function PackExplorer({
                         <Icon name="download" size={15} />
                       </button>
                       {canManage && (
+                        <>
+                        {onUpdateFiles && <>
+                          <button className="ob-icon-btn" title={`Edit ${file.name}`} aria-label={`Edit ${file.name}`}
+                            onClick={() => setEntryAction({ mode: "edit", entry: { fileId: file.id } })}><Icon name="pencil" size={15} /></button>
+                          <button className="ob-icon-btn" title={`Rename ${file.name}`} aria-label={`Rename ${file.name}`}
+                            onClick={() => setEntryAction({ mode: "rename", entry: { fileId: file.id } })}><span aria-hidden="true">Aa</span></button>
+                        </>}
                         <button
                           className="ob-icon-btn danger"
                           title={`Remove ${file.name}`}
                           aria-label={`Remove ${file.name}`}
-                          onClick={() => onRemoveFile(file)}
+                          onClick={() => onUpdateFiles ? setEntryAction({ mode: "delete", entry: { fileId: file.id } }) : onRemoveFile(file)}
                         >
                           <Icon name="trash" size={15} />
                         </button>
+                        </>
                       )}
                     </div></td>
                   </tr>;
@@ -817,7 +847,7 @@ export function OnboardingPage({
   const assignments = useAssignments();
   const staffRoles = staffRolesForProfile(profile, assignments);
   const canManage = isAdminRole(profile.role) || staffRoles.has("Facilitator");
-  const { packs, createPack, renamePack, removePack, addFiles, removeFile } = useOnboardingPacks();
+  const { packs, createPack, renamePack, removePack, addFiles, removeFile, updateFiles } = useOnboardingPacks();
 
   const [dialog, setDialog] = useState<{ pack: OnboardingPack | null } | null>(null);
   const [uploadDialog, setUploadDialog] = useState(false);
@@ -1059,6 +1089,7 @@ export function OnboardingPage({
           onBack={() => navigate({ page: "onboarding" })}
           onUpload={(files) => void handleUpload(open.id, files)}
           onRemoveFile={setConfirmFile}
+          onUpdateFiles={async mutate => { await updateFiles(open.id, mutate); }}
         />
       )}
 
