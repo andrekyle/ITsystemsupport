@@ -546,6 +546,7 @@ export function AttendancePage({
   /** all signed registers, loaded for the print-all view (null = normal single-register mode) */
   const [allRegs, setAllRegs] = useState<{ date: string; data: AttData }[] | null>(null);
   const [loadingAll, setLoadingAll] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<{ percent: number; label: string } | null>(null);
   /** bulk-print chooser: every signed register, so staff can pick which session dates to print */
   const [pickRegs, setPickRegs] = useState<{ date: string; data: AttData }[] | null>(null);
   const [pickedDates, setPickedDates] = useState<Set<string>>(new Set());
@@ -923,20 +924,28 @@ export function AttendancePage({
 
   /** Gather every signed register (local + cloud) and let staff pick the dates to print. */
   const downloadAll = async () => {
+    if (loadingAll) return;
     setLoadingAll(true);
+    setDownloadProgress({ percent: 0, label: 'Finding saved registers' });
     setAttendanceNote("");
     try {
       const regs: { date: string; data: AttData }[] = [];
-      for (const key of await allRegisterKeys(true)) {
+      const keys = await allRegisterKeys(true);
+      let completed = 0;
+      for (const key of keys) {
         try {
           const data = visibleRegister((await pullLatest(key)) ?? readReg(key));
           if (!Object.keys(data.rows).length) continue; // skip unsigned/empty registers
           regs.push({ date: key.slice(ATTENDANCE_PREFIX.length), data });
         } catch (error) {
           console.warn("Could not load attendance register", key, error);
+        } finally {
+          completed++;
+          setDownloadProgress({ percent: Math.min(99, Math.round(completed / keys.length * 100)), label: `Loading registers (${completed} of ${keys.length})` });
         }
       }
       regs.sort((a, b) => a.date.localeCompare(b.date));
+      setDownloadProgress({ percent: 100, label: regs.length ? `${regs.length} signed registers ready` : 'Register search complete' });
       if (!regs.length) {
         setAttendanceNote("No signed registers are available to download yet.");
         return;
@@ -944,6 +953,7 @@ export function AttendancePage({
       setPickRegs(regs);
       setPickedDates(new Set(regs.map((r) => r.date))); // everything selected by default
     } catch (error) {
+      setDownloadProgress(null);
       console.error("Could not gather attendance registers", error);
       setAttendanceNote("The registers could not be loaded. Check your connection and try again.");
     } finally {
@@ -963,20 +973,24 @@ export function AttendancePage({
     if (!selected.length) return;
     setAllRegs(selected);
     setLoadingAll(true);
+    setDownloadProgress({ percent: 0, label: 'Preparing download' });
     setTimeout(() => {
       void (async () => {
         try {
           const source = document.querySelector<HTMLElement>(".att-all");
           if (!source) throw new Error("The attendance sheets could not be rendered.");
           const clone = source.cloneNode(true) as HTMLElement;
-          for (const image of Array.from(clone.querySelectorAll<HTMLImageElement>("img"))) {
-            if (image.src.startsWith("data:")) continue;
+          const images = Array.from(clone.querySelectorAll<HTMLImageElement>("img")).filter(image => !image.src.startsWith('data:'));
+          let completedImages = 0;
+          for (const image of images) {
             const response = await fetch(image.src);
             if (!response.ok) throw new Error("A register image could not be included. Retry the export.");
             const blob = await response.blob();
             image.src = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(blob);
             });
+            completedImages++;
+            setDownloadProgress({ percent: Math.round(completedImages / images.length * 95), label: `Preparing images (${completedImages} of ${images.length})` });
           }
           const styles = Array.from(document.styleSheets).map(sheet => {
             try { return Array.from(sheet.cssRules).map(rule => rule.cssText).join("\n"); } catch { return ""; }
@@ -984,8 +998,10 @@ export function AttendancePage({
           const html = '<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed attendance registers</title><style>' + styles + '\nbody{margin:0;padding:20px;background:#eee;color:#111}.att-all{display:block!important;position:static!important}.att-sheet{margin:0 auto 24px;background:white}.register-export-actions{margin:0 auto 16px;text-align:center}@page{size:A4 landscape;margin:8mm}@media print{.register-export-actions{display:none}.att-sheet{break-after:page;margin:0}.att-sheet:last-child{break-after:auto}}</style></head><body><div class="register-export-actions"><button onclick="window.print()">Print / save PDF</button><p>' + selected.length + ' signed session registers</p></div>' + clone.outerHTML + '</body></html>';
           const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
           const link = document.createElement("a"); link.href = url; link.download = "Eruditio-Signed-Attendance-Registers.html"; link.click();
+          setDownloadProgress({ percent: 100, label: 'Download prepared' });
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (error) {
+          setDownloadProgress(null);
           setAttendanceNote(error instanceof Error ? error.message : "Could not export the signed registers.");
         } finally { setAllRegs(null); setLoadingAll(false); }
       })();
@@ -1120,6 +1136,7 @@ export function AttendancePage({
             )}
             </div>
           </div>
+          {downloadProgress && <div className="att-download-progress" role="status" aria-live="polite"><span>{downloadProgress.label} — <strong>{downloadProgress.percent}%</strong></span><progress max={100} value={downloadProgress.percent} aria-label="Register download progress" /></div>}
           {(fixNote || attendanceNote || (staff && !Object.keys(reg.rows).length && savedDates.length > 0) || signed) && (
             <div className="att-control-status" role="status" aria-live="polite">
               {fixNote && <span className="att-note">{fixNote}</span>}

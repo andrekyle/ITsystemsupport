@@ -21605,6 +21605,20 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   margin-left: auto;
   text-align: right;
 }
+.attendance-page .att-download-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 280px);
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.attendance-page .att-download-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #0078eb;
+}
 .attendance-page .att-control-status .att-note {
   display: block;
   margin: 0;

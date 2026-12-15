@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runBrowserTest } from './browser-test-runner.mjs';
 const dir=mkdtempSync(join(tmpdir(),'mpact-regional-'));
-const mock=`const records=[]; let uploads=0; let cleanups=0; window.regionalTest={records,get uploads(){return uploads},get cleanups(){return cleanups},canUpload:true,failName:null};
+const mock=`const records=[]; let uploads=0; let cleanups=0; window.regionalTest={records,get uploads(){return uploads},get cleanups(){return cleanups},canUpload:true,failName:null,storageFailures:0,loseSaveResponse:false};
 const supabase={rpc:async()=>({data:window.regionalTest.canUpload}),from:()=>({
 select:()=>({eq:()=>({like:()=>({order:async()=>({data:[...records]})})})}),
-insert:(record)=>({select:()=>({single:async()=>{if(record.filename===window.regionalTest.failName)return {error:{message:'Simulated record failure'}};const data={...record,id:crypto.randomUUID(),created_at:new Date().toISOString()};records.push({...data});return {data}}})}),
+upsert:(record)=>({select:()=>({single:async()=>{if(record.filename===window.regionalTest.failName)return {error:{message:'Simulated record failure'}};const data={...record,created_at:new Date().toISOString()};const index=records.findIndex(r=>r.id===record.id);if(index<0)records.push({...data});else records[index]={...data};if(window.regionalTest.loseSaveResponse){window.regionalTest.loseSaveResponse=false;return {error:{message:'HTTP 520 error'}};}return {data}}})}),
 delete:()=>({eq:(_,id)=>({eq:()=>({select:()=>({single:async()=>{const index=records.findIndex(item=>item.id===id);if(index<0)return {error:{message:'Not found'}};records.splice(index,1);return {data:{id}}}})})})}),
 update:(patch)=>({eq:(_,id)=>({eq:()=>({select:()=>({single:async()=>{Object.assign(records.find(item=>item.id===id),patch);return {data:{id}}}})})})})
-}),storage:{from:()=>({download:async()=>({data:new Blob(['preview'],{type:'application/pdf'})}),upload:async()=>{uploads++;return {}},remove:async()=>{cleanups++;return {}}})}};`;
+}),storage:{from:()=>({download:async()=>({data:new Blob(['preview'],{type:'application/pdf'})}),upload:async()=>{uploads++;if(window.regionalTest.storageFailures>0){window.regionalTest.storageFailures--;return {error:{statusCode:'520',message:'HTTP 520 error'}};}return {}},remove:async()=>{cleanups++;return {}}})}};`;
 await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
 import {createRoot} from 'react-dom/client';
 import JSZip from 'jszip';
@@ -61,7 +61,14 @@ async function test(){
  const previousUploads=window.regionalTest.uploads;await click('Upload drafts');assert(window.regionalTest.uploads===previousUploads,'Oversized files rejected before upload');
 
  const slot=document.querySelector('[aria-label="Upload checklist documents"]');const transferSlot=new DataTransfer();transferSlot.items.add(new File(['consent'],'consent.pdf',{type:'application/pdf'}));
- await click('Information Sharing Consent');slot.files=transferSlot.files;slot.dispatchEvent(new Event('change',{bubbles:true}));await tick();await tick();
+ window.regionalTest.storageFailures=3;
+ await click('Information Sharing Consent');slot.files=transferSlot.files;slot.dispatchEvent(new Event('change',{bubbles:true}));
+ for(let i=0;i<60&&!document.body.textContent.includes('Retry remaining files');i++)await tick();
+ assert(document.body.textContent.includes('Retry remaining files'),'Checklist keeps failed files for retry');
+ window.regionalTest.loseSaveResponse=true;
+ await click('Retry remaining files');
+ for(let i=0;i<60&&!document.querySelector('[aria-label="Information Sharing Consent uploaded"]');i++)await tick();
+ assert(window.regionalTest.records.filter(file=>file.storage_path.includes('/checklist-0/')).length===1,'Lost save response retries without duplicate records');
  assert(window.regionalTest.records.some(file=>file.storage_path.includes('/checklist-0/')),'Checklist upload linked to item in storage');assert(document.querySelector('[aria-label="Information Sharing Consent uploaded"] svg'),'Uploaded item shows checkmark');
  document.querySelector('[aria-label="View Information Sharing Consent"]').click();await tick();assert(document.querySelector('iframe[title="Preview consent.pdf"]'),'Checklist eye previews its file');await click('Close preview');
  document.querySelector('[aria-label="Clear Information Sharing Consent"]').click();await tick();await click('Clear files');assert(!window.regionalTest.records.some(file=>file.storage_path.includes('/checklist-0/')),'Clear removes only item files');assert(!document.querySelector('[aria-label="Information Sharing Consent not uploaded"] svg'),'Clearing removes checkmark');assert(window.regionalTest.records.length===3,'Other uploads preserved');

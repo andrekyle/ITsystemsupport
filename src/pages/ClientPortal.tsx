@@ -244,8 +244,8 @@ export function ClientPortal() {
     if (active) assistantTab.current?.setAttribute('aria-current', 'page');
     else assistantTab.current?.removeAttribute('aria-current');
     if (assistantPanel.current) assistantPanel.current.hidden = !active;
-    assistantRoot.current?.render(active ? <ClientReportAssistant key={`${TENANT_ID}:${session?.user.id}`} client={TENANT.name} learners={learners} dashboard={dashboard} /> : null);
-  }, [session?.user.id, learners, dashboard, portalTab, providerPreview]);
+    assistantRoot.current?.render(active ? <ClientReportAssistant key={`${TENANT_ID}:${session?.user.id}`} client={TENANT.name} displayName={account?.display_name} learners={learners} dashboard={dashboard} /> : null);
+  }, [session?.user.id, account?.display_name, learners, dashboard, portalTab, providerPreview]);
   const investec = TENANT_ID === 'investec';
   const mpact = TENANT_ID === 'mpact';
   const honor = mpact && TENANT.name === 'HONOR';

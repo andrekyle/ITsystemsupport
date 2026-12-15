@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {runBrowserTest} from './browser-test-runner.mjs';
 const preview=process.argv.includes('--provider-preview');
 const honor=process.argv.includes('--honor');
+const discovery=process.argv.includes('--discovery');
 const mpact=honor||process.argv.includes('--mpact');
 const emptyCohort=process.argv.includes('--empty-cohort');
 const dir=mkdtempSync(join(tmpdir(),'client-portal-'));
@@ -27,7 +28,7 @@ sessionStorage.setItem('itss.aiAssistant.v1',JSON.stringify({msgs:[{role:'assist
 localStorage.setItem('itss.reportBriefHistory.v1',JSON.stringify(['Foreign cached learner brief']));
 createRoot(document.getElementById('root')).render(<ClientPortal/>);
 await until(()=>document.querySelector('input[type=email]'));
-assert(document.body.textContent.includes('Sign in to ${honor ? 'HONOR' : mpact ? 'Mpact' : 'Investec'}'),'Client branded login');
+assert(document.body.textContent.includes('Sign in to ${honor ? 'HONOR' : mpact ? 'Mpact' : discovery ? 'Discovery' : 'Investec'}'),'Client branded login');
 ${honor ? "assert(document.querySelector('.client-honor'),'HONOR theme'); assert(document.querySelector('.client-brand img').getAttribute('src')==='/logos/honor.svg','HONOR logo'); assert(document.body.textContent.includes('A smarter future.'),'HONOR heading');" : mpact ? "assert(document.querySelector('.client-mpact'),'Mpact portal theme'); assert(document.querySelector('.client-brand img').getAttribute('src')==='/logos/mpact.svg','Official Mpact logo'); assert(document.body.textContent.includes('Make an impact.'),'Mpact login heading'); assert(!document.body.textContent.includes('Investec'),'No other organisation branding');" : ''}
 assert(document.documentElement.scrollWidth<=window.innerWidth,'Login fits the viewport');
 assert(!document.body.textContent.includes('Create account'),'No public signup');
@@ -38,7 +39,7 @@ assert(document.body.textContent.includes('Published report'),'Published documen
 ${preview ? "assert(document.body.textContent.includes('Provider preview'),'Provider preview label'); assert(document.body.textContent.includes('Manage client access'),'Provider management link');" : ''}
 ${preview ? `document.querySelector('.client-ai-tab').click();await until(()=>document.querySelector('.client-report-assistant'));
 assert(!document.body.textContent.includes('Foreign cached learner'),'Client AI never displays staff browser profiles or chat history');
-${emptyCohort ? `assert(document.querySelector('.client-report-assistant').textContent.includes('No learners have been published'),'Empty client cohort is explicit');assert(!document.querySelector('.client-report-assistant textarea'),'Empty cohort cannot request a report');assert(!aiRequest,'Empty cohort never sends AI requests');` : `const prompt=document.querySelector('.client-report-assistant textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(prompt,'Summarise this cohort');prompt.dispatchEvent(new Event('input',{bubbles:true}));await tick();prompt.closest('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await until(()=>aiRequest);assert(aiRequest.data.totalLearners===1,'Published cohort count sent to AI');assert(aiRequest.data.learners[0].name==='Alice Example','Only published learners sent to AI');assert(!JSON.stringify(aiRequest).includes('Foreign cached learner'),'Cached staff records absent from AI payload and history');`}
+${emptyCohort ? `assert(document.querySelector('.client-report-assistant').textContent.includes('No learners have been published'),'Empty client cohort is explicit');assert(!document.querySelector('.client-report-assistant textarea'),'Empty cohort cannot request a report');assert(!aiRequest,'Empty cohort never sends AI requests');` : `const prompt=document.querySelector('.client-report-assistant textarea');assert(document.querySelectorAll('.client-chat-suggestions button').length===6,'Six client-specific report suggestions');document.querySelector('.client-chat-suggestions button').click();await tick();assert(prompt.value.includes('published learner cohort'),'Suggestion fills composer');assert(document.querySelector('.client-report-assistant').scrollWidth<=document.querySelector('.client-report-assistant').clientWidth,'Chat fits viewport');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(prompt,'Summarise this cohort');prompt.dispatchEvent(new Event('input',{bubbles:true}));await tick();prompt.closest('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await until(()=>aiRequest);assert(aiRequest.data.totalLearners===1,'Published cohort count sent to AI');assert(aiRequest.data.learners[0].name==='Alice Example','Only published learners sent to AI');assert(!JSON.stringify(aiRequest).includes('Foreign cached learner'),'Cached staff records absent from AI payload and history');await until(()=>document.querySelector('.client-report-message.assistant'));document.querySelector('[aria-label="Start a new chat"]').click();await tick();assert(!document.querySelector('.client-report-message'),'New chat clears conversation');assert(document.querySelector('.client-chat-welcome'),'New chat restores welcome');`}
 ` : ''}
 assert(document.querySelectorAll('.client-brand img').length===1,'Exactly one client logo');
 assert(document.querySelector('.client-compliance'),'B-BBEE compliance section');
@@ -60,6 +61,10 @@ if(mpact) {
   mocks['src/lib/tenant.ts']="export const TENANT={id:'mpact',name:'Mpact',logo:'/logos/mpact.svg',superUserName:'Provider',superUserEmail:'provider@example.test'};export const TENANT_ID='mpact';";
 }
 if(honor) mocks['src/lib/tenant.ts']=mocks['src/lib/tenant.ts'].replace("name:'Mpact'", "name:'HONOR'").replace('/logos/mpact.svg','/logos/honor.svg');
+if(discovery) {
+  mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replaceAll("'investec'", "'discovery'");
+  mocks['src/lib/tenant.ts']=mocks['src/lib/tenant.ts'].replaceAll("'investec'", "'discovery'").replace("name:'Investec'", "name:'Discovery'").replace("logo:null", "logo:'/discovery/FullLighmode.svg'");
+}
 if(emptyCohort) mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replace(/table==='client_portal_learners'\?\[\{.*?\}\]:/,"table==='client_portal_learners'?[]:");
 mocks['src/lib/supabase.ts']+="export const cloudEnabled=true;export const SUPABASE_URL='';export const SUPABASE_ANON_KEY='';";
 await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'client-portal-test.tsx',loader:'tsx'},bundle:true,outfile:join(dir,'test.js'),jsx:'automatic',define:{'import.meta.env':'{}'},plugins:[{name:'mocks',setup(b){b.onResolve({filter:/\?url$/},args=>({path:args.path,namespace:'mock-url'}));b.onLoad({filter:/.*/,namespace:'mock-url'},()=>({contents:'export default \"unused-test-worker\";',loader:'js'}));b.onResolve({filter:/^\//},args=>args.kind==='url-token'?{path:args.path,external:true}:undefined);b.onLoad({filter:/\.[tj]sx?$/},args=>{const key=args.path.replaceAll('\\','/').slice(resolve('.').replaceAll('\\','/').length+1);return mocks[key]?{contents:mocks[key],loader:'tsx'}:undefined})}}]});
