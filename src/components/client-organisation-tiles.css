@@ -32,3 +32,6 @@
   border-color: var(--brand-fill);
   color: var(--brand-ink);
 }
+
+.client-organisation-tile[data-brand="honor"] { --brand-fill: #111; --brand-ink: #fff; --brand-line: #ffffff40; }
+.client-organisation-tile[data-brand="honor"] .client-organisation-brand img { filter: brightness(0) invert(1); }

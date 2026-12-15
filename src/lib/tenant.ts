@@ -50,6 +50,7 @@ function configuredTenant(): TenantId {
   // Presentation-only alias: keep the Investec client account/data scope while
   // exposing a Discovery-labelled URL for demonstrations.
   if (/^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname)) return "investec";
+  if (/^\/clients\/honor(?:\/|$)/.test(window.location.pathname)) return "mpact";
   const client = window.location.pathname.match(/^\/clients\/(investec|discovery|mpact)(?:\/|$)/)?.[1];
   if (client === "discovery" || client === "investec" || client === "mpact") return client;
   const env = String(import.meta.env.VITE_TENANT ?? "").toLowerCase();
@@ -61,8 +62,14 @@ function configuredTenant(): TenantId {
   return query === "discovery" ? "discovery" : "investec";
 }
 
-export const TENANT = TENANTS[configuredTenant()];
-export const TENANT_ID = TENANT.id;
+// HONOR is a presentation alias; authentication and records remain scoped to MPACT.
+export const HONOR_BRAND: TenantBrand = {
+  ...TENANTS.mpact, name: "HONOR", appName: "HONOR Client Portal",
+  logo: "/logos/honor.svg", accent: "#111111",
+};
+export const TENANT_ID = configuredTenant();
+export const TENANT = /^\/clients\/honor(?:\/|$)/.test(window.location.pathname)
+  ? HONOR_BRAND : TENANTS[TENANT_ID];
 
 export function authTenant(user: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> }): string | null {
   return String(user.app_metadata?.tenant_id ?? user.user_metadata?.tenant_id ?? "") || null;

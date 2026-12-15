@@ -5,6 +5,8 @@
 .client-portal .mpact-folder-trail button { border: 0; background: transparent; padding: 4px; min-height: 28px; font-size: 12px; color: var(--ink-2); }
 .client-portal .mpact-folder-trail button[aria-current] { color: #526d12; text-decoration: underline; }
 .client-portal .mpact-folder-search { width: min(100%, 380px); margin-bottom: 18px; }
+.client-portal input.mpact-folder-search:focus,
+.client-portal input.mpact-folder-search:focus-visible { outline: none; border-color: var(--border) !important; box-shadow: none; }
 .mpact-folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .client-portal .mpact-folder-tile { display: flex; flex-direction: column; align-items: start; text-align: left; gap: 9px; padding: 16px; min-height: 110px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; color: var(--ink); }
 .mpact-folder-tile svg { color: #6c8c16; }
@@ -45,3 +47,144 @@
 .mpact-selected-files svg { flex-shrink: 0; }
 .client-portal .mpact-selected-files button { display: grid; place-items: center; flex-shrink: 0; min-height: 28px; width: 28px; padding: 4px; background: transparent; border: 0; color: var(--ink-2); }
 @media (max-width: 600px) { .mpact-upload-fields { grid-template-columns: minmax(0, 1fr); } }
+
+.client-portal .mpact-learner-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.client-portal .mpact-learner-list .mpact-folder-tile { flex-direction: row; align-items: center; min-height: 62px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: #fff; }
+.mpact-learner-list .mpact-folder-tile span { flex: 1; }
+.client-portal .mpact-learner-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(540px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; box-sizing: border-box; padding: 20px; border: 0; border-left: 1px solid #ddd; background: #fff; color: #101828; overflow-y: auto; }
+.mpact-learner-drawer::backdrop { background: rgba(16,24,40,.18); }
+.mpact-drawer-header, .mpact-document-preview header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #ddd; }
+.mpact-drawer-header h2 { margin: 6px 0 0; font-size: 24px; overflow-wrap: anywhere; }
+.mpact-drawer-header small { color: #667085; }
+.mpact-learner-drawer .mpact-upload-fields { grid-template-columns: minmax(0, 1fr); }
+.mpact-learner-drawer .mpact-regional-files li { flex-wrap: wrap; }
+.mpact-learner-drawer .mpact-regional-files li > div { flex-basis: calc(100% - 50px); }
+.client-portal .mpact-view-document { display: inline-flex; align-items: center; justify-content: center; width: 34px; min-height: 34px; padding: 6px; }
+.mpact-document-preview { margin-top: 20px; }
+.mpact-document-preview strong { overflow-wrap: anywhere; min-width: 0; }
+.mpact-document-preview iframe { width: 100%; height: 55vh; border: 1px solid #ddd; margin-top: 12px; }
+.mpact-document-preview p { font-size: 12px; color: #667085; }
+
+/* Keep the learner's files beside a full-height document viewer. */
+.client-portal .mpact-learner-drawer { padding: 0; overflow: hidden; }
+.client-portal .mpact-learner-drawer[open] { display: flex; }
+.client-portal .mpact-learner-drawer.has-preview { width: 100vw; }
+.mpact-document-sidebar { flex: 1; min-width: 0; overflow-y: auto; padding: 20px; }
+.has-preview .mpact-document-sidebar { flex: 0 0 50%; box-sizing: border-box; padding: 24px 34px; background: #f5f5f5; border-right: 24px solid #fff; }
+.mpact-doc-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 18px; font-size: 13px; color: #667085; }
+.client-portal .mpact-doc-toolbar button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; min-height: 36px; }
+.mpact-document-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.client-portal .mpact-document-filters button { padding: 7px 12px; min-height: 34px; border-radius: 20px; background: #f5f6f7; }
+.client-portal .mpact-document-filters button[aria-pressed="true"] { background: #203b50; color: #fff; border-color: #203b50; }
+.mpact-learner-drawer .mpact-regional-files li { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 8px 16px; padding: 24px 0; min-height: 90px; box-sizing: border-box; border-bottom-color: #dfe5eb; }
+.mpact-learner-drawer .mpact-regional-files li.is-selected { background: transparent; }
+.client-portal .mpact-document-name { display: block; border: 0; border-radius: 0; min-height: 0; padding: 0; margin: 0 0 7px; background: transparent; text-align: left; font-size: 16px; font-weight: 600; color: #101828; overflow-wrap: anywhere; }
+.client-portal .mpact-document-name:hover { text-decoration: underline; }
+.client-portal .mpact-document-publish { grid-column: 1; justify-self: start; min-height: 26px; padding: 3px 8px; font-size: 11px; }
+.client-portal .mpact-view-document { border: 0; background: transparent; }
+.mpact-document-preview { display: flex; flex-direction: column; flex: 1; min-width: 0; margin: 0; background: #292929; border-left: 1px solid #ddd; }
+.mpact-document-preview header { flex-shrink: 0; padding: 12px 16px; background: #fff; }
+.mpact-document-preview header strong { flex: 1; font-size: 14px; }
+.mpact-document-preview iframe { flex: 1; min-height: 0; width: 100%; height: 100%; border: 0; margin: 0; background: #fff; }
+.mpact-document-preview > img { object-fit: contain; width: 100%; min-height: 0; flex: 1; }
+.mpact-document-preview > p { padding: 20px; color: #fff; }
+@media(max-width: 760px) {
+  .client-portal .mpact-learner-drawer.has-preview { width: 100vw; }
+  .has-preview .mpact-document-sidebar { display: none; }
+  .mpact-document-preview header { flex-wrap: wrap; }
+}
+
+.mpact-learner-drawer .mpact-regional-files small { font-size: 13px; line-height: 1.6; color: #526780; }
+.has-preview .mpact-regional-files { margin-top: 0; }
+.has-preview .mpact-document-preview { border-left: 0; }
+.mpact-document-preview header { background: #303030; color: #fff; border-bottom: 1px solid #444; }
+.client-portal .mpact-document-preview header button { background: #303030; color: #fff; border-color: #626262; }
+
+/* Opening a learner replaces the folder browser with their document workspace. */
+.client-portal .mpact-learner-drawer { width: 100vw; }
+.mpact-learner-drawer .mpact-document-sidebar { order: 1; flex: 1; box-sizing: border-box; padding: 24px 30px; border: 0; background: #fff; }
+.mpact-learner-drawer.has-preview .mpact-document-sidebar { flex: 0 0 50%; border-right: 1px solid #dfe5eb; }
+.mpact-learner-drawer .mpact-document-preview { order: 2; }
+.mpact-preview-empty { align-items: center; justify-content: center; color: #667085; background: #f5f6f7; }
+.mpact-preview-empty > p { color: #667085; }
+.mpact-doc-toolbar { flex-wrap: wrap; }
+.mpact-folder-trail { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+.mpact-folder-trail > * { flex-shrink: 0; }
+@media(max-width: 760px) {
+  .mpact-learner-drawer .mpact-document-sidebar { flex: 1; padding: 18px; border: 0; }
+  .mpact-preview-empty { display: none; }
+}
+
+/* Keep the standalone file list comfortably readable on large displays. */
+.mpact-learner-drawer:not(.has-preview) .mpact-document-sidebar { flex: 0 1 1120px; width: 100%; margin-inline: auto; }
+.mpact-learner-drawer .mpact-regional-files li { grid-template-columns: minmax(0, 1fr) auto; }
+.mpact-document-actions { display: flex; align-items: center; gap: 8px; }
+.client-portal .mpact-delete-document { display: inline-flex; align-items: center; justify-content: center; width: 34px; min-height: 34px; padding: 6px; border: 0; background: transparent; color: #9b2c2c; }
+.client-portal .mpact-delete-document:hover { background: #fff0f0; }
+.mpact-learner-drawer .mpact-regional-files .mpact-delete-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; background: #fff5f5; font-size: 13px; }
+.mpact-delete-confirm span { flex: 1; }
+.client-portal .mpact-delete-confirm button { min-height: 30px; padding: 5px 9px; }
+
+/* Document details and actions share one compact row. */
+.mpact-learner-drawer .mpact-regional-files { overflow-x: auto; }
+.mpact-learner-drawer .mpact-regional-files li { grid-template-columns: minmax(0, 1fr) auto auto; min-width: 660px; min-height: 64px; padding: 14px 0; }
+.mpact-learner-drawer .mpact-regional-files li > div:first-child { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.client-portal .mpact-regional-files .mpact-document-name { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpact-learner-drawer .mpact-regional-files small { flex-shrink: 0; white-space: nowrap; }
+.mpact-learner-drawer .mpact-document-actions { grid-column: 3; grid-row: 1; }
+.client-portal .mpact-regional-files .mpact-document-publish { grid-column: 2; grid-row: 1; white-space: nowrap; }
+
+/* Learner directory with the selected learner's documents alongside it. */
+.client-portal .mpact-learner-drawer:not(.has-preview) { width: min(500px, 100vw); }
+.mpact-learner-drawer::backdrop { background: transparent; }
+.mpact-learner-table-wrap { overflow-x: auto; }
+.mpact-learner-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mpact-learner-table th { text-align: left; text-transform: uppercase; font-size: 11px; font-weight: 400; color: #526780; padding: 14px 12px; border-bottom: 1px solid #ddd; }
+.mpact-learner-table td { padding: 20px 12px; border-bottom: 1px solid #ddd; }
+.mpact-learner-table tr.selected { background: #f3f6f8; }
+.client-portal .mpact-learner-table .mpact-learner-open { padding: 0; border: 0; min-height: 28px; background: transparent; color: #101828; font-size: 14px; text-align: left; }
+.mpact-learner-open:hover { text-decoration: underline; }
+@media(min-width: 1200px) { .mpact-regional-panel.learner-open { margin-right: 500px; } }
+
+/* Checklist-style spacing and compact document columns. */
+.client-portal .mpact-learner-drawer .mpact-document-sidebar { padding: 6px 28px 20px; }
+.mpact-drawer-header { gap: 10px; padding-bottom: 8px; }
+.mpact-drawer-header h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.mpact-drawer-header > button:last-child { margin-left: auto; }
+.client-portal .mpact-download-all-icon { border: 0; background: transparent; padding: 6px; min-height: 32px; }
+.mpact-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mpact-candidate-name { margin: 8px 0; }
+.mpact-candidate-name > span { font-size: 12px; color: #667085; }
+.mpact-learner-drawer .mpact-candidate-name h3 { margin: 3px 0 0; font-size: 20px; line-height: 1.2; }
+.mpact-doc-toolbar { margin: 6px 0; gap: 8px; font-size: 12px; }
+.client-portal .mpact-doc-toolbar button { min-height: 28px; padding: 4px 8px; font-size: 12px; }
+.mpact-document-filters { gap: 5px; margin-bottom: 8px; }
+.client-portal .mpact-document-filters button { min-height: 26px; padding: 3px 9px; font-size: 12px; }
+.mpact-file-columns { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 8px; padding: 14px 10px; background: #f4f4f4; border-bottom: 1px solid #ddd; font-size: 11px; text-transform: uppercase; color: #526780; }
+.mpact-file-columns.can-manage { grid-template-columns: minmax(0, 1fr) 70px 34px 34px; }
+.mpact-learner-drawer .mpact-regional-files { margin: 0; overflow-x: hidden; }
+.mpact-learner-drawer .mpact-regional-files li { min-width: 0; min-height: 56px; padding: 10px; gap: 8px; border-bottom: 1px solid #ddd; }
+.mpact-learner-drawer .mpact-regional-files small { display: none; }
+.client-portal .mpact-regional-files .mpact-document-name { font-size: 13px; font-weight: 400; }
+.client-portal .mpact-regional-files .mpact-document-publish { width: 70px; padding: 4px; font-size: 11px; }
+.mpact-learner-drawer .mpact-document-actions { gap: 8px; }
+
+.mpact-induction-checklist > p { margin: 8px 0 6px; font-size: 12px; }
+.mpact-induction-checklist table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.mpact-induction-checklist th { padding: 8px; background: #f4f4f4; color: #526780; text-transform: uppercase; font-size: 10px; font-weight: 400; text-align: left; }
+.mpact-induction-checklist td { height: 32px; padding: 4px 8px; box-sizing: border-box; border-bottom: 1px solid #ddd; font-size: 12px; line-height: 1.2; }
+.mpact-induction-checklist th:not(:first-child), .mpact-induction-checklist td:not(:first-child) { box-sizing: border-box; width: 48px; text-align: center; padding-inline: 6px; white-space: nowrap; }
+.client-portal .mpact-induction-checklist input[type="checkbox"] { appearance: auto; width: 15px; height: 15px; min-height: 0; padding: 0; margin: 0; accent-color: #526d12; }
+.mpact-induction-checklist > small { display: block; margin: 8px 0; color: #667085; font-size: 11px; }
+.mpact-uploaded-documents > summary { cursor: pointer; padding: 16px 0; font-size: 14px; }
+
+.client-portal .mpact-checklist-upload { border: 0; background: transparent; min-height: 24px; padding: 0; font-size: 12px; text-align: left; color: #101828; }
+.client-portal .mpact-checklist-upload:hover:not(:disabled) { text-decoration: underline; }
+.client-portal .mpact-checklist-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; min-height: 26px; padding: 4px; border: 0; background: transparent; }
+.mpact-induction-checklist td > small { display: inline; margin-left: 8px; color: #667085; font-size: 10px; white-space: nowrap; }
+.mpact-induction-checklist td:first-child { white-space: nowrap; }
+.mpact-item-files, .mpact-item-clear { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.client-portal .mpact-item-files button, .client-portal .mpact-item-clear button { min-height: 26px; padding: 4px 6px; font-size: 11px; overflow-wrap: anywhere; }
+
+.mpact-induction-checklist .mpact-item-uploaded { color: #526d12; }
+.mpact-induction-checklist th svg, .mpact-induction-checklist .mpact-item-uploaded svg { vertical-align: middle; }

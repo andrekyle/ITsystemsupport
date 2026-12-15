@@ -8,7 +8,7 @@ export interface ClientDashboardLearner { learner_ref: string; name: string; pro
 export interface ClientAttendanceRegister { date: string; signer_count: number; rows: Record<string, { name?: string; surname?: string }> }
 export interface ClientDashboardData { learners: ClientDashboardLearner[]; attendance: ClientAttendanceRegister[] }
 export const CLIENT_CATEGORIES = ['Evidence', 'Reports', 'Registers', 'Workbooks', 'Programme', 'B-BBEE Compliance'];
-export const clientPortalUrl = () => `${window.location.origin}/clients/${TENANT_ID}`;
+export const clientPortalUrl = () => `${window.location.origin}/clients/${/^\/clients\/honor(?:\/|$)/.test(window.location.pathname) ? 'honor' : TENANT_ID}`;
 export const clientPortalRequested = () => /^\/clients(?:\/|$)/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('portal') === 'client';
 export function trustedClientAccount(user: { app_metadata?: Record<string, unknown> }) { return user.app_metadata?.portal_role === 'client'; }
 export function portalError(error: { message?: string } | null) {

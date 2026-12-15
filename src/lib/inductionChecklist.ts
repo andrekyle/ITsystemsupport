@@ -1,0 +1,15 @@
+export const INDUCTION_CHECKLIST_ITEMS = [
+  'Information Sharing Consent',
+  'Anti-Bribery Letter',
+  'Registration form',
+  'Affidavit',
+  'Fixed Term Contract',
+  'EEA1',
+  'Code of ethics',
+  'Bank confirmation letter',
+  'CV',
+  'Qualifications',
+  'Identity Document',
+  'SARS document',
+  'Proof of disability',
+];

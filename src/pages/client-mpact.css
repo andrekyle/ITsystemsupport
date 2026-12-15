@@ -4,7 +4,7 @@
   --client-hero: #27351c;
   --client-font: Arial, Helvetica, sans-serif;
   color: #202820;
-  background: #f5f6f1;
+  background: #fff;
 }
 .client-mpact.client-login { grid-template-columns: 1.08fr 1fr; }
 .client-mpact .client-intro {
@@ -63,3 +63,31 @@ main.client-mpact.client-tab-regional .client-main-panels > .mpact-regional-pane
 .client-mpact .client-side-tabs .client-tab-icon { display: block; flex: 0 0 18px; width: 18px; height: 18px; }
 .client-mpact .client-side-tabs .client-tab-label { min-width: 0; line-height: 1.4; }
 @media (max-width: 760px) { .client-mpact .client-side-tabs button { max-width: 210px; } }
+
+.client-mpact .client-side-tabs .client-tab-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.client-mpact .client-side-tabs button:has(.client-tab-label) { gap: 8px; padding-inline: 10px; }
+@media(max-width: 760px) { .client-mpact .client-side-tabs button:has(.client-tab-label) { max-width: none; } }
+
+/* Focus the portal on the selected learner while their document panel is open. */
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-page-heading,
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-preview-notice { display: none; }
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-side-tabs { width: 56px; padding-inline: 6px; }
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-side-tabs button { justify-content: center; gap: 0; padding: 10px 0; font-size: 0; }
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-side-tabs .client-tab-label { display: none; }
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-side-tabs .client-tab-icon { margin: 0; }
+.client-mpact:has(.mpact-regional-panel.learner-open) .client-content { padding-left: 76px; }
+@media(max-width: 760px) {
+  .client-mpact:has(.mpact-regional-panel.learner-open) .client-side-tabs { width: auto; }
+  .client-mpact:has(.mpact-regional-panel.learner-open) .client-side-tabs button { width: 40px; flex-basis: 40px; }
+  .client-mpact:has(.mpact-regional-panel.learner-open) .client-content { padding-left: 16px; }
+}
+
+@media(min-width: 1000px) {
+  .client-mpact:has(.mpact-regional-panel.learner-open) .client-content { width: calc(100% - 500px); max-width: none; margin: 0; padding: 28px 28px 40px 84px; box-sizing: border-box; }
+  .client-mpact .mpact-regional-panel.learner-open { margin-right: 0; padding: 32px 28px; background: #f5f5f5; border: 0; border-radius: 0; }
+}
+.client-mpact .mpact-regional-panel.learner-open > .mpact-folder-trail,
+.client-mpact .mpact-regional-panel.learner-open > .mpact-folder-search { display: none; }
+.client-mpact .mpact-regional-panel.learner-open > .mpact-regional-heading { padding-bottom: 22px; margin-bottom: 18px; border-bottom: 1px solid #ddd; }
+.client-mpact .mpact-regional-panel.learner-open > .mpact-regional-heading h2 { font-size: 28px; }
+.client-mpact .mpact-learner-drawer { z-index: 100; }

@@ -1,33 +1,78 @@
+import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { MPACT_REGIONAL_FOLDERS as folders } from '../lib/mpactRegionalFolders';
-import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument } from '../lib/clientPortal';
+import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument, type ClientLearner } from '../lib/clientPortal';
 import { Icon } from '../icons';
 import { Select } from './Select';
 import './mpact-regional-documents.css';
 
-export function MpactRegionalDocuments() {
+export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner[] }) {
+  const pickerOpen = useRef(false);
+  const ignoreEscapeUntil = useRef(0);
+  function finishFilePicker() { pickerOpen.current = false; ignoreEscapeUntil.current = Date.now() + 300; }
+  const itemInput = useRef<HTMLInputElement>(null);
+  const uploadItem = useRef('');
+  const [expandedItem, setExpandedItem] = useState('');
+  const [clearItem, setClearItem] = useState('');
   const [folderId, setFolderId] = useState('');
+  const [selectedFolder, setSelectedFolder] = useState('');
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState<{ url: string; name: string; kind: 'pdf' | 'image' | 'other'; document: ClientDocument } | null>(null);
+  const [showUpload, setShowUpload] = useState(false);
+  const [zipProgress, setZipProgress] = useState('');
+  useEffect(() => { if (selectedFolder) drawer.current?.show(); else drawer.current?.close(); }, [selectedFolder]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
   const [search, setSearch] = useState('');
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [canUpload, setCanUpload] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && selectedFolder && !busy && !pickerOpen.current && Date.now() >= ignoreEscapeUntil.current) {
+        if (preview) setPreview(null); else setSelectedFolder('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedFolder, preview, busy]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [category, setCategory] = useState('Evidence');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const fields = [input.current, itemInput.current];
+    const cancel = (event: Event) => { event.stopPropagation(); finishFilePicker(); };
+    fields.forEach(field => field?.addEventListener('cancel', cancel));
+    return () => fields.forEach(field => field?.removeEventListener('cancel', cancel));
+  }, [selectedFolder, showUpload, canUpload]);
   const revision = useRef(0);
-  const folder = folders.find(item => item.id === folderId);
+  const folder = folders.find(item => item.id === (selectedFolder || folderId));
   const children = folders.filter(item => item.parent === folderId);
   const visibleFolders = search.trim() ? folders.filter(item => item.name.toLowerCase().includes(search.trim().toLowerCase())) : children;
-  const prefix = `mpact/regional/${folderId}/`;
+  const learnerList = visibleFolders.length > 0 && visibleFolders.every(item => !folders.some(child => child.parent === item.id) && !/register/i.test(item.name));
+  const prefix = `mpact/regional/${selectedFolder || folderId}/`;
   const visibleDocuments = documents.filter(doc => doc.storage_path.startsWith(prefix));
   const trail = [];
   for (let current = folder; current; current = folders.find(item => item.id === current?.parent)) trail.unshift(current);
-  const uploadTarget = !!folder && (children.length === 0 || /register/i.test(folder.name));
+  const uploadTarget = !!selectedFolder;
 
+  const itemPath = (item: string) => `${prefix}checklist-${INDUCTION_CHECKLIST_ITEMS.indexOf(item)}/`;
+  const itemDocuments = (item: string) => visibleDocuments.filter(doc => doc.storage_path.startsWith(itemPath(item)));
+  function chooseItemFiles(item: string) {
+    if (!canUpload || busy) return;
+    uploadItem.current = item;
+    pickerOpen.current = true;
+    itemInput.current?.click();
+  }
+  async function clearItemFiles(item: string) {
+    for (const document of itemDocuments(item)) {
+      if (!await deleteDocument(document)) return;
+    }
+    setClearItem('');
+  }
   async function refresh() {
     if (!supabase) { setLoading(false); setError('Enable cloud access to load and upload learner documents.'); return; }
     const current = ++revision.current;
@@ -44,59 +89,113 @@ export function MpactRegionalDocuments() {
   }
   useEffect(() => { void refresh(); return () => { revision.current++; }; }, []);
   function navigate(id: string) {
-    setFolderId(id); setSearch(''); setSelectedFiles([]); setNotice(''); setError('');
+    const leaf = !!id && !folders.some(item => item.parent === id);
+    setSelectedFolder(leaf ? id : ''); setPreview(null); setShowUpload(false); setExpandedItem(''); setClearItem('');
+    if (!leaf) setFolderId(id);
+    setSearch(''); setSelectedFiles([]); setNotice(''); setError('');
     if (input.current) input.current.value = '';
     setCategory(/register/i.test(folders.find(item => item.id === id)?.name ?? '') ? 'Registers' : 'Evidence');
   }
   async function upload(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !folder || !canUpload || busy || !selectedFiles.length) return;
-    if (selectedFiles.some(file => file.size > 50 * 1024 * 1024)) { setError('Each document must be 50 MB or smaller.'); return; }
+    await uploadFiles(selectedFiles);
+  }
+  async function uploadFiles(files: File[], item = '') {
+    if (!supabase || !folder || !canUpload || busy || !files.length) return;
+    if (files.some(file => file.size > 50 * 1024 * 1024)) { setError('Each document must be 50 MB or smaller.'); return; }
     setBusy(true); setError(''); setNotice('');
     let completed = 0;
     try {
-      for (const file of selectedFiles) {
-        const path = `${prefix}${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_')}`;
+      for (const file of files) {
+        const path = `${item ? itemPath(item) : prefix}${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_')}`;
         const stored = await supabase.storage.from('client-evidence').upload(path, file);
         if (stored.error) throw new Error(portalError(stored.error));
-        const saved = await supabase.from('client_portal_documents').insert({ tenant_id: 'mpact', title: `${folder.name} - ${file.name}`, category, filename: file.name, storage_path: path, file_size: file.size, published: false }).select('*').single();
+        const saved = await supabase.from('client_portal_documents').insert({ tenant_id: 'mpact', title: `${folder.name} - ${item ? `${item} - ` : ''}${file.name}`, category: item ? 'Evidence' : category, filename: file.name, storage_path: path, file_size: file.size, published: false }).select('*').single();
         if (saved.error) { await supabase.storage.from('client-evidence').remove([path]); throw new Error(portalError(saved.error)); }
         setDocuments(current => [saved.data, ...current]); completed++;
       }
       setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded as drafts. Publish when ready to share.`);
     } catch (cause) { setError(`${completed ? `${completed} uploaded. ` : ''}${cause instanceof Error ? cause.message : 'Upload failed.'} Remaining files can be retried.`); }
-    finally { setSelectedFiles(current => current.slice(completed)); if (input.current) input.current.value = ''; setBusy(false); }
+    finally { if (!item) { setSelectedFiles(current => current.slice(completed)); if (input.current) input.current.value = ''; } setBusy(false); }
   }
-  async function toggle(document: ClientDocument) {
-    if (!supabase || busy || !canUpload) return;
+  async function deleteDocument(document: ClientDocument) {
+    if (!supabase || busy || !canUpload || !document.storage_path.startsWith(prefix)) return;
+    setBusy(true); setError(''); setNotice('');
+    let fileRemoved = false;
+    try {
+      const stored = await supabase.storage.from('client-evidence').remove([document.storage_path]);
+      if (stored.error) throw new Error(portalError(stored.error));
+      fileRemoved = true;
+      const result = await supabase.from('client_portal_documents').delete().eq('id', document.id).eq('tenant_id', 'mpact').select('id').single();
+      if (result.error) throw new Error(portalError(result.error));
+      setDocuments(current => current.filter(item => item.id !== document.id));
+      if (preview?.document.id === document.id) setPreview(null);
+      setNotice(`${document.filename} deleted.`); return true;
+    } catch (cause) {
+      setError(`${fileRemoved ? 'The file was removed, but its listing could not be deleted. Retry to remove the listing. ' : ''}${cause instanceof Error ? cause.message : 'Could not delete document.'}`);
+      return false;
+    } finally { setBusy(false); }
+  }
+  async function downloadAll() {
+    if (!supabase || busy || !visibleDocuments.length || !folder) return;
+    setBusy(true); setError(''); setZipProgress('Preparing ZIP...');
+    try {
+      const { default: JSZip } = await import('jszip');
+      const zip = new JSZip();
+      for (const [index, document] of visibleDocuments.entries()) {
+        setZipProgress(`Preparing ${index + 1} of ${visibleDocuments.length}...`);
+        const result = await supabase.storage.from('client-evidence').download(document.storage_path);
+        if (result.error || !result.data) throw new Error(`Could not download ${document.filename}. Please retry.`);
+        const filename = document.filename.replace(/[\\/:*?"<>|]/g, '_');
+        zip.file(`${String(index + 1).padStart(3, '0')}-${filename}`, await result.data.arrayBuffer());
+      }
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement('a');
+      link.href = url; link.download = `${folder.name.replace(/[\\/:*?"<>|]/g, '_')}-documents.zip`;
+      link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(`Downloaded ${visibleDocuments.length} documents in one ZIP file.`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create ZIP file.'); }
+    finally { setBusy(false); setZipProgress(''); }
+  }
+  async function viewDocument(document: ClientDocument) {
+    if (!supabase || busy) return;
     setBusy(true); setError('');
     try {
-      const result = await supabase.from('client_portal_documents').update({ published: !document.published }).eq('id', document.id).eq('tenant_id', 'mpact').select('id').single();
-      if (result.error) throw new Error(portalError(result.error));
-      setDocuments(current => current.map(item => item.id === document.id ? { ...item, published: !item.published } : item));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update document.'); }
+      const result = await supabase.storage.from('client-evidence').download(document.storage_path);
+      if (result.error || !result.data) throw new Error('Could not open this document.');
+      const mime = result.data.type.toLowerCase();
+      const kind = mime === 'application/pdf' ? 'pdf' : ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mime) ? 'image' : 'other';
+      setPreview({ url: URL.createObjectURL(result.data), name: document.filename, kind, document });
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not open document.'); }
     finally { setBusy(false); }
   }
-  return <section className="client-panel mpact-regional-panel" aria-label="Regional learner documents">
-    <div className="mpact-regional-heading"><div><h2>Regional learner documents</h2><p>Browse operations and learner folders to find their documents.</p></div><button type="button" disabled={busy || loading} onClick={() => void refresh()}>Refresh</button></div>
+  return <section className={`client-panel mpact-regional-panel${selectedFolder ? ' learner-open' : ''}`} aria-label="Regional learner documents">
+    <div className="mpact-regional-heading"><div><h2>{selectedFolder && learnerList ? 'Your cohort' : 'Regional learner documents'}</h2>{!selectedFolder && <p>Browse operations and learner folders to find their documents.</p>}</div><button type="button" disabled={busy || loading} onClick={() => void refresh()}>Refresh</button></div>
     <nav className="mpact-folder-trail" aria-label="Folder location"><button disabled={busy} onClick={() => navigate('')}>Regional groups</button>{trail.map(item => <span key={item.id}><span aria-hidden="true"> / </span><button disabled={busy} aria-current={item.id === folderId ? 'page' : undefined} onClick={() => navigate(item.id)}>{item.name}</button></span>)}</nav>
     <input className="mpact-folder-search" type="search" aria-label="Find a learner or operation" placeholder="Find a learner or operation" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} />
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <p role="status">Loading documents...</p>}
-    <div className="mpact-folder-grid">{visibleFolders.map(item => {
+    {learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th>Learner</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{visibleFolders.map(item => {
+      const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
+      const learner = matches.length === 1 ? matches[0] : undefined;
+      return <tr key={item.id} className={selectedFolder === item.id ? 'selected' : ''}><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+    })}</tbody></table></div> : <div className={`mpact-folder-grid${visibleFolders.length && visibleFolders.every(item => !folders.some(child => child.parent === item.id) && !/register/i.test(item.name)) ? ' mpact-learner-list' : ''}`}>{visibleFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
       const count = documents.filter(doc => doc.storage_path.startsWith(`mpact/regional/${item.id}/`)).length;
       return <button type="button" key={item.id} className="mpact-folder-tile" disabled={busy} onClick={() => navigate(item.id)}><Icon name={nested.length || /data|learner|register/i.test(item.name) ? 'folder' : 'person'} size={24} /><span>{item.name}</span><small>{search ? item.path.split('/').slice(0, -1).join(' / ') : nested.length ? `${nested.length} folders` : `${count} documents`}</small></button>;
-    })}</div>
+    })}</div>}
     {search && !visibleFolders.length && <p>No matching learners or operations.</p>}
-    {!search && folder && <><h3 className="mpact-folder-heading"><Icon name={/register/i.test(folder.name) ? 'clipboard' : 'folder'} size={22} />{folder.name}</h3>{!children.length && !visibleDocuments.length && !loading && <p>No documents uploaded in this folder yet.</p>}
-      {canUpload && uploadTarget && <form className="mpact-regional-upload" onSubmit={upload}>
+    {selectedFolder && folder && <dialog ref={drawer} className={`mpact-learner-drawer${preview ? ' has-preview' : ''}`} aria-labelledby="mpact-learner-title" onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); if (!busy && !pickerOpen.current && Date.now() >= ignoreEscapeUntil.current) { setSelectedFolder(''); setPreview(null); } }}><div className="mpact-document-sidebar"><header className="mpact-drawer-header"><h2>Learner documents</h2><button type="button" className="mpact-download-all-icon" disabled={busy || !visibleDocuments.length} aria-label="Download all (ZIP)" title="Download all (ZIP)" onClick={() => void downloadAll()}><Icon name="download" size={18} /><span className="mpact-sr-only">Download all (ZIP)</span></button><button type="button" disabled={busy} onClick={() => { setSelectedFolder(''); setPreview(null); }}>Close</button></header><div className="mpact-candidate-name"><span>Candidate full name</span><h3 id="mpact-learner-title">{folder.name}</h3></div>{zipProgress && <p role="status">{zipProgress}</p>}{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}<div className="mpact-doc-toolbar"><span>{visibleDocuments.length} document{visibleDocuments.length === 1 ? '' : 's'}</span>{canUpload && <button type="button" aria-expanded={showUpload} disabled={busy} onClick={() => setShowUpload(value => !value)}><Icon name="upload" size={16} />Upload documents</button>}</div>
+
+      {!visibleDocuments.length && !loading && <p>No documents uploaded for this learner yet.</p>}
+      {canUpload && uploadTarget && showUpload && <form className="mpact-regional-upload" onSubmit={upload}>
         <fieldset disabled={busy || loading} aria-labelledby="mpact-upload-title">
           <h4 id="mpact-upload-title"><Icon name="upload" size={20} />Upload documents</h4>
           <div className="mpact-upload-fields">
             <div className="mpact-upload-field"><label htmlFor="mpact-upload-category">Category</label><Select id="mpact-upload-category" value={category} onChange={setCategory} disabled={busy || loading} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} /></div>
             <div className="mpact-upload-field"><span id="mpact-file-label">Documents</span>
-              <div className="mpact-file-control"><button type="button" className="btn mpact-choose-files" aria-labelledby="mpact-file-label mpact-choose-label" onClick={() => input.current?.click()}><Icon name="folder" size={18} /><span id="mpact-choose-label">Choose documents</span></button><span className="mpact-file-count" role="status">{selectedFiles.length ? `${selectedFiles.length} selected` : 'No documents selected'}</span></div>
-              <input type="file" multiple ref={input} hidden aria-label="Choose documents" onChange={event => setSelectedFiles(Array.from(event.target.files ?? []))} />
+              <div className="mpact-file-control"><button type="button" className="btn mpact-choose-files" aria-labelledby="mpact-file-label mpact-choose-label" onClick={() => { pickerOpen.current = true; input.current?.click(); }}><Icon name="folder" size={18} /><span id="mpact-choose-label">Choose documents</span></button><span className="mpact-file-count" role="status">{selectedFiles.length ? `${selectedFiles.length} selected` : 'No documents selected'}</span></div>
+              <input type="file" multiple ref={input} hidden aria-label="Choose documents" onChange={event => { finishFilePicker(); setSelectedFiles(Array.from(event.target.files ?? [])); }} />
             </div>
           </div>
           <small>Up to 50 MB per file. New uploads remain private drafts until published.</small>
@@ -104,7 +203,16 @@ export function MpactRegionalDocuments() {
           <button className="btn mpact-upload-submit" type="submit" disabled={busy || loading || !selectedFiles.length}><Icon name="upload" size={16} />{busy ? 'Uploading...' : 'Upload drafts'}</button>
         </fieldset>
       </form>}
-      <ul className="mpact-regional-files">{visibleDocuments.map(document => <li key={document.id}><Icon name="document" /><div><strong>{document.filename}</strong><small>{document.category} · {Math.max(1, Math.round(document.file_size / 1024))} KB · {document.published ? 'Published' : 'Draft'}</small></div><button disabled={busy} onClick={() => void downloadClientDocument(document).catch(cause => setError(cause.message))}>Download</button>{canUpload && <button disabled={busy} onClick={() => void toggle(document)}>{document.published ? 'Unpublish' : 'Publish'}</button>}</li>)}</ul>
-    </>}
+      <input type="file" ref={itemInput} hidden multiple aria-label="Upload checklist documents" onChange={event => { finishFilePicker(); const files = Array.from(event.target.files ?? []); event.target.value = ''; void uploadFiles(files, uploadItem.current); }} />
+      <section className="mpact-induction-checklist" aria-label="Learner document checklist"><p>{canUpload ? 'Click a document name to upload files.' : 'View the available documents below.'}</p><table><thead><tr><th>Document</th><th aria-label="Uploaded"><Icon name="check" size={14} /></th><th>View</th><th>Clear</th></tr></thead><tbody>{INDUCTION_CHECKLIST_ITEMS.map(item => {
+        const files = itemDocuments(item);
+        return <tr key={item}><td><button type="button" className="mpact-checklist-upload" disabled={!canUpload || busy} onClick={() => chooseItemFiles(item)}>{item}</button>
+          {expandedItem === item && files.length > 1 && <div className="mpact-item-files">{files.map(file => <button type="button" key={file.id} disabled={busy} onClick={() => void viewDocument(file)}>{file.filename}</button>)}</div>}
+          {clearItem === item && <div className="mpact-item-clear" role="alert"><span>Delete {files.length} file{files.length === 1 ? '' : 's'} for this item?</span><button type="button" disabled={busy} onClick={() => void clearItemFiles(item)}>Clear files</button><button type="button" disabled={busy} onClick={() => setClearItem('')}>Cancel</button></div>}
+        </td><td className="mpact-item-uploaded" aria-label={files.length ? `${item} uploaded` : `${item} not uploaded`}>{files.length > 0 && <Icon name="check" size={16} />}</td><td><button type="button" className="mpact-checklist-icon" aria-label={`View ${item}`} disabled={busy || !files.length} onClick={() => files.length === 1 ? void viewDocument(files[0]) : setExpandedItem(expandedItem === item ? '' : item)}><Icon name="eye" size={16} /></button></td><td><button type="button" className="mpact-checklist-icon" aria-label={`Clear ${item}`} disabled={!canUpload || busy || !files.length} onClick={() => setClearItem(item)}><Icon name="close" size={16} /></button></td></tr>;
+      })}</tbody></table></section>
+
+      </div>{preview ? <section className="mpact-document-preview" aria-label="Document preview"><header><strong>{preview.name}</strong><button type="button" onClick={() => void downloadClientDocument(preview.document).catch(cause => setError(cause.message))} aria-label="Download document"><Icon name="download" size={18} /></button><button type="button" onClick={() => setPreview(null)}>Close preview</button></header>{preview.kind === 'pdf' ? <iframe title={`Preview ${preview.name}`} src={`${preview.url}#view=FitH`} /> : preview.kind === 'image' ? <img src={preview.url} alt={preview.name} /> : <p>This file format cannot be previewed. Use Download to open it.</p>}</section> : null}
+    </dialog>}
   </section>;
 }
