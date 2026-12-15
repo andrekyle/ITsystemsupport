@@ -125,7 +125,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
               title={n.label}
             >
               <span className="ico">
-                <Icon name={n.icon} />
+                {n.page === "reports" ? <img src="/images/client-ai-mascot.png" alt="" width={24} height={24} style={{ objectFit: "contain" }} /> : <Icon name={n.icon} />}
               </span>
               {!collapsed && <span className="txt">{n.label}</span>}
             </button>

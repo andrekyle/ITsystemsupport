@@ -1,0 +1,33 @@
+.section-title.reports-assistant-heading { gap: 8px; font-size: 16px; font-weight: 400; }
+.reports-mascot-icon { display: block; width: 28px; height: 28px; object-fit: contain; }
+.reports-mascot { display: block; width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; }
+.reports-content-layout .reports-hero { justify-content: flex-start; gap: 14px; padding: 24px 0; background: transparent; }
+.reports-content-layout .reports-hero-title { font-size: clamp(24px, 2.8vw, 34px); font-weight: 400; line-height: 1.2; letter-spacing: -.035em; margin: 0 0 4px; }
+.reports-content-layout .reports-gpt-pill { box-sizing: border-box; width: min(100%, 972px); min-height: 50px; padding: 6px 8px 6px 18px; gap: 10px; border-radius: 32px; box-shadow: none; }
+.reports-content-layout .reports-gpt-pill textarea { box-sizing: border-box; height: 32px; min-height: 28px; max-height: 160px; padding: 4px 0; font-size: 15px; line-height: 1.6; }
+.reports-content-layout .reports-gpt-plus { width: 28px; height: 28px; }
+.reports-content-layout .reports-gpt-send { width: 36px; height: 36px; min-height: 36px; flex-shrink: 0; }
+.reports-content-layout .reports-inst { font-size: 13px; }
+.reports-content-layout .reports-list { width: min(100%, 1020px); margin: 4px auto 0; gap: 0; }
+.reports-content-layout .reports-list-btn { gap: 12px; padding: 9px 12px; font-size: 14px; font-weight: 400; }
+.reports-content-layout .reports-list-btn svg { width: 18px; height: 18px; }
+.reports-content-layout .reports-hero-note { margin-top: 6px; font-size: 11px; line-height: 1.5; }
+.reports-content-layout .reports-chat { width: min(100%, 972px); background: transparent; }
+.reports-content-layout .chat-user { font-size: 14px; padding: 9px 14px; }
+.reports-content-layout .chat-answer { font-size: 14px; line-height: 1.55; }
+.reports-content-layout .chat-note { font-size: 11px; }
+.reports-mascot-thinking { display: flex; align-items: center; gap: 10px; padding: 12px 0; font-size: 14px; color: var(--ink-3); }
+.reports-mascot-thinking .reports-mascot { width: 56px; height: 56px; }
+.reports-mascot.is-busy { transform-origin: center 65%; animation: reports-mascot-wave 2.4s ease-in-out infinite; }
+@keyframes reports-mascot-wave {
+  0%, 100% { transform: translate(0, 2px) rotate(-5deg) skewX(-3deg) scale(1.04, .96); }
+  25% { transform: translate(3px, -5px) rotate(3deg) skewX(4deg) scale(.96, 1.04); }
+  50% { transform: translate(0, -9px) rotate(6deg) skewX(-3deg) scale(1.03, .97); }
+  75% { transform: translate(-3px, -4px) rotate(-3deg) skewX(3deg) scale(.97, 1.03); }
+}
+@media (prefers-reduced-motion: reduce) { .reports-mascot.is-busy { animation: none; } }
+@media (max-width: 640px) {
+  .reports-content-layout .reports-gpt-pill { padding-left: 12px; gap: 6px; }
+  .reports-content-layout .reports-gpt-pill textarea { font-size: 16px; }
+  .reports-content-layout .reports-gpt-send { width: 42px; height: 42px; min-height: 42px; }
+}

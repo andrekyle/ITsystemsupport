@@ -1,3 +1,4 @@
+import './reports-assistant.css';
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import {
   containsProtectedLearnerInfoRequest,
@@ -882,26 +883,16 @@ export function ReportsPage({
       {busy && (busy === "kind" || wantReport) && (
         <div className="reports-genwrap" role="status" aria-live="polite">
           <div className="reports-gen">
-            <div className="reports-orb">
-              <span className="lf-ring r1" />
-              <span className="lf-ring r2" />
-              <span className="lf-ring r3" />
-              <span className="lf-orbit o1" />
-              <span className="lf-orbit o2" />
-              <span className="lf-orbit o3" />
-              <span className="orb-core">
-                <Icon name="document" size={36} />
-              </span>
-            </div>
+            <img className="reports-mascot is-busy" src="/images/client-ai-mascot.png" alt="" width={96} height={96} />
             <div className="reports-gen-title">{`On it, ${firstName} — writing your ${(genKind ?? REPORT_KINDS[0]).name.toLowerCase()}`}</div>
             <div className="reports-gen-sub">{phases[phase % phases.length]}</div>
           </div>
         </div>
       )}
       {!portalPresentation && (
-        <h2 className="section-title">
+        <h2 className="section-title reports-assistant-heading">
           <span className="ico">
-            <Icon name="robot" size={20} />
+            <img className="reports-mascot-icon" src="/images/client-ai-mascot.png" alt="" width={28} height={28} />
           </span>
           AI Assistant
         </h2>
@@ -915,10 +906,10 @@ export function ReportsPage({
               type="button"
               className="chat-clear"
               disabled={!!busy}
-              title="Clear this conversation"
+              title="Start a new chat"
               onClick={() => setMsgs([])}
             >
-              <Icon name="trash" size={15} /> Clear
+              New chat
             </button>
           </div>
           <div className="chat-scroll">
@@ -960,7 +951,7 @@ export function ReportsPage({
                 </div>
               )
             )}
-            {busy === "ask" && !wantReport && <NeonWaves />}
+            {busy === "ask" && !wantReport && <div className="reports-mascot-thinking" role="status"><img className="reports-mascot is-busy" src="/images/client-ai-mascot.png" alt="" width={56} height={56} /><span>Preparing your answer?</span></div>}
             {status}
             <div ref={endRef} className="chat-end" />
           </div>
@@ -973,6 +964,7 @@ export function ReportsPage({
         </div>
       ) : (
         <div className="reports-hero">
+          <img className="reports-mascot" src="/images/client-ai-mascot.png" alt="AI assistant cloud mascot" width={96} height={96} />
           <h1 className="reports-hero-title">
             {portalPresentation ? "Where should we begin?" : `How can I help, ${firstName}?`}
           </h1>
