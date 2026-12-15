@@ -43,22 +43,22 @@ async function test(){
  const panel=document.querySelector('.mpact-learner-drawer');const fieldset=document.querySelector('fieldset');
  assert(fieldset.getBoundingClientRect().right<=panel.getBoundingClientRect().right,'Upload controls stay within panel');
  const input=document.querySelector('input[type=file]');const transfer=new DataTransfer();transfer.items.add(new File(['test document'],'learner.pdf',{type:'application/pdf'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();
- await click('Upload drafts');
+ await click('Upload files');
  assert(window.regionalTest.uploads===1,'One file uploaded');
  assert(window.regionalTest.records[0].storage_path.startsWith('mpact/regional/'),'Upload scoped to regional folder');
  assert(window.regionalTest.records[0].title.startsWith('Lucky Nkuna'),'File assigned to selected learner');
  assert(window.regionalTest.records[0].category==='Registers','App dropdown category saved');
- assert(!window.regionalTest.records[0].published,'Upload starts as draft');assert(!document.querySelector('.mpact-uploaded-documents'),'Uploaded files section removed');
+ assert(window.regionalTest.records[0].published,'Upload is shared with portal readers');assert(!document.querySelector('.mpact-uploaded-documents'),'Uploaded files section removed');
  const batch=new DataTransfer();batch.items.add(new File(['first'],'first.pdf'));batch.items.add(new File(['retry'],'retry.pdf'));input.files=batch.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();window.regionalTest.failName='retry.pdf';
- await click('Upload drafts');assert(window.regionalTest.cleanups===1,'Failed metadata insert cleans up uploaded object');assert(window.regionalTest.records.length===2,'Only successful files recorded');
- window.regionalTest.failName=null;await click('Upload drafts');assert(window.regionalTest.records.length===3,'Retry uploads only remaining files');
+ await click('Upload files');assert(window.regionalTest.cleanups===1,'Failed metadata insert cleans up uploaded object');assert(window.regionalTest.records.length===2,'Only successful files recorded');
+ window.regionalTest.failName=null;await click('Upload files');assert(window.regionalTest.records.length===3,'Retry uploads only remaining files');
  let zipped=null;const originalUrl=URL.createObjectURL;const originalClick=HTMLAnchorElement.prototype.click;
  URL.createObjectURL=blob=>{zipped=blob;return originalUrl(blob)};HTMLAnchorElement.prototype.click=function(){assert(this.download==='Lucky Nkuna-documents.zip','ZIP uses learner name')};
  await click('Download all (ZIP)');for(let attempt=0;attempt<50&&!zipped;attempt++)await tick();
  assert(zipped,'ZIP generated');const archive=await JSZip.loadAsync(await zipped.arrayBuffer());assert(Object.keys(archive.files).length===3,'ZIP contains all learner documents');
  URL.createObjectURL=originalUrl;HTMLAnchorElement.prototype.click=originalClick;
  const large=new File(['x'],'large.pdf');Object.defineProperty(large,'size',{value:51*1024*1024});const oversized=new DataTransfer();oversized.items.add(large);input.files=oversized.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();
- const previousUploads=window.regionalTest.uploads;await click('Upload drafts');assert(window.regionalTest.uploads===previousUploads,'Oversized files rejected before upload');
+ const previousUploads=window.regionalTest.uploads;await click('Upload files');assert(window.regionalTest.uploads===previousUploads,'Oversized files rejected before upload');
 
  const slot=document.querySelector('[aria-label="Upload checklist documents"]');const transferSlot=new DataTransfer();transferSlot.items.add(new File(['consent'],'consent.pdf',{type:'application/pdf'}));
  window.regionalTest.storageFailures=3;

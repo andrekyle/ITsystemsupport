@@ -124,13 +124,13 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       const path = `${clientTenant}/${crypto.randomUUID()}/${selected.name.replace(/[^a-zA-Z0-9.\-_]/g, '_')}`;
       const result = await supabase!.storage.from('client-evidence').upload(path, selected);
       if (result.error) throw new Error('Could not upload the client document. Check the storage setup.');
-      const record = await supabase!.from('client_portal_documents').insert({ tenant_id: clientTenant, title: title.trim(), category, filename: selected.name, storage_path: path, file_size: selected.size, published: false });
+      const record = await supabase!.from('client_portal_documents').insert({ tenant_id: clientTenant, title: title.trim(), category, filename: selected.name, storage_path: path, file_size: selected.size, published: true });
       if (record.error) { await supabase!.storage.from('client-evidence').remove([path]); throw new Error(portalError(record.error)); }
-      setTitle(''); setFileName(''); if (file.current) file.current.value = ''; await refresh(); setMessage('Document uploaded as a draft. Publish it below when ready for the client.');
+      setTitle(''); setFileName(''); if (file.current) file.current.value = ''; await refresh(); setMessage('Document uploaded and shared with this portal.');
     });
   }
   return <section className="client-admin-panel" aria-label="Client portal management">
-    <p>Choose a client to manage their portal. Clients can view published cohorts and download approved documents.</p>
+    <p>Choose a client to manage their portal. Clients can view published cohorts and view all uploaded portal documents.</p>
     {!supabase ? <><ClientOrganisationTiles value={clientTenant} disabled={busy} onChange={setClientTenant} /><p>Enable cloud access to invite clients and publish evidence.</p></> : <>
     <div className="client-management-layout">
       <div className="client-management-overview">
@@ -163,12 +163,8 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       <p>The client dashboard uses this qualification's modules and unit standards.</p>
       <div className="client-admin-row"><label>Programme start<input type="date" value={start} onChange={event => setStart(event.target.value)} /></label><label>Programme end<input type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label><button className="btn" disabled={busy || !qualifiedLearners.length || !!qualificationError || clientTenant !== TENANT_ID} onClick={() => void publishCohort()}>Publish cohort ({qualifiedLearners.length} learners)</button></div><p>Start dates use each learner’s first qualifying signed register when available; the enrolment form date is a fallback.</p>
     </>}
-    {activeDialog === 'documents' && <><form onSubmit={upload}><label>Document title<input value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></label><label>Category<Select disabled={busy} value={category} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} onChange={setCategory} /></label><label className="client-file-field">File<button type="button" className="btn ghost client-file-picker" onClick={() => file.current?.click()} disabled={busy}>{fileName || 'Select document'}</button><input type="file" ref={file} className="client-dialog-file-input" onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} required /></label><button className="btn primary client-form-action" disabled={busy}>Upload draft</button></form>
-    {documents.length > 0 && <ClientDocumentGroups documents={documents} busy={busy} onTogglePublished={document => void run(async () => {
-      const result = await supabase!.from('client_portal_documents').update({ published: !document.published }).eq('id', document.id).eq('tenant_id', clientTenant);
-      if (result.error) throw new Error(portalError(result.error));
-      await refresh();
-    })} />}
+    {activeDialog === 'documents' && <><form onSubmit={upload}><label>Document title<input value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></label><label>Category<Select disabled={busy} value={category} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} onChange={setCategory} /></label><label className="client-file-field">File<button type="button" className="btn ghost client-file-picker" onClick={() => file.current?.click()} disabled={busy}>{fileName || 'Select document'}</button><input type="file" ref={file} className="client-dialog-file-input" onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} required /></label><button className="btn primary client-form-action" disabled={busy}>Upload document</button></form>
+    {documents.length > 0 && <ClientDocumentGroups documents={documents} busy={busy} />}
     </>}
       </fieldset>
       {busy && <p role="status">Working...</p>}{error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}

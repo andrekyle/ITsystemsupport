@@ -13,7 +13,7 @@ const categoryIcons = {
 export function ClientDocumentGroups({ documents, busy, onTogglePublished }: {
   documents: ClientDocument[];
   busy: boolean;
-  onTogglePublished: (document: ClientDocument) => void;
+  onTogglePublished?: (document: ClientDocument) => void;
 }) {
   const groups = new Map<string, ClientDocument[]>();
   for (const document of documents) {
@@ -37,9 +37,9 @@ export function ClientDocumentGroups({ documents, busy, onTogglePublished }: {
             <span className="client-document-title">{document.title}</span>
             <span className={`client-document-status${document.published ? ' is-published' : ''}`}>{document.published ? 'Published' : 'Draft'}</span>
           </span>
-          <button type="button" className="client-document-action" disabled={busy} onClick={() => onTogglePublished(document)} aria-label={`${document.published ? 'Unpublish' : 'Publish to client'}: ${document.title}`}>
+          {onTogglePublished && <button type="button" className="client-document-action" disabled={busy} onClick={() => onTogglePublished(document)} aria-label={`${document.published ? 'Unpublish' : 'Publish to client'}: ${document.title}`}>
             {document.published ? 'Unpublish' : 'Publish to client'}
-          </button>
+          </button>}
         </li>)}
       </ul>
     </details>)}

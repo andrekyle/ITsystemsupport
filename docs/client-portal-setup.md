@@ -30,6 +30,12 @@ accounts are read-only except designated MPACT document administrators, describe
 
 ## Administration
 
+- Apply `supabase/migrations/20261215_shared_portal_documents.sql` after the
+  Admin access migration. It shares existing uploads and automatically shares
+  future uploads with authorized users of their portal, including ordinary
+  clients, verified Admins and the Super User. This replaces the draft/publish
+  workflow described in older deployment notes below. Upload and deletion
+  permissions stay unchanged; clients cannot read another portal's documents.
 - Apply `supabase/migrations/20261215_admin_client_portal_access.sql` to let
   verified provider Admins view all supported client portals, including HONOR
   through its existing MPACT account scope. Admin verification requires the

@@ -150,4 +150,26 @@ try {
   await db.exec(`set test.uid='${client}'; set test.jwt='{"app_metadata":{"tenant_id":"investec","portal_role":"client"},"user_metadata":{"provider_role":"Admin"}}';`);
   assert.equal((await db.query("select public.can_preview_client_portal('discovery') as allowed")).rows[0].allowed,false);
   console.log('PASS: verified Admins can open all client portals; draft, write and client isolation restrictions remain enforced.');
+  await db.exec('reset role');
+  await db.exec(readFileSync('supabase/migrations/20261215_shared_portal_documents.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261215_shared_portal_documents.sql','utf8'));
+  assert.equal((await db.query('select * from public.client_portal_documents where not published')).rows.length,0);
+  await db.exec(`insert into public.client_portal_documents(tenant_id,title,category,filename,storage_path,file_size,published)
+    values('mpact','New upload','Evidence','new.pdf','mpact/regional/learner/new.pdf',1,false);
+    insert into storage.objects(bucket_id,name) values('client-evidence','mpact/regional/learner/new.pdf');
+    update public.client_portal_accounts set enabled=true, can_upload_documents=false where user_id='${mpact}';
+    set role authenticated; set test.uid='${mpact}'; set test.admin='no';
+    set test.jwt='{"app_metadata":{"tenant_id":"mpact","portal_role":"client"}}';`);
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='mpact'")).rows.length,4);
+  assert.equal((await db.query("select * from storage.objects where name like 'mpact/%'")).rows.length,4);
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id<>'mpact'")).rows.length,0);
+  assert.equal((await db.query("select * from storage.objects where name like 'investec/%' or name like 'discovery/%'")).rows.length,0);
+  assert.equal((await db.query("delete from storage.objects where name='mpact/regional/learner/new.pdf' returning id")).rows.length,0);
+  await db.exec(`reset role; update auth.users set raw_app_meta_data='{"tenant_id":"investec","provider_role":"Admin"}' where id='${staff}';
+    set role authenticated; set test.uid='${staff}'; set test.jwt='{"app_metadata":{"tenant_id":"investec"}}';`);
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='mpact'")).rows.length,4);
+  assert.equal((await db.query("select * from storage.objects where name like 'mpact/%'")).rows.length,4);
+  await db.exec("set test.admin='yes'");
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='mpact'")).rows.length,4);
+  console.log('PASS: existing and new uploads visible to portal clients, Admins and Super User; other portals remain isolated.');
 } finally { await db.close(); }

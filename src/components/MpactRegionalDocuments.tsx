@@ -120,7 +120,7 @@ export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner
         const stored = await retryUpload(() => storage.upload(path, file, { upsert: true }));
         if (stored.error) throw stored.error;
         const client = supabase;
-        const saved = await retryUpload(async () => await client.from('client_portal_documents').upsert({ id, tenant_id: 'mpact', title: `${folder.name} - ${item ? `${item} - ` : ''}${file.name}`, category: item ? 'Evidence' : category, filename: file.name, storage_path: path, file_size: file.size, published: false }, { onConflict: 'id' }).select('*').single());
+        const saved = await retryUpload(async () => await client.from('client_portal_documents').upsert({ id, tenant_id: 'mpact', title: `${folder.name} - ${item ? `${item} - ` : ''}${file.name}`, category: item ? 'Evidence' : category, filename: file.name, storage_path: path, file_size: file.size, published: true }, { onConflict: 'id' }).select('*').single());
         if (saved.error) {
           // A gateway error can arrive after the database committed. Keep the
           // object and stable ID so retry can reconcile that uncertain result.
@@ -130,7 +130,7 @@ export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner
         setDocuments(current => [saved.data, ...current.filter(doc => doc.id !== saved.data.id)]);
         uploadIds.current.delete(file); completed++;
       }
-      setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded as drafts. Publish when ready to share.`);
+      setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded and shared with this portal.`);
     } catch (cause) {
       const message = cause && typeof cause === 'object' && 'message' in cause ? portalError({ message: String(cause.message) }) : 'Upload failed.';
       setError(`${completed ? `${completed} uploaded. ` : ''}${isTemporaryUploadError(cause) ? 'The document service is temporarily unavailable. Keep this panel open and retry the remaining files.' : `${message} Remaining files can be retried.`}`);
@@ -221,9 +221,9 @@ export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner
               <input type="file" multiple ref={input} hidden aria-label="Choose documents" onChange={event => { finishFilePicker(); setSelectedFiles(Array.from(event.target.files ?? [])); }} />
             </div>
           </div>
-          <small>Up to 50 MB per file. New uploads remain private drafts until published.</small>
+          <small>Up to 50 MB per file. Uploads are visible to this portal?s clients and administrators.</small>
           {selectedFiles.length > 0 && <ul className="mpact-selected-files">{selectedFiles.map((file, index) => <li key={`${file.name}-${index}`}><Icon name="document" size={18} /><span>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => { setSelectedFiles(current => current.filter((_, item) => item !== index)); if (input.current) input.current.value = ''; }}><Icon name="close" size={16} /></button></li>)}</ul>}
-          <button className="btn mpact-upload-submit" type="submit" disabled={busy || loading || !selectedFiles.length}><Icon name="upload" size={16} />{busy ? 'Uploading...' : 'Upload drafts'}</button>
+          <button className="btn mpact-upload-submit" type="submit" disabled={busy || loading || !selectedFiles.length}><Icon name="upload" size={16} />{busy ? 'Uploading...' : 'Upload files'}</button>
         </fieldset>
       </form>}
       <input type="file" ref={itemInput} hidden multiple aria-label="Upload checklist documents" onChange={event => { finishFilePicker(); const files = Array.from(event.target.files ?? []); event.target.value = ''; void uploadFiles(files, uploadItem.current); }} />
