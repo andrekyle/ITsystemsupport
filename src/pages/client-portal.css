@@ -487,7 +487,7 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
 @media(max-width:760px) { .client-investec .client-brand { gap: 12px; } .client-investec .client-brand > span { margin-bottom: 2px; } }
 
 /* Cosmetic Discovery demonstration for the logged-out Investec client URL only. */
-.client-investec.client-login-discovery-demo {
+.client-portal.client-login-discovery-demo {
   --client-accent: #e51b35;
   --ink: #101a34;
   --ink-3: #667085;
@@ -571,15 +571,15 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
   background: #fff;
   text-align: center;
 }
-.client-investec.client-login-discovery-demo button:focus-visible,
-.client-investec.client-login-discovery-demo input:focus-visible { outline-color: #e51b35; }
-.client-investec.client-login-discovery-demo .client-discovery-login-card input:focus-visible {
+.client-portal.client-login-discovery-demo button:focus-visible,
+.client-portal.client-login-discovery-demo input:focus-visible { outline-color: #e51b35; }
+.client-portal.client-login-discovery-demo .client-discovery-login-card input:focus-visible {
   outline: none;
   border-color: #0078d4;
   box-shadow: 0 0 0 1px #0078d4;
 }
 @media(max-width:760px) {
-  .client-investec.client-login-discovery-demo { min-height: 100dvh; background-position: 58% center; }
+  .client-portal.client-login-discovery-demo { min-height: 100dvh; background-position: 58% center; }
   .client-discovery-signin { top: 20px; right: 18px; }
   .client-discovery-login-card { padding: 30px 22px 24px; border-radius: 24px; }
   .client-discovery-login-logo { width: 205px; margin-bottom: 24px; }
@@ -655,7 +655,7 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
 .client-investec .client-header .client-brand { width: auto; flex: 1 1 auto; min-width: 0; }
 .client-investec .client-header .client-logo-standard { width: 240px; max-width: 100%; }
 .client-investec .client-header { padding-left: 16px; }
-.client-investec.client-discovery-demo .client-header .client-logo-discovery {
+.client-portal.client-discovery-demo .client-header .client-logo-discovery {
   display: block;
   width: 240px;
   max-width: 100%;
@@ -663,8 +663,8 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
   aspect-ratio: auto;
   object-fit: contain;
 }
-.client-investec.client-discovery-demo .client-header { padding-left: 16px; }
-.client-investec.client-discovery-demo .client-side-tabs {
+.client-portal.client-discovery-demo .client-header { padding-left: 16px; }
+.client-portal.client-discovery-demo .client-side-tabs {
   border-right: 1px solid rgba(255,255,255,.22);
   background: #0047bb;
   box-shadow: 10px 0 32px rgba(16,54,109,.16);
@@ -672,29 +672,29 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
   -webkit-backdrop-filter: blur(18px) saturate(135%);
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }
-.client-investec.client-discovery-demo .client-side-tabs button {
+.client-portal.client-discovery-demo .client-side-tabs button {
   color: rgba(255,255,255,.86);
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
   font-weight: 600;
   letter-spacing: 0;
 }
-.client-investec.client-discovery-demo .client-side-tabs .client-tab-icon {
+.client-portal.client-discovery-demo .client-side-tabs .client-tab-icon {
   stroke-width: 1.75;
 }
-.client-investec.client-discovery-demo .client-side-tabs button:hover {
+.client-portal.client-discovery-demo .client-side-tabs button:hover {
   color: #fff;
   background: rgba(255,255,255,.07);
 }
-.client-investec.client-discovery-demo .client-side-tabs button.active {
+.client-portal.client-discovery-demo .client-side-tabs button.active {
   color: #fff;
   background: rgba(255,255,255,.09);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
 }
-.client-investec.client-discovery-demo .client-side-tabs button:focus-visible {
+.client-portal.client-discovery-demo .client-side-tabs button:focus-visible {
   outline-color: rgba(255,255,255,.9);
 }
-.client-investec.client-discovery-demo .client-page-heading h1 { font-size: 0; }
-.client-investec.client-discovery-demo .client-page-heading h1::after {
+.client-portal.client-discovery-demo .client-page-heading h1 { font-size: 0; }
+.client-portal.client-discovery-demo .client-page-heading h1::after {
   content: "Discovery evidence hub";
   font-size: 30px;
 }
@@ -743,19 +743,19 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
  background: rgba(0,0,0,.06);
  color: #101828;
 }
-body:has(.client-document-viewer) .client-investec.client-discovery-demo .client-side-tabs button,
-body:has(.client-portal.client-tab-cohort .client-checklist-editor) .client-investec.client-discovery-demo .client-side-tabs button {
+body:has(.client-document-viewer) .client-portal.client-discovery-demo .client-side-tabs button,
+body:has(.client-portal.client-tab-cohort .client-checklist-editor) .client-portal.client-discovery-demo .client-side-tabs button {
   justify-content: center;
   min-height: 44px;
   padding: 10px 0;
 }
-body:has(.client-document-viewer) .client-investec.client-discovery-demo .client-side-tabs button.active,
-body:has(.client-portal.client-tab-cohort .client-checklist-editor) .client-investec.client-discovery-demo .client-side-tabs button.active {
+body:has(.client-document-viewer) .client-portal.client-discovery-demo .client-side-tabs button.active,
+body:has(.client-portal.client-tab-cohort .client-checklist-editor) .client-portal.client-discovery-demo .client-side-tabs button.active {
   background: transparent;
   box-shadow: none;
 }
-body:has(.client-document-viewer) .client-investec.client-discovery-demo .client-side-tabs .client-tab-icon,
-body:has(.client-portal.client-tab-cohort .client-checklist-editor) .client-investec.client-discovery-demo .client-side-tabs .client-tab-icon {
+body:has(.client-document-viewer) .client-portal.client-discovery-demo .client-side-tabs .client-tab-icon,
+body:has(.client-portal.client-tab-cohort .client-checklist-editor) .client-portal.client-discovery-demo .client-side-tabs .client-tab-icon {
   display: block;
   width: 20px;
   height: 20px;

@@ -32,6 +32,7 @@ localStorage.setItem('itss.profiles',JSON.stringify([{id:'foreign',name:'Foreign
 sessionStorage.setItem('itss.aiAssistant.v1',JSON.stringify({msgs:[{role:'assistant',text:'Foreign cached learner report'}],promptHist:['Foreign cached learner'],question:'Foreign cached learner'}));
 localStorage.setItem('itss.reportBriefHistory.v1',JSON.stringify(['Foreign cached learner brief']));
 createRoot(document.getElementById('root')).render(<ClientPortal/>);
+${discovery ? `await until(()=>document.querySelector('.client-discovery-signin'));assert(document.querySelector('.client-login-discovery-demo'),'Discovery branded landing');document.querySelector('.client-discovery-signin').click();` : ''}
 await until(()=>document.querySelector('input[type=email]'));
 assert(document.body.textContent.includes('Sign in to ${honor ? 'HONOR' : mpact ? 'Mpact' : discovery ? 'Discovery' : 'Investec'}'),'Client branded login');
 ${honor ? "assert(document.querySelector('.client-honor'),'HONOR theme'); assert(document.querySelector('.client-brand img').getAttribute('src')==='/logos/honor.svg','HONOR logo'); assert(document.body.textContent.includes('A smarter future.'),'HONOR heading');" : mpact ? "assert(document.querySelector('.client-mpact'),'Mpact portal theme'); assert(document.querySelector('.client-brand img').getAttribute('src')==='/logos/mpact.svg','Official Mpact logo'); assert(document.body.textContent.includes('Make an impact.'),'Mpact login heading'); assert(!document.body.textContent.includes('Investec'),'No other organisation branding');" : ''}

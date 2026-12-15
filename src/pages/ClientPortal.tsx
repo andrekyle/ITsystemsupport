@@ -250,9 +250,10 @@ export function ClientPortal() {
   const mpact = TENANT_ID === 'mpact';
   const honor = mpact && TENANT.name === 'HONOR';
   const discoveryDemo = /^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname);
-  const portalClass = `client-portal${investec ? ' client-investec' : ''}${mpact ? ' client-mpact' : ''}${honor ? ' client-honor' : ''}${discoveryDemo ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
-  const brand = <div className="client-brand">{discoveryDemo ? <img className="client-logo-discovery" src="/discovery/FullLighmode.svg" alt="Discovery" width="300" height="82" /> : investec ? <img className="client-logo-standard" src="/logos/investec.svg" alt="Investec" width="300" height="60" /> : TENANT.logo ? <img src={TENANT.logo} alt={TENANT.name} /> : <strong>{TENANT.name}</strong>}<span>Client portal</span></div>;
-  if ((!session || recovery) && discoveryDemo) {
+  const discoveryBrand = TENANT_ID === 'discovery' || discoveryDemo;
+  const portalClass = `client-portal${investec ? ' client-investec' : ''}${mpact ? ' client-mpact' : ''}${honor ? ' client-honor' : ''}${discoveryBrand ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
+  const brand = <div className="client-brand">{discoveryBrand ? <img className="client-logo-discovery" src="/discovery/FullLighmode.svg" alt="Discovery" width="300" height="82" /> : investec ? <img className="client-logo-standard" src="/logos/investec.svg" alt="Investec" width="300" height="60" /> : TENANT.logo ? <img src={TENANT.logo} alt={TENANT.name} /> : <strong>{TENANT.name}</strong>}<span>Client portal</span></div>;
+  if ((!session || recovery) && discoveryBrand) {
     const showLogin = recovery || loginOpen;
     return <main className={`${portalClass} client-login-discovery-demo`}>
       <button className="client-discovery-signin" type="button" onClick={() => setLoginOpen(true)}>Sign in</button>
@@ -260,7 +261,7 @@ export function ClientPortal() {
         <section className="client-discovery-login-card" role="dialog" aria-modal="true" aria-labelledby="client-login-title">
           {!recovery && <button className="client-discovery-login-close" type="button" aria-label="Close sign-in" onClick={() => setLoginOpen(false)}>×</button>}
           <img className="client-discovery-login-logo" src="/discovery/FullLighmode.svg" alt="Discovery" width="250" height="68" />
-          <h1 id="client-login-title">{recovery ? 'Set your password' : 'Sign in to your account'}</h1>
+          <h1 id="client-login-title">{recovery ? 'Set your password' : 'Sign in to Discovery'}</h1>
           <p>{recovery ? 'Choose a password for your account.' : 'Access your programme, published evidence, reports and compliance documents.'}</p>
           {!supabase && <p role="alert">Online client access needs to be configured before sign-in is available.</p>}
           <form onSubmit={signIn}>

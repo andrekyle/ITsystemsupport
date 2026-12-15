@@ -1,4 +1,4 @@
-.client-organisation-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin: 16px 0 20px; }
+.client-organisation-tiles { display: grid; grid-template-columns: repeat(auto-fit, min(100%, 320px)); justify-content: center; width: 100%; max-width: 984px; gap: 12px; margin: 16px auto 20px; }
 .client-organisation-tile { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .client-organisation-tile[data-brand="investec"] { --brand-fill: #303749; --brand-ink: #fff; --brand-line: #ffffff40; }
 .client-organisation-tile[data-brand="mpact"] { --brand-fill: #9dc434; --brand-ink: #172006; --brand-line: #17200630; }
