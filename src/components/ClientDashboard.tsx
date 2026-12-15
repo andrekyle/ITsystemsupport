@@ -11,9 +11,7 @@ type DashboardUnit = NonNullable<ClientDashboardData['learners'][number]['progre
 function unitCompletion(unit: DashboardUnit | undefined) {
   if (!unit) return 0;
   const activities = unit.activities ?? {};
-  let done = UNIT_ACTIVITIES.filter(activity => activities[activity]).length;
-  const formative = (unit.quiz?.attempts ?? 0) > 0 || Object.values(unit.quizzes ?? {}).some(item => (item.attempts ?? 0) > 0) || Object.values(unit.exercises ?? {}).some(item => (item.attempts ?? 0) > 0) || Object.keys(unit.logbook ?? {}).length > 0;
-  if (formative && !activities['Formative Assessment']) done++;
+  const done = UNIT_ACTIVITIES.filter(activity => activities[activity] === true).length;
   return done / UNIT_ACTIVITIES.length;
 }
 
@@ -73,17 +71,21 @@ export function ClientDashboard({ data, cohort, curriculum = null, curriculumErr
   const attendanceRingOffset = attendanceRingCircumference * (1 - (attendanceRate ?? 0));
   const learnerProgress = useMemo(() => cohort.map(learner => {
     const record = curriculum?.learners.find(item => item.learner_ref === learner.learner_ref);
-    const units = modules.flatMap(module => module.units);
+    const units = [...new Map(modules.flatMap(module => module.units).map(unit => [unit.us, unit])).values()];
     const completions = units.map(unit => unitCompletion(record?.progress.units?.[unit.us]));
     const actual = completions.length ? completions.reduce((sum, value) => sum + value, 0) / completions.length : 0;
     const start = learner.start_date ? new Date(`${learner.start_date}T00:00:00`) : null;
     const end = learner.end_date ? new Date(`${learner.end_date}T23:59:59`) : null;
     const now = new Date();
-    const expected = start && end && end > start ? Math.max(0, Math.min(1, (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()))) : 0;
-    return { learner, actual, expected, onTrack: progressAvailable && actual + .05 >= expected };
+    const expected = start && end && end > start ? Math.max(0, Math.min(1, (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()))) : null;
+    const recorded = units.some(unit => record?.progress.units?.[unit.us]);
+    const status = !progressAvailable || !recorded || expected === null ? 'Not enough data' : actual >= expected ? 'On track' : 'Behind';
+    return { learner, actual, expected, status, recorded, completed: Math.round(actual * units.length * UNIT_ACTIVITIES.length), total: units.length * UNIT_ACTIVITIES.length, onTrack: status === 'On track' };
   }), [cohort, curriculum]);
   const onTrack = learnerProgress.filter(item => item.onTrack).length;
-  const onTrackRate = progressAvailable && learnerProgress.length ? onTrack / learnerProgress.length : null;
+  const behind = learnerProgress.filter(item => item.status === 'Behind').length;
+  const unclassified = learnerProgress.length - onTrack - behind;
+  const onTrackRate = progressAvailable && onTrack + behind ? onTrack / (onTrack + behind) : null;
   const onTrackPercentage = onTrackRate === null ? null : Math.round(onTrackRate * 100);
   const progressRingOffset = attendanceRingCircumference * (1 - (onTrackRate ?? 0));
   const visibleTeam = cohort.filter(learner => `${learner.name} ${learner.programme}`.toLowerCase().includes(teamSearch.trim().toLowerCase()));
@@ -95,11 +97,11 @@ export function ClientDashboard({ data, cohort, curriculum = null, curriculumErr
       <div className="client-team-summary">
         <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="8" r="5"/><path d="M4 28v-5a9 9 0 0 1 13-8M20 23l7-7 2 2-7 7-4 1Z"/></svg><p><span>Learners <b title="Published cohort members">?</b></span><strong>{cohort.length}</strong></p></div>
         <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M20 17h9v8h-9z"/></svg><p><span>On track</span><strong>{progressAvailable ? onTrack : '?'}</strong></p></div>
-        <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M24 18v10M19 23h10"/></svg><p><span>Behind <b title="Learners behind expected programme progress">?</b></span><strong>{progressAvailable ? learnerProgress.length - onTrack : '?'}</strong></p></div>
+        <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M3 28v-5a9 9 0 0 1 15-7M24 18v10M19 23h10"/></svg><p><span>Behind <b title="Learners behind expected programme progress">?</b></span><strong>{progressAvailable ? behind : '?'}</strong></p></div>
         <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="9" r="4"/><circle cx="22" cy="9" r="4"/><path d="M2 27v-4a8 8 0 0 1 14-5M30 27v-4a8 8 0 0 0-14-5"/></svg><p><span>Members</span><strong>{cohort.length}</strong></p></div>
       </div>
       <label className="client-team-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search by name or programme ..." value={teamSearch} onChange={event => setTeamSearch(event.target.value)} /></label>
-      <div className="client-team-qualifications">{qualifications.map(qualification => { const members = visibleTeam.filter(learner => (learner.programme || 'Qualification not assigned') === qualification); return <details key={qualification}><summary><span><small>Qualification</small><strong>{qualification}</strong></span><span>{members.length} learner{members.length === 1 ? '' : 's'} <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></span></summary><div className="client-team-table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Progress</th></tr></thead><tbody>{members.map(learner => { const progress = learnerProgress.find(item => item.learner.learner_ref === learner.learner_ref); return <tr key={learner.learner_ref}><td><span className="client-team-avatar">{learner.name.split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()}</span><span><strong>{learner.name}</strong><small>{learner.learner_ref}</small></span></td><td>Learner</td><td><button type="button" onClick={() => setDetail('progress')}>↗ {progressAvailable && progress ? `${Math.round(progress.actual * 100)}%` : 'Not available'}</button></td></tr>; })}</tbody></table></div></details>; })}{!visibleTeam.length && <p className="client-team-empty">No members match your search.</p>}</div>
+      <div className="client-team-qualifications">{qualifications.map(qualification => { const members = visibleTeam.filter(learner => (learner.programme || 'Qualification not assigned') === qualification); return <details key={qualification}><summary><span><small>Qualification</small><strong>{qualification}</strong></span><span>{members.length} learner{members.length === 1 ? '' : 's'} <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></span></summary><div className="client-team-table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Progress</th></tr></thead><tbody>{members.map(learner => { const progress = learnerProgress.find(item => item.learner.learner_ref === learner.learner_ref); return <tr key={learner.learner_ref}><td><span className="client-team-avatar">{learner.name.split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()}</span><span><strong>{learner.name}</strong><small>{learner.learner_ref}</small></span></td><td>Learner</td><td><button type="button" onClick={() => setDetail('progress')}>↗ {progressAvailable && progress?.recorded ? `${Math.round(progress.actual * 100)}%` : 'Not available'}</button></td></tr>; })}</tbody></table></div></details>; })}{!visibleTeam.length && <p className="client-team-empty">No members match your search.</p>}</div>
     </section>
     <header className="client-dashboard-heading"><div><h2>Programme dashboard</h2><p>Attendance, learner results and module progress</p></div><span>{cohort.length} member{cohort.length === 1 ? '' : 's'}</span></header>
     <div className="client-dashboard-grid">
@@ -123,7 +125,7 @@ export function ClientDashboard({ data, cohort, curriculum = null, curriculumErr
       </article>
       <article className="client-dashboard-card client-chart-card client-progress-card">
         <div className="client-tile-heading"><span>Learner results</span><span className="client-tile-info" title="Learners on track against programme progress">i</span></div>
-        <div className="client-tile-metric"><button type="button" className="client-donut client-progress-donut" onClick={() => setDetail('progress')} aria-haspopup="dialog" aria-label="View learner submission progress"><svg viewBox="0 0 64 64" aria-hidden="true"><circle className="client-donut-track" cx="32" cy="32" r="28" /><circle className="client-donut-value" cx="32" cy="32" r="28" strokeDasharray={attendanceRingCircumference} strokeDashoffset={progressRingOffset} /></svg><strong>{onTrackPercentage === null ? '—' : `${onTrackPercentage}%`}</strong></button><div className="client-tile-legend"><span><i className="is-complete" />On track <strong>{progressAvailable ? onTrack : '?'}</strong></span><span><i className="is-behind" />Behind <strong>{progressAvailable ? learnerProgress.length - onTrack : '?'}</strong></span><span><i className="is-neutral" />Learners <strong>{learnerProgress.length}</strong></span></div></div>
+        <div className="client-tile-metric"><button type="button" className="client-donut client-progress-donut" onClick={() => setDetail('progress')} aria-haspopup="dialog" aria-label="View learner submission progress"><svg viewBox="0 0 64 64" aria-hidden="true"><circle className="client-donut-track" cx="32" cy="32" r="28" /><circle className="client-donut-value" cx="32" cy="32" r="28" strokeDasharray={attendanceRingCircumference} strokeDashoffset={progressRingOffset} /></svg><strong>{onTrackPercentage === null ? '—' : `${onTrackPercentage}%`}</strong></button><div className="client-tile-legend"><span><i className="is-complete" />On track <strong>{progressAvailable ? onTrack : '?'}</strong></span><span><i className="is-behind" />Behind <strong>{progressAvailable ? behind : '?'}</strong></span><span><i className="is-neutral" />Not enough data <strong>{unclassified}</strong></span><span><i className="is-neutral" />Learners <strong>{learnerProgress.length}</strong></span></div></div>
         <button type="button" className="client-tile-link" onClick={() => setDetail('progress')}>View submission status</button>
       </article>
     </div>
@@ -148,7 +150,7 @@ export function ClientDashboard({ data, cohort, curriculum = null, curriculumErr
             <td className={rate !== null && rate < 1 ? 'client-attendance-rate-low' : undefined}>{rate === null ? '—' : `${Math.round(rate * 100)}%`}</td>
           </tr>;
         })}</tbody></table></div>
-      </> : <p>{feedAvailable ? `No attendance registers have been recorded for ${monthLabel}.` : 'The attendance feed is not available. Apply the latest Supabase migration, then refresh the portal.'}</p>) : !progressAvailable ? <p>Assign a qualification with modules to view learner progress.</p> : <div className="client-progress-groups">{(['On track', 'Behind'] as const).map(group => { const grouped = learnerProgress.filter(item => item.onTrack === (group === 'On track')); return <section key={group}><h3>{group} <span>{grouped.length}</span></h3>{grouped.length ? grouped.map(item => <div key={item.learner.learner_ref}><strong>{item.learner.name}</strong><span>{Math.round(item.actual * 100)}% complete · {Math.round(item.expected * 100)}% expected</span></div>) : <p>No learners</p>}</section>; })}</div>}
+      </> : <p>{feedAvailable ? `No attendance registers have been recorded for ${monthLabel}.` : 'The attendance feed is not available. Apply the latest Supabase migration, then refresh the portal.'}</p>) : !progressAvailable ? <p>Assign a qualification with modules to view learner progress.</p> : <div className="client-progress-groups"><p className="client-progress-method">Completion counts activities explicitly marked complete across the assigned qualification. Unrecorded activities are not counted as complete. The target is based on elapsed programme dates, not scheduled lessons or assessment results.</p>{(['On track', 'Behind', 'Not enough data'] as const).map(group => { const grouped = learnerProgress.filter(item => item.status === group); return <section key={group}><h3>{group} <span>{grouped.length}</span></h3>{grouped.length ? grouped.map(item => <div key={item.learner.learner_ref}><strong>{item.learner.name}</strong><span>{item.recorded ? `${Math.round(item.actual * 100)}% - ${item.completed}/${item.total} activities` : 'No progress records'} | {item.expected === null ? 'Programme dates missing' : `${Math.round(item.expected * 100)}% time-based target`}</span></div>) : <p>No learners</p>}</section>; })}</div>}
     </div></div>}
   </section>;
 }

@@ -20,6 +20,16 @@ async function test(){
  assert(document.querySelector('.client-module-list progress').value===.25,'Missing learners count toward cohort denominator');
  assert(document.querySelector('.client-module-list').textContent.includes('of 2'),'Unit count comes from assigned qualification');
  assert(!document.querySelector('.client-module-card').textContent.includes('Personal Development'),'No browser-active qualification leakage');
+ const day=86400000;const date=offset=>new Date(Date.now()+offset*day).toISOString().slice(0,10);
+ const dated=cohort.map(learner=>({...learner,start_date:date(-40),end_date:date(60)}));
+ const partial={...curriculum,learners:[{learner_ref:'a',name:'A',progress:{units:{'123':{activities:{'Lesson & Training Aids':true,'Formative Assessment':true,'Summative Assessment':true}},'456':{activities:{},quiz:{attempts:1},logbook:{draft:'saved'}}}}}]};
+ root.render(<ClientDashboard data={{learners:[],attendance:[]}} cohort={dated} curriculum={partial}/>);await tick();
+ document.querySelector('.client-progress-card .client-tile-link').click();await tick();
+ const groups=[...document.querySelectorAll('.client-progress-groups section')];
+ const behind=groups.find(g=>g.querySelector('h3').textContent.startsWith('Behind'));
+ assert(behind.textContent.includes('Learner A'),'38 percent is behind a 40 percent target');
+ assert(behind.textContent.includes('3/8 activities'),'Attempts and draft logbooks do not count as complete');
+ assert(groups.find(g=>g.querySelector('h3').textContent.startsWith('Not enough data')).textContent.includes('Learner B'),'Missing learner records are not classified as behind');
  root.render(<ClientDashboard data={null} cohort={[]} curriculum={{...curriculum,title:'Different client',modules:[{id:'two',name:'Second module',units:[{us:'789'}]}],learners:[]}}/>);await tick();
  assert(!document.querySelector('.client-module-card').textContent.includes('Client module A'),'Switching client removes previous modules');
  assert(document.querySelector('.client-module-card').textContent.includes('No learners have been published'),'Empty cohort not fabricated');

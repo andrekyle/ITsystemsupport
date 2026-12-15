@@ -1,4 +1,8 @@
 begin;
+-- Required by the curriculum progress lookup, including on older databases.
+alter table public.client_portal_learners
+  add column if not exists progress_refs text[] not null default '{}';
+
 create table if not exists public.client_portal_qualifications (
   tenant_id text primary key,
   source_tenant_id text not null,
@@ -45,11 +49,26 @@ begin
       and exists (select 1 from unnest(array_append(coalesce(p.progress_refs,'{}'::text[]),p.learner_ref)) ref
         where a.key = 'itss.progress.' || case when assignment.course_id = 'itss' then '' else assignment.course_id || '.' end || ref)
     where a.value ~ '^\s*\{'
-  ), units as (
-    select distinct on (s.learner_ref,u.key) s.learner_ref, u.key, u.value
+  ), unit_snapshots as (
+    select s.learner_ref, s.key as source_key, s.updated_at, u.key, u.value
     from sources s cross join lateral jsonb_each(coalesce(s.value->'units','{}'::jsonb)) u
     where exists(select 1 from jsonb_array_elements(module_list) m cross join lateral jsonb_array_elements(m->'units') cu where cu->>'us' = u.key)
-    order by s.learner_ref,u.key,s.updated_at desc nulls last,s.key
+  ), units as (
+    -- Match the provider's evidence-preserving activity merge. A newer partial
+    -- snapshot must not erase completion recorded in another saved copy.
+    select distinct on (s.learner_ref,s.key) s.learner_ref, s.key,
+      s.value || jsonb_build_object('activities', (
+        select coalesce(jsonb_object_agg(a.activity,a.completed),'{}'::jsonb)
+        from (
+          select flags.key as activity, bool_or(flags.value = 'true'::jsonb) as completed
+          from unit_snapshots other
+          cross join lateral jsonb_each(coalesce(other.value->'activities','{}'::jsonb)) flags
+          where other.learner_ref=s.learner_ref and other.key=s.key
+          group by flags.key
+        ) a
+      )) as value
+    from unit_snapshots s
+    order by s.learner_ref,s.key,s.updated_at desc nulls last,s.source_key
   ), progress as (
     select p.learner_ref,p.name,jsonb_build_object('units',coalesce(jsonb_object_agg(u.key,
       jsonb_build_object(

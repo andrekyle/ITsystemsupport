@@ -183,6 +183,7 @@ Reply with STRICT JSON matching DECK_RULES. Make 5 or more slides and every cont
 
 /** Answer-mode questions skip the report spec; kind runs skip the question ladder. Same rules, fewer tokens. */
 function buildSystemPrompt(hasQuestion: boolean, mode: string, kind: string): string {
+  if (kind === 'client-portal') return [CORE_PROMPT, `Write a concise client portal report answering the question using only the supplied client records. Return STRICT JSON: {"intro":"short summary","sections":[{"heading":"clear heading","paragraphs":["short factual paragraph"],"bullets":["optional finding"]}],"recommendations":["evidence-based next step"]}. Use 2-4 relevant sections. The application supplies exact tables and charts separately; do not invent chart data or output HTML or Markdown. Missing activity fields are not recorded, false is recorded incomplete, true is recorded complete. Attempt counts are not scores or competence. Registers only establish recorded signatures on their dates; do not infer absences, scheduled sessions, or that no registers are missing. Do not introduce other clients or private learner information.`].join('\n\n');
   if (hasQuestion && mode === "answer") return [CORE_PROMPT, SCOPE_DIRECT_RULES, ANSWER_TAIL].join("\n\n");
   if (kind === "tracker") return [CORE_PROMPT, CLINICAL_RULES, TRACKER_RULES].join("\n\n");
   if (kind === "data-analysis") return [CORE_PROMPT, CLINICAL_RULES, DATA_ANALYSIS_RULES].join("\n\n");
@@ -469,7 +470,7 @@ async function handler(req: Request): Promise<Response> {
           200
         );
       }
-      if (kind !== "tracker" && kind !== "data-analysis") {
+      if (kind !== "tracker" && kind !== "data-analysis" && kind !== 'client-portal') {
         // deck-template report: pass the cover + slides through; the client renders the fixed layout
         const slides = Array.isArray(parsed.slides)
           ? parsed.slides.filter(
