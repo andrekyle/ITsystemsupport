@@ -30,6 +30,12 @@ accounts are read-only except designated MPACT document administrators, describe
 
 ## Administration
 
+- Apply `supabase/migrations/20261215_admin_client_portal_access.sql` to let
+  verified provider Admins view all supported client portals, including HONOR
+  through its existing MPACT account scope. Admin verification requires the
+  server-managed `provider_role=Admin` metadata and a matching linked Admin
+  profile. This grants access to published portal records; existing management
+  and upload permissions remain unchanged.
 - **Disable access** blocks subsequent data and file requests. Use **Enable access**
   to restore membership. Files already downloaded cannot be recalled.
 - **Unpublish** removes client access to a document without deleting the provider's copy.

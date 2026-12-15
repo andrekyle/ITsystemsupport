@@ -130,4 +130,24 @@ try {
   await db.exec(`reset role; update public.client_portal_accounts set can_upload_documents=true, enabled=false where user_id='${mpact}'; set role authenticated;`);
   assert.equal((await db.query('select public.can_manage_mpact_documents() as allowed')).rows[0].allowed,false);
   console.log('PASS: client isolation, regional uploads, publication, cross-tenant denial, permission delegation and revocation.');
+  await db.exec('reset role');
+  await db.exec(readFileSync('supabase/migrations/20261215_admin_client_portal_access.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261215_admin_client_portal_access.sql','utf8'));
+  await db.exec(`update public.app_state set value='[{"role":"Admin","cloudUserId":"${staff}"}]' where user_id='${staff}';
+    set role authenticated; set test.uid='${staff}'; set test.admin='no';
+    set test.jwt='{"app_metadata":{"tenant_id":"investec"}}';`);
+  for (const tenant of ['investec','discovery','mpact']) {
+    assert.equal((await db.query(`select public.can_preview_client_portal('${tenant}') as allowed`)).rows[0].allowed,true);
+    assert.equal((await db.query(`select public.can_manage_client_portal('${tenant}') as allowed`)).rows[0].allowed,false);
+  }
+  assert.equal((await db.query("select public.can_preview_client_portal('unknown') as allowed")).rows[0].allowed,false);
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='discovery' and published")).rows.length,1);
+  assert.equal((await db.query("select * from storage.objects where name='discovery/other.pdf'")).rows.length,1);
+  assert.equal((await db.query("select * from public.client_portal_documents where not published")).rows.length,0);
+  await assert.rejects(db.exec("insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('discovery','denied','Denied','ITSS')"),/row-level security/);
+  await db.exec(`reset role; update auth.users set raw_app_meta_data='{"tenant_id":"investec"}' where id='${staff}'; set role authenticated;`);
+  assert.equal((await db.query("select public.can_preview_client_portal('discovery') as allowed")).rows[0].allowed,false);
+  await db.exec(`set test.uid='${client}'; set test.jwt='{"app_metadata":{"tenant_id":"investec","portal_role":"client"},"user_metadata":{"provider_role":"Admin"}}';`);
+  assert.equal((await db.query("select public.can_preview_client_portal('discovery') as allowed")).rows[0].allowed,false);
+  console.log('PASS: verified Admins can open all client portals; draft, write and client isolation restrictions remain enforced.');
 } finally { await db.close(); }
