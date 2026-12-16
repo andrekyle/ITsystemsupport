@@ -65,6 +65,44 @@ function fallbackTitle(id: string): string {
   } catch { return source.slice(0, 55) || "Untitled video"; }
 }
 
+function videoOembedUrl(id: string): string | null {
+  const source = id.startsWith("video:") ? id.slice(6) : id;
+  try {
+    const url = new URL(source);
+    if (url.hostname === "www.youtube-nocookie.com" || url.hostname === "youtube-nocookie.com") {
+      const videoId = url.pathname.split("/").filter(Boolean).pop();
+      return videoId ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}` : null;
+    }
+    if (["youtube.com", "www.youtube.com", "m.youtube.com", "vimeo.com", "www.vimeo.com", "player.vimeo.com"].includes(url.hostname)) return url.href;
+  } catch { /* Keep the source fallback when a saved link is malformed. */ }
+  return null;
+}
+
+async function fetchVideoTitle(id: string): Promise<string | null> {
+  const source = videoOembedUrl(id);
+  if (!source) return null;
+  const cacheKey = `itss.video-title.${encodeURIComponent(id)}`;
+  try {
+    const cached = localStorage.getItem(cacheKey);
+    if (cached?.trim()) return cached.trim();
+  } catch { /* Browser storage is optional. */ }
+  const endpoints = source.includes("youtube.com")
+    ? [`https://www.youtube.com/oembed?url=${encodeURIComponent(source)}&format=json`, `https://noembed.com/embed?url=${encodeURIComponent(source)}`]
+    : [`https://noembed.com/embed?url=${encodeURIComponent(source)}`];
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint);
+      if (!response.ok) continue;
+      const payload = await response.json() as { title?: unknown };
+      const title = typeof payload.title === "string" ? payload.title.trim() : "";
+      if (!title) continue;
+      try { localStorage.setItem(cacheKey, title); } catch { /* Optional cache. */ }
+      return title;
+    } catch { /* Try the next metadata provider. */ }
+  }
+  return null;
+}
+
 function learnerVideos(progress: ProgressState, titles: Record<string, string>): LearnerVideo[] {
   const rows = new Map<string, LearnerVideo>();
   const ensure = (source: string) => {
@@ -225,6 +263,7 @@ export function VideoMetrics() {
   const [view, setView] = useState<"videos" | "learners">("videos");
   const [chartMetric, setChartMetric] = useState<ChartMetric>("watch");
   const [selectedId, setSelectedId] = useState("");
+  const [resolvedTitles, setResolvedTitles] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let alive = true;
@@ -241,9 +280,22 @@ export function VideoMetrics() {
   const activity = useMemo(() => learners.map(learner => ({
     learner,
     progress: bestProgress(learner, cloud),
-    videos: learnerVideos(bestProgress(learner, cloud), titles),
+    videos: learnerVideos(bestProgress(learner, cloud), { ...titles, ...resolvedTitles }),
     docs: bestPoeDocs(learner, cloud),
-  })), [learners, cloud, titles]);
+  })), [learners, cloud, titles, resolvedTitles]);
+  const videoIds = useMemo(() => activity.flatMap(entry => entry.videos.map(video => video.id)).filter((id, index, all) => all.indexOf(id) === index).join("|"), [activity]);
+  useEffect(() => {
+    const ids = videoIds.split("|").filter(id => id && !titles[id] && !resolvedTitles[id]);
+    if (!ids.length) return;
+    let alive = true;
+    void Promise.all(ids.map(async id => [id, await fetchVideoTitle(id)] as const)).then(results => {
+      if (!alive) return;
+      const next: Record<string, string> = {};
+      for (const [id, title] of results) if (title) next[id] = title;
+      if (Object.keys(next).length) setResolvedTitles(current => ({ ...current, ...next }));
+    });
+    return () => { alive = false; };
+  }, [videoIds, titles, resolvedTitles]);
   const videos = useMemo(() => {
     const map = new Map<string, VideoRow & { people: Set<string> }>();
     for (const entry of activity) for (const video of entry.videos) {
