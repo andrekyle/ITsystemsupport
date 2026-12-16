@@ -1111,7 +1111,7 @@ export function AttendancePage({
               />
             </div>
             {staff && savedDates.length > 0 && (
-              <label className="att-date-control">
+              <label className="att-saved-register-control">
                 <span>Saved registers</span>
                 <select
                   aria-label="Open a saved register"

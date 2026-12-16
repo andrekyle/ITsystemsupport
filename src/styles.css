@@ -21515,6 +21515,37 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 }
 .attendance-page .att-menu-items > .att-date-control,
 .attendance-page .att-menu-items > .att-saved-dates { width: 38px; min-width: 38px; }
+.attendance-page .att-menu-items > .att-saved-register-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  padding-inline: 6px;
+  box-sizing: border-box;
+}
+.attendance-page .att-saved-register-control > span {
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.attendance-page .att-saved-register-control > select {
+  box-sizing: border-box;
+  width: 190px;
+  max-width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: normal;
+}
 .attendance-page .att-menu-items .btn,
 .attendance-page .att-menu-items .dtp-btn,
 .attendance-page .att-menu-items .nice-select-btn,
