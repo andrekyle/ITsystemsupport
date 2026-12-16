@@ -18,6 +18,7 @@ import { Icon } from "../icons";
 import { ConfirmModal } from "../components/Modal";
 import { FitSheet } from "../components/FitSheet";
 import { DateTimePicker } from "../components/DateTimePicker";
+import { Select } from "../components/Select";
 import { DocumentSignature } from "../components/DocumentSignature";
 import { saveAttendanceRow } from "../lib/saveAttendanceRow";
 import { flushKey, flushValue, hasPendingCloudWrite, writeFromCloud } from "../lib/sync";
@@ -1111,21 +1112,21 @@ export function AttendancePage({
               />
             </div>
             {staff && savedDates.length > 0 && (
-              <label className="att-saved-register-control">
-                <span>Saved registers</span>
-                <select
-                  aria-label="Open a saved register"
+              <div className="att-saved-register-control">
+                <label htmlFor="att-saved-register">Saved registers</label>
+                <Select
+                  id="att-saved-register"
+                  className="att-register-select"
+                  ariaLabel="Open a saved register"
+                  placeholder="Select a saved date"
                   value={savedDates.includes(dateIso) ? dateIso : ""}
-                  onChange={(event) => event.target.value && setDateIso(event.target.value)}
-                >
-                  <option value="" disabled>Select a saved date</option>
-                  {savedDates.map((date) => (
-                    <option key={date} value={date}>
-                      {new Date(`${date}T12:00:00`).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" })}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={setDateIso}
+                  options={savedDates.map((date) => ({
+                    value: date,
+                    label: new Date(`${date}T12:00:00`).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }),
+                  }))}
+                />
+              </div>
             )}
             <button className="btn ghost sm" aria-label="Refresh register" data-tooltip="Refresh register" disabled={refreshing || signing} onClick={() => void refresh()}>
               <Icon name="refresh" size={15} /> {refreshing ? "Refreshing…" : "Refresh"}
