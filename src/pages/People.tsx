@@ -1,5 +1,4 @@
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
-import { CourseEnrolment } from "../components/CourseEnrolment";
 import "./users-directory.css";
 import { rememberDeletedProfiles } from '../lib/deletedProfiles';
 import { getCourses } from "../data/courses";
@@ -837,15 +836,11 @@ export function StudentsPage({
       <h1 className="page-title">
         {isSuper ? "Users" : isPrivileged ? "Students" : "Enrolled Learners"}
       </h1>
-      <p className="page-sub">
-        {isSuper
-          ? "All accounts on this device and in the cloud — select a user to view their profile, update their details, reset their password or remove the account."
-          : isPrivileged
-            ? "All learner profiles on this device and in the cloud — select a student to view their enrolment information and uploaded documents."
-            : "Everyone enrolled on this learnership. Personal contact details are kept private."}
-      </p>
-
-      {isSuper && <CourseEnrolment candidates={all} onSaved={refresh} />}
+      {!isSuper && <p className="page-sub">
+        {isPrivileged
+          ? "All learner profiles on this device and in the cloud — select a student to view their enrolment information and uploaded documents."
+          : "Everyone enrolled on this learnership. Personal contact details are kept private."}
+      </p>}
       <div className="people-tabs-page">
       <div className="tabs" role="tablist" aria-label="People sections">
         {peopleTabs.map((tab, index) => (
