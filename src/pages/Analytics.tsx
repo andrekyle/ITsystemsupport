@@ -276,7 +276,7 @@ export function AnalyticsPage({ profile, navigate }: { profile: Profile; navigat
     <button
       key={key}
       className={`sort-chip${sort === key ? " active" : ""}`}
-      title={
+      data-app-tooltip={
         sort === key
           ? `Sorted by ${SORT_LABELS[key].toLowerCase()} — click to reverse the order`
           : `Sort the table by ${SORT_LABELS[key].toLowerCase()}`
@@ -449,7 +449,7 @@ export function AnalyticsPage({ profile, navigate }: { profile: Profile; navigat
                     <button
                       type="button"
                       className="cell-person cell-person-link"
-                      title={`View ${r.profile.name}'s profile`}
+                      data-app-tooltip={`View ${r.profile.name}'s profile`}
                       onClick={() => navigate({ page: "students", studentId: r.profile.id })}
                     >
                       <Avatar profile={r.profile} size={22} />
@@ -495,7 +495,7 @@ export function AnalyticsPage({ profile, navigate }: { profile: Profile; navigat
                   </td>
                   <td>
                     {r.atRisk ? (
-                      <span className="status-chip bad" title={r.riskReasons.join(", ")}>
+                      <span className="status-chip bad" data-app-tooltip={r.riskReasons.join(", ")}>
                         At risk
                       </span>
                     ) : (

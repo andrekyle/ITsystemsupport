@@ -67,7 +67,7 @@ function ChecklistRows({
                   className={`lb-markbtn${on ? " on" : ""}`}
                   onClick={() => (editable && onEdit ? onEdit((list) => { list[i].marks[ci] = !def; }) : onChange(key, !on))}
                   aria-pressed={on}
-                  title={editable ? (on ? "Default: marked — click to clear" : "Default: not marked — click to mark") : on ? "Remove mark" : "Mark"}
+                  data-app-tooltip={editable ? (on ? "Default: marked — click to clear" : "Default: not marked — click to mark") : on ? "Remove mark" : "Mark"}
                 >
                   <Icon name={on ? "checkCircle" : "circle"} size={15} />
                 </button>
@@ -347,7 +347,7 @@ export function Logbook({ spec, values, onChange, editable = false, onSpecChange
                         className="btn solid sm"
                         disabled={uploadPct !== null}
                         onClick={() => void saveReport()}
-                        title="Save this report to your logbook"
+                        data-app-tooltip="Save this report to your logbook"
                       >
                         <Icon name="checkCircle" size={14} />
                         {uploadPct !== null ? `Saving… ${uploadPct}%` : "Save report"}
@@ -367,7 +367,7 @@ export function Logbook({ spec, values, onChange, editable = false, onSpecChange
                         type="button"
                         className="btn ghost"
                         onClick={() => void downloadDoc(projectDoc)}
-                        title="Download your uploaded report"
+                        data-app-tooltip="Download your uploaded report"
                       >
                         <Icon name="document" size={14} />
                         {projectDoc.name}
@@ -386,7 +386,7 @@ export function Logbook({ spec, values, onChange, editable = false, onSpecChange
                         type="button"
                         className="btn"
                         onClick={() => fileRef.current?.click()}
-                        title="Choose a new file to replace this one — you'll press Save to confirm"
+                        data-app-tooltip="Choose a new file to replace this one — you'll press Save to confirm"
                       >
                         <Icon name="folder" size={15} />
                         Replace report
@@ -395,7 +395,7 @@ export function Logbook({ spec, values, onChange, editable = false, onSpecChange
                         type="button"
                         className="btn ghost"
                         onClick={() => setConfirmRemove(true)}
-                        title="Remove this report from your logbook"
+                        data-app-tooltip="Remove this report from your logbook"
                       >
                         <Icon name="close" size={14} />
                         Remove

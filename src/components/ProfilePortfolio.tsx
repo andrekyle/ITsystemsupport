@@ -114,9 +114,9 @@ export function ProfilePortfolio({
               {entry.description && <p className="profile-content-description">{entry.description}</p>}
               {entry.url && <a href={entry.url} target="_blank" rel="noopener noreferrer">View resource <Icon name="chevronRight" size={13} /></a>}
               <div className="profile-content-actions">
-                <button className="icon-btn" type="button" title="Edit entry" aria-label={`Edit ${entry.title}`}
+                <button className="icon-btn" type="button" data-app-tooltip="Edit entry" aria-label={`Edit ${entry.title}`}
                   onClick={() => { setDraft({ ...entry }); setAdding(true); }}><Icon name="pencil" size={18} /></button>
-                <button className="icon-btn danger-text" type="button" title="Remove entry" aria-label={`Remove ${entry.title}`}
+                <button className="icon-btn danger-text" type="button" data-app-tooltip="Remove entry" aria-label={`Remove ${entry.title}`}
                   onClick={() => setRemoving(entry)}><Icon name="trash" size={18} /></button>
               </div>
             </article>
@@ -173,7 +173,7 @@ export function ProfilePortfolio({
               </label>
               <label className="field">Resource link (optional)
                 <input type="url" placeholder="https://" value={draft.url}
-                  pattern="https?://.+" title="Use a full http:// or https:// link."
+                  pattern="https?://.+" data-app-tooltip="Use a full http:// or https:// link."
                   onChange={event => setDraft({ ...draft, url: event.target.value })} />
               </label>
             </form>

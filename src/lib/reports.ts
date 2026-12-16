@@ -47,12 +47,6 @@ export interface ReportKind {
 
 export const REPORT_KINDS: ReportKind[] = [
   {
-    id: "data-analysis",
-    name: "Programme data analysis report",
-    desc: "A graph-rich programme analysis: learner completion, attendance, assessment performance, evidence, credits, module competence, unit status and risk, with a colourful Microsoft-style palette.",
-    icon: "chart",
-  },
-  {
     id: "progress",
     name: "Learnership progress report",
     desc: "The monthly sponsor deck — cover, headline numbers, signed attendance, delivery, assessment results, evidence readiness, cohort position and recommendations.",

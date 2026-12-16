@@ -39,7 +39,7 @@ export function PasswordInput({
         type="button"
         className="pw-toggle"
         onClick={() => setVisible((v) => !v)}
-        title={visible ? "Hide password" : "Show password"}
+        data-app-tooltip={visible ? "Hide password" : "Show password"}
         aria-label={visible ? "Hide password" : "Show password"}
       >
         <Icon name={visible ? "eyeOff" : "eye"} size={17} />

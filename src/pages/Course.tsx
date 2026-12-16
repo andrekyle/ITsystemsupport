@@ -1157,7 +1157,7 @@ function explainCheck(
 /** Two green ticks — shown after a correct answer (each point is worth 2 marks). */
 function DoubleTick() {
   return (
-    <span className="exq-ticks" title="2 marks">
+    <span className="exq-ticks" data-app-tooltip="2 marks">
       <Icon name="check" size={15} />
       <Icon name="check" size={15} />
     </span>
@@ -1242,7 +1242,7 @@ export function MarkedAnswer({
               {tail}
               {earned && <DoubleTick />}
               {showX && (
-                <span className="exq-x" title="No marks for this line" aria-label="No marks">
+                <span className="exq-x" data-app-tooltip="No marks for this line" aria-label="No marks">
                   <Icon name="close" size={14} />
                 </span>
               )}
@@ -1559,7 +1559,7 @@ export function ExerciseQuestion({
                                 key={s}
                                 type="button"
                                 className="spell-fix"
-                                title={`Replace “${m.word}” with “${s}”`}
+                                data-app-tooltip={`Replace “${m.word}” with “${s}”`}
                                 onClick={() => {
                                   const re = new RegExp(
                                     `\\b${m.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
@@ -1585,7 +1585,7 @@ export function ExerciseQuestion({
                         <button
                           type="button"
                           className="spell-ignore"
-                          title={`Treat “${m.word}” as correctly spelled`}
+                          data-app-tooltip={`Treat “${m.word}” as correctly spelled`}
                           onClick={() => setIgnoredWords((w) => [...w, m.word])}
                         >
                           Ignore
@@ -1655,7 +1655,7 @@ export function ExerciseQuestion({
               {!canReveal && (
                 <span
                   className="exq-checks-note"
-                  title={`Each question allows ${EXQ_MAX_CHECKS} checks — make your answer as complete as you can before checking`}
+                  data-app-tooltip={`Each question allows ${EXQ_MAX_CHECKS} checks — make your answer as complete as you can before checking`}
                 >
                   {tries === 0
                     ? `You can check your answer ${EXQ_MAX_CHECKS} times.`
@@ -1717,7 +1717,7 @@ export function ExerciseQuestion({
           <span className="exq-ok-text">
             Correct — {effectiveResult?.marks ?? 0} of {effectiveResult?.maxMarks ?? availableMarks} marks.
             <DoubleTick />
-            <span className="exq-reviewed" title="OpenAI reviewed each key idea for meaning">
+            <span className="exq-reviewed" data-app-tooltip="OpenAI reviewed each key idea for meaning">
               · Meaning checked by OpenAI
             </span>
           </span>
@@ -1726,7 +1726,7 @@ export function ExerciseQuestion({
               type="button"
               className="btn ghost sm"
               style={{ marginLeft: "auto" }}
-              title="Improve your answer to earn more marks"
+              data-app-tooltip="Improve your answer to earn more marks"
               onClick={() => {
                 setEditingAnswer(true);
                 setResult(null);
@@ -1933,7 +1933,7 @@ export function CoursePage({
           href={`https://allqs.saqa.org.za/showQualification.php?id=${COURSE_META.saqaId}`}
           target="_blank"
           rel="noopener noreferrer"
-          title="View the registered qualification on SAQA"
+          data-app-tooltip="View the registered qualification on SAQA"
         >
           <span className="ico">
             <Icon name="certificate" size={15} />
@@ -1993,7 +1993,7 @@ export function CoursePage({
               onClick={() => { if (!inline.editing) navigate({ page: "module", moduleId: m.id }); }}
             >
               <div className="module-banner-container">
-              {inline.editing ? <label className={`module-hero module-image-live${m.image ? "" : " module-image-empty"}`} title="Click to upload a banner image">
+              {inline.editing ? <label className={`module-hero module-image-live${m.image ? "" : " module-image-empty"}`} data-app-tooltip="Click to upload a banner image">
                 {m.image ? <img src={m.image} alt={`Module ${i + 1} banner`} /> : <span>Upload banner image</span>}
                 <span className="module-image-hint"><Icon name="upload" size={16} />{m.image ? "Replace image" : "Upload image"}</span>
                 <input type="file" className="module-image-input" aria-label={`Upload Module ${i + 1} banner image`} accept="image/png,image/jpeg,image/webp" disabled={inline.busy}
@@ -4180,7 +4180,7 @@ function UnitPageContent({
                 download="HWSW2-Illustrated-Slide-Deck.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Download the full slide deck as a PDF (image only, one slide per page)"
+                data-app-tooltip="Download the full slide deck as a PDF (image only, one slide per page)"
               >
                 <Icon name="download" size={16} />
                 Download slide deck (PDF)
@@ -4272,14 +4272,14 @@ function UnitPageContent({
               <div className="fig-edit" style={{ position: "static", maxWidth: "100%" }} onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
-                  title="Move earlier in this section"
+                  data-app-tooltip="Move earlier in this section"
                   onClick={() => editMoveFig(si, allFigIds, fig.id, -1)}
                 >
                   <Icon name="chevronLeft" size={13} />
                 </button>
                 <button
                   type="button"
-                  title="Move later in this section"
+                  data-app-tooltip="Move later in this section"
                   onClick={() => editMoveFig(si, allFigIds, fig.id, 1)}
                 >
                   <Icon name="chevronRight" size={13} />
@@ -4287,7 +4287,7 @@ function UnitPageContent({
                 <span className="fig-edit-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  title="Show more of the top (move picture down)"
+                  data-app-tooltip="Show more of the top (move picture down)"
                   onClick={() => editSetOffsetY(fig.id, offsetYOf(fig.id) - 10)}
                 >
                   <Icon name="chevronUp" size={13} />
@@ -4295,7 +4295,7 @@ function UnitPageContent({
                 <span className="fig-edit-scale">{offsetYOf(fig.id)}%</span>
                 <button
                   type="button"
-                  title="Show more of the bottom (move picture up)"
+                  data-app-tooltip="Show more of the bottom (move picture up)"
                   onClick={() => editSetOffsetY(fig.id, offsetYOf(fig.id) + 10)}
                 >
                   <Icon name="chevronDown" size={13} />
@@ -4303,7 +4303,7 @@ function UnitPageContent({
                 <span className="fig-edit-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  title="Shrink"
+                  data-app-tooltip="Shrink"
                   onClick={() => editSetScale(fig.id, scaleOf(fig.id) - 0.1)}
                 >
                   −
@@ -4311,7 +4311,7 @@ function UnitPageContent({
                 <span className="fig-edit-scale">{Math.round(scaleOf(fig.id) * 100)}%</span>
                 <button
                   type="button"
-                  title="Enlarge"
+                  data-app-tooltip="Enlarge"
                   onClick={() => editSetScale(fig.id, scaleOf(fig.id) + 0.1)}
                 >
                   +
@@ -4403,7 +4403,7 @@ function UnitPageContent({
                           <button
                             type="button"
                             className="hero-tool"
-                            title="Upload a different picture for this section"
+                            data-app-tooltip="Upload a different picture for this section"
                             onClick={() => {
                               pendingFigId.current = heroFig.id;
                               figFileRef.current?.click();
@@ -4413,13 +4413,13 @@ function UnitPageContent({
                             Replace picture
                           </button>
                           <button type="button" className="hero-tool" disabled={copyingFigure || figUploading}
-                            title="Copy this picture so you can paste it onto another slide"
+                            data-app-tooltip="Copy this picture so you can paste it onto another slide"
                             onClick={() => void copySlideFigure(src)}>
                             <Icon name="copy" size={13} />
                             {copyingFigure ? "Copying..." : "Copy image"}
                           </button>
                           <button type="button" className="hero-tool" disabled={!copiedFigure || figUploading}
-                            title="Paste the copied picture onto this slide"
+                            data-app-tooltip="Paste the copied picture onto this slide"
                             onClick={() => void pasteSlideFigure(heroFig.id)}>
                             <Icon name="clipboard" size={13} />
                             Paste image
@@ -4428,7 +4428,7 @@ function UnitPageContent({
                             <button
                               type="button"
                               className="hero-tool"
-                              title={FIGURE_DEFAULTS[heroFig.id] ? "Remove the uploaded picture (revert to the built-in one)" : "Remove the uploaded picture"}
+                              data-app-tooltip={FIGURE_DEFAULTS[heroFig.id] ? "Remove the uploaded picture (revert to the built-in one)" : "Remove the uploaded picture"}
                               onClick={() => removeFigure(heroFig.id)}
                             >
                               <Icon name="close" size={13} />
@@ -4485,7 +4485,7 @@ function UnitPageContent({
                       type="button"
                       className={`btn ghost lesson-quiz-reveal${showAnswers ? " on" : ""}`}
                       onClick={() => setShowAnswers((v) => !v)}
-                      title="Staff only"
+                      data-app-tooltip="Staff only"
                     >
                       <Icon name={showAnswers ? "eyeOff" : "eye"} size={14} />
                       {showAnswers ? "Hide answers" : "Show answers"}
@@ -4493,7 +4493,7 @@ function UnitPageContent({
                   )}
                   {editMode && isSuperUser && generatedQuiz && (
                     <EditingTools active title={`Slide ${position + 1}: generated quiz`}>
-                    <button type="button" className="btn ghost lesson-quiz-reveal" onClick={() => editDeleteGeneratedQuiz(si)} title="Delete the entire generated quiz">
+                    <button type="button" className="btn ghost lesson-quiz-reveal" onClick={() => editDeleteGeneratedQuiz(si)} data-app-tooltip="Delete the entire generated quiz">
                       <Icon name="trash" size={14} /> Delete quiz
                     </button>
                     </EditingTools>
@@ -4938,7 +4938,7 @@ function UnitPageContent({
                             <button
                               type="button"
                               className="lesson-card-img"
-                              title="Click to enlarge"
+                              data-app-tooltip="Click to enlarge"
                               onClick={() =>
                                 setLightbox({ items: [{ src: cardFigSrc, caption: cardTitle }], index: 0 })
                               }
@@ -4950,7 +4950,7 @@ function UnitPageContent({
                                 <button
                                   type="button"
                                   className="hero-tool"
-                                  title="Upload a different picture"
+                                  data-app-tooltip="Upload a different picture"
                                   onClick={() => {
                                     pendingFigId.current = c.figId!;
                                     figFileRef.current?.click();
@@ -4962,7 +4962,7 @@ function UnitPageContent({
                                   <button
                                     type="button"
                                     className="hero-tool"
-                                    title="Remove the uploaded picture"
+                                    data-app-tooltip="Remove the uploaded picture"
                                     onClick={() => removeFigure(c.figId!)}
                                   >
                                     <Icon name="close" size={13} />
@@ -5156,7 +5156,7 @@ function UnitPageContent({
                               type="button"
                               className="fig-open"
                               onClick={() => !editable && openLightboxFor({ id: f.id, caption: cap })}
-                              title={editable ? "Editing" : "Click to enlarge"}
+                              data-app-tooltip={editable ? "Editing" : "Click to enlarge"}
                             >
                               <img src={up.image} alt={cap} loading={figurePriorityIds.includes(f.id) ? "eager" : "lazy"} decoding="async" fetchPriority={figurePriorityIds.includes(f.id) ? "high" : "auto"} onError={event => retryBrokenFigure(event.currentTarget, f.id)} onLoad={event => clearFigureRetry(event.currentTarget, f.id)} style={imgStyle} />
                             </button>
@@ -5166,7 +5166,7 @@ function UnitPageContent({
                               <button
                                 type="button"
                                 className="fig-remove"
-                                title="Remove this picture"
+                                data-app-tooltip="Remove this picture"
                                 onClick={() => removeFigure(f.id)}
                               >
                                 <Icon name="close" size={13} />
@@ -5182,7 +5182,7 @@ function UnitPageContent({
                               type="button"
                               className="fig-open"
                               onClick={() => !editable && openLightboxFor({ id: f.id, caption: cap })}
-                              title={editable ? "Editing" : "Click to enlarge"}
+                              data-app-tooltip={editable ? "Editing" : "Click to enlarge"}
                             >
                               <img src={def.src} alt={cap} loading={figurePriorityIds.includes(f.id) ? "eager" : "lazy"} decoding="async" fetchPriority={figurePriorityIds.includes(f.id) ? "high" : "auto"} onError={event => retryBrokenFigure(event.currentTarget, f.id)} onLoad={event => clearFigureRetry(event.currentTarget, f.id)} style={imgStyle} />
                             </button>
@@ -5192,7 +5192,7 @@ function UnitPageContent({
                                 href={def.sourceUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                title={`${def.author} · ${def.license} · Wikimedia Commons`}
+                                data-app-tooltip={`${def.author} · ${def.license} · Wikimedia Commons`}
                               >
                                 {def.license}
                               </a>
@@ -5202,7 +5202,7 @@ function UnitPageContent({
                               <button
                                 type="button"
                                 className="fig-remove"
-                                title="Replace with your own picture"
+                                data-app-tooltip="Replace with your own picture"
                                 onClick={() => {
                                   pendingFigId.current = f.id;
                                   figFileRef.current?.click();
@@ -5302,7 +5302,7 @@ function UnitPageContent({
                     aria-label="Lesson section progress" aria-valuemin={0} aria-valuemax={100}
                     aria-valuenow={Math.round(((position + 1) / total) * 100)}
                     aria-valuetext={`Section ${position + 1} of ${total}`}
-                    title={`Section ${position + 1} of ${total}: ${plainSlideText(secHeading)}`}>
+                    data-app-tooltip={`Section ${position + 1} of ${total}: ${plainSlideText(secHeading)}`}>
                     <Ring value={(position + 1) / total} size={48} stroke={4} showLabel />
                   </span>
                   {isSuperUser && !slideEditOpen && !editable && lessonSaveStatus === "saved" && (
@@ -5314,7 +5314,7 @@ function UnitPageContent({
                       className="btn ghost sm"
                       disabled={isFirst}
                       onClick={() => go(visibleLessonIndices[position - 1])}
-                      title="Previous section"
+                      data-app-tooltip="Previous section"
                     >
                       <Icon name="chevronLeft" size={14} />
                       Previous
@@ -5324,7 +5324,7 @@ function UnitPageContent({
                       className="btn ghost sm"
                       disabled={isLast}
                       onClick={() => { if (!isLast) go(visibleLessonIndices[position + 1]); }}
-                      title={
+                      data-app-tooltip={
                         isLast
                           ? "This is the last section"
                           : "Next section"
@@ -5401,13 +5401,13 @@ function UnitPageContent({
                     <>
                       {editMode && <>
                           <button type="button" className="btn ghost sm slide-tool-action" onClick={() => openPasteEditor(si)}
-                            title="Replace this slide's text with pasted paragraphs">
+                            data-app-tooltip="Replace this slide's text with pasted paragraphs">
                             <Icon name="pencil" size={13} />Replace slide text
                           </button>
                           <button type="button" className="btn ghost sm slide-tool-action proofread-action"
                             disabled={proofreadingSlide !== null || savingLesson}
                             onClick={() => void proofreadLessonSlide(si)}
-                            title="Use AI to correct spelling and grammar on this slide">
+                            data-app-tooltip="Use AI to correct spelling and grammar on this slide">
                             <Icon name="sparkles" size={13} />{proofreadingSlide === si ? "AI is proofreading..." : "AI fix spelling & grammar"}
                           </button>
                           {proofreadStatus === "done" && <p role="status">AI proofreading complete. Review the changes, then save to cloud.</p>}
@@ -5417,13 +5417,13 @@ function UnitPageContent({
                             <button type="button" className="btn ghost sm slide-tool-action"
                               disabled={addingSlide || savingLesson || deletingSlide}
                               onClick={() => void addBuiltLessonSlide(si)}
-                              title="Insert a blank slide after this slide">
+                              data-app-tooltip="Insert a blank slide after this slide">
                               <Icon name="editSquare" size={13} />{addingSlide ? "Adding slide..." : "Add slide after this"}
                             </button>
                             <p className="editing-tool-description">To split a slide, place the cursor in its text. Everything after the cursor moves to a new slide.</p>
                             <button type="button" className="btn ghost sm slide-tool-action" onMouseDown={event => event.preventDefault()}
                               disabled={!!inlineUnit || savingLesson || deletingSlide}
-                              title={inlineUnit ? "Save the inline draft before splitting slides" : undefined}
+                              data-app-tooltip={inlineUnit ? "Save the inline draft before splitting slides" : undefined}
                               onClick={() => void splitBuiltLessonAtCursor(si).catch(error => setLessonSplitError(error instanceof Error ? error.message : "The slide could not be split. Please retry."))}>
                               <Icon name="chevronRight" size={13} />Split slide at cursor
                             </button>
@@ -5438,7 +5438,7 @@ function UnitPageContent({
                       {isSuperUser && editMode && (
                         <EditingTools active={slideEditOpen || editable} title="Slide quiz settings" order={40} defaultOpen={false}
                           description="These questions assess the slide text. Video questions are configured separately under Videos and questions.">
-                          <label className="slide-quiz-count" title="Number of questions to generate">
+                          <label className="slide-quiz-count" data-app-tooltip="Number of questions to generate">
                             Questions
                             <Select
                               ariaLabel="Number of quiz questions"
@@ -5449,7 +5449,7 @@ function UnitPageContent({
                               onChange={(value) => setQuizQuestionCount(Number(value))}
                             />
                           </label>
-                          <label className="slide-quiz-count" title="How many times a learner may redo every slide quiz in this unit after the first check">
+                          <label className="slide-quiz-count" data-app-tooltip="How many times a learner may redo every slide quiz in this unit after the first check">
                             Retakes (all quizzes)
                             <Select
                               ariaLabel="Allowed retakes for all slide quizzes"
@@ -5459,11 +5459,11 @@ function UnitPageContent({
                               onChange={(value) => editAllQuizRetries(value === "unlimited" ? null : Number(value))}
                             />
                           </label>
-                          <button type="button" className="btn ghost sm" onClick={() => void generateSlideQuiz(si)} disabled={generatingQuiz === si} title={`Use OpenAI to generate ${quizQuestionCount} questions from this slide`}>
+                          <button type="button" className="btn ghost sm" onClick={() => void generateSlideQuiz(si)} disabled={generatingQuiz === si} data-app-tooltip={`Use OpenAI to generate ${quizQuestionCount} questions from this slide`}>
                             <Icon name="clipboard" size={13} />
                             {generatingQuiz === si ? "Generating quiz…" : "Generate quiz"}
                           </button>
-                          <button type="button" className="btn ghost sm" onClick={() => void generateQuizzesForEverySlide()} disabled={!!generatingAllQuizzes || generatingQuiz !== null} title="Generate a quiz for every lesson slide">
+                          <button type="button" className="btn ghost sm" onClick={() => void generateQuizzesForEverySlide()} disabled={!!generatingAllQuizzes || generatingQuiz !== null} data-app-tooltip="Generate a quiz for every lesson slide">
                             <Icon name="clipboard" size={13} />
                             {generatingAllQuizzes ? `Adding quizzes… ${generatingAllQuizzes.done}/${generatingAllQuizzes.total}` : "Add quiz to every slide"}
                           </button>
@@ -5478,7 +5478,7 @@ function UnitPageContent({
                             type="button"
                             className="btn ghost sm"
                             onClick={() => editResetSection(si, allFigIds)}
-                            title="Discard my edits on this section"
+                            data-app-tooltip="Discard my edits on this section"
                           >
                             Reset section edits
                           </button>
@@ -5523,7 +5523,7 @@ function UnitPageContent({
                   ); })}
                 </span>
                 <button className="btn" onClick={() => { if (!isLast) go(visibleLessonIndices[position + 1]); }} disabled={isLast}
-                  title={isLast ? "This is the last section" : undefined}>
+                  data-app-tooltip={isLast ? "This is the last section" : undefined}>
                   Next
                   <Icon name="chevronRight" size={16} />
                 </button>
@@ -5575,7 +5575,7 @@ function UnitPageContent({
                         type="button"
                         className="lesson-slide-figure"
                         onClick={() => openLightboxFor({ id: heroFig.id, caption: slideCap })}
-                        title="Click to enlarge"
+                        data-app-tooltip="Click to enlarge"
                       >
                         <img src={src} alt={slideCap} onError={event => retryBrokenFigure(event.currentTarget, heroFig.id)} onLoad={event => clearFigureRetry(event.currentTarget, heroFig.id)} />
                         <span className="lesson-slide-zoom" aria-hidden="true">
@@ -5588,7 +5588,7 @@ function UnitPageContent({
                           <button
                             type="button"
                             className="hero-tool"
-                            title="Upload a different picture for this slide"
+                            data-app-tooltip="Upload a different picture for this slide"
                             onClick={() => {
                               pendingFigId.current = heroFig.id;
                               figFileRef.current?.click();
@@ -5601,7 +5601,7 @@ function UnitPageContent({
                             <button
                               type="button"
                               className="hero-tool"
-                              title={def ? "Remove the uploaded picture (revert to the built-in one)" : "Remove the uploaded picture"}
+                              data-app-tooltip={def ? "Remove the uploaded picture (revert to the built-in one)" : "Remove the uploaded picture"}
                               onClick={() => removeFigure(heroFig.id)}
                             >
                               <Icon name="close" size={13} />
@@ -5715,7 +5715,7 @@ function UnitPageContent({
                 download="Music-Piracy.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Music Piracy — a learner reader on music, software and online piracy (PDF)"
+                data-app-tooltip="Music Piracy — a learner reader on music, software and online piracy (PDF)"
               >
                 <Icon name="download" size={16} />
                 Music Piracy (PDF)
@@ -5776,7 +5776,7 @@ function UnitPageContent({
                             setZipping(false);
                           }
                         }}
-                        title="Download every note for this unit as one ZIP file"
+                        data-app-tooltip="Download every note for this unit as one ZIP file"
                       >
                         <Icon name="download" size={15} />
                         {zipping ? "Preparing ZIP…" : `Download all (${all.length})`}
@@ -5845,7 +5845,7 @@ function UnitPageContent({
                         setDragId(null);
                       }}
                     >
-                      <span className="notes-grip" title="Drag to reorder">
+                      <span className="notes-grip" data-app-tooltip="Drag to reorder">
                         <Icon name="menu" size={13} />
                       </span>
                       {editNoteId === n.id ? (
@@ -5923,7 +5923,7 @@ function UnitPageContent({
                           {(n.mine || (n.shared ? isPrivileged : true)) && (
                             <button
                               className="notes-action"
-                              title="Rename note"
+                              data-app-tooltip="Rename note"
                               onClick={() => {
                                 setEditNoteId(n.id);
                                 setEditTitle(n.title);
@@ -5935,7 +5935,7 @@ function UnitPageContent({
                           {(n.mine || (n.shared && isPrivileged)) && (
                             <button
                               className="notes-action danger"
-                              title="Delete note"
+                              data-app-tooltip="Delete note"
                               onClick={() => {
                                 if (n.shared) removeSharedNote(n.id);
                                 else removeNote(n.id);
@@ -5958,7 +5958,7 @@ function UnitPageContent({
                         className="btn ghost sm"
                         href={active.image}
                         download={noteFileName(active.title, active.image)}
-                        title="Save this note to your device"
+                        data-app-tooltip="Save this note to your device"
                       >
                         <Icon name="download" size={15} />
                         Download
@@ -6035,7 +6035,7 @@ function UnitPageContent({
                 <span className="ex-title">{unitText(ex.title, (d, v) => { d[kind]![index].title = v; }, "Activity title")}</span>
                 <span className="ex-meta">
                   {hasChecks && (
-                    <span className="ex-marks-inline" title={`${exTotalMarks} marks available in total`}>
+                    <span className="ex-marks-inline" data-app-tooltip={`${exTotalMarks} marks available in total`}>
                       <span className="ex-full">Marks available: {exTotalMarks}</span>
                       <span className="ex-short">/{exTotalMarks}</span>
                     </span>
@@ -6059,7 +6059,7 @@ function UnitPageContent({
                 </span>
               </summary>
               <div className="saqa-body">
-                {builtUnit && isSuperUser && <CourseEditingTools active={!!activityEditor || !!inlineUnit} title={`Activity: ${ex.title}`}><div className="activity-edit-bar"><button type="button" className="activity-remove-icon" aria-label="Remove activity" title="Remove activity" disabled={!!activityEditor} onClick={() => setTableConfirm({ title: "Remove activity?", message: <>Remove <strong>“{ex.title}”</strong>? This cannot be undone.</>, confirmLabel: "Remove activity", action: () => void removeBuiltActivity(kind, index) })}><Icon name="trash" size={15} /></button></div></CourseEditingTools>}
+                {builtUnit && isSuperUser && <CourseEditingTools active={!!activityEditor || !!inlineUnit} title={`Activity: ${ex.title}`}><div className="activity-edit-bar"><button type="button" className="activity-remove-icon" aria-label="Remove activity" data-app-tooltip="Remove activity" disabled={!!activityEditor} onClick={() => setTableConfirm({ title: "Remove activity?", message: <>Remove <strong>“{ex.title}”</strong>? This cannot be undone.</>, confirmLabel: "Remove activity", action: () => void removeBuiltActivity(kind, index) })}><Icon name="trash" size={15} /></button></div></CourseEditingTools>}
                 <p className="lesson-p" style={{ marginTop: 10 }}>
                   {inlineUnit ? unitText(ex.task, (d, v) => { d[kind]![index].task = v; }, "Activity instructions") : <Gloss text={ex.task} />}
                 </p>
@@ -6344,7 +6344,7 @@ function UnitPageContent({
                   type="button"
                   className="btn ghost sm"
                   disabled={savingLesson}
-                  title="Discard all inline logbook edits and show the original structure"
+                  data-app-tooltip="Discard all inline logbook edits and show the original structure"
                   onClick={() => setTableConfirm({ title: "Reset logbook?", message: "Discard every inline edit to this logbook and restore the original structure?", confirmLabel: "Reset logbook", action: () => editSetLogbook(null) })}
                 >
                   <Icon name="refresh" size={14} />
@@ -6652,7 +6652,7 @@ function UnitPageContent({
                       type="button"
                       className="activity-remove-icon self-assess-remove"
                       aria-label={`Delete self assessment option ${i + 1}`}
-                      title="Delete self assessment option"
+                      data-app-tooltip="Delete self assessment option"
                       onClick={() => setInlineUnit(current => {
                         if (!current?.selfAssessment) return current;
                         const next = structuredClone(current);
@@ -6666,7 +6666,7 @@ function UnitPageContent({
             </div>
             <div className="self-assess-save">
               {locked ? (
-                <button className="btn" disabled title="This self assessment has been saved and is locked">
+                <button className="btn" disabled data-app-tooltip="This self assessment has been saved and is locked">
                   <Icon name="lock" size={15} />
                   Saved and locked
                 </button>
@@ -6702,7 +6702,7 @@ function UnitPageContent({
                 <button
                   className="btn ghost sm"
                   onClick={superUserReset}
-                  title="Super user only — unlocks this learner's self assessment for editing"
+                  data-app-tooltip="Super user only — unlocks this learner's self assessment for editing"
                 >
                   <Icon name="design" size={14} />
                   Unlock — super user
@@ -6900,7 +6900,7 @@ function UnitPageContent({
                   type="button"
                   className="btn ghost sm"
                   disabled={savingLesson}
-                  title="Discard all inline table edits and show the original plan"
+                  data-app-tooltip="Discard all inline table edits and show the original plan"
                   onClick={() => setTableConfirm({ title: "Reset lesson plan?", message: "Discard every inline edit to this lesson plan table and restore the original?", confirmLabel: "Reset lesson plan", action: () => editSetLessonPlan(null) })}
                 >
                   <Icon name="refresh" size={14} />
@@ -6947,7 +6947,7 @@ function UnitPageContent({
                   className="btn ghost dl-sample plan-ppt"
                   style={{ marginLeft: i > 0 ? 10 : 0 }}
                   onClick={() => void downloadDoc(replacement)}
-                  title={`Latest uploaded version — ${replacement.name}`}
+                  data-app-tooltip={`Latest uploaded version — ${replacement.name}`}
                 >
                   <Icon name="download" size={15} />
                   Lesson {i + 1} slides (.pdf)
@@ -7012,7 +7012,7 @@ function UnitPageContent({
                 <div className="plan-upload-row" key={`${s.name}-${s.uploadedAt}`}>
                   <Icon name="presenter" size={17} />
                   <span className="fileinfo">
-                    <span className="poe-file" title={s.name}>
+                    <span className="poe-file" data-app-tooltip={s.name}>
                       {s.name}
                     </span>
                     <span className="meta">
@@ -7025,14 +7025,14 @@ function UnitPageContent({
                     </span>
                   </span>
                   {canDownloadShared && (
-                    <button className="poe-dl" onClick={() => void downloadDoc(s)} title="Download">
+                    <button className="poe-dl" onClick={() => void downloadDoc(s)} data-app-tooltip="Download">
                       <Icon name="download" size={17} />
                     </button>
                   )}
                   <button
                     className="poe-remove"
                     onClick={() => removePlanSlide(i)}
-                    title="Remove file"
+                    data-app-tooltip="Remove file"
                   >
                     ✕
                   </button>
@@ -7188,7 +7188,7 @@ function UnitPageContent({
                               <button
                                 type="button"
                                 className="btn ghost sm plan-add"
-                                title={`Start a new day before ${r.title}`}
+                                data-app-tooltip={`Start a new day before ${r.title}`}
                                 onClick={() => updatePlan((x) => startLessonPlanDay(x, si, ri))}
                               >
                                 <Icon name="calendar" size={13} /> Add day here
@@ -7383,7 +7383,7 @@ function UnitPageContent({
               type="button"
               className="lightbox-fullscreen"
               aria-label={isFullscreen ? "Exit full screen (F)" : "Full screen (F)"}
-              title={isFullscreen ? "Exit full screen (F)" : "Full screen (F)"}
+              data-app-tooltip={isFullscreen ? "Exit full screen (F)" : "Full screen (F)"}
               onClick={(e) => {
                 e.stopPropagation();
                 toggleFullscreen();
@@ -7609,7 +7609,7 @@ function UnitPageContent({
                 onClick={prev}
                 disabled={presenter.index === 0 || !canGoBack}
                 aria-label="Previous slide"
-                title="Previous (←)"
+                data-app-tooltip="Previous (←)"
               >
                 <Icon name="chevronLeft" size={22} />
               </button>
@@ -7622,7 +7622,7 @@ function UnitPageContent({
                 onClick={next}
                 disabled={presenter.index === total - 1 || !canAdvance}
                 aria-label="Next slide"
-                title="Next (→ or Space)"
+                data-app-tooltip="Next (→ or Space)"
               >
                 <Icon name="chevronRight" size={22} />
               </button>

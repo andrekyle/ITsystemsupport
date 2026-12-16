@@ -395,7 +395,7 @@ export function CompliancePage({
                       href={outlookEventLink({ title: d.name, start: d.date, end: d.end })}
                       target="_blank"
                       rel="noreferrer"
-                      title="Add to Outlook calendar"
+                      data-app-tooltip="Add to Outlook calendar"
                       aria-label={`Add “${d.name}” to Outlook calendar`}
                     >
                       <Icon name="calendar" size={18} />
@@ -467,7 +467,7 @@ export function CompliancePage({
                       {staff ? (
                         <button
                           className="cell-person cell-person-link"
-                          title={`Open ${r.profile.name}'s profile`}
+                          data-app-tooltip={`Open ${r.profile.name}'s profile`}
                           onClick={() => navigate({ page: "students", studentId: r.profile.id })}
                         >
                           <Avatar profile={r.profile} size={22} />
@@ -517,7 +517,7 @@ export function CompliancePage({
                       <span className="cell-actions">
                         <button
                           className="btn ghost sm"
-                          title="Statement of results (print / PDF)"
+                          data-app-tooltip="Statement of results (print / PDF)"
                           onClick={() =>
                             openStatementOfResults(
                               r.profile,
@@ -531,7 +531,7 @@ export function CompliancePage({
                         <button
                           className="btn ghost sm"
                           disabled={!certReady && !staff}
-                          title={
+                          data-app-tooltip={
                             certReady
                               ? "Certificate of competence (print / PDF)"
                               : staff

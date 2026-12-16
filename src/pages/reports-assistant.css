@@ -9,6 +9,7 @@
 .reports-content-layout .reports-gpt-send { width: 36px; height: 36px; min-height: 36px; flex-shrink: 0; }
 .reports-content-layout .reports-inst { font-size: 13px; }
 .reports-content-layout .reports-list { width: min(100%, 1020px); margin: 4px auto 0; gap: 0; }
+.reports-content-layout .reports-list:not(.reports-list-portal) { box-sizing: border-box; width: min(100%, 972px); padding-left: 12px; }
 .reports-content-layout .reports-list-btn { gap: 12px; padding: 9px 12px; font-size: 14px; font-weight: 400; }
 .reports-content-layout .reports-list-btn svg { width: 18px; height: 18px; }
 .reports-content-layout .reports-hero-note { margin-top: 6px; font-size: 11px; line-height: 1.5; }
@@ -19,14 +20,18 @@
 .reports-mascot-thinking { display: flex; align-items: center; gap: 10px; padding: 12px 0; font-size: 14px; color: var(--ink-3); }
 .reports-mascot-thinking .reports-mascot { width: 56px; height: 56px; }
 .reports-mascot.is-busy { transform-origin: center 65%; animation: reports-mascot-wave 2.4s ease-in-out infinite; }
+.reports-generation-progress { width: min(280px, 100%); margin: 16px auto 0; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.reports-generation-track { flex: 1; height: 5px; border-radius: 5px; overflow: hidden; background: var(--border); }
+.reports-generation-track > div { height: 100%; border-radius: inherit; background: var(--azure, #0078eb); transition: width .5s ease; }
 @keyframes reports-mascot-wave {
   0%, 100% { transform: translate(0, 2px) rotate(-5deg) skewX(-3deg) scale(1.04, .96); }
   25% { transform: translate(3px, -5px) rotate(3deg) skewX(4deg) scale(.96, 1.04); }
   50% { transform: translate(0, -9px) rotate(6deg) skewX(-3deg) scale(1.03, .97); }
   75% { transform: translate(-3px, -4px) rotate(-3deg) skewX(3deg) scale(.97, 1.03); }
 }
-@media (prefers-reduced-motion: reduce) { .reports-mascot.is-busy { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .reports-mascot.is-busy { animation: none; } .reports-generation-track > div { transition: none; } }
 @media (max-width: 640px) {
+  .reports-content-layout .reports-list:not(.reports-list-portal) { padding-left: 6px; }
   .reports-content-layout .reports-gpt-pill { padding-left: 12px; gap: 6px; }
   .reports-content-layout .reports-gpt-pill textarea { font-size: 16px; }
   .reports-content-layout .reports-gpt-send { width: 42px; height: 42px; min-height: 42px; }

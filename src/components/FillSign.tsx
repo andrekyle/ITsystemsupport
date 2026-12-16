@@ -42,14 +42,14 @@ export function FillSignBar({ fill }: { fill: FillSign }) {
           disabled={fill.disabled}
           className={`fill-tool${fill.tool === tool.kind ? " on" : ""}`}
           aria-pressed={fill.tool === tool.kind}
-          title={tool.label}
+          data-app-tooltip={tool.label}
           onClick={() => { fill.setTool(fill.tool === tool.kind ? null : tool.kind); fill.setSelected(null); }}
         >
           <span className={`fill-glyph fill-glyph-${tool.kind}`} aria-hidden="true">{tool.glyph}</span>
           <span>{tool.label}</span>
         </button>
       ))}
-      {fill.signature && <button type="button" className="fill-tool" disabled={fill.disabled} title="Forget the saved signature" onClick={() => fill.setSignature(null)}><Icon name="close" size={14} /> <span>Clear signature</span></button>}
+      {fill.signature && <button type="button" className="fill-tool" disabled={fill.disabled} data-app-tooltip="Forget the saved signature" onClick={() => fill.setSignature(null)}><Icon name="close" size={14} /> <span>Clear signature</span></button>}
       {(fill.tool || fill.selected) && <button type="button" className="fill-tool" disabled={fill.disabled} onClick={() => { fill.setTool(null); fill.setSelected(null); }}>Done</button>}
       <span className="fill-hint" role="status">{active ? `${active.hint}. Esc to finish.` : fill.annotations.length ? "Click a mark to move, resize or delete it." : "Type in the boxes, or use a tool to write anywhere on the page."}</span>
     </div>
@@ -172,7 +172,7 @@ function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, re
     <div className={`fill-mark fill-mark-${item.kind}${selected ? " selected" : ""}${readOnly ? " readonly" : ""}`} style={style} data-annotation={item.id}>
       {item.kind === "text" ? (
         <>
-          {!readOnly && <span className="fill-grip" title="Drag to move" {...dragProps}>{"\u2807"}</span>}
+          {!readOnly && <span className="fill-grip" data-app-tooltip="Drag to move" {...dragProps}>{"\u2807"}</span>}
           <input
             className="fill-text"
             value={item.text ?? ""}
@@ -198,7 +198,7 @@ function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, re
       )}
       {selected && !readOnly && (
         <>
-          <button type="button" className="fill-remove" title="Remove" aria-label="Remove mark" onPointerDown={event => event.stopPropagation()} onClick={onRemove}><Icon name="close" size={12} /></button>
+          <button type="button" className="fill-remove" data-app-tooltip="Remove" aria-label="Remove mark" onPointerDown={event => event.stopPropagation()} onClick={onRemove}><Icon name="close" size={12} /></button>
           <span className="fill-handle" aria-hidden="true" onPointerDown={begin("resize")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />
         </>
       )}

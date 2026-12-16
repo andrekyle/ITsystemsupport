@@ -207,7 +207,7 @@ function VideoPerformanceChart({ videos, metric }: { videos: VideoRow[]; metric:
           onMouseMove={event => positionTooltip(event, video, value)}
           onMouseLeave={() => setTooltip(null)} />}
         {value > 0 && <text className="video-bar-value" x={cx} y={Math.max(padT + 10, y(value) - 7)} textAnchor="middle">{chartNumber(value, metric)}</text>}
-        <text className="video-axis-title" x={cx} y={H - 14} textAnchor="middle" style={{ fontSize: AXIS_LABEL_SIZE }}>{fitAxisLabel(video.title, labelWidth, AXIS_LABEL_SIZE)}<title>{video.title}</title></text>
+        <text className="video-axis-title" x={cx} y={H - 14} textAnchor="middle" style={{ fontSize: AXIS_LABEL_SIZE }} data-app-tooltip={video.title}>{fitAxisLabel(video.title, labelWidth, AXIS_LABEL_SIZE)}</text>
       </g>;
     })}
     <line className="oa-baseline" x1={padL} x2={padL + plotW} y1={padT + plotH} y2={padT + plotH} />

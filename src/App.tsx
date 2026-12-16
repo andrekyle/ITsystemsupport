@@ -36,7 +36,6 @@ import { OnboardingPage } from "./pages/Onboarding";
 import { cloudEnabled, supabase } from "./lib/supabase";
 import { flushPendingCloudWrites, installSync, startSync, stopSync, wipeLocalData } from "./lib/sync";
 import { logAudit } from "./lib/audit";
-import { Icon } from "./icons";
 import { authTenant, TENANT, TENANT_ID } from "./lib/tenant";
 import { startPresence } from "./lib/presence";
 import { showAppDialog } from "./lib/dialogs";
@@ -320,11 +319,11 @@ function Shell({
         <button
           type="button"
           className="ai-fab"
-          title="AI Assistant"
+          data-app-tooltip="AI Assistant"
           aria-label="Open the AI Assistant"
           onClick={() => navigate({ page: "reports" })}
         >
-          <Icon name="robot" size={34} />
+          <img src="/images/client-ai-mascot.png" alt="" width={48} height={48} style={{ objectFit: "contain" }} />
         </button>
       )}
     </div>

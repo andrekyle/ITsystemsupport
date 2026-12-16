@@ -198,14 +198,14 @@ export function FormBuilder({ profile, onSaved, onCancel }: {
             </div>
             <div className="fb-actions">
               {isReplica && mode === "preview" && draft.pages.some(page => page.layer) && (
-                <div className="fb-mode" role="radiogroup" aria-label="Page rendering" title="Digital: the page rebuilt from real text and lines. Original: the uploaded page image. Learners see the saved choice.">
+                <div className="fb-mode" role="radiogroup" aria-label="Page rendering" data-app-tooltip="Digital: the page rebuilt from real text and lines. Original: the uploaded page image. Learners see the saved choice.">
                   <button type="button" role="radio" aria-checked={draft.display === "digital"} onClick={() => setDraft({ ...draft, display: "digital" })}>Digital</button>
                   <button type="button" role="radio" aria-checked={draft.display === "image"} onClick={() => setDraft({ ...draft, display: "image" })}>Original image</button>
                 </div>
               )}
-              {isReplica && mode === "preview" && <button type="button" className={`btn${adjusting ? " primary" : " ghost"}`} aria-pressed={adjusting} onClick={() => { setAdjusting(!adjusting); setArmed(null); setEditingText(false); }} title="Move, resize or draw the boxes the answers are written in"><Icon name="layers" size={16} /> {adjusting ? "Done adjusting" : "Adjust boxes"}</button>}
-              {canEditText && mode === "preview" && <button type="button" className={`btn${editingText ? " primary" : " ghost"}`} aria-pressed={editingText} onClick={() => { setEditingText(!editingText); setAdjusting(false); setArmed(null); }} title="Click any printed text on the page to correct it; clear it to remove it"><Icon name="document" size={16} /> {editingText ? "Done editing text" : "Edit text"}</button>}
-              {draft.masthead && <button type="button" className="btn ghost" onClick={() => setDraft({ ...draft, masthead: "" })} title="Drop the letterhead image cut from the upload"><Icon name="close" size={16} /> Remove letterhead</button>}
+              {isReplica && mode === "preview" && <button type="button" className={`btn${adjusting ? " primary" : " ghost"}`} aria-pressed={adjusting} onClick={() => { setAdjusting(!adjusting); setArmed(null); setEditingText(false); }} data-app-tooltip="Move, resize or draw the boxes the answers are written in"><Icon name="layers" size={16} /> {adjusting ? "Done adjusting" : "Adjust boxes"}</button>}
+              {canEditText && mode === "preview" && <button type="button" className={`btn${editingText ? " primary" : " ghost"}`} aria-pressed={editingText} onClick={() => { setEditingText(!editingText); setAdjusting(false); setArmed(null); }} data-app-tooltip="Click any printed text on the page to correct it; clear it to remove it"><Icon name="document" size={16} /> {editingText ? "Done editing text" : "Edit text"}</button>}
+              {draft.masthead && <button type="button" className="btn ghost" onClick={() => setDraft({ ...draft, masthead: "" })} data-app-tooltip="Drop the letterhead image cut from the upload"><Icon name="close" size={16} /> Remove letterhead</button>}
               {source && sourceUrl && <a className="btn ghost" href={sourceUrl} download={source.name}><Icon name="download" size={16} /> Original document</a>}
             </div>
           </div>
@@ -238,7 +238,7 @@ export function FormBuilder({ profile, onSaved, onCancel }: {
                   <div className="fb-section-head">
                     <div className="field"><label htmlFor={section.id}>Section {sectionIndex + 1}</label><input id={section.id} value={section.title} maxLength={300} onChange={event => updateSection(section.id, current => ({ ...current, title: event.target.value }))} /></div>
                     <EditingTools active title={`Section ${sectionIndex + 1}`}>
-                    <button type="button" className="btn fb-icon" aria-label={`Remove section ${sectionIndex + 1}`} title="Remove section" disabled={!!busy || draft.sections.length === 1} onClick={() => setDraft({ ...draft, sections: draft.sections.filter(current => current.id !== section.id) })}><Icon name="close" size={16} /></button>
+                    <button type="button" className="btn fb-icon" aria-label={`Remove section ${sectionIndex + 1}`} data-app-tooltip="Remove section" disabled={!!busy || draft.sections.length === 1} onClick={() => setDraft({ ...draft, sections: draft.sections.filter(current => current.id !== section.id) })}><Icon name="close" size={16} /></button>
                     </EditingTools>
                   </div>
                   <div className="field"><label htmlFor={`${section.id}-description`}>Section instructions</label><textarea id={`${section.id}-description`} rows={2} value={section.description} maxLength={5000} onChange={event => updateSection(section.id, current => ({ ...current, description: event.target.value }))} /></div>
@@ -253,9 +253,9 @@ export function FormBuilder({ profile, onSaved, onCancel }: {
                         <div className="field"><label>Type</label><Select disabled={!!busy} value={field.type} ariaLabel={`Type for ${field.label || `field ${fieldIndex + 1}`}`} options={FORM_FIELD_TYPES.map(type => ({ value: type, label: FIELD_NAMES[type] }))} onChange={value => updateField(section.id, field.id, { type: value as FormFieldType, options: CHOICE_FIELD_TYPES.includes(value as FormFieldType) ? field.options : [] })} /></div>
                         <label className="fb-choice"><input type="checkbox" checked={field.required} onChange={event => updateField(section.id, field.id, { required: event.target.checked })} /><span>Required</span></label>
                         <div className="fb-actions">
-                          <button type="button" className="btn fb-icon" aria-label={`Move field ${fieldIndex + 1} up`} title="Move field up" disabled={fieldIndex === 0} onClick={() => moveField(section.id, fieldIndex, -1)}><Icon name="chevronUp" size={16} /></button>
-                          <button type="button" className="btn fb-icon" aria-label={`Move field ${fieldIndex + 1} down`} title="Move field down" disabled={fieldIndex === section.fields.length - 1} onClick={() => moveField(section.id, fieldIndex, 1)}><Icon name="chevronDown" size={16} /></button>
-                          <button type="button" className="btn fb-icon" aria-label={`Remove field ${fieldIndex + 1}`} title="Remove field" disabled={!isReplica && section.fields.length === 1 && !section.rows.some(row => row.cells.some(cell => cell.kind === "text"))} onClick={() => updateSection(section.id, current => ({ ...current, fields: current.fields.filter(item => item.id !== field.id) }))}><Icon name="close" size={16} /></button>
+                          <button type="button" className="btn fb-icon" aria-label={`Move field ${fieldIndex + 1} up`} data-app-tooltip="Move field up" disabled={fieldIndex === 0} onClick={() => moveField(section.id, fieldIndex, -1)}><Icon name="chevronUp" size={16} /></button>
+                          <button type="button" className="btn fb-icon" aria-label={`Move field ${fieldIndex + 1} down`} data-app-tooltip="Move field down" disabled={fieldIndex === section.fields.length - 1} onClick={() => moveField(section.id, fieldIndex, 1)}><Icon name="chevronDown" size={16} /></button>
+                          <button type="button" className="btn fb-icon" aria-label={`Remove field ${fieldIndex + 1}`} data-app-tooltip="Remove field" disabled={!isReplica && section.fields.length === 1 && !section.rows.some(row => row.cells.some(cell => cell.kind === "text"))} onClick={() => updateSection(section.id, current => ({ ...current, fields: current.fields.filter(item => item.id !== field.id) }))}><Icon name="close" size={16} /></button>
                         </div>
                         </fieldset>
                         </EditingTools>

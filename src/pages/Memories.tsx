@@ -84,7 +84,7 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
           className="btn ghost sm"
           onClick={() => setShow({ idx: 0, auto: true })}
           disabled={!chrono.length || !!busy}
-          title={chrono.length ? "Play all pictures as a slideshow" : "Upload pictures first"}
+          data-app-tooltip={chrono.length ? "Play all pictures as a slideshow" : "Upload pictures first"}
         >
           <Icon name="play" size={14} />
           Play slideshow
@@ -118,7 +118,7 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
                 {src ? <button
                   type="button"
                   className="mem-open"
-                  title="Click to view"
+                  data-app-tooltip="Click to view"
                   onClick={() => setShow({ idx: Math.max(0, chronoIdx), auto: false })}
                 >
                   <img src={src} alt={`Photo by ${p.by}`} loading="lazy" onError={() => markPhotoMissing(p.id)} />
@@ -128,14 +128,14 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
                   {p.path ? "Photo unavailable — retry loading" : "Photo file unavailable"}
                 </button>}
                 <figcaption className="mem-meta">
-                  <span className="mem-by" title={p.by}>{p.by}</span>
+                  <span className="mem-by" data-app-tooltip={p.by}>{p.by}</span>
                   <span className="mem-when">{fmtDate(p.uploadedAt)}</span>
                 </figcaption>
                 {canRemove && (
                   <button
                     type="button"
                     className="mem-del"
-                    title="Remove this picture"
+                    data-app-tooltip="Remove this picture"
                     onClick={() => setConfirmId(p.id)}
                   >
                     <Icon name="close" size={13} />
@@ -250,20 +250,20 @@ function Slideshow({
         {idx + 1} / {photos.length}
       </div>
       <div className="mem-show-ctrl">
-        <button className="mem-show-btn" title="Previous (←)" onClick={prev}>
+        <button className="mem-show-btn" data-app-tooltip="Previous (←)" onClick={prev}>
           <Icon name="chevronLeft" size={17} />
         </button>
         <button
           className="mem-show-btn"
-          title={playing ? "Pause (space)" : "Play (space)"}
+          data-app-tooltip={playing ? "Pause (space)" : "Play (space)"}
           onClick={() => setPlaying((p) => !p)}
         >
           <Icon name={playing ? "pause" : "play"} size={17} />
         </button>
-        <button className="mem-show-btn" title="Next (→)" onClick={next}>
+        <button className="mem-show-btn" data-app-tooltip="Next (→)" onClick={next}>
           <Icon name="chevronRight" size={17} />
         </button>
-        <button className="mem-show-btn" title="Close" onClick={close}>
+        <button className="mem-show-btn" data-app-tooltip="Close" onClick={close}>
           <Icon name="close" size={17} />
         </button>
       </div>

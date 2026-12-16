@@ -1306,7 +1306,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                   </div>;
                   return <div className="poe-item-moderation-panel">
                     <div className="poe-item-moderation-actions" role="group" aria-label={`Moderation decision for ${item.label}`}>
-                      <button aria-pressed={selectedModerationStatus === "confirmed"} disabled={!moderationEditable || !canUpholdPoeResult(rev)} title={!canUpholdPoeResult(rev) ? "Complete marking and save the assessor and moderator stamps before upholding this result." : undefined} className={selectedModerationStatus === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, "confirmed")}>Uphold result</button>
+                      <button aria-pressed={selectedModerationStatus === "confirmed"} disabled={!moderationEditable || !canUpholdPoeResult(rev)} data-app-tooltip={!canUpholdPoeResult(rev) ? "Complete marking and save the assessor and moderator stamps before upholding this result." : undefined} className={selectedModerationStatus === "confirmed" ? "selected uphold" : ""} onClick={() => toggleItemModeration(item.id, "confirmed")}>Uphold result</button>
                       <button aria-pressed={selectedModerationStatus === "returned"} disabled={!moderationEditable} className={selectedModerationStatus === "returned" ? "selected refer" : ""} onClick={() => toggleItemModeration(item.id, "returned")}>Refer for corrective action</button>
                     </div>
                     {moderationEditable && !canUpholdPoeResult(rev) && <small className="mini-note" role="status">Complete marking and save the assessor and moderator stamps before upholding this result.</small>}

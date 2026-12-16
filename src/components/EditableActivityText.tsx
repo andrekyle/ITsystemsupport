@@ -90,7 +90,7 @@ export function EditableActivityText({
         className="btn ghost no-print"
         style={{ flexShrink: 0, width: 44, height: 44, padding: 0 }}
         aria-label={`Edit ${label.toLowerCase()}`}
-        title={`Edit ${label.toLowerCase()}`}
+        data-app-tooltip={`Edit ${label.toLowerCase()}`}
         onClick={() => { setDraft(text); setError(""); }}
       >
         <Icon name="document" size={17} />

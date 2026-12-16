@@ -201,7 +201,7 @@ function PaperCell({ cell, field, prefix, answers, errors, onChange }: {
   if (cell.kind === "field" && field) {
     const input = <PaperInput field={field} id={`${prefix}-${field.id}`} value={answers[field.id]} onChange={value => onChange(field.id, value)} />;
     return (
-      <td className={`srf-cell${errors[field.id] ? " paper-error" : ""}`} colSpan={span} title={errors[field.id] || undefined}>
+      <td className={`srf-cell${errors[field.id] ? " paper-error" : ""}`} colSpan={span} data-app-tooltip={errors[field.id] || undefined}>
         {cell.text ? (
           // a caption printed inside the box, e.g. "Other:"
           <div className="srf-inline-with-label">
@@ -276,7 +276,7 @@ function PaperInput({ field, id, value, onChange }: {
       maxLength={field.type === "number" ? undefined : 2000}
       autoComplete="off"
       aria-label={field.label}
-      title={field.helpText || undefined}
+      data-app-tooltip={field.helpText || undefined}
       onChange={event => onChange(event.target.value)}
     />
   );

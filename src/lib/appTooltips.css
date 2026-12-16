@@ -1,0 +1,17 @@
+.app-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 7px 10px;
+  border: 1px solid var(--border, #dedede);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--ink, #222);
+  box-shadow: 0 3px 12px #00000018;
+  font: 12px/1.45 "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.app-tooltip[hidden] { display: none; }
+@media print { .app-tooltip { display: none; } }

@@ -230,21 +230,18 @@ function DailyChart({ days, monthLabel }: { days: DayAgg[]; monthLabel: string }
                 )}
               </>
             )}
-            {/* invisible hover target with a native tooltip for the whole day */}
+            {/* invisible hover target with an app tooltip for the whole day */}
             <rect
               x={padL + slot * i}
               y={padT}
               width={slot}
               height={plotH}
               fill="transparent"
-            >
-              <title>
-                {`${String(i + 1).padStart(2, "0")} ${monthLabel} — ${d.total.toLocaleString(
+              data-app-tooltip={`${String(i + 1).padStart(2, "0")} ${monthLabel} — ${d.total.toLocaleString(
                   "en-ZA"
                 )} tokens (${d.prompt.toLocaleString("en-ZA")} in / ${d.completion.toLocaleString(
                   "en-ZA"
-                )} out) · ${d.requests} request${d.requests === 1 ? "" : "s"} · ≈${usd(d.costUSD)}`}
-              </title>
+                )} out) · ${d.requests} request${d.requests === 1 ? "" : "s"} · ≈${usd(d.costUSD)}`}>
             </rect>
             {showLabel && (
               <text className="oa-axis" x={cx} y={H - 8} textAnchor="middle">
@@ -440,7 +437,7 @@ export function TokenGauge() {
                     })
                   }
                   aria-expanded={open}
-                  title={`${meta.label} — click to ${open ? "hide" : "show"} unit standards`}
+                  data-app-tooltip={`${meta.label} — click to ${open ? "hide" : "show"} unit standards`}
                 >
                   <span className="chev" style={{ transform: open ? "rotate(90deg)" : "none" }}>
                     <Icon name="chevronRight" size={14} />
@@ -458,7 +455,7 @@ export function TokenGauge() {
                   <div className="token-units">
                     {units.map(([us, t]) => (
                       <div key={us || "?"} className="token-unit-row">
-                        <span className="token-unit-name" title={us ? usTitle(us) : "Unknown unit"}>{us ? usTitle(us) : "Unknown unit"}</span>
+                        <span className="token-unit-name" data-app-tooltip={us ? usTitle(us) : "Unknown unit"}>{us ? usTitle(us) : "Unknown unit"}</span>
                         <span className="token-bar bar">
                           <span style={{ width: `${totals.total ? Math.max(2, Math.round((t.total / totals.total) * 100)) : 0}%` }} />
                         </span>
@@ -485,7 +482,7 @@ export function TokenGauge() {
           <Icon name="chip" size={20} />
         </span>
         AI marking — token usage
-        <span className="token-super-pill" title="Visible only to the super user">
+        <span className="token-super-pill" data-app-tooltip="Visible only to the super user">
           <Icon name="shield" size={12} />
           Super user only
         </span>
@@ -497,7 +494,7 @@ export function TokenGauge() {
             <button
               className="oa-nav-btn"
               onClick={() => setMonthOffset((o) => o - 1)}
-              title="Previous month"
+              data-app-tooltip="Previous month"
               aria-label="Previous month"
             >
               <Icon name="chevronLeft" size={15} />
@@ -507,7 +504,7 @@ export function TokenGauge() {
               className="oa-nav-btn"
               onClick={() => setMonthOffset((o) => Math.min(0, o + 1))}
               disabled={monthOffset === 0}
-              title="Next month"
+              data-app-tooltip="Next month"
               aria-label="Next month"
             >
               <Icon name="chevronRight" size={15} />
@@ -614,7 +611,7 @@ export function TokenGauge() {
                     <button
                       className="token-budget-btn"
                       onClick={() => setEditBudget(true)}
-                      title="Click to change the monthly token budget"
+                      data-app-tooltip="Click to change the monthly token budget"
                     >
                       {budget.toLocaleString("en-ZA")} tokens
                       <Icon name="settings" size={12} />
@@ -697,7 +694,7 @@ export function TokenGauge() {
                         saveMarkingModel(m.id);
                         setMarkingModel(m.id);
                       }}
-                      title={`Mark answers with ${m.name}`}
+                      data-app-tooltip={`Mark answers with ${m.name}`}
                     >
                       <span className={`oa-radio${active ? " on" : ""}`} aria-hidden="true" />
                       <span className="oa-model-name">
@@ -741,7 +738,7 @@ export function TokenGauge() {
                         saveContentModel(model.id);
                         setContentModel(model.id);
                       }}
-                      title={`Generate course content with ${model.name}`}
+                      data-app-tooltip={`Generate course content with ${model.name}`}
                     >
                       <span className={`oa-radio${active ? " on" : ""}`} aria-hidden="true" />
                       <span className="oa-model-name">
@@ -778,7 +775,7 @@ export function TokenGauge() {
                         savePresentationModel(model.id);
                         setPresentationModel(model.id);
                       }}
-                      title={`Build AI PowerPoint decks with ${model.name}`}
+                      data-app-tooltip={`Build AI PowerPoint decks with ${model.name}`}
                     >
                       <span className={`oa-radio${active ? " on" : ""}`} aria-hidden="true" />
                       <span className="oa-model-name">

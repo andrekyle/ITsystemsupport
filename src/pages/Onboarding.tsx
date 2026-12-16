@@ -717,7 +717,7 @@ export function PackExplorer({
             <tbody>
               {childFolders.map(path => (
                 <tr key={path} className="ob-folder-row">
-                  <td><button className="ob-entry-name" onClick={() => navigateFolder(path)} title={path}>
+                  <td><button className="ob-entry-name" onClick={() => navigateFolder(path)} data-app-tooltip={path}>
                     <ExplorerFolderIcon open /><span>{path.split("/").pop()}</span>
                   </button></td>
                   <td>{new Date(Math.max(...pack.files
@@ -727,9 +727,9 @@ export function PackExplorer({
                   <td>File folder</td>
                   <td />
                   <td>{canManage && onUpdateFiles && <div className="ob-file-actions">
-                    <button className="ob-icon-btn" title={`Rename ${path.split("/").pop()}`} aria-label={`Rename folder ${path}`}
+                    <button className="ob-icon-btn" data-app-tooltip={`Rename ${path.split("/").pop()}`} aria-label={`Rename folder ${path}`}
                       onClick={() => setEntryAction({ mode: "rename", entry: { folder: path } })}><Icon name="pencil" size={15} /></button>
-                    <button className="ob-icon-btn danger" title={`Delete ${path.split("/").pop()}`} aria-label={`Delete folder ${path}`}
+                    <button className="ob-icon-btn danger" data-app-tooltip={`Delete ${path.split("/").pop()}`} aria-label={`Delete folder ${path}`}
                       onClick={() => setEntryAction({ mode: "delete", entry: { folder: path } })}><Icon name="trash" size={15} /></button>
                   </div>}</td>
                 </tr>
@@ -739,7 +739,7 @@ export function PackExplorer({
                   {files.map((file) => {
                     const ext = extOf(file.name);
                     return <tr key={file.id} className="ob-details-file-row" data-file-id={file.id}>
-                    <td><button className="ob-entry-name" title={onboardingFilePath(file)}
+                    <td><button className="ob-entry-name" data-app-tooltip={onboardingFilePath(file)}
                       disabled={opening === file.id} onClick={() => void openFile(file)}>
                       <FileTypeIcon name={file.name} /><span>{file.name}</span>
                     </button>
@@ -749,18 +749,18 @@ export function PackExplorer({
                           {parentFolder(onboardingFilePath(file)) || pack.name}
                         </button>}
                     </td>
-                    <td title={file.modifiedAt ?? file.uploadedAt}>
+                    <td data-app-tooltip={file.modifiedAt ?? file.uploadedAt}>
                       {new Date(file.modifiedAt ?? file.uploadedAt).toLocaleString(undefined, {
                         year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit",
                       })}
                     </td>
-                    <td title={fileTypeLabel(file.name)}>{fileTypeLabel(file.name)}</td>
+                    <td data-app-tooltip={fileTypeLabel(file.name)}>{fileTypeLabel(file.name)}</td>
                     <td className="ob-details-size">{fmtSize(file.size)}</td>
                     <td><div className="ob-file-actions">
                       {PREVIEWABLE.has(ext) && (
                         <button
                           className="ob-icon-btn"
-                          title={`Open ${file.name}`}
+                          data-app-tooltip={`Open ${file.name}`}
                           aria-label={`Open ${file.name}`}
                           disabled={opening === file.id}
                           onClick={() => void openFile(file)}
@@ -770,7 +770,7 @@ export function PackExplorer({
                       ) || <span className="ob-action-placeholder" aria-hidden="true" />}
                       <button
                         className="ob-icon-btn"
-                        title={`Download ${file.name}`}
+                        data-app-tooltip={`Download ${file.name}`}
                         aria-label={`Download ${file.name}`}
                         onClick={() => void downloadFile(file)}
                       >
@@ -779,14 +779,14 @@ export function PackExplorer({
                       {canManage && (
                         <>
                         {onUpdateFiles && <>
-                          <button className="ob-icon-btn" title={`Edit ${file.name}`} aria-label={`Edit ${file.name}`}
+                          <button className="ob-icon-btn" data-app-tooltip={`Edit ${file.name}`} aria-label={`Edit ${file.name}`}
                             onClick={() => setEntryAction({ mode: "edit", entry: { fileId: file.id } })}><Icon name="pencil" size={15} /></button>
-                          <button className="ob-icon-btn" title={`Rename ${file.name}`} aria-label={`Rename ${file.name}`}
+                          <button className="ob-icon-btn" data-app-tooltip={`Rename ${file.name}`} aria-label={`Rename ${file.name}`}
                             onClick={() => setEntryAction({ mode: "rename", entry: { fileId: file.id } })}><span aria-hidden="true">Aa</span></button>
                         </>}
                         <button
                           className="ob-icon-btn danger"
-                          title={`Remove ${file.name}`}
+                          data-app-tooltip={`Remove ${file.name}`}
                           aria-label={`Remove ${file.name}`}
                           onClick={() => onUpdateFiles ? setEntryAction({ mode: "delete", entry: { fileId: file.id } }) : onRemoveFile(file)}
                         >
@@ -1029,7 +1029,7 @@ export function OnboardingPage({
                     <button
                       className="ob-pack-open"
                       onClick={() => navigate({ page: "onboarding", packId: pack.id })}
-                      title={`Open ${pack.name}`}
+                      data-app-tooltip={`Open ${pack.name}`}
                     >
                       <span className="ob-pack-ico">
                         <Icon name="folder" size={26} />
@@ -1051,7 +1051,7 @@ export function OnboardingPage({
                       <div className="ob-pack-actions">
                         <button
                           className="ob-icon-btn"
-                          title={`Rename ${pack.name}`}
+                          data-app-tooltip={`Rename ${pack.name}`}
                           aria-label={`Rename ${pack.name}`}
                           onClick={() => setDialog({ pack })}
                         >
@@ -1059,7 +1059,7 @@ export function OnboardingPage({
                         </button>
                         <button
                           className="ob-icon-btn danger"
-                          title={`Delete ${pack.name}`}
+                          data-app-tooltip={`Delete ${pack.name}`}
                           aria-label={`Delete ${pack.name}`}
                           onClick={() => setConfirmPack(pack)}
                         >

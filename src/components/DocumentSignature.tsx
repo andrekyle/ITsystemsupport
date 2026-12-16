@@ -165,17 +165,17 @@ export function DocumentSignature({
   const active = editable && (busy || !!error);
   const tools = editable && <div className={active ? "unit-editor-actions" : "document-signature-actions"}>
         {savedSignature && savedSignature !== image && (
-          <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onClick={(event) => { event.stopPropagation(); signWithSavedSignature(); }} title={`Use uploaded ${label.toLowerCase()}`} aria-label={`Use uploaded ${label.toLowerCase()}`}>
+          <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onClick={(event) => { event.stopPropagation(); signWithSavedSignature(); }} data-app-tooltip={`Use uploaded ${label.toLowerCase()}`} aria-label={`Use uploaded ${label.toLowerCase()}`}>
             <Icon name="checkCircle" size={12} />
           </button>
         )}
-        <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); openDrawing(); }} disabled={busy} title={`Draw ${label.toLowerCase()}`} aria-label={`Draw ${label.toLowerCase()}`}>
+        <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); openDrawing(); }} disabled={busy} data-app-tooltip={`Draw ${label.toLowerCase()}`} aria-label={`Draw ${label.toLowerCase()}`}>
           <Icon name="pencil" size={12} />
         </button>
-        <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); chooseFile(); }} disabled={busy} title={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`} aria-label={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}>
+        <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); chooseFile(); }} disabled={busy} data-app-tooltip={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`} aria-label={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}>
           <Icon name={image || (localValue && !removed) ? "pencil" : "upload"} size={12} />
         </button>
-        {(image || (localValue && !removed)) && <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onPointerDown={event => event.stopPropagation()} onClick={remove} title={`Remove ${label.toLowerCase()}`} aria-label={`Remove ${label.toLowerCase()}`}><Icon name="close" size={12} /></button>}
+        {(image || (localValue && !removed)) && <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onPointerDown={event => event.stopPropagation()} onClick={remove} data-app-tooltip={`Remove ${label.toLowerCase()}`} aria-label={`Remove ${label.toLowerCase()}`}><Icon name="close" size={12} /></button>}
         {busy && <span role="status">Saving signature...</span>}
         {error && <><p className="auth-error" role="alert">{error}</p><button type="button" className="btn ghost sm" onClick={() => setError("")}>Done</button></>}
       </div>;

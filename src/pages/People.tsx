@@ -1363,7 +1363,7 @@ function AdminPanel({
               className="btn ghost sm"
               type="button"
               onClick={onRemoveLocal}
-              title="Remove the copy stored on this device only — their cloud account is not touched"
+              data-app-tooltip="Remove the copy stored on this device only — their cloud account is not touched"
             >
               Remove from this device
             </button>
@@ -1578,7 +1578,7 @@ ${sections.join("")}
       style={{ margin: "0 0 14px" }}
       onClick={() => void downloadAll()}
       disabled={busy || learners.length === 0}
-      title="Download every learner's completed assignment and exercise answers as one printable file"
+      data-app-tooltip="Download every learner's completed assignment and exercise answers as one printable file"
     >
       <Icon name="download" size={15} />
       {busy ? progressMsg || "Preparing…" : "Download all assignments"}
@@ -2120,7 +2120,7 @@ function PeopleSummary({
                   <th
                     key={c.id}
                     className="sortable"
-                    title={`Sort by ${c.label.toLowerCase()}`}
+                    data-app-tooltip={`Sort by ${c.label.toLowerCase()}`}
                     aria-sort={
                       sortBy?.col === c.id
                         ? sortBy.dir === 1
@@ -2268,7 +2268,7 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
           className="btn ghost profile-edit"
           onClick={() => downloadAssignments(progress)}
           disabled={!hasWork || lessonLoading || progressLoading || !!lessonError || !!progressError}
-          title={
+          data-app-tooltip={
             hasWork
               ? "Download saved workbook answers, exercise marks and quiz evidence"
               : "No saved academic work is available"
@@ -2487,7 +2487,7 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
                     type="button"
                     className="linklike"
                     onClick={() => void downloadDoc(logbookDoc!)}
-                    title="Download this learner's uploaded logbook report"
+                    data-app-tooltip="Download this learner's uploaded logbook report"
                   >
                     <Icon name="download" size={13} /> {logbookDoc.name}
                   </button>
@@ -3029,7 +3029,7 @@ function StudentDetail({
         <div className="contact-row">
           <button
             className="btn ghost sm"
-            title="Printable onboarding pack — welcome letter, calendar, document checklist, POE guide"
+            data-app-tooltip="Printable onboarding pack — welcome letter, calendar, document checklist, POE guide"
             onClick={() => {
               openOnboardingPack(student, {
                 supportEmail: sharedSettings.supportEmail,
@@ -3047,7 +3047,7 @@ function StudentDetail({
                   student.enrolment.email,
                   `${COURSE_META.title} — message from ${viewer.name}`
                 )}
-                title={`Email ${student.enrolment.email} with your default mail app`}
+                data-app-tooltip={`Email ${student.enrolment.email} with your default mail app`}
               >
                 <Icon name="document" size={15} /> Email
               </a>
@@ -3059,7 +3059,7 @@ function StudentDetail({
                 )}
                 target="_blank"
                 rel="noreferrer"
-                title={`Email ${student.enrolment.email} via Outlook on the web (needs a signed-in Microsoft 365 account with a mailbox)`}
+                data-app-tooltip={`Email ${student.enrolment.email} via Outlook on the web (needs a signed-in Microsoft 365 account with a mailbox)`}
               >
                 <Icon name="globe" size={15} /> Email (Outlook web)
               </a>
@@ -3068,7 +3068,7 @@ function StudentDetail({
                 href={teamsChatLink(student.enrolment.email)}
                 target="_blank"
                 rel="noreferrer"
-                title="Open a Microsoft Teams chat"
+                data-app-tooltip="Open a Microsoft Teams chat"
               >
                 <Icon name="chat" size={15} /> Teams chat
               </a>
@@ -3213,7 +3213,7 @@ function StudentDetail({
                 className="btn ghost profile-edit"
                 onClick={() => void downloadPortfolio()}
                 disabled={zipping}
-                title="Download every uploaded document as a single ZIP"
+                data-app-tooltip="Download every uploaded document as a single ZIP"
               >
                 <Icon name="download" size={15} />
                 {zipping ? "Preparing ZIP…" : "Download portfolio (ZIP)"}
@@ -3232,7 +3232,7 @@ function StudentDetail({
               <div className="plan-upload-row" key={key}>
                 <Icon name="document" size={17} />
                 <span className="fileinfo">
-                  <span className="poe-file" title={doc.name}>
+                  <span className="poe-file" data-app-tooltip={doc.name}>
                     {doc.name}
                   </span>
                   <span className="meta">
@@ -3240,7 +3240,7 @@ function StudentDetail({
                   </span>
                 </span>
                 {staffViewer && (
-                  <button className="poe-dl" onClick={() => void downloadDoc(doc)} title="Download">
+                  <button className="poe-dl" onClick={() => void downloadDoc(doc)} data-app-tooltip="Download">
                     <Icon name="download" size={17} />
                   </button>
                 )}

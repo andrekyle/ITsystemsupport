@@ -488,7 +488,7 @@ export function SignIn({
                 <button
                   type="button"
                   className="profile-row-remove"
-                  title="Remove from this device"
+                  data-app-tooltip="Remove from this device"
                   aria-label={`Remove ${p.name} from this device`}
                   onClick={(e) => {
                     e.stopPropagation();

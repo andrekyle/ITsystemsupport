@@ -78,7 +78,7 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
           <div className="fb-toolbar no-print">
             <div className="field fb-filter"><label htmlFor="form-search">Find a form</label><input id="form-search" value={search} onChange={event => setSearch(event.target.value)} type="search" /></div>
             {canBuild && <button type="button" className="btn primary" onClick={() => { setNotice(""); setActionError(""); setView("builder"); }}><Icon name="document" size={16} /> Upload form</button>}
-            <button type="button" className="btn fb-icon" onClick={reload} title="Refresh forms" aria-label="Refresh forms" disabled={loading}><Icon name="refresh" size={16} /></button>
+            <button type="button" className="btn fb-icon" onClick={reload} data-app-tooltip="Refresh forms" aria-label="Refresh forms" disabled={loading}><Icon name="refresh" size={16} /></button>
           </div>
           {notice && <p role="status" className="fb-field-note">{notice}</p>}
           {error && <p role="alert" className="auth-error">{error}</p>}
@@ -95,8 +95,8 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
                     <td>{form.definition.sections.reduce((total, section) => total + section.fields.length, 0)}</td>
                     <td>{new Date(form.created_at).toLocaleDateString()}</td>
                     <td>{canBuild && <div className="fb-actions">
-                      {form.source_path && <button type="button" className="btn fb-icon" aria-label={`Download original ${form.title}`} title="Download original document" onClick={() => void downloadSource(form)}><Icon name="download" size={16} /></button>}
-                      <button type="button" className="btn fb-icon" aria-label={`Delete ${form.title}`} title="Delete form" onClick={() => { setActionError(""); setConfirmDelete(form); }}><Icon name="close" size={16} /></button>
+                      {form.source_path && <button type="button" className="btn fb-icon" aria-label={`Download original ${form.title}`} data-app-tooltip="Download original document" onClick={() => void downloadSource(form)}><Icon name="download" size={16} /></button>}
+                      <button type="button" className="btn fb-icon" aria-label={`Delete ${form.title}`} data-app-tooltip="Delete form" onClick={() => { setActionError(""); setConfirmDelete(form); }}><Icon name="close" size={16} /></button>
                     </div>}</td>
                   </tr>
                 ))}

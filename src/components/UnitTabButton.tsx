@@ -33,7 +33,7 @@ export function UnitTabButton({ label, icon, selected, editable, onSelect, onRen
       }} />
   </div>;
   return <button type="button" role="tab" aria-selected={selected} className={className}
-    title={editable ? "Double-click or press F2 to rename this tab" : undefined}
+    data-app-tooltip={editable ? "Double-click or press F2 to rename this tab" : undefined}
     onClick={event => {
       // Allow the second click to start editing before navigation remounts the tab bar.
       if (!editable || event.detail === 0) { onSelect(); return; }

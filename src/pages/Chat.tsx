@@ -503,7 +503,7 @@ function ChatSidebar({
             <button
               className="btn ghost sm chat-broadcast-btn"
               onClick={onBroadcast}
-              title={`Send one message to every learner (${broadcastCount})`}
+              data-app-tooltip={`Send one message to every learner (${broadcastCount})`}
             >
               <Icon name="people" size={14} /> Message all ({broadcastCount})
             </button>
@@ -557,14 +557,14 @@ function ChatSidebar({
             >
               <span
                 className={`chat-avatar${canOpenProfile ? " chat-avatar-link" : ""}`}
-                title={canOpenProfile ? `View ${p.name}'s profile` : undefined}
+                data-app-tooltip={canOpenProfile ? `View ${p.name}'s profile` : undefined}
                 onClick={canOpenProfile ? (e) => {
                     e.stopPropagation();
                     onOpenProfile(p.id);
                   } : undefined}
               >
                 <Avatar profile={p} size={48} />
-                {isOnline(p) && <span className="presence-dot" title="Online now" />}
+                {isOnline(p) && <span className="presence-dot" data-app-tooltip="Online now" />}
               </span>
               <span className="chat-row-name">
                 <strong>{p.name}</strong>
@@ -662,7 +662,7 @@ function ChatThreadRow({
       <button
         className={`chat-row${active ? " active" : ""}${unread ? " has-unread" : ""}`}
         onClick={() => (involves ? onSelect(otherId) : onMonitor(thread.key))}
-        title={isSuper && !involves ? "Open read-only monitoring view" : undefined}
+        data-app-tooltip={isSuper && !involves ? "Open read-only monitoring view" : undefined}
       >
         <span className="chat-avatar">
           {otherProfile ? (
@@ -672,13 +672,13 @@ function ChatThreadRow({
               {initials(involves ? nameFor(otherId) : nameFor(thread.aId))}
             </span>
           )}
-          {involves && otherOnline && <span className="presence-dot" title="Online now" />}
+          {involves && otherOnline && <span className="presence-dot" data-app-tooltip="Online now" />}
         </span>
         <span className="chat-row-name">
           <strong>
             {involves ? nameFor(otherId) : bothLabel}
             {isSuper && !involves && (
-              <span className="chat-mon-tag" title="A conversation between two other people — you see it as the Super User">
+              <span className="chat-mon-tag" data-app-tooltip="A conversation between two other people — you see it as the Super User">
                 monitoring
               </span>
             )}
@@ -703,7 +703,7 @@ function ChatThreadRow({
         <button
           type="button"
           className="chat-row-delete"
-          title="Delete this conversation"
+          data-app-tooltip="Delete this conversation"
           aria-label="Delete this conversation"
           onClick={(e) => {
             e.stopPropagation();
@@ -841,20 +841,20 @@ function ChatThread({
   return (
     <>
       <header className="chat-head">
-        <button type="button" className="chat-back icon-btn" onClick={onBack} aria-label="Back to conversations" title="Back to conversations">
+        <button type="button" className="chat-back icon-btn" onClick={onBack} aria-label="Back to conversations" data-app-tooltip="Back to conversations">
           <Icon name="chevronLeft" size={19} />
         </button>
         <button
           type="button"
           className="chat-head-person"
-          title={canOpenProfile ? `View ${other?.name ?? nameFor(otherId)}'s profile` : undefined}
+          data-app-tooltip={canOpenProfile ? `View ${other?.name ?? nameFor(otherId)}'s profile` : undefined}
           aria-disabled={!canOpenProfile}
           onClick={canOpenProfile ? () => onOpenProfile(otherId) : undefined}
         >
           {other && (
             <span className="chat-avatar">
               <Avatar profile={other} size={42} />
-              {otherOnline && <span className="presence-dot" title="Online now" />}
+              {otherOnline && <span className="presence-dot" data-app-tooltip="Online now" />}
             </span>
           )}
           <span>
@@ -924,7 +924,7 @@ function ChatThread({
               disabled={!canSend}
               aria-label="Insert an emoji"
               aria-expanded={emojiOpen}
-              title="Insert an emoji"
+              data-app-tooltip="Insert an emoji"
               onClick={() => setEmojiOpen((v) => !v)}
             >
               <Icon name="smile" size={26} strokeWidth={1.5} />
@@ -957,7 +957,7 @@ function ChatThread({
             className="btn ghost sm"
             onClick={submit}
             disabled={!text.trim() || !canSend}
-            title={canSend ? "Send" : "Waiting for the recipient's cloud account"}
+            data-app-tooltip={canSend ? "Send" : "Waiting for the recipient's cloud account"}
             aria-label="Send"
           >
             <Icon name="chevronRight" size={16} /> Send
@@ -1002,7 +1002,7 @@ function MonitorThread({
   return (
     <>
       <header className="chat-head">
-        <button type="button" className="chat-back icon-btn" onClick={onBack} aria-label="Back to conversations" title="Back to conversations">
+        <button type="button" className="chat-back icon-btn" onClick={onBack} aria-label="Back to conversations" data-app-tooltip="Back to conversations">
           <Icon name="chevronLeft" size={19} />
         </button>
         <span>
@@ -1096,7 +1096,7 @@ function ChatBubble({
   const avatarEl = (
     <span
       className={`chat-bubble-avatar${onOpenProfile ? " chat-avatar-link" : ""}`}
-      title={onOpenProfile ? `View ${avatarProfile.name}'s profile` : undefined}
+      data-app-tooltip={onOpenProfile ? `View ${avatarProfile.name}'s profile` : undefined}
       onClick={onOpenProfile ? () => onOpenProfile(avatarProfile.id) : undefined}
     >
       <Avatar profile={avatarProfile} size={28} />
@@ -1179,12 +1179,12 @@ function ChatBubble({
             <div className="chat-bubble-at mini-note">
               <span className="chat-at-text">
                 {fmtBubbleTime(msg.at)}
-                {msg.editedAt && <span title={`Edited ${fmtWhen(msg.editedAt)}`}> · edited</span>}
+                {msg.editedAt && <span data-app-tooltip={`Edited ${fmtWhen(msg.editedAt)}`}> · edited</span>}
               </span>
               {mine && (
                 <span
                   className={`chat-tick${msg.read ? " read" : ""}`}
-                  title={msg.read ? "Read" : "Delivered"}
+                  data-app-tooltip={msg.read ? "Read" : "Delivered"}
                   aria-label={msg.read ? "Read" : "Delivered"}
                 >
                   <Icon name="doubleCheck" size={15} strokeWidth={2} />
@@ -1194,7 +1194,7 @@ function ChatBubble({
             {msg.reaction && (
               <span
                 className="chat-bubble-reaction"
-                title={mine ? "They reacted to your message" : "Your reaction"}
+                data-app-tooltip={mine ? "They reacted to your message" : "Your reaction"}
               >
                 <Em ch={msg.reaction} size={14} />
               </span>
@@ -1206,7 +1206,7 @@ function ChatBubble({
                     key={emoji}
                     type="button"
                     className={`chat-react-btn${msg.reaction === emoji ? " on" : ""}`}
-                    title={
+                    data-app-tooltip={
                       msg.reaction === emoji
                         ? "Remove your reaction"
                         : {
@@ -1229,7 +1229,7 @@ function ChatBubble({
               <button
                 type="button"
                 className="chat-bubble-edit-btn"
-                title="Edit this message"
+                data-app-tooltip="Edit this message"
                 aria-label="Edit this message"
                 onClick={() => setEditing(true)}
               >

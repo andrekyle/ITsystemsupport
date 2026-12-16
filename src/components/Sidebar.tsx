@@ -122,7 +122,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
               data-page={n.page}
               className={`side-item${route.page === n.page ? " active" : ""}`}
               onClick={() => navigate({ page: n.page })}
-              title={n.label}
+              data-app-tooltip={n.label}
             >
               <span className="ico">
                 {n.page === "reports" ? <img src="/images/client-ai-mascot.png" alt="" width={24} height={24} style={{ objectFit: "contain" }} /> : <Icon name={n.icon} />}
@@ -138,7 +138,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
         {!installed && (
           <button
             className="side-item install-app"
-            title="Install ITSS Learn on this device — works offline once installed"
+            data-app-tooltip="Install ITSS Learn on this device — works offline once installed"
             onClick={() => void onInstallClick()}
           >
             <span className="ico">
@@ -149,7 +149,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
         )}
         <button
           className={`side-item${route.page === "profile" ? " active" : ""}`}
-          title={`${profile.name} · ${profile.role} — view profile`}
+          data-app-tooltip={`${profile.name} · ${profile.role} — view profile`}
           onClick={() => navigate({ page: "profile" })}
         >
           <span className="ico">

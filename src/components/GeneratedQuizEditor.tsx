@@ -15,7 +15,7 @@ export function GeneratedQuizEditor({ question, number, onChange, onRemove }: {
       <label htmlFor={`${id}-question`}>Question {number}</label>
       <button type="button" className="generated-quiz-remove"
         onClick={event => { event.preventDefault(); event.stopPropagation(); onRemove(); }}
-        aria-label={`Remove question ${number}`} title="Remove question">
+        aria-label={`Remove question ${number}`} data-app-tooltip="Remove question">
         <Icon name="trash" size={15}/>
       </button>
     </div>

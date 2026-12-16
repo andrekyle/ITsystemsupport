@@ -576,7 +576,7 @@ export function ProgressPage({
             aria-selected={selectedModule === m.id}
             tabIndex={selectedModule === m.id ? 0 : -1}
             className={`tab${selectedModule === m.id ? " active" : ""}`}
-            title={m.name}
+            data-app-tooltip={m.name}
             onClick={() => setSelectedModule(m.id)}
             onKeyDown={(event) => {
               let nextIndex = index;
@@ -630,7 +630,7 @@ export function ProgressPage({
                           href={`https://allqs.saqa.org.za/showUnitStandard.php?id=${u.us}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={`View US ${u.us} on SAQA`}
+                          data-app-tooltip={`View US ${u.us} on SAQA`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {u.us}

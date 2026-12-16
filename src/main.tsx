@@ -5,6 +5,7 @@ import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { recoverFromStaleChunk } from "./lib/chunkRecovery";
 import { migrateLegacyLargeState } from "./lib/unitStorage";
 import "./styles.css";
+import "./lib/appTooltips";
 import "./lib/install"; // capture the PWA install prompt before React mounts
 
 window.addEventListener("unhandledrejection", (event) => recoverFromStaleChunk(event.reason));

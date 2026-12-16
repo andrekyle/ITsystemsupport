@@ -293,7 +293,7 @@ function DigitalPage({ layer, ratio, onText }: { layer: PageLayer; ratio: number
           contentEditable={onText ? true : undefined}
           suppressContentEditableWarning
           spellCheck={false}
-          title={onText ? "Click to edit this text; clear it to remove it" : undefined}
+          data-app-tooltip={onText ? "Click to edit this text; clear it to remove it" : undefined}
           onBlur={onText ? event => { const next = (event.currentTarget.textContent ?? "").replace(/\s+/g, " ").trim(); if (next !== run.t) onText(index, next); } : undefined}
           onKeyDown={onText ? event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } } : undefined}
           style={{
@@ -354,7 +354,7 @@ function ReplicaField({ field, ratio, pageRef, prefix, value, error, onChange, a
             data-field-id={field.id}
             aria-checked={on}
             aria-label={`${field.label}: ${option}`}
-            title={`${field.label}: ${option}`}
+            data-app-tooltip={`${field.label}: ${option}`}
             onClick={() => toggle(option)}
           />
         </AdjustableBox>
@@ -383,7 +383,7 @@ function ReplicaField({ field, ratio, pageRef, prefix, value, error, onChange, a
   let control: ReactElement;
   if (field.type === "checkbox") {
     const on = value === true;
-    control = <button type="button" className={`${tickClass(box)}${on ? " on" : ""}${errorClass}`} role="checkbox" aria-checked={on} aria-label={field.label} title={field.label} onClick={() => onChange(!on)} />;
+    control = <button type="button" className={`${tickClass(box)}${on ? " on" : ""}${errorClass}`} role="checkbox" aria-checked={on} aria-label={field.label} data-app-tooltip={field.label} onClick={() => onChange(!on)} />;
   } else if (field.type === "date") {
     control = <input
       id={id}
@@ -395,13 +395,13 @@ function ReplicaField({ field, ratio, pageRef, prefix, value, error, onChange, a
       autoComplete="off"
       aria-label={field.label}
       aria-invalid={!!error}
-      title={error || field.helpText || field.label}
+      data-app-tooltip={error || field.helpText || field.label}
       onChange={event => onChange(event.target.value.replace(/[^0-9-]/g, ""))}
     />;
   } else if (placement.comb && placement.comb >= 2) {
     control = <ReplicaCombInput field={field} id={id} value={text} count={placement.comb} error={error} onChange={onChange} />;
   } else if (field.type === "textarea") {
-    control = <textarea id={id} className={`replica-input replica-textarea${errorClass}`} value={text} maxLength={field.maxLength ?? 10000} aria-label={field.label} title={field.helpText || field.label} onChange={event => onChange(event.target.value)} />;
+    control = <textarea id={id} className={`replica-input replica-textarea${errorClass}`} value={text} maxLength={field.maxLength ?? 10000} aria-label={field.label} data-app-tooltip={field.helpText || field.label} onChange={event => onChange(event.target.value)} />;
   } else {
     control = (
       <input
@@ -414,7 +414,7 @@ function ReplicaField({ field, ratio, pageRef, prefix, value, error, onChange, a
         maxLength={field.maxLength || (field.type === "number" ? undefined : 2000)}
         autoComplete="off"
         aria-label={field.label}
-        title={error || field.helpText || field.label}
+        data-app-tooltip={error || field.helpText || field.label}
         onChange={event => onChange(event.target.value)}
       />
     );
@@ -480,7 +480,7 @@ function ReplicaDateFields({ group, ratio, pageRef, prefix, answers, errors, onC
           autoComplete="off"
           aria-label={field.label}
           aria-invalid={!!errors[field.id]}
-          title={errors[field.id] || field.helpText || field.label}
+          data-app-tooltip={errors[field.id] || field.helpText || field.label}
           style={inputStyle}
           onChange={event => update(event.target.value)}
           onBlur={event => {
@@ -557,7 +557,7 @@ function ReplicaCombInput({ field, id, value, count, error, onChange }: {
         autoComplete="off"
         aria-label={field.label}
         aria-invalid={!!error}
-        title={error || field.helpText || field.label}
+        data-app-tooltip={error || field.helpText || field.label}
         onFocus={event => recordSelection(event.currentTarget)}
         onSelect={event => recordSelection(event.currentTarget)}
         onPointerDown={startSelection}

@@ -100,7 +100,7 @@ export function LessonVideoEditor({ links, onSave, disabled, quizzes, onSaveQuiz
         </label>}
         <VideoLayoutEditor id={videoQuizId(value)} disabled={saving || disabled} />
         <a className="lesson-video-source-link" href={value} target="_blank" rel="noopener noreferrer"
-          title={value}>Open video source <Icon name="chevronRight" size={14} /></a>
+          data-app-tooltip={value}>Open video source <Icon name="chevronRight" size={14} /></a>
         {onSaveQuiz && <VideoQuizEditor quiz={quizzes?.[videoQuizId(value)]} disabled={saving || disabled}
           onSave={quiz => onSaveQuiz(value, quiz)} />}
       </div>)}
@@ -440,7 +440,7 @@ function LessonVideo({
           </div>
 
           <div className="lesson-video-stats" aria-label="Your activity">
-            <span title="Each user counts once a day">
+            <span data-app-tooltip="Each user counts once a day">
               {platformViews === null
                 ? viewCountError ? "Views unavailable" : "Views loading"
                 : `${platformViews.views.toLocaleString()} Platform views`}

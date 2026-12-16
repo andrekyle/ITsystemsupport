@@ -33,7 +33,7 @@ export function VerdictSwitch({
       <button
         type="button"
         className={`v-seg yes${value === "yes" ? " on" : ""}`}
-        title={yesTitle ?? yesLabel}
+        data-app-tooltip={yesTitle ?? yesLabel}
         aria-pressed={value === "yes"}
         disabled={yesDisabled}
         onClick={onYes}
@@ -43,7 +43,7 @@ export function VerdictSwitch({
       <button
         type="button"
         className={`v-seg no${value === "no" ? " on" : ""}`}
-        title={noTitle ?? noLabel}
+        data-app-tooltip={noTitle ?? noLabel}
         aria-pressed={value === "no"}
         onClick={onNo}
       >
@@ -53,7 +53,7 @@ export function VerdictSwitch({
         <button
           type="button"
           className="v-clear"
-          title="Clear this decision"
+          data-app-tooltip="Clear this decision"
           aria-label="Clear this decision"
           onClick={onClear}
         >

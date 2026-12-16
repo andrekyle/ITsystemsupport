@@ -61,7 +61,7 @@ export function AssessmentsPage({ profile }: { profile: Profile }) {
           <button key={tab.id} type="button" role="tab" id={`framework-tab-${tab.id}`}
             aria-controls={`framework-panel-${tab.id}`} aria-selected={activeTab === tab.id}
             tabIndex={activeTab === tab.id ? 0 : -1}
-            className={`tab${activeTab === tab.id ? " active" : ""}`} title={tab.title}
+            className={`tab${activeTab === tab.id ? " active" : ""}`} data-app-tooltip={tab.title}
             onClick={() => setSelectedTab(tab.id)}
             onKeyDown={event => {
               let next = index;
@@ -427,11 +427,11 @@ export function CalendarPage({
       </p>
 
       <p className="cal-toolbar">
-        <button className="btn ghost sm" onClick={exportIcs} title="Import into Outlook, Teams or Google Calendar">
+        <button className="btn ghost sm" onClick={exportIcs} data-app-tooltip="Import into Outlook, Teams or Google Calendar">
           <Icon name="download" size={15} /> Add all sessions to my calendar (.ics)
         </button>
         {canEdit && !editing && (
-          <button className="btn ghost sm" onClick={() => startEditing()} title="Edit the training calendar in place, then save">
+          <button className="btn ghost sm" onClick={() => startEditing()} data-app-tooltip="Edit the training calendar in place, then save">
             <Icon name="pencil" size={15} /> Edit calendar
           </button>
         )}
@@ -477,7 +477,7 @@ export function CalendarPage({
             aria-selected={activeTab === tab.id}
             tabIndex={activeTab === tab.id ? 0 : -1}
             className={`tab${activeTab === tab.id ? " active" : ""}`}
-            title={tab.title}
+            data-app-tooltip={tab.title}
             onClick={() => setSelectedTab(tab.id)}
             onKeyDown={(event) => {
               let nextIndex = index;
@@ -582,7 +582,7 @@ export function CalendarPage({
                         <span className="cal-row-btns">
                           <button
                             className="cal-row-move"
-                            title="Move this row up"
+                            data-app-tooltip="Move this row up"
                             aria-label="Move this row up"
                             onClick={() => moveUnitRow(i, j, -1)}
                             disabled={j === 0}
@@ -591,7 +591,7 @@ export function CalendarPage({
                           </button>
                           <button
                             className="cal-row-move"
-                            title="Move this row down"
+                            data-app-tooltip="Move this row down"
                             aria-label="Move this row down"
                             onClick={() => moveUnitRow(i, j, 1)}
                             disabled={j === m.units.length - 1}
@@ -600,7 +600,7 @@ export function CalendarPage({
                           </button>
                           <button
                             className="cal-row-remove"
-                            title="Remove this row"
+                            data-app-tooltip="Remove this row"
                             aria-label="Remove this row"
                             onClick={() => removeUnitRow(i, j)}
                           >
@@ -621,7 +621,7 @@ export function CalendarPage({
                           href={`https://allqs.saqa.org.za/showUnitStandard.php?id=${u.us}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={`View US ${u.us} on SAQA`}
+                          data-app-tooltip={`View US ${u.us} on SAQA`}
                         >
                           {u.us}
                         </a>
@@ -634,7 +634,7 @@ export function CalendarPage({
                         className={`text-link${done ? " done-link" : ""}`}
                         style={{ textAlign: "left", fontWeight: 400 }}
                         onClick={() => navigate?.({ page: "unit", moduleId: m.id, unitId: u.us })}
-                        title={`Open ${usLabel(u.us)} — ${u.title}${done ? " (completed)" : ""}`}
+                        data-app-tooltip={`Open ${usLabel(u.us)} — ${u.title}${done ? " (completed)" : ""}`}
                       >
                         {u.title}
                       </button>
@@ -648,7 +648,7 @@ export function CalendarPage({
           </table>
           {editing && (
             <EditingTools active={activeTab === m.id} title={`Module ${i + 1} rows`}>
-              <button className="btn ghost sm" onClick={() => addUnitRow(i)} title="Add a new unit standard row to this module">
+              <button className="btn ghost sm" onClick={() => addUnitRow(i)} data-app-tooltip="Add a new unit standard row to this module">
                 <Icon name="plus" size={15} /> Add row
               </button>
             </EditingTools>
@@ -724,7 +724,7 @@ export function CalendarPage({
                   <span className="cal-row-btns">
                     <button
                       className="cal-row-move"
-                      title="Move this row up"
+                      data-app-tooltip="Move this row up"
                       aria-label="Move this row up"
                       onClick={() => moveMilestoneRow(i, -1)}
                       disabled={i === 0}
@@ -733,7 +733,7 @@ export function CalendarPage({
                     </button>
                     <button
                       className="cal-row-move"
-                      title="Move this row down"
+                      data-app-tooltip="Move this row down"
                       aria-label="Move this row down"
                       onClick={() => moveMilestoneRow(i, 1)}
                       disabled={i === draft.milestones.length - 1}
@@ -742,7 +742,7 @@ export function CalendarPage({
                     </button>
                     <button
                       className="cal-row-remove"
-                      title="Remove this row"
+                      data-app-tooltip="Remove this row"
                       aria-label="Remove this row"
                       onClick={() => removeMilestoneRow(i)}
                     >
@@ -757,7 +757,7 @@ export function CalendarPage({
       </table>
       {editing && (
         <EditingTools active={activeTab === "milestones"} title="Milestone rows">
-          <button className="btn ghost sm" onClick={addMilestoneRow} title="Add a new milestone row">
+          <button className="btn ghost sm" onClick={addMilestoneRow} data-app-tooltip="Add a new milestone row">
             <Icon name="plus" size={15} /> Add row
           </button>
         </EditingTools>

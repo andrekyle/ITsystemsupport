@@ -47,7 +47,7 @@ export function UnitCardHeading({ layout = DEFAULT_LAYOUT, editable, toolsTarget
   }
   const handle = (mode: "move" | "resize") => <button type="button" className={`unit-heading-${mode}`}
     aria-label={`${mode === "move" ? "Move" : "Resize"} all unit card headings`}
-    title={`${mode === "move" ? "Drag to move" : "Drag to resize"} all headings. Arrow keys adjust; Shift makes larger changes.`}
+    data-app-tooltip={`${mode === "move" ? "Drag to move" : "Drag to resize"} all headings. Arrow keys adjust; Shift makes larger changes.`}
     onClick={event => event.stopPropagation()} onPointerDown={event => start(event, mode)} onPointerMove={move}
     onPointerUp={() => { gesture.current = undefined; }} onPointerCancel={() => { gesture.current = undefined; }}
     onLostPointerCapture={() => { gesture.current = undefined; }} onKeyDown={event => key(event, mode)}>

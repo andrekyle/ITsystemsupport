@@ -17108,7 +17108,7 @@ table.data th.sortable.sorted { color: var(--ink); }
   position: sticky;
   bottom: 0;
   padding: 8px 0 14px;
-  background: var(--surface);
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;

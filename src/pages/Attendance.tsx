@@ -1344,7 +1344,7 @@ export function AttendancePage({
                       {pid && isSuper && (
                         <button
                           className="att-clear no-print"
-                          title="Remove this learner from the register"
+                          data-app-tooltip="Remove this learner from the register"
                           onClick={() => setConfirming({ kind: "row", pid })}
                         >
                           ×

@@ -1182,11 +1182,11 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
     setFormatOptionsError("");
   };
   const commandButton = (cmd: string, label: string, icon?: ReactNode) => (
-    <button key={cmd} type="button" className={icon ? "slide-tool-icon" : undefined} disabled={cmd === "undo" ? historyCounts.undo === 0 : cmd === "redo" ? historyCounts.redo === 0 : !ready} aria-label={label} aria-pressed={cmd === "undo" || cmd === "redo" ? undefined : active.includes(cmd)} title={cmd === "undo" || cmd === "redo" ? `${label} (${historyCounts[cmd]} of 20 available)` : label}
+    <button key={cmd} type="button" className={icon ? "slide-tool-icon" : undefined} disabled={cmd === "undo" ? historyCounts.undo === 0 : cmd === "redo" ? historyCounts.redo === 0 : !ready} aria-label={label} aria-pressed={cmd === "undo" || cmd === "redo" ? undefined : active.includes(cmd)} data-app-tooltip={cmd === "undo" || cmd === "redo" ? `${label} (${historyCounts[cmd]} of 20 available)` : label}
       onMouseDown={e => e.preventDefault()} onClick={() => run(cmd)}>{icon ?? label}</button>
   );
   const alignmentIcon = (center = false) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={center ? "M3 5h18M6 11h12M9 17h6" : "M3 5h18M3 11h12M3 17h6"} /></svg>;
-  const menuToggle = (kind: "text" | "paragraph" | "table" | "image", label: string, symbol: ReactNode) => <button type="button" className={`slide-tool-menu slide-tool-menu-${kind}`} aria-label={label} title={label}
+  const menuToggle = (kind: "text" | "paragraph" | "table" | "image", label: string, symbol: ReactNode) => <button type="button" className={`slide-tool-menu slide-tool-menu-${kind}`} aria-label={label} data-app-tooltip={label}
     aria-expanded={menu === kind} aria-controls={`slide-${kind}-options`} onMouseDown={e => e.preventDefault()}
     onClick={() => setMenu(menu === kind ? null : kind)}><span className="slide-tool-menu-label">{symbol}</span></button>;
   const tableIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M12 4v16M4 12h16" /></svg>;
@@ -1208,7 +1208,7 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
         {commandButton("italic", "Italic", <i aria-hidden="true">i</i>)}
         {commandButton("underline", "Underline", <u aria-hidden="true">U</u>)}
         <button type="button" className="slide-tool-icon" disabled={!ready && !paintFormat} aria-label="Format painter" aria-pressed={!!paintFormat}
-          title={paintFormat ? "Select destination text to apply formatting. Escape cancels." : "Copy formatting from selected text, then select text to format"}
+          data-app-tooltip={paintFormat ? "Select destination text to apply formatting. Escape cancels." : "Copy formatting from selected text, then select text to format"}
           onMouseDown={event => event.preventDefault()} onClick={() => {
             if (paintFormat) { setPaintFormat(null); return; }
             const restored = restoreSelection();
@@ -1228,7 +1228,7 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
       <span className="slide-tool-group">
         {menuToggle("paragraph", "Paragraph and editing options", paragraphIcon)}
         {menuToggle("table", "Insert table or screen layout", tableIcon)}
-        <button type="button" className="slide-tool-icon" disabled={!ready} aria-label="Insert image at cursor" title="Insert image at cursor" onMouseDown={e => e.preventDefault()} onClick={() => imageInput.current?.click()}>{imageIcon}</button>
+        <button type="button" className="slide-tool-icon" disabled={!ready} aria-label="Insert image at cursor" data-app-tooltip="Insert image at cursor" onMouseDown={e => e.preventDefault()} onClick={() => imageInput.current?.click()}>{imageIcon}</button>
         {selectedImage && menuToggle("image", "Resize and crop selected image", imageIcon)}
       </span>
     </div>
@@ -1236,17 +1236,17 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
     <input ref={imageInput} className="slide-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => void insertImage(event)} />
     {menu && <div id={`slide-${menu}-options`} className="slide-text-options" role="group" aria-label={menu === "text" ? "Font and text options" : menu === "table" ? "Table options" : menu === "image" ? "Image options" : "Paragraph and editing options"}>
       {menu === "text" ? <>
-        <div className="slide-tool-field"><span>Font</span><Select ariaLabel="Font" disabled={!ready} placeholder="Choose font" value={font} options={FONT_OPTIONS.map(value => ({ value, label: value }))} onChange={value => { setFont(value); run("fontName", value); }} /><button type="button" disabled={!ready || !font || savedFonts.includes(font) || savedFonts.length >= 4} onMouseDown={event => event.preventDefault()} onClick={addSavedFont} title={savedFonts.length >= 4 ? "Saved font limit reached" : "Save selected font"}>Save font</button></div>
+        <div className="slide-tool-field"><span>Font</span><Select ariaLabel="Font" disabled={!ready} placeholder="Choose font" value={font} options={FONT_OPTIONS.map(value => ({ value, label: value }))} onChange={value => { setFont(value); run("fontName", value); }} /><button type="button" disabled={!ready || !font || savedFonts.includes(font) || savedFonts.length >= 4} onMouseDown={event => event.preventDefault()} onClick={addSavedFont} data-app-tooltip={savedFonts.length >= 4 ? "Saved font limit reached" : "Save selected font"}>Save font</button></div>
         {savedFonts.length > 0 && <div className="slide-saved-fonts" aria-label={`Saved fonts, ${savedFonts.length} of 4`}>
           <span className="slide-saved-label">Saved fonts ({savedFonts.length}/4)</span>
           {savedFonts.map(saved => <span className="slide-saved-font" key={saved}>
             <button type="button" className="slide-saved-font-apply" disabled={!ready} onMouseDown={event => event.preventDefault()} onClick={() => { setFont(saved); run("fontName", saved); }} style={{ fontFamily: saved }} aria-label={`Apply ${saved} font`}>{saved}</button>
-            <button type="button" className="slide-saved-remove" onMouseDown={event => event.preventDefault()} onClick={() => removeSavedFont(saved)} aria-label={`Remove saved ${saved} font`} title={`Remove ${saved}`}>×</button>
+            <button type="button" className="slide-saved-remove" onMouseDown={event => event.preventDefault()} onClick={() => removeSavedFont(saved)} aria-label={`Remove saved ${saved} font`} data-app-tooltip={`Remove ${saved}`}>×</button>
           </span>)}
         </div>}
         <div className="slide-tool-field"><span>Size</span><Select ariaLabel="Font size" disabled={!ready} placeholder="Choose size" value={size} options={[10, 13, 16, 18, 24, 32, 48].map((value, i) => ({ value: String(i + 1), label: `${value} px` }))} onChange={value => { setSize(value); run("fontSize", value); }} /></div>
         <div className="slide-color-picker" ref={colorPalette}>
-          <button type="button" className="slide-tool-colour slide-tool-color-trigger" disabled={!ready} aria-label="Text color palette" aria-expanded={colorPaletteOpen} title="Text color"
+          <button type="button" className="slide-tool-colour slide-tool-color-trigger" disabled={!ready} aria-label="Text color palette" aria-expanded={colorPaletteOpen} data-app-tooltip="Text color"
             onMouseDown={event => event.preventDefault()} onClick={() => setColorPaletteOpen(open => {
               if (open) setSavedColorTarget(null);
               return !open;
@@ -1267,7 +1267,7 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
                 <span className="slide-color-mode-dark">Dark</span>
                 <span className="slide-color-mode-thumb" aria-hidden="true" />
               </button>
-              <button type="button" className="slide-color-reset" aria-label="Reset selected text to app default" title="Reset selected text to app default"
+              <button type="button" className="slide-color-reset" aria-label="Reset selected text to app default" data-app-tooltip="Reset selected text to app default"
                 onMouseDown={event => event.preventDefault()} onClick={resetSelectedTextColor}>
                 <Icon name="refresh" size={15} />
               </button>
@@ -1276,7 +1276,7 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
               <span className="slide-color-heading">Apple Colors · {textColorMode} mode</span>
               <div className="slide-color-grid slide-apple-colors">
                 {APPLE_COLORS.map(({ name, value }) => <button type="button" key={name}
-                  className={`slide-color-swatch${textColour.toLowerCase() === value ? " selected" : ""}`} style={{ backgroundColor: value }} title={`${name} · ${value}`}
+                  className={`slide-color-swatch${textColour.toLowerCase() === value ? " selected" : ""}`} style={{ backgroundColor: value }} data-app-tooltip={`${name} · ${value}`}
                   aria-label={`Apply Apple color ${name}`} aria-pressed={textColour.toLowerCase() === value} onMouseDown={event => event.preventDefault()} onClick={() => applyPaletteColor(value)} />)}
               </div>
             </div>
@@ -1284,7 +1284,7 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
               <span className="slide-color-heading">Saved Colors ({savedTextColors.length}/7)</span>
               <div className="slide-color-grid slide-saved-colors">
                 {savedTextColors.map((color, index) => <span className="slide-color-saved-item" key={color}>
-                  <button type="button" className={`slide-color-swatch${textColour.toLowerCase() === color ? " selected" : ""}`} style={{ backgroundColor: color }} title={`Apply ${color} and select this block for replacement`}
+                  <button type="button" className={`slide-color-swatch${textColour.toLowerCase() === color ? " selected" : ""}`} style={{ backgroundColor: color }} data-app-tooltip={`Apply ${color} and select this block for replacement`}
                     aria-label={`Apply saved color ${color} and select it for replacement`} aria-pressed={savedColorTarget === index} onMouseDown={event => event.preventDefault()} onClick={() => { setSavedColorTarget(index); applyTextColor(color); }} />
                 </span>)}
               </div>
@@ -1302,7 +1302,7 @@ export function SlideTextToolbar({ enabled, onStoreImage }: { enabled: boolean; 
             </form>
           </div>}
         </div>
-        <label className="slide-tool-colour" title="Highlight" aria-disabled={!ready}>
+        <label className="slide-tool-colour" data-app-tooltip="Highlight" aria-disabled={!ready}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 9-10 4 4-10 9-3-3Zm0 0-3 5h5l1-2M3 21h18" /><path d="M3 21h18" style={{ stroke: highlightColour, strokeWidth: 3 }} /></svg>
           <input aria-label="Highlight" disabled={!ready} type="color" value={highlightColour} onChange={e => { setHighlightColour(e.target.value); run("hiliteColor", e.target.value); }} />
         </label>

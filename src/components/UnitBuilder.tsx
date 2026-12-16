@@ -557,7 +557,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
             </div>
             {dirty&&<button type="button" className="btn ghost" disabled={!!busy} onClick={discardDraft}>Discard changes</button>}
             {built&&<button type="button" className="btn ghost" disabled={!!busy} onClick={async()=>{setError("");setBusy("Creating backup…");try{const snapshot=draft??built.content;await saveBuiltUnit(unit.us,{...built,revision:crypto.randomUUID(),createdAt:new Date().toISOString(),content:structuredClone(snapshot),files:{...built.files}});setMessage("Backup created. Your current lesson slides are preserved in Version history.");}catch(e){setError(unitBuilderError(e,"The lesson backup could not be created."));}finally{setBusy("");}}}>Back up current lesson</button>}
-            {built&&<button type="button" className="unit-workspace-save-only" aria-label="Save changes without rebuilding files" title="Save changes only" disabled={!!busy} onClick={()=>void saveDraftOnly()}><Icon name="save" size={20}/></button>}
+            {built&&<button type="button" className="unit-workspace-save-only" aria-label="Save changes without rebuilding files" data-app-tooltip="Save changes only" disabled={!!busy} onClick={()=>void saveDraftOnly()}><Icon name="save" size={20}/></button>}
             <button type="button" className="btn unit-build-action unit-workspace-save" disabled={!!busy||!dirty} aria-busy={!!busy} style={{"--progress":`${busyProgress}%`} as CSSProperties} onClick={()=>setConfirmRebuild(true)}><span>{busy?`Saving ${busyProgress}%`:dirty?"Save all changes and rebuild files":"All changes saved"}</span></button>
           </div>}
         </header>
@@ -634,8 +634,8 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
                   {activityBlocks.map((block,index)=><div className="unit-activity-block" key={index}>
                     <div className="unit-activity-block-head"><span className="unit-editor-index">{index+1}</span><strong>Activity {index+1}</strong>
                       <div className="unit-editor-item-actions" role="group" aria-label={`Activity ${index+1} actions`}>
-                        <button type="button" className="unit-editor-icon-btn" title="Move up" aria-label={`Move activity ${index+1} up`} disabled={!!busy||index===0} onClick={()=>setActivityBlocks(blocks=>{const next=[...blocks];[next[index-1],next[index]]=[next[index],next[index-1]];return next;})}><Icon name="chevronUp" size={15}/></button>
-                        <button type="button" className="unit-editor-icon-btn danger" title="Remove activity" aria-label={`Remove activity ${index+1}`} disabled={!!busy||activityBlocks.length===1} onClick={()=>setActivityBlocks(blocks=>blocks.filter((_,i)=>i!==index))}><Icon name="trash" size={15}/></button>
+                        <button type="button" className="unit-editor-icon-btn" data-app-tooltip="Move up" aria-label={`Move activity ${index+1} up`} disabled={!!busy||index===0} onClick={()=>setActivityBlocks(blocks=>{const next=[...blocks];[next[index-1],next[index]]=[next[index],next[index-1]];return next;})}><Icon name="chevronUp" size={15}/></button>
+                        <button type="button" className="unit-editor-icon-btn danger" data-app-tooltip="Remove activity" aria-label={`Remove activity ${index+1}`} disabled={!!busy||activityBlocks.length===1} onClick={()=>setActivityBlocks(blocks=>blocks.filter((_,i)=>i!==index))}><Icon name="trash" size={15}/></button>
                       </div>
                     </div>
                     <label>Activity {index+1} heading<input type="text" value={block.heading} disabled={!!busy} onChange={e=>setActivityBlocks(blocks=>blocks.map((item,i)=>i===index?{...item,heading:e.target.value}:item))} placeholder="Example: Specific Outcome 1 — Network access"/></label>

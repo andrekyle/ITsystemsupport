@@ -454,7 +454,7 @@ function PollCard({
           <span className="vote-tile-label">{total === 1 ? "vote cast" : "votes cast"}</span>
         </div>
         {restricted && (
-          <div className="vote-tile" title="Only selected people can vote in this poll">
+          <div className="vote-tile" data-app-tooltip="Only selected people can vote in this poll">
             <span className="vote-tile-value">{poll.participants!.length}</span>
             <span className="vote-tile-label">invited to vote</span>
           </div>
@@ -483,7 +483,7 @@ function PollCard({
               disabled={!iCanVote}
               onClick={() => (mine ? onRetract() : onVote(opt.id))}
               aria-pressed={mine}
-              title={optionTitle(mine)}
+              data-app-tooltip={optionTitle(mine)}
             >
               <span className="mark">
                 <Icon name={mine ? "checkCircle" : "circle"} size={17} />
@@ -555,7 +555,7 @@ function PollCard({
             style={{ minHeight: 44 }}
             disabled={total === 0}
             onClick={onClearVotes}
-            title="Clear all votes without deleting the poll"
+            data-app-tooltip="Clear all votes without deleting the poll"
           >
             <Icon name="refresh" size={15} /> Clear votes
           </button>

@@ -469,7 +469,7 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
             {canEditQuestion(t) && editingId !== t.id && (
               <button
                 className="btn ghost sm"
-                title="You can edit your question for 24 hours after posting"
+                data-app-tooltip="You can edit your question for 24 hours after posting"
                 onClick={() => {
                   setEditingId(t.id);
                   setEditTitle(t.title);
@@ -551,7 +551,7 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
                       type="button"
                       className="linklike"
                       style={{ marginLeft: 8, fontSize: 12 }}
-                      title="You can edit this reply for 24 hours after posting"
+                      data-app-tooltip="You can edit this reply for 24 hours after posting"
                       onClick={() => {
                         setEditingReplyId(`${t.id}:${r.id}`);
                         setEditReplyBody(r.body);
@@ -713,7 +713,7 @@ function Leaderboard({ profile, navigate }: { profile: Profile; navigate: (r: Ro
               <li
                 key={r.profile.id}
                 className={`${isMe ? "me" : ""}${canView ? " lb-clickable" : ""}`}
-                title={canView ? `View ${r.profile.name}'s profile` : undefined}
+                data-app-tooltip={canView ? `View ${r.profile.name}'s profile` : undefined}
                 onClick={canView && !isMe ? () => navigate({ page: "students", studentId: r.profile.id }) : undefined}
               >
                 <span className={`rank r${i + 1}`}>{i + 1}</span>

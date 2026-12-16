@@ -130,7 +130,7 @@ function SessionClock({ onOpenUnit }: { onOpenUnit?: (us: string) => void }) {
   return (
     <div
       className="header-clock"
-      title={`Session clock — the session starts at 09:00 on ${SESSION_DATE}`}
+      data-app-tooltip={`Session clock — the session starts at 09:00 on ${SESSION_DATE}`}
     >
       <Icon name="clock" size={16} />
       <span className="date">{today}</span>
@@ -142,7 +142,7 @@ function SessionClock({ onOpenUnit }: { onOpenUnit?: (us: string) => void }) {
         <button
           className="session-us"
           onClick={() => onOpenUnit?.(usRef!)}
-          title={`Open unit standard ${usRef}`}
+          data-app-tooltip={`Open unit standard ${usRef}`}
         >
           US {usRef}
         </button>
@@ -298,7 +298,7 @@ export function Header({
 
   return (
     <header className="header">
-      <button className="icon-btn" onClick={onToggleSidebar} title="Toggle navigation" aria-label="Toggle navigation">
+      <button className="icon-btn" onClick={onToggleSidebar} data-app-tooltip="Toggle navigation" aria-label="Toggle navigation">
         <Icon name="menu" size={19} />
       </button>
       {!hideLearningHeader && <>
@@ -326,7 +326,7 @@ export function Header({
         <div className="notif-wrap" ref={notifRef}>
           <button
             className={`icon-btn${unreadCount > 0 ? " has-unread" : ""}`}
-            title={unreadCount > 0 ? `${unreadCount} unread message${unreadCount === 1 ? "" : "s"}` : "No new notifications"}
+            data-app-tooltip={unreadCount > 0 ? `${unreadCount} unread message${unreadCount === 1 ? "" : "s"}` : "No new notifications"}
             aria-label="Notifications"
             aria-expanded={notifOpen}
             onClick={() => setNotifOpen((o) => !o)}
@@ -390,7 +390,7 @@ export function Header({
         <button
           className="icon-btn"
           onClick={onToggleTheme}
-          title={theme === "dark" ? "Switch to light mode" : "Switch to night mode"}
+          data-app-tooltip={theme === "dark" ? "Switch to light mode" : "Switch to night mode"}
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to night mode"}
         >
           <Icon name={theme === "dark" ? "sun" : "moon"} size={19} />
@@ -398,7 +398,7 @@ export function Header({
         <div className="profile-menu-wrap" ref={menuRef}>
           <button
             className="profile-chip"
-            title="Profile"
+            data-app-tooltip="Profile"
             onClick={() => setMenuOpen((o) => !o)}
             aria-expanded={menuOpen}
           >

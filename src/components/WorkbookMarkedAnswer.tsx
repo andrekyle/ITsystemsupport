@@ -68,7 +68,7 @@ export function WorkbookMarkedAnswer({ answer, result }: { answer: string; resul
     // Keep each pair of ticks with the final word of its concept when wrapping.
     const tail = range.kind === "correct" ? text.match(/\S+\s*$/) : null;
     nodes.push(<mark className={`is-${range.kind}`} key={`${range.start}-${range.end}`}>
-      {tail ? <>{text.slice(0, tail.index)}<span className="workbook-concept-tail">{tail[0]}<span className="workbook-concept-ticks" role="img" aria-label="Correct concept" title="Correct concept"><Icon name="check" size={15} /><Icon name="check" size={15} /></span></span></> : text}
+      {tail ? <>{text.slice(0, tail.index)}<span className="workbook-concept-tail">{tail[0]}<span className="workbook-concept-ticks" role="img" aria-label="Correct concept" data-app-tooltip="Correct concept"><Icon name="check" size={15} /><Icon name="check" size={15} /></span></span></> : text}
     </mark>);
     cursor = range.end;
   }

@@ -425,6 +425,7 @@ export function ReportsPage({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [phase, setPhase] = useState(0);
+  const [generationProgress, setGenerationProgress] = useState(5);
   const endRef = useRef<HTMLDivElement | null>(null);
   const [promptHist, setPromptHist] = useState<string[]>(saved?.promptHist ?? []);
   const [histIdx, setHistIdx] = useState<number | null>(null);
@@ -560,6 +561,15 @@ export function ReportsPage({
   }, [busy]);
 
   useEffect(() => {
+    if (!busy) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setGenerationProgress(current => current === 100 ? 100 : Math.min(95, Math.round(5 + 90 * (1 - Math.exp(-(Date.now() - started) / 18000)))));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [busy]);
+
+  useEffect(() => {
     let alive = true;
     void fetchCloudLearnerData().then((d) => {
       if (alive && d) setCloud(d);
@@ -615,9 +625,11 @@ export function ReportsPage({
       setQuestion("");
     }
     setGenKind(k);
+    setGenerationProgress(5);
     setBusy(source);
     setError(null);
     setDone(null);
+    try {
     const sharedRegisters = await fetchReportRegisterSessions(rows);
     const attendanceContext = [q ?? "", ...history.slice(-4).map((message) => message.text)]
       .some((text) => /\b(attendance|absen(?:t|ce|ces)?|missed|signed|sessions?)\b/i.test(text));
@@ -628,9 +640,10 @@ export function ReportsPage({
       makingReport ? "report" : "answer",
       history
     );
-    // hold the report overlay a little longer so its narration can be read
-    if (makingReport) await new Promise((r) => setTimeout(r, 5000));
-    setBusy(null);
+    if (result.ok || result.error === "direct") {
+      setGenerationProgress(100);
+      await new Promise(resolve => window.setTimeout(resolve, 400));
+    }
     if (!result.ok) {
       if (result.error === "offtopic" || result.error === "direct") {
         setMsgs((m) => [
@@ -656,6 +669,11 @@ export function ReportsPage({
       setDone(k.name);
     }
     openReportDocument(k, result, rows, registers, profile, q, scope, sharedRegisters);
+    } catch {
+      setError('The report could not be prepared. Please retry.');
+    } finally {
+      setBusy(null);
+    }
   }
 
   const [copied, setCopied] = useState<number | null>(null);
@@ -812,7 +830,7 @@ export function ReportsPage({
           aria-haspopup="menu"
           aria-expanded={modeMenu}
           onClick={() => setModeMenu((v) => !v)}
-          title="Choose how the AI replies"
+          data-app-tooltip="Choose how the AI replies"
         >
           {wantReport ? "Report" : "Answer"}
           <Icon name="chevronDown" size={15} />
@@ -864,7 +882,7 @@ export function ReportsPage({
         onClick={() => {
           submitAssistantPrompt();
         }}
-        title="Ask the AI"
+        data-app-tooltip="Ask the AI"
         aria-label="Ask the AI"
       >
         <Icon name={question.trim() ? "arrowUp" : "wave"} size={21} strokeWidth={2.1} />
@@ -886,6 +904,10 @@ export function ReportsPage({
             <img className="reports-mascot is-busy" src="/images/client-ai-mascot.png" alt="" width={96} height={96} />
             <div className="reports-gen-title">{`On it, ${firstName} — writing your ${(genKind ?? REPORT_KINDS[0]).name.toLowerCase()}`}</div>
             <div className="reports-gen-sub">{phases[phase % phases.length]}</div>
+            <div className="reports-generation-progress" role="progressbar" aria-label="Estimated report preparation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={generationProgress}>
+              <div className="reports-generation-track"><div style={{ width: `${generationProgress}%` }} /></div>
+              <span>{generationProgress}%</span>
+            </div>
           </div>
         </div>
       )}
@@ -906,7 +928,7 @@ export function ReportsPage({
               type="button"
               className="chat-clear"
               disabled={!!busy}
-              title="Start a new chat"
+              data-app-tooltip="Start a new chat"
               onClick={() => setMsgs([])}
             >
               New chat
@@ -924,7 +946,7 @@ export function ReportsPage({
                   <div className="chat-actions">
                     <button
                       type="button"
-                      title={copied === i ? "Copied" : "Copy"}
+                      data-app-tooltip={copied === i ? "Copied" : "Copy"}
                       aria-label="Copy answer"
                       onClick={() => copyMsg(i, m.text)}
                     >
@@ -932,7 +954,7 @@ export function ReportsPage({
                     </button>
                     <button
                       type="button"
-                      title="Share"
+                      data-app-tooltip="Share"
                       aria-label="Share answer"
                       onClick={() => shareMsg(i, m.text)}
                     >
@@ -940,7 +962,7 @@ export function ReportsPage({
                     </button>
                     <button
                       type="button"
-                      title="Regenerate"
+                      data-app-tooltip="Regenerate"
                       aria-label="Regenerate answer"
                       disabled={!!busy}
                       onClick={() => regenerate(i)}
@@ -964,7 +986,6 @@ export function ReportsPage({
         </div>
       ) : (
         <div className="reports-hero">
-          <img className="reports-mascot" src="/images/client-ai-mascot.png" alt="AI assistant cloud mascot" width={96} height={96} />
           <h1 className="reports-hero-title">
             {portalPresentation ? "Where should we begin?" : `How can I help, ${firstName}?`}
           </h1>
@@ -980,7 +1001,7 @@ export function ReportsPage({
                     type="button"
                     className="reports-list-btn"
                     disabled={!!busy || rows.length === 0}
-                    title={k.desc}
+                    data-app-tooltip={k.desc}
                     onClick={() => needsBrief(k)
                       ? openReportBrief(k)
                       : generate(k, k.id === "attendance" ? "Cover the current calendar month only." : undefined, "kind")}
@@ -998,7 +1019,7 @@ export function ReportsPage({
                     type="button"
                     className="reports-list-btn"
                     disabled={!!busy || rows.length === 0}
-                    title={k.desc}
+                    data-app-tooltip={k.desc}
                     onClick={() => needsBrief(k)
                       ? openReportBrief(k)
                       : generate(k, k.id === "attendance" ? "Cover the current calendar month only." : undefined, "kind")}
@@ -1012,7 +1033,7 @@ export function ReportsPage({
                   className="reports-list-btn"
                   role="switch"
                   aria-checked={scope === "all"}
-                  title="Click to switch which units reports and answers cover"
+                  data-app-tooltip="Click to switch which units reports and answers cover"
                   onClick={() => setScope((s) => (s === "worked" ? "all" : "worked"))}
                 >
                   <Icon name="target" size={18} />

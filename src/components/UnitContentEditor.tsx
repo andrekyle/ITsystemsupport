@@ -167,10 +167,10 @@ function InlineList({name,value,disabled,onChange}:{name:string;value:Value[];di
         <button type="button" className="unit-editor-text-btn" onClick={()=>setConfirm(null)}>Keep</button>
       </div>
     : <div className="unit-editor-item-actions" role="group" aria-label={`${itemName} actions`}>
-        <button type="button" className="unit-editor-icon-btn" title="Move up" aria-label={`Move ${itemName} up`} disabled={disabled||i===0} onClick={()=>move(i,i-1)}><Icon name="chevronUp" size={15}/></button>
-        <button type="button" className="unit-editor-icon-btn" title="Move down" aria-label={`Move ${itemName} down`} disabled={disabled||i===value.length-1} onClick={()=>move(i,i+1)}><Icon name="chevronDown" size={15}/></button>
-        {cards&&<button type="button" className="unit-editor-icon-btn" title="Duplicate" aria-label={`Duplicate ${itemName}`} disabled={disabled} onClick={()=>insert(i+1,duplicate(value[i]))}><Icon name="copy" size={15}/></button>}
-        <button type="button" className="unit-editor-icon-btn danger" title="Remove" aria-label={`Remove ${itemName}`} disabled={disabled} onClick={()=>setConfirm(i)}><Icon name="trash" size={15}/></button>
+        <button type="button" className="unit-editor-icon-btn" data-app-tooltip="Move up" aria-label={`Move ${itemName} up`} disabled={disabled||i===0} onClick={()=>move(i,i-1)}><Icon name="chevronUp" size={15}/></button>
+        <button type="button" className="unit-editor-icon-btn" data-app-tooltip="Move down" aria-label={`Move ${itemName} down`} disabled={disabled||i===value.length-1} onClick={()=>move(i,i+1)}><Icon name="chevronDown" size={15}/></button>
+        {cards&&<button type="button" className="unit-editor-icon-btn" data-app-tooltip="Duplicate" aria-label={`Duplicate ${itemName}`} disabled={disabled} onClick={()=>insert(i+1,duplicate(value[i]))}><Icon name="copy" size={15}/></button>}
+        <button type="button" className="unit-editor-icon-btn danger" data-app-tooltip="Remove" aria-label={`Remove ${itemName}`} disabled={disabled} onClick={()=>setConfirm(i)}><Icon name="trash" size={15}/></button>
       </div>;
   return <div className="unit-editor-list">
     {cards&&value.length>1&&<div className="unit-editor-list-tools">

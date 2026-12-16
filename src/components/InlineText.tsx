@@ -66,7 +66,7 @@ export function InlineIconBtn({ title, icon, onClick, danger }: { title: string;
   const phone = usePhoneView();
   if (phone) return null;
   return (
-    <button type="button" className={`plan-ctl${danger ? " danger" : ""}`} title={title} aria-label={title} onClick={(e) => { e.stopPropagation(); onClick(); }}>
+    <button type="button" className={`plan-ctl${danger ? " danger" : ""}`} data-app-tooltip={title} aria-label={title} onClick={(e) => { e.stopPropagation(); onClick(); }}>
       <Icon name={icon} size={13} />
     </button>
   );
