@@ -21396,7 +21396,8 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, #2059a6 0%, #2059a6 40%, transparent 78%);
+  /* Mask the source image's blue-to-photo join with one continuous fade. */
+  background: linear-gradient(90deg, #2059a6 0%, #2059a6 58%, rgba(32, 89, 166, .72) 72%, rgba(32, 89, 166, .18) 88%, transparent 100%);
 }
 .attendance-page .attendance-register-banner > div { position: relative; z-index: 1; max-width: min(720px, calc(100% - 240px)); }
 .attendance-page .attendance-register-banner span {
@@ -21583,9 +21584,10 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   opacity: 1;
 }
 .attendance-page .att-menu-items .att-register-select > .nice-select-btn:is(:focus-visible, .open) {
-  outline: 2px solid var(--azure, #0754c9);
-  outline-offset: 2px;
+  outline: none !important;
+  outline-offset: 0;
   border-radius: 8px;
+  box-shadow: none !important;
 }
 .attendance-page .att-menu-items .att-register-select .nice-select-value { display: block; text-align: left; }
 .attendance-page .att-menu-items .att-register-select .nice-select-chev { display: flex; }
@@ -21719,7 +21721,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
     padding: 16px 18px;
   }
   .attendance-page .attendance-register-banner { background-size: auto 180px; }
-  .attendance-page .attendance-register-banner::before { background: linear-gradient(90deg, #2059a6 0%, #2059a6 48%, rgba(32, 89, 166, .15) 80%); }
+  .attendance-page .attendance-register-banner::before { background: linear-gradient(90deg, #2059a6 0%, #2059a6 62%, rgba(32, 89, 166, .65) 80%, transparent 100%); }
   .attendance-page .attendance-register-banner > div { max-width: 65%; }
   .attendance-page .attendance-register-banner p { max-width: 100%; font-size: 11px; }
   .attendance-page .att-menu-items {
