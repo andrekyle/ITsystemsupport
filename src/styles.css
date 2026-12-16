@@ -21379,30 +21379,17 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   padding: 20px clamp(24px, 5vw, 72px);
   overflow: hidden;
   box-sizing: border-box;
-  background: linear-gradient(110deg, #2864bd 0%, #2058ad 65%, #163b78 100%);
+  background: #2059a6 url("/images/attendance-happy-team.png") right center / auto 100% no-repeat;
   color: #dbf4fc;
 }
-.attendance-page .attendance-register-banner::before,
-.attendance-page .attendance-register-banner::after {
+.attendance-page .attendance-register-banner::before {
   content: "";
   position: absolute;
-  inset-block: 0;
+  inset: 0;
   pointer-events: none;
+  background: linear-gradient(90deg, #2059a6 0%, #2059a6 40%, transparent 78%);
 }
-.attendance-page .attendance-register-banner::before {
-  right: 7%;
-  width: min(390px, 42%);
-  background: linear-gradient(145deg, transparent 0 28%, rgba(80, 145, 231, .7) 28% 58%, rgba(16, 63, 135, .8) 58% 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 38% 100%);
-}
-.attendance-page .attendance-register-banner::after {
-  right: 0;
-  width: min(270px, 30%);
-  background: linear-gradient(145deg, #4385df 0 42%, #194d99 42% 72%, #112f60 72%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 45% 100%);
-  opacity: .9;
-}
-.attendance-page .attendance-register-banner > div { position: relative; z-index: 1; max-width: 720px; }
+.attendance-page .attendance-register-banner > div { position: relative; z-index: 1; max-width: min(720px, calc(100% - 240px)); }
 .attendance-page .attendance-register-banner span {
   display: block;
   margin-bottom: 5px;
@@ -21668,7 +21655,10 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
     margin: -16px -16px 16px;
     padding: 16px 18px;
   }
-  .attendance-page .attendance-register-banner p { max-width: 72%; font-size: 11px; }
+  .attendance-page .attendance-register-banner { background-size: auto 180px; }
+  .attendance-page .attendance-register-banner::before { background: linear-gradient(90deg, #2059a6 0%, #2059a6 48%, rgba(32, 89, 166, .15) 80%); }
+  .attendance-page .attendance-register-banner > div { max-width: 65%; }
+  .attendance-page .attendance-register-banner p { max-width: 100%; font-size: 11px; }
   .attendance-page .att-menu-items {
     box-sizing: border-box;
     width: 100%;

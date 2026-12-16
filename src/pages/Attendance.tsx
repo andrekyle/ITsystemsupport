@@ -19,7 +19,8 @@ import { ConfirmModal } from "../components/Modal";
 import { FitSheet } from "../components/FitSheet";
 import { DateTimePicker } from "../components/DateTimePicker";
 import { DocumentSignature } from "../components/DocumentSignature";
-import { flushKey, hasPendingCloudWrite, writeFromCloud } from "../lib/sync";
+import { saveAttendanceRow } from "../lib/saveAttendanceRow";
+import { flushKey, flushValue, hasPendingCloudWrite, writeFromCloud } from "../lib/sync";
 
 /**
  * Attendance Register — exact replica of the Eruditio paper form.
@@ -228,7 +229,7 @@ async function pullLatest(key: string, strict = false): Promise<AttData | null> 
         // would resurrect a learner that staff deliberately removed.
         const rowKey = attRowKey(dateIso, profileId);
         const migrationComplete = !!localStorage.getItem(attendanceMigrationKey(dateIso));
-        if (migrationComplete && !hasPendingCloudWrite(rowKey)) {
+        if (migrationComplete && !registerResult.error && !rowResult.error && !hasPendingCloudWrite(rowKey)) {
           localStorage.removeItem(rowKey);
           continue;
         }
@@ -253,9 +254,14 @@ async function pullLatest(key: string, strict = false): Promise<AttData | null> 
 /** Cache a successful cloud refresh without echoing the downloaded snapshot
  * back as a new write, which could race with a learner signing. */
 function cachePulledRegister(dateIso: string, data: AttData): void {
-  writeFromCloud(attKey(dateIso), JSON.stringify(compactReg(data)));
-  for (const [profileId, row] of Object.entries(data.rows)) {
-    writeFromCloud(attRowKey(dateIso, profileId), JSON.stringify(row));
+  try {
+    writeFromCloud(attKey(dateIso), JSON.stringify(compactReg(data)));
+    for (const [profileId, row] of Object.entries(data.rows)) {
+      writeFromCloud(attRowKey(dateIso, profileId), JSON.stringify(row));
+    }
+  } catch (error) {
+    // Cloud records can still be displayed when the browser cache is full.
+    console.warn("Register loaded; browser cache unavailable:", error);
   }
 }
 
@@ -702,26 +708,13 @@ export function AttendancePage({
     if (signing) return;
     setSigning(true);
     setAttendanceNote("");
-    let savedOnDevice = false;
-    // Save this learner's collision-free row first. Signing must not wait for
-    // a shared-register download: a slow/offline read previously left the UI
-    // stuck on "Signing…" without recording anything on the device.
     try {
       const local = readReg(storageKey);
-      if (local.rows[profile.id]) {
-        const ownRowKey = attRowKey(dateIso, profile.id);
-        localStorage.setItem(ownRowKey, JSON.stringify(local.rows[profile.id]));
-        savedOnDevice = true;
-        save(local);
-        await flushKey(ownRowKey, true);
-        setAttendanceNote("Your signature is saved on this register.");
-        return;
-      }
       const e = profile.enrolment;
       const parts = profile.name.trim().split(/\s+/);
       const now = new Date();
       const sig = signatureImage ?? profile.signatureImage;
-      const row: AttRow = {
+      const row: AttRow = local.rows[profile.id] ?? reg.rows[profile.id] ?? {
         name: capWords(e?.firstNames || parts.slice(0, -1).join(" ") || profile.name),
         surname: capWords(e?.surname || (parts.length > 1 ? parts[parts.length - 1] : "")),
         idNumber: e?.idNumber || "",
@@ -737,21 +730,27 @@ export function AttendancePage({
         order: local.order.includes(profile.id) ? local.order : [...local.order, profile.id],
       };
       const ownRowKey = attRowKey(dateIso, profile.id);
-      localStorage.setItem(ownRowKey, JSON.stringify(row));
-      savedOnDevice = true;
-      save(next);
-      // The independent learner row is the authoritative signature record.
-      // The aggregate register is queued by save(); only the learner row must
-      // be confirmed here, so another person's concurrent signature cannot be
-      // overwritten by a whole-register upload.
-      await flushKey(ownRowKey, true);
-      setAttendanceNote("Signed successfully.");
+      const result = await saveAttendanceRow(
+        ownRowKey,
+        JSON.stringify(row),
+        (key, value) => localStorage.setItem(key, value),
+        (key, value) => flushValue(key, value, true),
+        () => {
+          setReg(next);
+          try { writeReg(storageKey, next); } catch (error) {
+            console.warn("Signature saved; register cache unavailable:", error);
+          }
+        },
+      );
+      setAttendanceNote(result === "local"
+        ? "Signature saved on this device. Cloud sync is pending - tap Refresh to retry."
+        : result === "cloud"
+          ? "Signed successfully and saved to the cloud. Local browser storage is full or unavailable."
+          : "Signed successfully.");
       logAudit(profile, "attendance.sign", `Signed the ${dateIso} attendance register at ${row.arrival}`);
     } catch (error) {
       console.error("Attendance signature save failed:", error);
-      setAttendanceNote(savedOnDevice
-        ? "Signature saved. Cloud sync is pending — tap Refresh to retry."
-        : "The signature could not be saved on this device. Check browser storage and try again.");
+      setAttendanceNote("The signature could not be saved. Check your connection and browser storage, then try again.");
     } finally {
       setSigning(false);
     }
@@ -1111,6 +1110,23 @@ export function AttendancePage({
                 onChange={(v) => v && setDateIso(v)}
               />
             </div>
+            {staff && savedDates.length > 0 && (
+              <label className="att-date-control">
+                <span>Saved registers</span>
+                <select
+                  aria-label="Open a saved register"
+                  value={savedDates.includes(dateIso) ? dateIso : ""}
+                  onChange={(event) => event.target.value && setDateIso(event.target.value)}
+                >
+                  <option value="" disabled>Select a saved date</option>
+                  {savedDates.map((date) => (
+                    <option key={date} value={date}>
+                      {new Date(`${date}T12:00:00`).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button className="btn ghost sm" aria-label="Refresh register" data-tooltip="Refresh register" disabled={refreshing || signing} onClick={() => void refresh()}>
               <Icon name="refresh" size={15} /> {refreshing ? "Refreshing…" : "Refresh"}
             </button>
