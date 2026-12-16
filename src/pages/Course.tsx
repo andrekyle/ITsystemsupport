@@ -2,7 +2,7 @@ import { restore9533Summative } from "../lib/assessmentSections";
 import { Assessment8968 } from "../components/Assessment8968";
 import { usesAssessment8968 } from "../lib/assessment8968";
 import { isAdminRole } from "../types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import React from "react";
 import { createPortal, flushSync } from "react-dom";
 import JSZip from "jszip";
@@ -25,6 +25,9 @@ import { UnitLiveActions } from "../components/ModuleUnitsLive";
 import { CourseCreator } from "../components/CourseCreator";
 import { useInlineCourse } from "../components/useInlineCourse";
 import { courseScopedKey, courseScopedUnit } from "../lib/courseScope";
+import { createLessonStorage } from "../lib/lessonStorage";
+import { flushValue } from "../lib/sync";
+import { TENANT_ID } from "../lib/tenant";
 import { Select } from "../components/Select";
 import { GLOSSARY, getContent } from "../data/content";
 import { FIGURE_DEFAULTS as BASE_FIGURE_DEFAULTS } from "../data/figureDefaults";
@@ -2436,13 +2439,14 @@ const BUILTIN_DECKS: Record<string, { name: string; url: string }[]> = {
 };
 
 const UNIT_TAB_KEY = "itss.unittab";
+const lessonStorage = createLessonStorage(() => localStorage, () => sessionStorage, TENANT_ID);
 const UNIT_TAB_US_KEY = "itss.unittab.us";
 const UNIT_TABS: UnitTab[] = ["overview", "lesson", "material", "notes", "exercises", "questions", "assignments", "practical", "workbook", "memo", "guide", "logbook", "quiz", "selfassessment", "evaluation", "plan"];
 
 /** Restore the saved tab only for the same unit standard — opening another US always starts on Overview. */
 function loadUnitTab(unitId: string): UnitTab {
-  const savedFor = localStorage.getItem(UNIT_TAB_US_KEY);
-  const saved = localStorage.getItem(UNIT_TAB_KEY) as UnitTab | null;
+  const savedFor = lessonStorage.read(UNIT_TAB_US_KEY);
+  const saved = lessonStorage.read(UNIT_TAB_KEY) as UnitTab | null;
   return savedFor === unitId && saved && (UNIT_TABS.includes(saved) || /^(custom-|pdf-)/.test(saved)) ? saved : "overview";
 }
 
@@ -2453,14 +2457,14 @@ const lessonQuizKey = (profileId: string, unitId: string) => courseScopedKey(`it
 
 function loadLessonStep(profileId: string, unitId: string): number {
   const raw =
-    localStorage.getItem(lessonStepKey(profileId, unitId)) ??
-    localStorage.getItem(`lessonStep:${unitId}`); // legacy device-wide key
+    lessonStorage.read(lessonStepKey(profileId, unitId)) ??
+    lessonStorage.read(`lessonStep:${unitId}`); // legacy device-wide key
   const n = raw ? Number(raw) : 0;
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 function loadLessonQuizState(profileId: string, unitId: string): LessonQuizState {
-  const raw = localStorage.getItem(lessonQuizKey(profileId, unitId));
+  const raw = lessonStorage.read(lessonQuizKey(profileId, unitId));
   return raw === null ? { answers: {}, checked: {}, attempts: {} } : parseLessonQuizState(raw);
 }
 
@@ -2884,12 +2888,18 @@ function UnitPageContent({
   }, [unitId, profile.id]);
 
   useEffect(() => {
-    localStorage.setItem(UNIT_TAB_KEY, tab);
-    localStorage.setItem(UNIT_TAB_US_KEY, unitId);
+    void lessonStorage.save(UNIT_TAB_KEY, tab);
+    void lessonStorage.save(UNIT_TAB_US_KEY, unitId);
   }, [tab, unitId]);
+  const [lessonSaveNotice, setLessonSaveNotice] = useState("");
+  const saveLessonState = useCallback(async (key: string, value: string) => {
+    const result = await lessonStorage.save(key, value, (savedKey, savedValue) => flushValue(savedKey, savedValue, true));
+    if (result === "session") setLessonSaveNotice("Browser storage is full. Your latest lesson changes are kept in this tab, but cloud saving could not be confirmed. Keep this tab open and reconnect before leaving.");
+    if (result === "memory") setLessonSaveNotice("Your latest lesson changes could not be saved. Keep this page open and check browser storage and your connection before leaving.");
+  }, []);
   useEffect(() => {
-    localStorage.setItem(lessonStepKey(profile.id, unitId), String(lessonStep));
-  }, [lessonStep, unitId, profile.id]);
+    void saveLessonState(lessonStepKey(profile.id, unitId), String(lessonStep));
+  }, [lessonStep, unitId, profile.id, saveLessonState]);
   const [noteError, setNoteError] = useState<string | null>(null);
   const [zipping, setZipping] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -3064,8 +3074,8 @@ function UnitPageContent({
   const { answers: lessonQuizAnswers, checked: lessonQuizChecked, attempts: lessonQuizAttempts } = lessonQuiz;
   useEffect(() => {
     if (!slideQuizDefinitions.length) return;
-    localStorage.setItem(lessonQuizKey(profile.id, unitId), JSON.stringify(lessonQuiz));
-  }, [lessonQuiz, slideQuizDefinitions, unitId, profile.id]);
+    void saveLessonState(lessonQuizKey(profile.id, unitId), JSON.stringify(lessonQuiz));
+  }, [lessonQuiz, slideQuizDefinitions, unitId, profile.id, saveLessonState]);
   const originalAssessment8968 = usesAssessment8968(COURSE_META.saqaId, unitId) && !content.assessmentInstrumentDeleted && !content.learnerWorkbook?.workbookTemplateBuilt;
   const workbookDocument = unitId === "114076" && content?.learnerWorkbook?.sourceName === "US-114076-Learner-Workbook.pdf" && !content.learnerWorkbook.replica && !content.learnerWorkbook.workbookTemplateBuilt
     ? undefined
@@ -3953,6 +3963,7 @@ function UnitPageContent({
 
   return (
     <>
+      {lessonSaveNotice && <p className="notes-error" role="alert">{lessonSaveNotice}</p>}
       <div className="crumbs">
         <button onClick={() => navigate({ page: "course" })}>My Course</button>
         <Icon name="chevronRight" size={13} />

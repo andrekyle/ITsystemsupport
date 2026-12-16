@@ -3742,6 +3742,15 @@ td .with-ico .ico {
   margin: 0 0 6px;
 }
 
+.gate .gate-card.app-recovery-card {
+  background: #fff;
+  color: #172033;
+}
+.gate .gate-card.app-recovery-card h1 { color: #172033; }
+.gate .gate-card.app-recovery-card .sub { color: #46536a; }
+.gate .gate-card.app-recovery-card .btn { background: #2059a6 !important; color: #fff !important; }
+.gate .gate-card.app-recovery-card .btn.ghost { background: #edf3fb !important; color: #174980 !important; }
+
 .gate-card .sub {
   color: var(--ink-3);
   font-size: 14px;
@@ -21426,17 +21435,20 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   left: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  flex-wrap: wrap;
   box-sizing: border-box;
   width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0 34px 0 123px;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0;
   gap: 12px;
 }
 .attendance-page .att-menu-cluster {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   width: max-content;
   max-width: 100%;
@@ -21481,6 +21493,8 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-menu-items {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   width: max-content;
   max-width: 100%;
   margin: 0;
@@ -21586,11 +21600,12 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-control-status {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: 3px;
   min-width: 0;
-  margin-left: auto;
-  text-align: right;
+  flex-basis: 100%;
+  margin-left: 0;
+  text-align: center;
 }
 .attendance-page .att-download-progress {
   display: flex;
@@ -21646,9 +21661,9 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   }
   .attendance-page .att-control-status {
     flex: 1 1 100%;
-    align-items: flex-start;
+    align-items: center;
     margin-left: 0;
-    text-align: left;
+    text-align: center;
   }
   .attendance-page .attendance-register-banner {
     min-height: 108px;

@@ -30,7 +30,7 @@ export function FitSheet({ width, children, expand = false }: { width: number; c
       {/* mid layer is exactly the sheet's visual size, so margin:auto centres it */}
       <div
         className="sheet-fit-mid"
-        style={scaled ? { width: Math.floor(width * fit.scale), height: fit.height } : undefined}
+        style={{ width: Math.floor(width * fit.scale), height: scaled ? fit.height : undefined }}
       >
         <div
           ref={innerRef}

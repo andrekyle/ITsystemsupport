@@ -38,7 +38,7 @@ export class AppErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="gate">
-        <div className="gate-card" style={{ textAlign: "center" }}>
+        <div className="gate-card app-recovery-card" style={{ textAlign: "center" }}>
           <h1>Let's get you back in</h1>
           <p className="sub">
             The app could not open this screen. Your saved work is still safe.
