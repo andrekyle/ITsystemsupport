@@ -1,19 +1,20 @@
 /* A consistent full-width directory, with unboxed icons and quiet dividers. */
 #people-panel-directory .people-directory-tiles {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin-top: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
 }
 #people-panel-directory .people-directory-group {
   border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: none;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(20, 42, 70, .06);
+  overflow: hidden;
 }
 #people-panel-directory .people-directory-group > summary,
 #people-panel-directory .people-directory-group[open] > summary {
-  min-height: 84px;
-  padding: 20px 24px;
-  gap: 18px;
+  min-height: 74px;
+  padding: 14px 16px;
+  gap: 12px;
   background: var(--surface);
 }
 #people-panel-directory .people-directory-group > summary:hover {
@@ -24,30 +25,31 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 24px;
-  height: 28px;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  color: var(--ink-2);
+  height: 30px;
+  background: color-mix(in srgb, var(--azure) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--azure) 16%, var(--border));
+  border-radius: 8px;
+  color: var(--azure);
 }
 #people-panel-directory .directory-tile-copy { gap: 4px; }
 #people-panel-directory .directory-tile-copy strong {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -.015em;
 }
 #people-panel-directory .directory-tile-copy small {
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.35;
 }
 #people-panel-directory .directory-tile-count {
-  background: transparent;
-  border-radius: 0;
-  min-width: 30px;
-  padding: 0;
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 500;
+  background: var(--surface-2);
+  border-radius: 999px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 #people-panel-directory .people-directory-group > summary::after,
@@ -87,11 +89,12 @@
 #people-panel-directory .directory-activity .chip { background: transparent; border: 0; padding: 0; border-radius: 0; font-size: 12px; }
 #people-panel-directory .directory-caption { font-size: 11px; color: var(--ink-3); }
 #people-panel-directory .chev { grid-column: auto; grid-row: auto; color: var(--ink-3); }
-#people-panel-directory .people-directory-cohort { margin: 0 24px; border: 0; border-radius: 0; }
+#people-panel-directory .people-directory-cohort { margin: 0 16px; border: 0; border-radius: 0; }
 #people-panel-directory .people-directory-cohort + .people-directory-cohort { border-top: 1px solid var(--border); }
 #people-panel-directory .people-directory-cohort > summary { padding: 16px 0; background: transparent; }
 #people-panel-directory .people-directory-cohort .people-directory-row { padding-left: 0; padding-right: 0; }
 @media (max-width: 700px) {
+  #people-panel-directory .people-directory-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   #people-panel-directory .people-directory-group > summary,
   #people-panel-directory .people-directory-group[open] > summary { padding: 18px 16px; gap: 12px; }
   #people-panel-directory .people-directory-row,
@@ -100,5 +103,8 @@
   #people-panel-directory .directory-activity,
   #people-panel-directory .directory-docs { grid-column: 1; padding-left: 46px; }
   #people-panel-directory .chev { grid-column: 2; grid-row: 1 / span 3; }
-  #people-panel-directory .people-directory-cohort { margin: 0 16px; }
+  #people-panel-directory .people-directory-cohort { margin: 0 12px; }
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  #people-panel-directory .people-directory-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

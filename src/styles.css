@@ -21443,14 +21443,14 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   max-width: 1060px;
   margin: 0 auto;
   padding: 0;
-  gap: 12px;
+  gap: 8px;
 }
 .attendance-page .att-menu-cluster {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   width: max-content;
   max-width: 100%;
   flex: 0 1 auto;
@@ -21500,13 +21500,13 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   max-width: 100%;
   margin: 0;
   flex: 0 1 auto;
-  padding: 4px 8px 4px 12px;
-  gap: 2px;
+  padding: 3px;
+  gap: 5px;
   overflow: visible;
   border: 0;
-  border-radius: 12px;
-  background: rgba(7, 84, 201, .035);
-  box-shadow: 0 3px 10px rgba(0, 74, 173, .035);
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
 }
 .attendance-page .att-menu-items::-webkit-scrollbar { display: none; }
 .attendance-page .att-menu-items > * {
@@ -21521,20 +21521,27 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   max-width: 100%;
-  padding-inline: 6px;
+  padding: 4px 6px;
   box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 2px 7px rgba(20, 42, 70, .08);
 }
 .attendance-page .att-saved-register-control > label {
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
   line-height: 1.4;
   color: var(--ink);
 }
 .attendance-page .att-saved-register-control > .nice-select {
   box-sizing: border-box;
-  width: 190px;
+  width: 165px;
   max-width: 100%;
   min-width: 0;
   font-size: 12px;
@@ -21543,26 +21550,26 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-menu-items .dtp-btn,
 .attendance-page .att-menu-items .nice-select-btn,
 .attendance-page .att-menu-items .btn.ghost.sm {
-  width: 38px;
-  height: 38px;
-  min-height: 38px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
   padding: 0;
-  border: 0 !important;
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--border) !important;
+  border-radius: 7px;
+  background: var(--surface);
   color: #0754c9;
   font-size: 0 !important;
   white-space: nowrap;
 }
 .attendance-page .att-menu-items .att-date-control .dtp-btn {
-  width: 38px;
-  background: transparent;
+  width: 34px;
+  background: var(--surface);
   color: #0754c9;
 }
 .attendance-page .att-menu-items .att-date-control .dtp-btn svg,
 .attendance-page .att-menu-items .btn svg { color: #0754c9; }
 .attendance-page .att-menu-items .nice-select-btn {
-  width: 38px;
+  width: 34px;
   justify-content: center;
   color: #0754c9;
   font-size: 0 !important;
@@ -21573,7 +21580,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-menu-items .nice-select-btn svg { margin: 0; }
 .attendance-page .att-menu-items .att-register-select > .nice-select-btn {
   width: 100%;
-  height: 38px;
+  height: 32px;
   justify-content: space-between;
   padding: 0 10px;
   border: 1px solid var(--border) !important;
@@ -21643,8 +21650,8 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-menu-items .btn.ghost.sm:hover:not(:disabled),
 .attendance-page .att-menu-items .dtp-btn:hover,
 .attendance-page .att-menu-items .nice-select-btn:hover {
-  border-color: transparent !important;
-  background: transparent !important;
+  border-color: var(--azure, #0754c9) !important;
+  background: var(--surface-2, var(--surface)) !important;
   opacity: .72;
 }
 .attendance-page .att-control-status {
