@@ -1493,7 +1493,7 @@ main.client-portal.client-tab-documents .client-main-panels > section.client-pan
 .client-admin-panel .client-management-dialog .client-account-form input { box-sizing: border-box; width: 100%; height: 38px; min-height: 38px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 400; box-shadow: none; }
 .client-admin-panel .client-management-dialog .client-account-form input::placeholder { color: var(--ink-3); font-weight: 400; opacity: .8; }
 .client-admin-panel .client-management-dialog .client-account-form label small { color: var(--ink-3); font-size: 11px; font-weight: 400; line-height: 16px; }
-.client-admin-panel .client-management-dialog .client-account-form > .client-create-account-action { justify-self: stretch; width: 100%; height: 38px; min-height: 38px; margin-top: 4px; border-radius: 8px; font-size: 12px; font-weight: 500; }
+.client-admin-panel .client-management-dialog .client-account-form > .client-create-account-action { justify-self: start; width: auto; max-width: 100%; height: 32px; min-height: 32px; padding: 6px 14px; margin-top: 4px; border-radius: 6px; font-size: 12px; font-weight: 500; }
 .client-admin-panel .client-management-dialog .client-account-form > .client-create-account-action:disabled { opacity: .5; cursor: not-allowed; }
 .client-cohort-editor { display: grid; gap: 24px; }
 .client-cohort-section + .client-cohort-section { border-top: 1px solid var(--border); padding-top: 24px; }

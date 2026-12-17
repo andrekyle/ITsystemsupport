@@ -17261,7 +17261,7 @@ table.data th.sortable.sorted { color: var(--ink); }
 .reports-list-btn {
   gap: 14px;
   padding: 8px 14px;
-  font-size: 15.5px;
+  font-size: 16.5px;
 }
 
 .reports-list-btn svg {
@@ -17306,7 +17306,7 @@ table.data th.sortable.sorted { color: var(--ink); }
   }
 
   .reports-list-btn {
-    font-size: 16px;
+    font-size: 17px;
   }
 }
 
@@ -17354,6 +17354,11 @@ table.data th.sortable.sorted { color: var(--ink); }
 .ai-fab:hover {
   filter: drop-shadow(0 6px 14px rgba(15, 108, 189, 0.5)) brightness(1.1);
   transform: translateY(-2px);
+}
+
+/* Keep Send to the left of the floating assistant, including on phones. */
+.app:has(> .ai-fab) .chat-compose {
+  padding-right: 96px;
 }
 
 /* floating AI assistant — end */
