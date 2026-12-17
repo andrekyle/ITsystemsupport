@@ -3115,6 +3115,8 @@ export interface OnboardingPack {
   id: string;
   name: string;
   description?: string;
+  bannerTitle?: string;
+  bannerImage?: string;
   createdAt: string;
   by: string;
   byId: string;
@@ -3205,7 +3207,8 @@ export function useOnboardingPacks() {
       name: string,
       description?: string,
       audience: "learners" | "staff" = "learners",
-      files: OnboardingFile[] = []
+      files: OnboardingFile[] = [],
+      banner: Pick<OnboardingPack, "bannerTitle" | "bannerImage"> = {}
     ) => {
       const pack: OnboardingPack = {
         id: newId(),
@@ -3216,6 +3219,7 @@ export function useOnboardingPacks() {
         byId: who.id,
         audience,
         files,
+        ...banner,
       };
       await commit((fresh) => [pack, ...fresh]);
       return pack;
@@ -3224,7 +3228,7 @@ export function useOnboardingPacks() {
   );
 
   const renamePack = useCallback(
-    (packId: string, name: string, description?: string, audience?: "learners" | "staff") =>
+    (packId: string, name: string, description?: string, audience?: "learners" | "staff", banner: Pick<OnboardingPack, "bannerTitle" | "bannerImage"> = {}) =>
       commit((fresh) =>
         fresh.map((p) =>
           p.id === packId
@@ -3233,6 +3237,7 @@ export function useOnboardingPacks() {
                 name: name.trim() || p.name,
                 description: description?.trim() || undefined,
                 audience: audience ?? p.audience ?? "learners",
+                ...banner,
               }
             : p
         )

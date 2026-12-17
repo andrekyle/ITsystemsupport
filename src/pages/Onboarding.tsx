@@ -25,6 +25,8 @@ import {
 } from "@fluentui/react-icons";
 import { logAudit } from "../lib/audit";
 import { qualificationTile } from "../lib/qualificationTile";
+import { QualificationPackBanner } from "../components/QualificationPackBanner";
+import { fileToImageDataUrl } from "../components/Avatar";
 import {
   archiveFilePaths, fileTypeLabel, filesFromDroppedEntry,
   onboardingFilePath, onboardingFolders, parentFolder, selectedFiles, withoutUploadRoot,
@@ -84,16 +86,21 @@ function PackDialog({
 }: {
   pack: OnboardingPack | null;
   busy: boolean;
-  onSave: (name: string, description: string, audience: "learners" | "staff") => void;
+  onSave: (name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "bannerTitle" | "bannerImage">) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(pack?.name ?? "");
   const [description, setDescription] = useState(pack?.description ?? "");
   const [audience, setAudience] = useState<"learners" | "staff">(pack?.audience ?? "learners");
-  const valid = name.trim().length > 0;
+  const [bannerTitle, setBannerTitle] = useState(pack?.bannerTitle ?? "");
+  const [bannerImage, setBannerImage] = useState(pack?.bannerImage ?? "");
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const tile = qualificationTile(name);
+  const valid = name.trim().length > 0 && bannerTitle.trim().split(/\n/).length <= 2;
   return (
     <Modal
-      title={pack ? "Rename pack" : "New onboarding pack"}
+      title={pack ? "Edit qualification tile" : "New onboarding pack"}
       className="ob-pack-modal"
       onClose={() => {
         if (!busy) onCancel();
@@ -105,8 +112,8 @@ function PackDialog({
           </button>
           <button
             className="btn solid"
-            disabled={busy || !valid}
-            onClick={() => onSave(name, description, audience)}
+            disabled={busy || imageBusy || !valid}
+            onClick={() => onSave(name, description, audience, { bannerTitle: bannerTitle.trim() || undefined, bannerImage: bannerImage || undefined })}
           >
             {pack ? "Save changes" : "Create pack"}
           </button>
@@ -122,6 +129,36 @@ function PackDialog({
           placeholder="e.g. Week 1 induction pack"
           onChange={(e) => setName(e.target.value)}
         />
+      </div>
+      <div className="field">
+        <label htmlFor="pack-banner-title">Banner text</label>
+        <textarea id="pack-banner-title" rows={2} maxLength={180} value={bannerTitle}
+          placeholder={tile.title} disabled={busy}
+          onChange={event => setBannerTitle(event.target.value)} />
+        <small className="pack-banner-help">Use up to two lines. Leave blank to use the pack name.</small>
+        {bannerTitle.trim().split(/\n/).length > 2 && <p role="alert">Use no more than two lines.</p>}
+      </div>
+      <div className="field">
+        <label htmlFor="pack-banner-image">Banner image</label>
+        <input id="pack-banner-image" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || imageBusy}
+          onChange={async event => {
+            const file = event.target.files?.[0]; event.target.value = '';
+            if (!file) return;
+            setImageError('');
+            if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+              setImageError('Choose a PNG, JPEG or WebP image up to 10 MB.'); return;
+            }
+            setImageBusy(true);
+            try { setBannerImage(await fileToImageDataUrl(file, 1600)); }
+            catch { setImageError('The image could not be opened. Choose another image.'); }
+            finally { setImageBusy(false); }
+          }} />
+        {bannerImage && <button type="button" className="btn ghost sm" disabled={busy || imageBusy} onClick={() => setBannerImage('')}>Use default image</button>}
+        {imageBusy && <p role="status">Preparing image…</p>}
+        {imageError && <p role="alert">{imageError}</p>}
+      </div>
+      <div className="pack-banner-preview">
+        <QualificationPackBanner title={bannerTitle.trim() || tile.title} image={bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
       </div>
       <div className="field" style={{ marginBottom: 0 }}>
         <label htmlFor="pack-desc">Description (optional)</label>
@@ -963,13 +1000,13 @@ export function OnboardingPage({
     }
   }
 
-  async function saveDialog(name: string, description: string, audience: "learners" | "staff") {
+  async function saveDialog(name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "bannerTitle" | "bannerImage">) {
     setDialogBusy(true);
     try {
       if (dialog?.pack) {
-        await renamePack(dialog.pack.id, name, description, audience);
+        await renamePack(dialog.pack.id, name, description, audience, banner);
       } else {
-        const pack = await createPack(profile, name, description, audience);
+        const pack = await createPack(profile, name, description, audience, [], banner);
         logAudit(profile, "onboarding.pack.create", `Created onboarding pack "${pack.name}"`);
       }
       setDialog(null);
@@ -1039,13 +1076,7 @@ export function OnboardingPage({
                       className="ob-pack-open"
                       onClick={() => navigate({ page: "onboarding", packId: pack.id })}
                     >
-                      <span className="qualification-pack-banner">
-                        <img src={tile.image} alt="" loading="lazy" />
-                        <span className="qualification-pack-banner-copy">
-                          <span>{tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'}</span>
-                          <strong>{tile.title}</strong>
-                        </span>
-                      </span>
+                      <QualificationPackBanner title={pack.bannerTitle || tile.title} image={pack.bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
                       <span className="ob-pack-copy">
                         <span className="ob-pack-heading">
                           <Icon name={tile.icon} size={22} />
@@ -1059,8 +1090,8 @@ export function OnboardingPage({
                       <div className="ob-pack-actions">
                         <button
                           className="ob-icon-btn"
-                          data-app-tooltip={`Rename ${pack.name}`}
-                          aria-label={`Rename ${pack.name}`}
+                          data-app-tooltip={`Edit image and text for ${pack.name}`}
+                          aria-label={`Edit tile for ${pack.name}`}
                           onClick={() => setDialog({ pack })}
                         >
                           <Icon name="pencil" size={15} />
@@ -1124,7 +1155,7 @@ export function OnboardingPage({
         <PackDialog
           pack={dialog.pack}
           busy={dialogBusy}
-          onSave={(name, description, audience) => void saveDialog(name, description, audience)}
+          onSave={(name, description, audience, banner) => void saveDialog(name, description, audience, banner)}
           onCancel={() => setDialog(null)}
         />
       )}

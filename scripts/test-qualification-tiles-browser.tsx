@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { OnboardingPage } from '../src/pages/Onboarding';
-import { persistOnboardingPacks } from '../src/lib/onboardingStorage';
+import { loadOnboardingPacks, persistOnboardingPacks } from '../src/lib/onboardingStorage';
 import type { OnboardingPack } from '../src/store';
 import type { Profile } from '../src/types';
 import '../src/styles.css';
@@ -20,7 +20,7 @@ async function test() {
     id: String(id), name, audience: 'staff', by: 'Admin', byId: 'admin', createdAt: '2026-12-17',
     files: [{ id: 'file', name: 'Guide.pdf', type: 'application/pdf', size: 1, uploadedAt: '2026-12-17', by: 'Admin', byId: 'admin' }],
   });
-  const packs = names.map(makePack);
+  let packs = names.map(makePack);
   await persistOnboardingPacks(packs);
   const root = createRoot(document.getElementById('fixture')!);
   let navigated = '';
@@ -46,6 +46,31 @@ async function test() {
   (document.querySelector('.ob-pack-open') as HTMLButtonElement).click();
   assert(navigated === '0', 'Opening a tile keeps the correct pack route');
 
+  (document.querySelector('.ob-pack-actions button') as HTMLButtonElement).click();
+  await until(() => !!document.querySelector('#pack-banner-title'));
+  const titleInput = document.querySelector<HTMLTextAreaElement>('#pack-banner-title')!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(titleInput, 'End User Computing NQF 3');
+  titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+  await until(() => document.querySelectorAll('.pack-banner-preview strong > span').length === 2);
+  const source = await (await fetch(BANNERS['/figures/qualifications/ai.webp'])).blob();
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([source], 'replacement.webp', { type: 'image/webp' }));
+  const imageInput = document.querySelector<HTMLInputElement>('#pack-banner-image')!;
+  imageInput.files = transfer.files; imageInput.dispatchEvent(new Event('change', { bubbles: true }));
+  await until(() => !!document.querySelector<HTMLImageElement>('.pack-banner-preview img')?.src.startsWith('data:image/'));
+  const footer = document.querySelector('.ob-pack-modal .modal-actions')!.getBoundingClientRect();
+  assert(footer.bottom <= innerHeight + 1 && footer.top >= 0, 'Tile editor save actions fit the viewport');
+  const save = [...document.querySelectorAll<HTMLButtonElement>('.ob-pack-modal button')].find(button => button.textContent === 'Save changes')!;
+  save.click();
+  await until(() => !document.querySelector('.ob-pack-modal'));
+  const savedTitle = document.querySelector('.qualification-pack-banner-copy > strong')!;
+  assert(savedTitle.querySelectorAll('span').length === 2, 'Edited title displays on exactly two lines');
+  assert([...savedTitle.querySelectorAll('span')].map(line => line.textContent).join(' ') === 'End User Computing NQF 3', 'No title text is clipped');
+  assert(savedTitle.scrollWidth <= savedTitle.clientWidth + 1, 'Two-line title fits horizontally');
+  packs = await loadOnboardingPacks();
+  assert(packs[0].bannerTitle === 'End User Computing NQF 3' && packs[0].bannerImage?.startsWith('data:image/'), 'Image and text edits persist with the pack');
+  assert(packs[0].files.length === 1 && packs[0].name === names[0], 'Banner edits preserve files and qualification name');
+
   await persistOnboardingPacks([...packs, makePack('999999 Newly uploaded qualification', 7)]);
   window.dispatchEvent(new Event('onboarding-packs-updated'));
   await until(() => document.querySelectorAll('.qualification-pack-banner').length === 8);
@@ -56,7 +81,7 @@ async function test() {
   assert(!document.querySelector('.qualification-pack-banner'), 'Staff-only packs remain hidden from learners');
   root.unmount();
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = 'PASS: seven qualification banners, automatic new-upload tiles, file details, permissions, navigation, actions and responsive layout.';
+  document.getElementById('result')!.textContent = 'PASS: qualification banners, two-line titles, editable images and text, saved customization, automatic new-upload tiles, permissions and responsive layout.';
 }
 test().catch(error => {
   document.body.dataset.result = 'failed';

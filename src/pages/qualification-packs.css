@@ -1,6 +1,10 @@
-.modal-card.ob-pack-modal { width: min(480px, calc(100vw - 32px)); max-width: 480px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.modal-card.ob-pack-modal { display: flex; flex-direction: column; width: min(480px, calc(100vw - 32px)); max-width: 480px; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); }
 .ob-pack-modal .modal-title { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
-.ob-pack-modal .modal-body { display: grid; gap: 16px; margin: 0; padding: 18px 20px; overflow: visible; }
+.ob-pack-modal .modal-body { display: grid; gap: 16px; min-height: 0; margin: 0; padding: 18px 20px; overflow-y: auto; }
+.ob-pack-modal :is(.modal-title, .modal-actions) { flex-shrink: 0; }
+.ob-pack-modal .field textarea { box-sizing: border-box; width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
+.pack-banner-help { display: block; margin-top: 5px; color: var(--ink-3); font-size: 11px; }
+.pack-banner-preview { overflow: hidden; border-radius: 6px; }
 .ob-pack-modal .modal-body .field { margin: 0; min-width: 0; }
 .ob-pack-modal .field label { margin: 0 0 6px; color: var(--ink-2); font-size: 13px; font-weight: 500; }
 .ob-pack-modal .field input,
@@ -66,10 +70,11 @@
 .qualification-pack-banner { position: relative; display: block; width: 100%; aspect-ratio: 2.85; overflow: hidden; background: #202a32; }
 .qualification-pack-banner > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .qualification-pack-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #172129f5 0%, #172129e8 32%, #17212970 55%, transparent 76%); }
-.qualification-pack-banner-copy { position: absolute; z-index: 1; inset: 0 auto 0 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 51%; box-sizing: border-box; padding: 18px; color: #fff; text-align: left; }
+.qualification-pack-banner-copy { position: absolute; z-index: 1; inset: 0 auto 0 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 62%; box-sizing: border-box; padding: 18px; color: #fff; text-align: left; }
 .qualification-pack-banner-copy > span { color: #e0e7eb; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
 .qualification-pack-banner-copy > span::after { content: ''; display: block; width: 28px; height: 3px; margin-top: 10px; background: #fff; }
-.qualification-pack-banner-copy > strong { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; color: #fff; font-size: clamp(16px, 1.8vw, 23px); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.qualification-pack-banner-copy > strong { --qualification-banner-title-size: 22px; display: block; width: 100%; color: #fff; font-weight: 600; line-height: 1.15; }
+.qualification-pack-banner-copy > strong > span { display: block; white-space: pre; }
 .qualification-packs .ob-pack-copy { box-sizing: border-box; gap: 10px; padding: 18px 20px; }
 .qualification-packs .ob-pack-heading { align-items: flex-start; gap: 14px; }
 .qualification-packs .ob-pack-heading > svg { flex-shrink: 0; margin-top: 1px; color: var(--azure); }
@@ -81,6 +86,6 @@
 @media (max-width: 680px) {
   .qualification-packs .ob-pack-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .qualification-pack-banner { aspect-ratio: 2.5; min-height: 145px; }
-  .qualification-pack-banner-copy > strong { font-size: clamp(16px, 4.8vw, 24px); }
+  .qualification-pack-banner-copy > strong { --qualification-banner-title-size: 19px; }
   .qualification-pack-banner-copy { padding: 14px; gap: 8px; }
 }
