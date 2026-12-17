@@ -686,9 +686,8 @@ function Leaderboard({ profile, navigate }: { profile: Profile; navigate: (r: Ro
         };
       })
     : leaderboard(loadProfiles())
-        .filter(row => canSeeProfile(profile, row.profile, assignments))
         .map(row => ({ profile: row.profile, xp: row.xp }));
-  const rows = visibleRows;
+  const rows = visibleRows.filter(row => canSeeProfile(profile, row.profile, assignments));
   const isCurrentRow = (row: DisplayRow) =>
     row.profile.id === profile.id || (!!profile.cloudUserId && row.profile.cloudUserId === profile.cloudUserId);
   const myIndex = rows.findIndex(isCurrentRow);
