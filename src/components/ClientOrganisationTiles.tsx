@@ -17,6 +17,8 @@ export function ClientOrganisationTiles({ value, disabled, onChange }: {
           <span className="client-organisation-status"><span aria-hidden="true" />Selected</span>
         </header>}
         <div className="client-organisation-copy">
+          <div className="client-organisation-title"><Icon name="briefcase" size={22} /><h3>{brand.name}</h3></div>
+          <p className="client-organisation-description">Qualifications, learners and published evidence</p>
           <div className="client-organisation-actions">
             {manageable && <button type="button" className="btn" disabled={disabled} aria-pressed={selected} onClick={() => onChange(id)}>
               <Icon name={selected ? 'check' : 'folder'} size={17} /><span>Manage client</span>
