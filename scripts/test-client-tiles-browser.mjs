@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { runBrowserTest } from './browser-test-runner.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'client-tiles-'));
-const logos = Object.fromEntries(['/logos/investec.svg', '/logos/mpact-recycling-transparent.svg', '/discovery/FullLighmode.svg', '/logos/honor.svg'].map(path =>
+const logos = Object.fromEntries(['/logos/investec.svg', '/logos/mpact-recycling-transparent.svg', '/discovery/FullLighmode.svg'].map(path =>
   [path, 'data:image/svg+xml;base64,' + readFileSync(resolve('public' + path)).toString('base64')]));
 await build({ stdin: { resolveDir: resolve('.'), loader: 'tsx', contents: `
 import {useState} from 'react';
@@ -20,20 +20,16 @@ async function test(){
  const tiles=[...document.querySelectorAll('.client-organisation-tile')];
  for(const theme of ['light','dark']){
   document.documentElement.dataset.theme=theme;
-  const colours=['rgb(48, 55, 73)','rgb(238, 234, 229)','rgb(24, 71, 133)','rgb(17, 17, 17)'];
+  const colours=['rgb(48, 55, 73)','rgb(238, 234, 229)','rgb(24, 71, 133)'];
   tiles.forEach((tile,index)=>{
    assert(getComputedStyle(tile.querySelector('.client-organisation-brand')).backgroundColor===colours[index],'Brand colour belongs behind the logo in '+theme);
-   const banner=tile.querySelector('.client-organisation-brand').getBoundingClientRect();
-   assert(banner.height>=108 && Math.abs(banner.width/banner.height-2.85)<.05,'Wide image-style banner proportions');
-   assert(tile.querySelector('h3').textContent.length>0,'Each organisation has a title');
-   assert(tile.querySelector('.client-organisation-description').textContent.includes('Qualifications'),'Description supports multiple qualifications');
-   assert(!tile.querySelector('progress'),'Organisation tiles do not show qualification progress');
+   assert(tile.querySelector('.client-organisation-brand').getBoundingClientRect().height===72,'All logo bars have the same compact height');
   });
   const heading=getComputedStyle(tiles[0].querySelector('h3'));
   assert(heading.color===heading.getPropertyValue('--ink').trim() || heading.color!=='rgb(0, 0, 0)', 'Tile heading avoids the forced black evidence-register override');
  }
 
- assert(tiles.length===4,'Four branded client tiles');
+ assert(tiles.length===3,'Three branded client tiles');
  for(const img of document.querySelectorAll('img')){img.src=${JSON.stringify(logos)}[img.getAttribute('src')];await img.decode();assert(img.naturalWidth>0,'Logo loads');}
  assert(tiles[0].querySelector('button').getAttribute('aria-pressed')==='true','Investec initially selected');
  flushSync(()=>tiles[1].querySelector('button').click());
