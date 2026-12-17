@@ -2907,11 +2907,15 @@ async function recoverMemoryFiles(known: MemoryPhoto[]): Promise<MemoryPhoto[]> 
   const knownPaths = new Set(known.map(photo => photo.path).filter(Boolean));
   const knownIds = new Set(known.map(photo => photo.id));
   const recovered: MemoryPhoto[] = [];
+  let recoveryFailed = false;
   for (const folder of MEMORIES_FOLDERS) for (let offset = 0; ; offset += 1000) {
     const { data, error } = await supabase.storage.from("files").list(folder, {
       limit: 1000, offset, sortBy: { column: "name", order: "asc" },
-    });
-    if (error) throw new Error("Gallery photos could not be loaded. Please retry.");
+    }).catch(() => ({ data: null, error: true }));
+    if (error) {
+      recoveryFailed = true;
+      break; // Other gallery folders may still be accessible.
+    }
     if (!data) break;
     for (const file of data) {
       if (!/\.(?:jpe?g|png|webp|gif|avif)$/i.test(file.name)) continue;
@@ -2927,7 +2931,9 @@ async function recoverMemoryFiles(known: MemoryPhoto[]): Promise<MemoryPhoto[]> 
     }
     if (data.length < 1000) break;
   }
-  return known.concat(recovered);
+  const photos = known.concat(recovered);
+  if (recoveryFailed && !photos.length) throw new Error("Gallery photos could not be loaded. Please retry.");
+  return photos;
 }
 
 /** Fetch the freshest shared photo list from the cloud (null when offline/local). */
@@ -2950,7 +2956,13 @@ async function pullMemories(strict = false): Promise<MemoryPhoto[] | null> {
     const merged = [...cloud, ...local.filter(photo => !cloud.some(item => item.id === photo.id))];
     return await recoverMemoryFiles(merged);
   } catch (error) {
-    if (strict) throw error;
+    if (strict) {
+      // Reading the shared index can fail independently of Storage. Recover
+      // visible files without writing a replacement index back to the cloud.
+      const recovered = await recoverMemoryFiles([]);
+      if (recovered.length) return recovered;
+      throw error;
+    }
     return null; // offline — caller falls back to the local copy
   }
 }

@@ -5,13 +5,14 @@ const source = ts.createSourceFile("store.ts", fs.readFileSync("src/store.ts", "
 const functions = source.statements.filter(node => ts.isFunctionDeclaration(node) && ["recoverMemoryFiles", "pullMemories"].includes(node.name?.text)).map(node => node.getText(source)).join("\n");
 const folders = source.statements.find(node => ts.isVariableStatement(node) && node.declarationList.declarations.some(declaration => declaration.name.getText(source) === "MEMORIES_FOLDERS")).getText(source);
 const code = ts.transpileModule(`${folders}\n${functions}`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
-function fixture(tenant, objects, failure = false) {
+function fixture(tenant, objects, failure = false, options = {}) {
   const calls = [];
   const client = { storage: { from() { return { async list(folder, { offset, limit }) {
     calls.push(folder);
-    return failure ? { error: new Error("Offline") } : { data: (objects[folder] ?? []).slice(offset, offset + limit), error: null };
-  } }; } }, from() { return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: { value: "[]" }, error: null }; } }; } };
-  const helpers = new Function("TENANT_ID", "supabase", "MEMORIES_KEY", "read", `${code}; return {recoverMemoryFiles,pullMemories};`)(tenant, client, "itss.memories.shared", () => []);
+    if (options.rejectFolder === folder) throw new Error("Network unavailable");
+    return failure || options.failedFolder === folder ? { error: new Error("Offline") } : { data: (objects[folder] ?? []).slice(offset, offset + limit), error: null };
+  } }; } }, from() { return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: { value: options.value ?? "[]" }, error: options.indexError ?? null }; } }; } };
+  const helpers = new Function("TENANT_ID", "supabase", "MEMORIES_KEY", "read", "courseScopedUnit", "MEMORY_FOLDER", `${code}; return {recoverMemoryFiles,pullMemories};`)(tenant, client, "itss.memories.shared", () => [], unit => options.course ? `${options.course}.${unit}` : unit, `${tenant}/shared/memories/${options.course}.photos`);
   return { ...helpers, calls };
 }
 async function main() {
@@ -31,6 +32,24 @@ async function main() {
   const offline = fixture("investec", {}, true);
   await assert.rejects(offline.pullMemories(true), /could not be loaded/);
   assert.equal(await offline.pullMemories(), null, "Non-strict reads retain the local fallback when offline");
+
+  const indexed = fixture("investec", {}, true, { value: JSON.stringify([known]) });
+  assert.deepEqual(await indexed.pullMemories(true), [known], "Storage discovery failures must preserve indexed photos and uploader metadata");
+  for (const failureOption of ["failedFolder", "rejectFolder"]) {
+    const partial = fixture("investec", { "shared/memories": legacy }, false, { [failureOption]: "investec/shared/memories" });
+    assert.equal((await partial.pullMemories(true)).length, 11, "A failed folder must not prevent recovery from the next folder");
+    const legacyFailure = fixture("investec", { "investec/shared/memories": legacy }, false, { [failureOption]: "shared/memories" });
+    assert.equal((await legacyFailure.pullMemories(true)).length, 11, "A failed legacy folder must not discard already recovered photos");
+  }
+  for (const options of [{ indexError: new Error("Index unavailable") }, { value: "invalid JSON" }]) {
+    const storageOnly = fixture("investec", { "shared/memories": legacy }, false, options);
+    assert.equal((await storageOnly.pullMemories(true)).length, 11, "Readable storage photos must survive an unavailable or malformed index");
+    const unavailable = fixture("investec", {}, false, options);
+    await assert.rejects(unavailable.pullMemories(true), "An unavailable index must not be reported as an empty gallery");
+  }
+  const scoped = fixture("investec", { "shared/memories": legacy }, false, { course: "other" });
+  assert.equal((await scoped.pullMemories(true)).length, 0);
+  assert.deepEqual(scoped.calls, ["investec/shared/memories/other.photos"], "Course galleries must not recover another course's photos");
 
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
