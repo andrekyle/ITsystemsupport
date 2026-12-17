@@ -100,11 +100,11 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     { label: "Total users", value: users.length, detail: `${learners.length} learners · ${staff} staff`, icon: "people", page: "students" as const },
     { label: "Active in 7 days", value: active7, detail: `${active30} active in 30 days`, icon: "trend", page: "students" as const },
     { label: "Never signed in", value: never, detail: "Based on recorded profile logins", icon: "clock", page: "students" as const },
-    { label: "Learners at risk", value: atRisk, detail: "Based on learning and attendance signals", icon: "shield", page: "analytics" as const },
-    { label: "Average completion", value: percent(average), detail: `${completed} learners at 100%`, icon: "checklist", page: "analytics" as const },
-    { label: "Average quiz score", value: quizAverage === null ? "—" : percent(quizAverage), detail: `${quizRows.length} learners with quiz results`, icon: "chart", page: "analytics" as const },
+    { label: "Learners at risk", value: atRisk, detail: "Based on learning and attendance signals", icon: "shield", page: "trackerReport" as const },
+    { label: "Average completion", value: percent(average), detail: `${completed} learners at 100%`, icon: "checklist", page: "trackerReport" as const },
+    { label: "Average quiz score", value: quizAverage === null ? "—" : percent(quizAverage), detail: `${quizRows.length} learners with quiz results`, icon: "chart", page: "trackerReport" as const },
     { label: "Average attendance", value: attendanceAverage === null ? "—" : percent(attendanceAverage), detail: `${attendanceRows.length} learners with registers`, icon: "calendar", page: "attendance" as const },
-    { label: "Evidence items", value: learners.reduce((sum, r) => sum + r.poeDone, 0), detail: "POE items across learners", icon: "folder", page: "analytics" as const },
+    { label: "Evidence items", value: learners.reduce((sum, r) => sum + r.poeDone, 0), detail: "POE items across learners", icon: "folder", page: "trackerReport" as const },
   ];
   function downloadLearnerRegister() {
     const rows = [["Learner", "Role", "Email", "Created", "Last sign-in"], ...learners.map((r) => [r.profile.name, r.profile.role, r.profile.enrolment?.email ?? "", r.profile.createdAt, r.profile.lastLogin ?? ""])];
@@ -112,14 +112,6 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "learner-register.csv"; a.click(); URL.revokeObjectURL(url);
   }
-  const lifecycleRows = learners.map((r) => {
-    const docs = r.poeDone;
-    const stage = r.completion >= 1 ? "Ready for graduation" : docs >= 8 ? "Evidence verification" : r.completion > 0 ? "Active learnership" : "Onboarding";
-    const tone = stage === "Ready for graduation" ? "complete" : stage === "Evidence verification" ? "review" : stage === "Onboarding" ? "new" : "active";
-    const onboarding = r.profile.enrolment ? "Complete" : "Pending";
-    const graduation = r.completion >= 1 ? "Ready" : "In progress";
-    return { ...r, docs, stage, tone, onboarding, graduation };
-  }).sort((a, b) => a.stage.localeCompare(b.stage) || a.profile.name.localeCompare(b.profile.name));
 
   return <div className="admin-overview">
     <div className="admin-overview-head">
@@ -140,7 +132,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
       <Chart title="New profiles" subtitle="Profiles created per month · last 6 months" data={signups} columns />
     </div>
     <div className="admin-panels">
-      <section className="admin-panel"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "analytics" })}>View analytics →</button></div>
+      <section className="admin-panel"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "trackerReport" })}>View programme tracker →</button></div>
         {learners.filter((r) => r.atRisk).sort((a, b) => a.completion - b.completion).slice(0, 6).map((r) => <button className="admin-user-row" type="button" key={r.profile.id} onClick={() => navigate({ page: "students", studentId: r.profile.id })}><span><strong>{r.profile.name}</strong><small>{r.riskReasons.join(" · ")}</small></span><b>{percent(r.completion)}</b></button>)}
         {!atRisk && <p className="admin-empty">No learners currently meet the at-risk criteria.</p>}
       </section>
@@ -149,16 +141,6 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
         {!users.some((p) => p.lastLogin) && <p className="admin-empty">No sign-ins have been recorded yet.</p>}
       </section>
     </div>
-    <section className="admin-panel admin-operations-panel">
-      <div className="admin-records-toolbar">
-        <div><span className="admin-records-eyebrow">PROCESSED DATA</span><h2>Learner operations</h2><p>Browse the latest learner records and verify documents from onboarding through graduation.</p></div>
-      </div>
-      <div className="admin-operations-table" role="table" aria-label="Learner lifecycle tracker">
-        <div className="admin-operations-row admin-operations-head" role="row"><span>LEARNER</span><span>LIFECYCLE STAGE</span><span>LEARNING</span><span>DOCUMENTS</span><span>ONBOARDING</span><span>GRADUATION</span><span></span></div>
-        {lifecycleRows.map((row) => <button type="button" className="admin-operations-row" key={row.profile.id} onClick={() => navigate({ page: "students", studentId: row.profile.id })} role="row"><span>{row.profile.name}</span><span>{row.stage}</span><span>{percent(row.completion)}</span><span>{row.docs} POE items</span><span>{row.onboarding}</span><span>{row.graduation}</span><span>Verify →</span></button>)}
-        {!lifecycleRows.length && <p className="admin-empty">No learner records are available yet.</p>}
-      </div>
-    </section>
     <p className="admin-footnote">Activity uses recorded sign-ins, not live online presence. Metrics cover profiles available to this tenant; cloud figures depend on successful sync.</p>
   </div>;
 }

@@ -67,9 +67,6 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
       { page: "sectiond" as const, icon: "document", label: "Section D Declaration" },
       { page: "forms" as const, icon: "clipboard", label: "Forms" },
     ...(isPrivileged
-      ? [{ page: "analytics" as const, icon: "chart", label: "Learning Analytics" }]
-      : []),
-    ...(isPrivileged
       ? [
           {
             page: "students" as const,

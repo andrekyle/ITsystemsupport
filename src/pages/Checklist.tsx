@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Icon } from "../icons";
 import { DateTimePicker } from "../components/DateTimePicker";
 import type { Profile } from "../types";
@@ -6,6 +7,7 @@ import type { ChecklistTick } from "../store";
 import { DocumentSignature } from "../components/DocumentSignature";
 import { canSignDocumentField } from "../lib/documentSignatures";
 import { DocumentActions } from "../components/DocumentActions";
+import "./declaration-settings.css";
 
 interface Row {
   id: string;
@@ -125,6 +127,7 @@ const SIGNATORIES = [
 ];
 
 export function SectionDPage({ profile }: { profile: Profile }) {
+  const [section, setSection] = useState<"evidence" | "declaration">("evidence");
   const { fields, setField } = useSectionD(profile.id);
 
   const tick = (id: string) => fields[`tick.${id}`];
@@ -135,7 +138,7 @@ export function SectionDPage({ profile }: { profile: Profile }) {
   return (
     <>
       <DocumentActions name="Section D Required Evidence and Declaration" labelled />
-      <div className="document-print-target checklist-export">
+      <div className="document-print-target checklist-export section-d-settings">
       <div className="eyebrow">
         <Icon name="document" size={15} />
         Section D
@@ -146,6 +149,11 @@ export function SectionDPage({ profile }: { profile: Profile }) {
         full, which forms part of your Portfolio of Evidence.
       </p>
 
+      <nav className="section-d-tabs no-print" aria-label="Evidence and declaration sections">
+        <button type="button" aria-pressed={section === "evidence"} aria-controls="section-d-evidence" onClick={() => setSection("evidence")}><Icon name="folder" size={17} />Required evidence</button>
+        <button type="button" aria-pressed={section === "declaration"} aria-controls="section-d-declaration" onClick={() => setSection("declaration")}><Icon name="pencil" size={17} />Declaration & signatures</button>
+      </nav>
+      <section id="section-d-evidence" hidden={section !== "evidence"}>
       <ol className="sd-list">
         <li>All Formative Assessment Instrument</li>
         <li>All Summative Assessment Instrument</li>
@@ -199,18 +207,19 @@ export function SectionDPage({ profile }: { profile: Profile }) {
         </tbody>
       </table>
 
-      <div className="card declaration">
-        <div className="decl-head">DECLARATION OF AUTHENTICITY BY LEARNER AND ASSESSOR</div>
+      </section>
+      <section id="section-d-declaration" hidden={section !== "declaration"}>
+      <div className="card declaration declaration-settings">
+        <header className="declaration-heading">
+          <h2>Declaration of authenticity</h2>
+          <p>Learner, assessor and moderator signatures.</p>
+        </header>
+        <div className="declaration-name-row">
+          <label htmlFor="declarant-name">Full name</label>
+          <input id="declarant-name" value={fields["decl.name"] ?? ""} onChange={(e) => setField("decl.name", e.target.value)} placeholder="Enter your full name" />
+        </div>
         <p className="decl-text">
-          I,{" "}
-          <input
-            className="decl-name"
-            value={fields["decl.name"] ?? ""}
-            onChange={(e) => setField("decl.name", e.target.value)}
-            placeholder="full name"
-            aria-label="Declarant full name"
-          />{" "}
-          declare that all the information, tasks and evidence submitted in my Portfolio of
+          I, {fields["decl.name"]?.trim() || "the learner"}, declare that all the information, tasks and evidence submitted in my Portfolio of
           Evidence is all my own work and completed by myself. I understand and accept that the
           assessment judgment will be affected should it be proven that the work / evidence
           submitted is not my own.
@@ -218,13 +227,21 @@ export function SectionDPage({ profile }: { profile: Profile }) {
         <div className="decl-signs">
           {SIGNATORIES.map((s) => (
             <div className="decl-sign" key={s.id}>
+              <h3>{s.id.charAt(0).toUpperCase() + s.id.slice(1)}</h3>
+              <div className="declaration-row">
+              <label htmlFor={`declaration-${s.id}-name`}>Full name</label>
               <input
+                id={`declaration-${s.id}-name`}
                 value={fields[`sign.${s.id}`] ?? ""}
                 onChange={(e) => setField(`sign.${s.id}`, e.target.value)}
                 placeholder="Name"
                 aria-label={`${s.label} name`}
               />
+              </div>
+              <div className="declaration-row">
+              <span>Signature</span>
               <DocumentSignature
+                showActionLabels
                 className="decl-signature"
                 value={fields[`signature.${s.id}`] ?? ""}
                 savedSignature={canSignDocumentField(profile.role, s.label) ? profile.signatureImage : undefined}
@@ -232,24 +249,26 @@ export function SectionDPage({ profile }: { profile: Profile }) {
                 editable={canSignDocumentField(profile.role, s.label)}
                 onChange={(value) => setField(`signature.${s.id}`, value)}
               />
+              </div>
+              <div className="declaration-row">
+              <label htmlFor={`declaration-${s.id}-date`}>Date signed</label>
               <DateTimePicker
+                id={`declaration-${s.id}-date`}
                 withTime={false}
                 value={fields[`date.${s.id}`] ?? ""}
                 onChange={(v) => setField(`date.${s.id}`, v)}
                 placeholder="Date"
                 ariaLabel={`${s.label} date`}
               />
-              <div className="lbl">
-                {s.label}
-                <br />
-                Date
               </div>
             </div>
           ))}
         </div>
+        <footer className="declaration-footer"><Icon name="info" size={17} /><span>Your entries are saved automatically. The assessor and moderator sign during assessment and moderation of your Portfolio of Evidence.</span></footer>
       </div>
 
-      <div className="callout">
+      </section>
+      <div className="callout" hidden={section === "declaration"}>
         <span className="ico">
           <Icon name="info" size={19} />
         </span>

@@ -11,10 +11,12 @@ export function PresentationPanel({ unitCode, title, actions, toolbar, children 
 }) {
   return <section className="presentation-panel" aria-label="Facilitator presentation">
     <header className="presentation-panel-heading">
-      <div><span className="presentation-unit">Unit standard {unitCode}</span><h2>Facilitator presentation</h2><p>{title || "One presentation at a time for this unit standard."}</p></div>
-      {actions && <div className="presentation-primary-action">{actions}</div>}
+      <div className="presentation-heading-copy"><span className="presentation-heading-icon"><Icon name="presenter" size={23} /></span><div><span className="presentation-unit">Unit standard {unitCode}</span><h2>Facilitator presentation</h2><p>{title || "One presentation at a time for this unit standard."}</p></div></div>
+      {(actions || toolbar) && <div className="presentation-controls">
+        {actions && <div className="presentation-primary-action">{actions}</div>}
+        {toolbar && <div className="presentation-panel-toolbar">{toolbar}</div>}
+      </div>}
     </header>
-    {toolbar && <div className="presentation-panel-toolbar">{toolbar}</div>}
     <div className="presentation-panel-content">{children}</div>
   </section>;
 }

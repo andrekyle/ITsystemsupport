@@ -1,0 +1,54 @@
+.section-d-settings .callout[hidden] { display: none; }
+.section-d-settings .declaration.declaration-settings {
+  max-width: 760px;
+  margin: 0 0 20px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+.declaration-settings .declaration-heading { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.declaration-settings .declaration-heading h2 { margin: 0 0 5px; font-size: 19px; font-weight: 600; letter-spacing: 0; }
+.declaration-settings .declaration-heading p { margin: 0; color: var(--ink-3); font-size: 15px; }
+.declaration-settings .declaration-name-row,
+.declaration-settings .declaration-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: center; }
+.declaration-settings .declaration-name-row { padding: 18px 20px 0; }
+.section-d-settings .declaration-settings .decl-text { margin: 0; padding: 12px 20px 18px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.section-d-settings .declaration-settings .decl-signs { display: block; margin: 0; border-top: 1px solid var(--border); }
+.section-d-settings .declaration-settings .decl-sign { display: grid; gap: 12px; padding: 16px 20px 18px; }
+.section-d-settings .declaration-settings .decl-sign + .decl-sign { border-left: 0; border-top: 1px solid var(--border); }
+.declaration-settings .decl-sign h3 { margin: 0; color: var(--ink-3); font-size: 14px; font-weight: 500; }
+.declaration-settings .declaration-row > label,
+.declaration-settings .declaration-name-row > label { margin: 0; font-size: 14px; font-weight: 400; color: inherit; }
+.section-d-settings .declaration-settings input:not([type="file"]),
+.section-d-settings .declaration-settings .dtp-btn { box-sizing: border-box; width: 100%; min-width: 0; min-height: 34px; margin: 0; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; box-shadow: none; }
+.declaration-settings .declaration-row > .dtp { width: 100%; min-width: 0; }
+.section-d-settings .declaration-settings .dtp-ico { order: 2; margin-left: auto; color: var(--ink-3); }
+.section-d-settings .declaration-settings .dtp-ico svg { color: inherit; }
+.section-d-settings .declaration-settings .decl-signature { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 6px; min-height: 34px; padding: 0; border: 0; overflow: visible; background: transparent; }
+.declaration-settings .document-signature-actions { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.declaration-settings .document-signature-actions button,
+.section-d-settings .declaration-settings .document-signature-use-saved { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; height: auto; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.declaration-settings .document-signature-actions button:hover,
+.declaration-settings .document-signature-use-saved:hover { background: var(--surface-3); }
+.section-d-settings .declaration-settings :is(input, button):is(:focus, :focus-visible) { outline: none; box-shadow: none; border-color: var(--border) !important; }
+.declaration-settings .document-signature-empty { font: inherit; font-size: 14px; color: var(--ink-3); }
+.declaration-settings .declaration-footer { display: flex; align-items: flex-start; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface-3); color: var(--ink-3); font-size: 14px; line-height: 1.6; }
+.declaration-settings .declaration-footer > svg { flex-shrink: 0; margin-top: 3px; }
+@media (max-width: 600px) {
+  .declaration-settings .declaration-name-row,
+  .declaration-settings .declaration-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .declaration-settings .declaration-heading,
+  .section-d-settings .declaration-settings .decl-sign,
+  .declaration-settings .declaration-footer { padding: 16px; }
+  .declaration-settings .declaration-name-row { padding: 16px 16px 0; }
+  .section-d-settings .declaration-settings .decl-text { padding: 12px 16px 16px; }
+}
+@media print {
+  .section-d-settings .declaration.declaration-settings { max-width: none; overflow: visible; }
+  .declaration-settings .decl-sign { break-inside: avoid; }
+  .declaration-settings .declaration-footer { display: none; }
+}

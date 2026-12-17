@@ -361,10 +361,30 @@ export function VideoMetrics() {
         <p className="video-chart-help"><strong>How to read this:</strong> A taller bar means a higher result. Hover over a bar to see the full video name and exact value.</p>
         </> : <p className="empty-state">{loading ? "Loading video activity…" : "No video activity recorded yet. Metrics appear here once learners watch, like, comment on or complete videos."}</p>}
       </section>
-      {videos.length > 0 && <div className="table-wrap card video-metrics-table-wrap"><table className="data video-metrics-table">
-        <thead><tr><th>#</th><th>Video</th><th>Views</th><th>Learners</th><th>Watch time</th><th>Likes</th><th>Comments</th><th>Completed</th></tr></thead>
-        <tbody>{chartOrderedVideos.map((video, index) => <tr key={video.id}><td>{index + 1}</td><td><strong>{video.title}</strong></td><td>{video.views}</td><td>{video.learners}</td><td>{duration(video.watchSeconds)}</td><td>{video.likes}</td><td>{video.comments}</td><td>{video.completions}</td></tr>)}</tbody>
-      </table></div>}
+      {videos.length > 0 && <div className="video-performance-cards" aria-label="Video performance details">
+        {chartOrderedVideos.map((video, index) => {
+          const value = chartValue(video, chartMetric);
+          const highest = chartValue(chartOrderedVideos[0], chartMetric);
+          const percent = highest > 0 ? Math.round(value / highest * 100) : 0;
+          return <article className="video-performance-card" key={video.id}>
+            <header><h3 title={video.title}>{video.title}</h3><span className="video-rank">#{index + 1}</span></header>
+            <div className="video-card-result"><strong>{chartNumber(value, chartMetric)}</strong><span>{CHART_METRICS.find(item => item.id === chartMetric)?.label}</span></div>
+            <div className="video-card-segments" role="img" aria-label={`${percent}% of the highest video result for this metric`}>
+              {Array.from({ length: 40 }, (_, segment) => <i key={segment} className={segment < Math.round(percent / 2.5) ? "filled" : ""} />)}
+            </div>
+            <dl className="video-card-stats">
+              <div><dt>Views</dt><dd>{video.views}</dd></div>
+              <div><dt>Learners</dt><dd>{video.learners}</dd></div>
+              <div><dt>Watch time</dt><dd>{duration(video.watchSeconds)}</dd></div>
+              <div><dt>Likes</dt><dd>{video.likes}</dd></div>
+              <div><dt>Comments</dt><dd>{video.comments}</dd></div>
+              <div><dt>Completed</dt><dd>{video.completions}</dd></div>
+            </dl>
+            <p className="video-card-caption">{percent}% of the highest video result</p>
+          </article>;
+        })}
+      </div>}
+
     </> : <>
       <div className="video-learner-picker field">
         <label>Learner</label>

@@ -15,6 +15,8 @@ import { OnboardingEntryDialog, type EntryAction, type UpdatePackFiles } from ".
 import { Select } from "../components/Select";
 import { CourseCreator } from "../components/CourseCreator";
 import "./onboarding-upload.css";
+import "./qualification-packs.css";
+import "./pack-browser.css";
 import { Button } from "@fluentui/react-components";
 import {
   ArchiveRegular,
@@ -565,7 +567,7 @@ export function PackExplorer({
   }
 
   return (
-    <>
+    <div className="pack-browser">
       <div className="ob-crumbs">
         <button className="ob-crumb-link" onClick={onBack}>
           <Icon name="arrowLeft" size={14} />
@@ -655,7 +657,7 @@ export function PackExplorer({
         }} />}
       <div className={`ob-explorer${preview ? " has-preview" : ""}`} ref={explorerRef} style={{ "--ob-folder-pane": `${folderPaneWidth}px`, "--ob-preview-width": `${previewWidth}px` } as React.CSSProperties}>
         <nav className="ob-folder-nav" aria-label="Pack folders">
-          <Button appearance="subtle" className={!currentFolder ? "active" : ""} aria-current={!currentFolder ? "location" : undefined}
+          <Button appearance="subtle" data-app-tooltip="" className={!currentFolder ? "active" : ""} aria-current={!currentFolder ? "location" : undefined}
             aria-expanded={folders.length ? expandedFolders.has("") : undefined}
             onClick={() => selectFolder("", folders.length > 0)}>
             {folders.length > 0 && <Icon name="chevronRight" size={13} className={`ob-folder-disclosure${expandedFolders.has("") ? " open" : ""}`} />}
@@ -668,7 +670,7 @@ export function PackExplorer({
           }).map(path => {
             const hasChildren = folders.some(candidate => parentFolder(candidate) === path);
             const isExpanded = expandedFolders.has(path);
-            return <Button appearance="subtle" key={path} title={path} aria-label={`Go to folder ${path}`}
+            return <Button appearance="subtle" key={path} data-app-tooltip="" aria-label={`Go to folder ${path}`}
               className={currentFolder === path ? "active" : ""}
               aria-current={currentFolder === path ? "location" : undefined}
               aria-expanded={hasChildren ? isExpanded : undefined}
@@ -717,7 +719,7 @@ export function PackExplorer({
             <tbody>
               {childFolders.map(path => (
                 <tr key={path} className="ob-folder-row">
-                  <td><button className="ob-entry-name" onClick={() => navigateFolder(path)} data-app-tooltip={path}>
+                  <td><button className="ob-entry-name" onClick={() => navigateFolder(path)}>
                     <ExplorerFolderIcon open /><span>{path.split("/").pop()}</span>
                   </button></td>
                   <td>{new Date(Math.max(...pack.files
@@ -739,7 +741,7 @@ export function PackExplorer({
                   {files.map((file) => {
                     const ext = extOf(file.name);
                     return <tr key={file.id} className="ob-details-file-row" data-file-id={file.id}>
-                    <td><button className="ob-entry-name" data-app-tooltip={onboardingFilePath(file)}
+                    <td><button className="ob-entry-name"
                       disabled={opening === file.id} onClick={() => void openFile(file)}>
                       <FileTypeIcon name={file.name} /><span>{file.name}</span>
                     </button>
@@ -749,12 +751,12 @@ export function PackExplorer({
                           {parentFolder(onboardingFilePath(file)) || pack.name}
                         </button>}
                     </td>
-                    <td data-app-tooltip={file.modifiedAt ?? file.uploadedAt}>
+                    <td>
                       {new Date(file.modifiedAt ?? file.uploadedAt).toLocaleString(undefined, {
                         year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit",
                       })}
                     </td>
-                    <td data-app-tooltip={fileTypeLabel(file.name)}>{fileTypeLabel(file.name)}</td>
+                    <td>{fileTypeLabel(file.name)}</td>
                     <td className="ob-details-size">{fmtSize(file.size)}</td>
                     <td><div className="ob-file-actions">
                       {PREVIEWABLE.has(ext) && (
@@ -827,7 +829,7 @@ export function PackExplorer({
         {allFileTypeTotals.map(({ group, count }) => <span key={group.id}>{group.label} {count}</span>)}
         {search && <span>{filtered.length} found here</span>}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -860,11 +862,13 @@ export function OnboardingPage({
   const [error, setError] = useState<string | null>(null);
 
   const canAccessStaffPacks = isAdminRole(profile.role) || staffRoles.has("Facilitator");
+  const [packSearch, setPackSearch] = useState("");
   const visiblePacks = useMemo(
     () => packs.filter((pack) => pack.audience !== "staff" || canAccessStaffPacks),
     [packs, canAccessStaffPacks]
   );
   const open = route.packId ? visiblePacks.find((p) => p.id === route.packId) ?? null : null;
+  const matchingPacks = visiblePacks.filter(pack => `${pack.name} ${pack.description ?? ""}`.toLowerCase().includes(packSearch.trim().toLowerCase()));
 
   async function uploadDocuments(packId: string, files: UploadSelection[]): Promise<OnboardingFile[]> {
     setError(null);
@@ -977,7 +981,7 @@ export function OnboardingPage({
   return (
     <>
       {!open && (
-        <>
+        <div className="qualification-packs">
           <div className="eyebrow">
             <Icon name="folder" size={15} />
             Qualification Packs
@@ -1010,6 +1014,9 @@ export function OnboardingPage({
             </span>
           </div>
 
+          <div className="qualification-pack-search"><Icon name="search" size={17} /><input type="search" aria-label="Search qualification packs" placeholder="Search packs" value={packSearch} onChange={event => setPackSearch(event.target.value)} /></div>
+          <h2 className="qualification-pack-list-title">{packSearch.trim() ? "Search results" : "Available packs"}</h2>
+          {visiblePacks.length > 0 && !matchingPacks.length && <p className="muted">No packs match your search.</p>}
           {!visiblePacks.length ? (
             <div className="ob-empty card">
               <Icon name="folder" size={30} />
@@ -1022,14 +1029,13 @@ export function OnboardingPage({
             </div>
           ) : (
             <div className="ob-pack-grid">
-              {visiblePacks.map((pack) => {
+              {matchingPacks.map((pack) => {
                 const types = new Set(pack.files.map((f) => groupOf(f).label));
                 return (
                   <div key={pack.id} className="ob-pack card">
                     <button
                       className="ob-pack-open"
                       onClick={() => navigate({ page: "onboarding", packId: pack.id })}
-                      data-app-tooltip={`Open ${pack.name}`}
                     >
                       <span className="ob-pack-ico">
                         <Icon name="folder" size={26} />
@@ -1038,14 +1044,8 @@ export function OnboardingPage({
                         <span className="ob-pack-heading">
                           <strong>{pack.name}</strong>
                         </span>
-                        {pack.description && <small>{pack.description}</small>}
-                        <span className="ob-pack-meta">
-                          <span className="ob-pack-file-count">{pack.files.length} {pack.files.length === 1 ? "file" : "files"}</span>
-                          {pack.audience === "staff" && <span className="ob-staff-badge">Staff only</span>}
-                        </span>
-                        {types.size > 0 && <span className="ob-pack-types">{[...types].join(", ")}</span>}
+                        <small>{pack.description || `${pack.files.length} ${pack.files.length === 1 ? "file" : "files"}${types.size ? ` · ${[...types].join(", ")}` : ""}`}{pack.audience === "staff" ? " · Staff only" : ""}</small>
                       </span>
-                      {!canManage && <Icon name="chevronRight" size={18} />}
                     </button>
                     {canManage && (
                       <div className="ob-pack-actions">
@@ -1072,7 +1072,7 @@ export function OnboardingPage({
               })}
             </div>
           )}
-        </>
+        </div>
       )}
 
       {open && isAdminRole(profile.role) && <div className="ob-toolbar">

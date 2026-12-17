@@ -108,3 +108,334 @@
 @media (min-width: 701px) and (max-width: 1050px) {
   #people-panel-directory .people-directory-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Settings-style management: one quiet panel with clearly separated actions. */
+.user-detail-settings { width: 100%; max-width: 1100px; margin-inline: auto; }
+.user-detail-settings > .profile-head { padding: 20px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
+.user-detail-settings > .callout { margin: 20px 0; padding: 14px 0; border: 0; border-radius: 0; background: transparent; color: var(--ink-3); font-size: 14px; line-height: 1.6; }
+.user-detail-settings .callout .ico, .user-detail-settings .section-title .ico { color: var(--ink-3); background: transparent; }
+.user-detail-settings .student-detail-tabs { gap: 6px; flex-wrap: wrap; border: 0; margin: 24px 0; }
+.user-detail-settings .student-detail-tabs .tab { padding: 9px 14px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; }
+.user-detail-settings .student-detail-tabs .tab.active { background: #191919; color: #fff; border-color: #191919; }
+.user-detail-settings .section-title { font-size: 19px; font-weight: 500; }
+.user-detail-settings .btn { border-radius: 10px; font-weight: 500; }
+.user-detail-settings .btn:not(.ghost):not(.danger) { background: #191919; border: 1px solid #191919; color: #fff; }
+.user-detail-settings .btn.ghost { border: 1px solid var(--border); background: transparent; color: var(--ink); }
+.user-detail-settings :is(input,textarea,.nice-select-btn) { border-radius: 10px; }
+.user-detail-settings :is(input,textarea):focus { border-color: var(--ink-3) !important; outline: none; box-shadow: none; }
+.user-detail-settings .enrol-details { display: block; width: 100%; max-width: 900px; border: 0; background: transparent; }
+.user-detail-settings .enrol-details tbody { display: grid; gap: 14px; }
+.user-detail-settings .enrol-details tr { display: grid; grid-template-columns: minmax(180px,240px) minmax(0,1fr); align-items: center; gap: 24px; }
+.user-detail-settings .enrol-details tr.group { grid-template-columns: minmax(0,1fr); }
+.user-detail-settings .enrol-details td { display: block; min-width: 0; padding: 0; border: 0; font-size: 16px; overflow-wrap: anywhere; }
+.user-detail-settings .enrol-details td.k { width: auto; font-weight: 500; color: var(--ink); }
+.user-detail-settings .enrol-details tr.group td { padding: 16px 0 4px; border-bottom: 1px solid var(--border); background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: normal; }
+.user-detail-settings .enrol-detail-value { display: block; padding: 9px 12px; min-height: 40px; box-sizing: border-box; border: 1px solid var(--border-2); border-radius: 10px; }
+.user-detail-settings .enrol-grid { grid-template-columns: minmax(0,1fr); gap: 14px; max-width: 900px; }
+.user-detail-settings .enrol-grid > .field:is(.c1,.c2,.full) { grid-column: 1 / -1; }
+.user-detail-settings .enrol-grid > .field { display: grid; grid-template-columns: minmax(180px,240px) minmax(0,1fr); align-items: center; gap: 24px; margin: 0; }
+.user-detail-settings .enrol-head { margin: 16px 0 0; padding: 0 0 4px; background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: normal; }
+.user-detail-settings #student-detail-panel-enrolment > .profile-enrol-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.user-detail-settings .user-cohort-editor { max-width: 900px; margin-top: 28px !important; padding: 24px 0 0 !important; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
+.user-detail-settings .user-cohort-editor > .field { display: grid; grid-template-columns: minmax(180px,240px) minmax(0,1fr); gap: 24px; align-items: center; }
+.user-detail-settings .user-cohort-editor input { min-width: 0; width: 100%; box-sizing: border-box; padding: 9px 12px; }
+.user-detail-settings .user-cohort-editor > .btn { display: flex; margin-left: auto; background: #191919; border-color: #191919; color: #fff; }
+.user-detail-settings .user-cohort-editor .mini-note { color: var(--ink-3); font-size: 14px; line-height: 1.6; }
+.user-detail-settings #student-detail-panel-account > .card { padding: 20px 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.user-detail-settings .enrol-details tr.group td,
+.user-detail-settings .enrol-head { border-bottom: 0; }
+.user-detail-settings .user-cohort-editor { border-top: 0; }
+ .user-detail-settings .enrol-grid > .field > label { margin: 0; font-size: 14px; font-weight: 500; }
+.user-detail-settings .enrol-grid .nice-select { min-width: 0; }
+.user-detail-settings .enrol-grid :is(input, textarea, .nice-select-btn) {
+  width: 100%; min-width: 0; box-sizing: border-box; min-height: 40px;
+  padding: 9px 12px; border: 1px solid var(--border-2, #d4d4d4);
+  border-radius: 10px; background: var(--app-canvas); color: var(--ink);
+  font-family: inherit; font-size: 14px; line-height: 20px;
+}
+@media (max-width: 600px) {
+  .user-detail-settings .enrol-details tr, .user-detail-settings .user-cohort-editor > .field, .user-detail-settings .enrol-grid > .field { grid-template-columns: minmax(0,1fr); gap: 8px; }
+}
+#people-panel-online .online-now { padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--app-canvas); box-shadow: none; overflow: hidden; }
+#people-panel-online .online-now-head { display: flex; align-items: center; gap: 10px; padding: 20px 24px; margin: 0; border-bottom: 1px solid var(--border); color: var(--ink); font-size: 16px; font-weight: 500; }
+#people-panel-online .online-count { margin-left: auto; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 400; }
+#people-panel-online .online-people { display: block; margin: 0; padding: 0; }
+#people-panel-online .online-person { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 0; padding: 18px 24px; border: 0; border-radius: 0; background: transparent; }
+#people-panel-online .online-person + .online-person { border-top: 1px solid var(--border); }
+#people-panel-online .online-person :is(.avatar,.avatar-img) { flex-shrink: 0; border-radius: 50%; }
+#people-panel-online .online-person-copy { display: grid; gap: 3px; min-width: 0; }
+#people-panel-online .online-person-copy strong { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+#people-panel-online .online-person-copy small { font-size: 14px; color: var(--ink-3); }
+#people-panel-online .online-person-status { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: var(--ink-3); font-size: 14px; white-space: nowrap; }
+#people-panel-online .online-dot { flex-shrink: 0; width: 8px; height: 8px; box-shadow: none; }
+#people-panel-online .online-now-foot { margin: 0; padding: 16px 24px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink-3); line-height: 1.6; }
+@media (max-width: 600px) {
+  #people-panel-online .online-now-head,
+  #people-panel-online .online-person,
+  #people-panel-online .online-now-foot { padding: 16px; }
+  #people-panel-online .online-now-head { flex-wrap: wrap; }
+}
+#people-panel-summary .people-cohort-summaries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#people-panel-summary .people-directory-group { min-width: 0; border: 1px solid var(--border); border-radius: 14px; box-shadow: none; overflow: hidden; background: var(--app-canvas); }
+#people-panel-summary .people-directory-group > summary { padding: 20px 24px; min-height: 82px; background: transparent; }
+#people-panel-summary .directory-tile-icon { border: 0; border-radius: 0; color: var(--ink-3); background: transparent; box-shadow: none; }
+#people-panel-summary .directory-tile-copy strong { font-size: 16px; font-weight: 500; }
+#people-panel-summary .directory-tile-copy small { font-size: 14px; }
+#people-panel-summary .directory-tile-count { background: transparent; font-weight: 400; }
+#people-panel-summary .summary-card { padding: 20px 24px; background: transparent; }
+#people-panel-summary .summary-toolbar .task-label { color: var(--ink-2); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: normal; }
+#people-panel-summary .summary-btn { height: auto; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; color: var(--ink); background: transparent; font-size: 14px; font-weight: 400; }
+#people-panel-summary .summary-filters { margin: 20px 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+#people-panel-summary .summary-filter { grid-template-columns: auto minmax(150px, 240px); align-items: center; gap: 12px; min-width: 0; font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: normal; }
+#people-panel-summary .summary-filter .nice-select-btn { min-height: 38px; border-radius: 10px; background: var(--app-canvas); font-size: 14px; font-weight: 400; }
+#people-panel-summary .summary-widgets { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; margin: 0 0 24px; }
+#people-panel-summary .summary-widget { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; min-width: 0; margin: 0; padding: 18px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
+#people-panel-summary .summary-widget .ico { color: var(--ink-3); background: transparent; border: 0; box-shadow: none; }
+#people-panel-summary .summary-widget .num { font-size: 24px; font-weight: 500; line-height: 1.2; }
+#people-panel-summary .summary-widget .lbl { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-3); }
+#people-panel-summary .summary-fields { padding: 16px 0; margin-bottom: 20px; border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+#people-panel-summary .summary-field { font-size: 14px; }
+#people-panel-summary .summary-field input { accent-color: #191919; }
+#people-panel-summary .summary-scroll { max-width: 100%; overflow-x: auto; }
+#people-panel-summary table.data { width: 100%; }
+#people-panel-summary table.data th { padding: 12px; color: var(--ink-3); background: transparent; font-size: 13px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+#people-panel-summary table.data td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid var(--border); }
+#people-panel-summary table.data td strong { font-weight: 500; }
+#people-panel-summary table.data { border-collapse: collapse; background: var(--app-canvas); }
+#people-panel-summary table.data th { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+#people-panel-summary table.data td { height: 76px; box-sizing: border-box; padding: 14px 16px; vertical-align: middle; color: var(--ink); font-size: 15px; line-height: 1.4; }
+#people-panel-summary .summary-person { display: flex; align-items: center; gap: 12px; min-width: 220px; }
+#people-panel-summary .summary-person :is(.avatar, .avatar-img) { flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+#people-panel-summary .summary-person .avatar { background: var(--surface-2); color: var(--ink-2); font-weight: 500; }
+#people-panel-summary .summary-cell-stack { display: flex; flex-direction: column; gap: 3px; }
+#people-panel-summary .summary-cell-stack strong { font-size: 16px; font-weight: 500; }
+#people-panel-summary .summary-cell-stack small { color: var(--ink-3); font-size: 13px; line-height: 1.4; font-weight: 400; }
+#people-panel-summary .summary-row:hover { background: color-mix(in srgb, var(--ink) 3%, var(--app-canvas)); }
+@media (max-width: 800px) {
+  #people-panel-summary .summary-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+}
+@media (max-width: 600px) {
+  #people-panel-summary .people-directory-group > summary,
+  #people-panel-summary .summary-card { padding: 16px; }
+  #people-panel-summary .summary-widget { gap: 8px; }
+  #people-panel-summary .summary-widget .num { font-size: 22px; }
+  #people-panel-summary .summary-filter { width: 100%; grid-template-columns: auto minmax(0, 1fr); }
+}
+.user-management-settings { --management-line: #e1e1e1; --management-panel: #fff; --management-icon: #f8f8f8; max-width: 1100px; margin-inline: auto; }
+.user-management-settings .section-title { margin-bottom: 5px; font-size: 19px; font-weight: 600; }
+.management-section-description { margin: 0 0 20px; color: var(--ink-3); font-size: 16px; line-height: 1.5; }
+.management-settings-list { border: 1px solid var(--management-line); border-radius: 14px; background: var(--management-panel); }
+.management-setting + .management-setting { border-top: 1px solid var(--management-line); }
+.management-setting-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 20px; min-height: 86px; box-sizing: border-box; }
+.management-setting-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; box-sizing: border-box; border: 0; background: transparent; color: #808080; box-shadow: none; }
+.management-setting-copy { min-width: 0; }
+.management-setting-copy h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.management-setting-copy p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-3); }
+.user-management-settings .management-setting-action { padding: 6px 12px; min-height: 34px; border: 1px solid var(--management-line); border-radius: 10px; background: var(--management-panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; }
+.management-setting-action:hover { background: var(--management-icon); }
+.management-setting-action:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
+.management-setting-body { padding: 4px 20px 24px 88px; }
+.management-setting-body[hidden] { display: none; }
+.management-setting-body > .card { margin: 0 !important; padding: 0 !important; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.user-management-settings .btn { border-radius: 10px; font-weight: 500; }
+.user-management-settings .btn:not(.ghost):not(.danger) { background: #191919; border: 1px solid #191919; color: #fff; box-shadow: none; }
+.user-management-settings .btn:not(.ghost):not(.danger):hover:not(:disabled) { background: #333; border-color: #333; }
+.user-management-settings .btn:not(.ghost):not(.danger):disabled { background: #888; border-color: #888; color: #fff; opacity: 1; }
+.user-management-settings .field:has(> input[type="email"]) { flex: 3 1 360px !important; min-width: 0; max-width: 100%; }
+.user-management-settings input[type="email"] { box-sizing: border-box; width: 100%; background: var(--management-panel); }
+.user-management-settings input:-webkit-autofill,
+.user-management-settings input:-webkit-autofill:hover,
+.user-management-settings input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--management-panel) inset !important;
+  box-shadow: 0 0 0 1000px var(--management-panel) inset !important;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  transition: none;
+}
+.user-management-settings input:autofill { background: var(--management-panel); color: var(--ink); }
+.user-management-settings .add-user-form .pw-row > .field { flex: 1 1 180px !important; min-width: min(180px, 100%); max-width: 100%; }
+.user-management-settings .add-user-form .pw-row > .field:has(#au-nm) { flex: 2 1 260px !important; min-width: min(240px, 100%); }
+.user-management-settings .add-user-form .pw-row > .field:has(#au-em) { flex: 3 1 360px !important; }
+.user-management-settings .add-user-form .field > input { box-sizing: border-box; width: 100%; min-width: 0; }
+.add-user-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.user-management-settings .add-user-actions .add-user-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; min-width: 40px; height: 40px; padding: 0; }
+@media (min-width: 901px) {
+  .user-management-settings .add-user-form .pw-row { display: flex; flex-wrap: nowrap; gap: 10px; }
+  .user-management-settings .add-user-form .pw-row > .field { flex: 1 1 0 !important; min-width: 0; }
+  .user-management-settings .add-user-form .pw-row > .field:has(#au-nm) { flex: 1.5 1 0 !important; min-width: 0; }
+  .user-management-settings .add-user-form .pw-row > .field:has(#au-em) { flex: 2.2 1 0 !important; min-width: 0; }
+  .user-management-settings .add-user-form .nice-select { width: 100%; min-width: 0; }
+  .user-management-settings .add-user-form .field > label { font-size: 13px; }
+}
+.user-management-settings input:not([type="checkbox"]):not([type="radio"]),
+.user-management-settings .nice-select-btn { border-radius: 10px; }
+.user-management-settings > .tabs { gap: 6px; flex-wrap: wrap; border: 0; margin-bottom: 24px; }
+.user-management-settings > .tabs .tab { padding: 9px 14px; border: 1px solid transparent; border-radius: 10px; color: var(--ink-3); background: transparent; font-size: 14px; font-weight: 500; }
+.user-management-settings > .tabs .tab.active { background: var(--ink); color: var(--app-canvas); }
+.user-management-settings #people-panel-directory .people-directory-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border: 0; border-radius: 0; background: var(--management-panel); overflow: hidden; }
+.user-management-settings #people-panel-directory .people-directory-group { border: 0; border-radius: 0; box-shadow: none; }
+.user-management-settings #people-panel-directory .people-directory-group + .people-directory-group { border-top: 1px solid var(--management-line); }
+.user-management-settings #people-panel-directory .people-directory-group > summary { padding: 14px 12px; min-height: 72px; gap: 14px; background: var(--management-panel); }
+.user-management-settings #people-panel-directory .directory-tile-icon { flex: 0 0 32px; height: 32px; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; color: #808080; box-shadow: none; }
+.user-management-settings #people-panel-directory .directory-tile-copy strong { font-size: 15px; font-weight: 500; }
+.user-management-settings #people-panel-directory .directory-tile-copy small { font-size: 13px; line-height: 1.5; }
+[data-theme="dark"] .user-management-settings { --management-line: #444; --management-panel: #242424; --management-icon: #303030; }
+.user-management-settings .bulk-cohort-list { border: 0; border-radius: 0; gap: 4px 20px; }
+.user-management-settings .bulk-cohort-list label { border: 0; padding: 12px 0; }
+.user-management-settings .bulk-cohort-list strong { font-size: 14px; font-weight: 500; }
+.user-management-settings .bulk-cohort-list small { font-size: 13px; color: var(--ink-3); }
+.user-management-settings .bulk-cohort-head > div,
+.user-management-settings .staff-assignments-heading { display: none; }
+.user-management-settings .bulk-cohort-head { justify-content: flex-end; margin-bottom: 12px; }
+.user-management-settings .staff-assignments-card .staff-assignment-form { margin-top: 0; }
+.user-management-settings .staff-assignments-card .assignment-section { border: 0; border-top: 1px solid var(--management-line); border-radius: 0; padding: 20px 0 0; background: transparent; }
+.user-management-settings .staff-assignments-card .assignment-section legend { margin-left: 0; padding-left: 0; }
+.user-management-settings .staff-assignments-card .assignment-section > .mini-note { padding-left: 0; padding-right: 0; }
+.user-management-settings .staff-assignments-card .assignment-course-grid label,
+.user-management-settings .staff-assignments-card .assignment-learner-grid label,
+.user-management-settings .staff-assignments-card .assignment-cohort-role { padding-left: 0; padding-right: 0; }
+.user-management-settings .staff-assignments-card .assignment-setting-icon { border: 0; background: transparent; box-shadow: none; }
+.user-management-settings .staff-assignments-card .assignment-quick-actions,
+.user-management-settings .staff-assignments-card .assignment-cohort-bar { padding-left: 0; padding-right: 0; }
+@media (max-width: 600px) {
+  .management-setting-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; padding: 16px 12px; }
+  .management-setting-icon { width: 40px; height: 40px; }
+  .management-setting-copy p { font-size: 14px; }
+  .management-setting-body { padding: 0 12px 16px; }
+  .user-management-settings #people-panel-directory .people-directory-group > summary { padding: 16px 12px; gap: 12px; }
+  .user-management-settings #people-panel-directory .directory-tile-icon { flex-basis: 28px; height: 28px; }
+  .user-management-settings #people-panel-directory .directory-tile-copy small { font-size: 14px; }
+}
+
+/* Account controls share the compact settings-list layout. */
+.user-detail-settings .account-settings-panel { width: 100%; max-width: 960px; box-sizing: border-box; background: transparent; border: 0; border-radius: 0; padding: 0; }
+.account-settings-heading { padding: 14px 18px; }
+.account-settings-heading h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.account-settings-heading p, .account-setting-copy p { margin: 0; color: var(--ink-3); line-height: 1.5; font-size: 14px; }
+.account-settings-rows { background: var(--bg, #fff); border: 1px solid var(--border); border-radius: 12px; }
+.account-setting-row { display: grid; grid-template-columns: 40px minmax(160px, 1fr) minmax(240px, 1fr); align-items: center; gap: 14px; padding: 14px 16px; min-height: 76px; box-sizing: border-box; }
+.account-settings-rows > * + *, .account-settings-rows form > * + * { border-top: 1px solid var(--border); }
+.account-setting-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface, #f8f8f8); color: var(--ink-3); box-shadow: 0 1px 3px #00000018; }
+.account-setting-copy strong, .account-setting-copy label { display: block; margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.account-setting-control { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.account-setting-control > input:not([type=checkbox]), .account-setting-control > .nice-select { flex: 1; width: 100%; min-width: 0; }
+.user-detail-settings .account-setting-control > input:not([type=checkbox]) {
+  appearance: none; box-sizing: border-box; height: 40px; min-height: 40px;
+  padding: 9px 12px; border: 1px solid var(--border-2, #d4d4d4);
+  border-radius: 10px; background: var(--bg, #fff); color: var(--ink);
+  font-family: inherit; font-size: 14px; line-height: 20px; box-shadow: none;
+}
+.user-detail-settings .account-setting-control .nice-select-btn { box-sizing: border-box; min-height: 40px; padding: 9px 12px; font-size: 14px; }
+.account-setting-row:has(.account-role-switch) { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.account-setting-control .btn { flex-shrink: 0; white-space: nowrap; }
+.user-detail-settings input.account-role-switch { appearance: none; -webkit-appearance: none; width: 36px; height: 21px; min-height: 0; flex: 0 0 36px; border: 0; padding: 0; margin: 0; border-radius: 20px; background: #e3e3e3; cursor: pointer; position: relative; }
+.user-detail-settings input.account-role-switch::after { content: ''; position: absolute; width: 17px; height: 17px; left: 2px; top: 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 1px #777; transition: transform .15s; }
+.user-detail-settings input.account-role-switch:checked { background: #191919; }
+.user-detail-settings input.account-role-switch:checked::after { transform: translateX(15px); }
+.user-detail-settings input.account-role-switch:disabled { cursor: default; opacity: .55; }
+.user-detail-settings input.account-role-switch:focus-visible { outline: 2px solid #777 !important; outline-offset: 3px; }
+.account-settings-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; }
+.account-settings-message { margin: 12px 16px 0; font-size: 14px; color: var(--ink-3); }
+@media (max-width: 760px) {
+  .account-setting-row { grid-template-columns: 38px minmax(0, 1fr); gap: 12px; padding: 16px 12px; }
+  .account-setting-icon { width: 38px; height: 38px; }
+  .account-setting-control { grid-column: 2; flex-wrap: wrap; }
+  .account-setting-row:has(.account-role-switch) { grid-template-columns: 38px minmax(0, 1fr) auto; }
+  .account-setting-control:has(.account-role-switch) { grid-column: 3; grid-row: 1; }
+}
+
+.user-management-settings #people-panel-directory > .section-title { margin-bottom: 6px; font-size: 18px; font-weight: 500; }
+.user-management-settings #people-panel-directory > .management-section-description { font-size: 14px; margin-bottom: 16px; }
+.user-management-settings #people-panel-directory .directory-tile-count { background: transparent; font-size: 12px; font-weight: 500; color: var(--ink-3); min-width: 24px; padding: 0 4px; }
+.user-management-settings #people-panel-directory .people-directory-cohort { margin: 0 12px 0 58px; }
+.user-management-settings #people-panel-directory .people-directory-cohort > summary { padding: 12px 0; font-size: 14px; font-weight: 500; }
+.user-management-settings #people-panel-directory .people-directory-cohort > summary .directory-tile-count { margin-left: auto; }
+.user-management-settings #people-panel-directory .people-directory-group > summary:hover { background: var(--surface-2); }
+@media (max-width: 600px) {
+  .user-management-settings #people-panel-directory .people-directory-cohort { margin-left: 16px; }
+}
+
+/* Keep cohort totals beside the chevron instead of splitting free space. */
+.user-management-settings #people-panel-directory .people-directory-cohort > summary::after { margin-left: 14px; }
+.user-management-settings #people-panel-directory .people-directory-cohort > summary .directory-tile-count { flex: 0 0 24px; box-sizing: border-box; margin-left: auto; }
+
+/* Shared trailing columns keep parent and cohort rows precisely aligned. */
+.user-management-settings #people-panel-directory .people-directory-group > summary,
+.user-management-settings #people-panel-directory .people-directory-cohort > summary {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 28px 8px;
+  column-gap: 14px;
+}
+.user-management-settings #people-panel-directory .people-directory-group > summary .directory-tile-count,
+.user-management-settings #people-panel-directory .people-directory-cohort > summary .directory-tile-count {
+  grid-column: 3; width: 28px; min-width: 0; padding: 0; margin: 0;
+  box-sizing: border-box; justify-self: center; text-align: center;
+}
+.user-management-settings #people-panel-directory .people-directory-group > summary::after,
+.user-management-settings #people-panel-directory .people-directory-cohort > summary::after {
+  grid-column: 4; margin: 0; justify-self: center;
+}
+.user-management-settings #people-panel-directory .people-directory-cohort > summary > svg { justify-self: center; }
+@media (max-width: 600px) {
+  .user-management-settings #people-panel-directory .people-directory-group > summary,
+  .user-management-settings #people-panel-directory .people-directory-cohort > summary { grid-template-columns: 28px minmax(0, 1fr) 28px 8px; column-gap: 12px; }
+}
+
+/* Clean directory hierarchy with compact, softly highlighted rows. */
+.user-management-settings #people-panel-directory .people-directory-group + .people-directory-group { border-top: 0; margin-top: 6px; }
+.user-management-settings #people-panel-directory .people-directory-group > summary {
+  min-height: 68px; padding: 12px; border: 0; border-radius: 10px;
+  background: transparent;
+}
+.user-management-settings #people-panel-directory .people-directory-group[open] > summary { background: var(--surface-2); }
+.user-management-settings #people-panel-directory .directory-tile-icon { color: var(--ink-3); }
+.user-management-settings #people-panel-directory .directory-tile-copy { gap: 3px; }
+.user-management-settings #people-panel-directory .directory-tile-copy strong { font-size: 14px; font-weight: 500; letter-spacing: normal; }
+.user-management-settings #people-panel-directory .directory-tile-copy small { font-size: 12px; line-height: 1.4; }
+.user-management-settings #people-panel-directory .people-directory-cohort {
+  margin: 4px 0 4px 46px; border: 0; border-left: 1px solid var(--border);
+  border-radius: 0; background: transparent;
+}
+.user-management-settings #people-panel-directory .people-directory-cohort + .people-directory-cohort { border-top: 0; }
+.user-management-settings #people-panel-directory .people-directory-cohort > summary {
+  min-height: 46px; padding: 10px 12px; border: 0; border-radius: 8px;
+  background: transparent; font-size: 13px; font-weight: 400;
+}
+.user-management-settings #people-panel-directory .people-directory-cohort > summary:hover { background: var(--surface-2); }
+.user-management-settings #people-panel-directory .people-directory-cohort > summary > svg { color: var(--ink-3); }
+.user-management-settings #people-panel-directory .people-directory-group > summary:focus-visible,
+.user-management-settings #people-panel-directory .people-directory-cohort > summary:focus-visible { outline: 2px solid var(--ink-3); outline-offset: -2px; }
+@media (max-width: 600px) {
+  .user-management-settings #people-panel-directory .people-directory-cohort { margin-left: 20px; }
+}
+
+/* Keep create-user controls aligned even when a field reports an error. */
+.user-management-settings .add-user-form .pw-row { align-items: flex-start; }
+.user-management-settings .add-user-form .field > label { display: block; margin: 0 0 6px; min-height: 18px; line-height: 18px; }
+.user-management-settings .add-user-form .nice-select { display: block; width: 100%; min-width: 0; }
+.user-management-settings .add-user-form .field > input,
+.user-management-settings .add-user-form .nice-select-btn { box-sizing: border-box; width: 100%; height: 40px; min-height: 40px; padding: 9px 12px; border: 1px solid var(--border-2, #d4d4d4); border-radius: 10px; background: var(--app-canvas); color: var(--ink); font: inherit; line-height: 20px; }
+.user-management-settings .add-user-form .field > input:focus,
+.user-management-settings .add-user-form .nice-select-btn:focus-visible { border-color: var(--ink-3); outline: none; box-shadow: none; }
+.user-management-settings .add-user-form .add-user-actions { margin-top: 24px; }
+.user-management-settings .add-user-form #au-new-cohort { margin-top: 6px; }
+
+/* Paired, understated create/cancel controls. */
+.user-management-settings .add-user-actions .btn.add-user-icon {
+  width: 36px; min-width: 36px; height: 36px; min-height: 36px;
+  padding: 0; border: 1px solid var(--border-2, #d4d4d4);
+  border-radius: 9px; background: var(--app-canvas); color: var(--ink-2);
+  box-shadow: none; transition: background .15s, border-color .15s;
+}
+.user-management-settings .add-user-actions .btn.add-user-icon svg { width: 17px; height: 17px; }
+.user-management-settings .add-user-actions .btn.add-user-icon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--ink-3); }
+.user-management-settings .add-user-actions .btn.add-user-icon:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+.user-management-settings .add-user-form .add-user-actions { margin-top: 26px; gap: 6px; }
+
+.people-tabs-page { width: 100%; max-width: 1100px; margin-inline: auto; }
+
+/* Keep trailing counts and arrows closer to the directory labels. */
+.user-management-settings #people-panel-directory .people-directory-tiles { width: 100%; max-width: 680px; }
+
+.people-page { width: 100%; max-width: 1100px; margin-inline: auto; }
+.people-page.people-page-directory { max-width: 680px; }

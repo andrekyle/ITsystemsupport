@@ -11,7 +11,6 @@ import { loadProfiles } from "../store";
 import { attendanceFilledRegisterDates } from "../lib/gamification";
 import { autoGrowTextarea } from "../lib/autoGrow";
 import { Modal } from "../components/Modal";
-import { Select } from "../components/Select";
 import {
   dedupeProfiles,
   fetchCloudLearnerData,
@@ -334,23 +333,6 @@ interface SavedChat {
 
 const CHAT_STORE_KEY = "itss.aiAssistant.v1";
 const REPORT_BRIEF_HISTORY_KEY = "itss.reportBriefHistory.v1";
-const REPORT_BRIEF_SUGGESTIONS = [
-  "Include every learner by full name",
-  "Add an individual summary for every learner",
-  "Focus on attendance and missed sessions",
-  "Show submission status for each unit standard",
-  "Highlight learners who need intervention",
-  "Highlight learners who are performing well",
-  "Include quiz and exercise performance",
-  "Include POE and evidence readiness",
-  "Show credits earned and progress towards completion",
-  "Compare current results with the previous month",
-  "Summarise assessor outcomes and pending decisions",
-  "Add practical recommendations for the facilitator",
-  "Add management actions with responsible persons",
-  "Use concise, formal comments for each learner",
-  "Include an executive summary and key risks",
-] as const;
 
 function loadReportBriefHistory(): string[] {
   try {
@@ -423,7 +405,6 @@ export function ReportsPage({
   const [msgs, setMsgs] = useState<ChatMsg[]>(saved?.msgs ?? []);
   const [genKind, setGenKind] = useState<ReportKind | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const [phase, setPhase] = useState(0);
   const [generationProgress, setGenerationProgress] = useState(5);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -601,7 +582,6 @@ export function ReportsPage({
     if (busy) return;
     if (q && containsProtectedLearnerInfoRequest(q)) {
       setError(null);
-      setDone(null);
       if (source === "ask") {
         setMsgs((messages) => [
           ...messages,
@@ -628,7 +608,6 @@ export function ReportsPage({
     setGenerationProgress(5);
     setBusy(source);
     setError(null);
-    setDone(null);
     try {
     const sharedRegisters = await fetchReportRegisterSessions(rows);
     const attendanceContext = [q ?? "", ...history.slice(-4).map((message) => message.text)]
@@ -665,8 +644,6 @@ export function ReportsPage({
         ...m,
         { role: "assistant", text: `Your ${k.name.toLowerCase()} has opened in a new tab — print or save it as PDF.` },
       ]);
-    } else {
-      setDone(k.name);
     }
     openReportDocument(k, result, rows, registers, profile, q, scope, sharedRegisters);
     } catch {
@@ -715,12 +692,6 @@ export function ReportsPage({
       {error && (
         <span className="reports-error">
           <Icon name="info" size={15} /> {error}
-        </span>
-      )}
-      {done && !busy && !error && (
-        <span className="reports-done">
-          <Icon name="checkCircle" size={15} /> {done} opened in a new tab — print or save it as
-          PDF.
         </span>
       )}
     </>
@@ -985,7 +956,7 @@ export function ReportsPage({
           </div>
         </div>
       ) : (
-        <div className="reports-hero">
+        <div className={`reports-hero${portalPresentation ? "" : " reports-compact-hero"}`}>
           <h1 className="reports-hero-title">
             {portalPresentation ? "Where should we begin?" : `How can I help, ${firstName}?`}
           </h1>
@@ -1045,13 +1016,6 @@ export function ReportsPage({
 
           {status}
 
-          {!question.trim() && !portalPresentation && (
-            <p className="mini-note reports-hero-note">
-              Written from live data — {rows.length} learner{rows.length === 1 ? "" : "s"},{" "}
-              {registers} attendance register{registers === 1 ? "" : "s"} — by the AI model chosen
-              on the dashboard. Reports open print-ready in a new tab; nothing is stored.
-            </p>
-          )}
         </div>
       )}
       </div>
@@ -1078,36 +1042,6 @@ export function ReportsPage({
               ))}
             </div>
             <label htmlFor="report-brief-text">Anything specific you want included?</label>
-            <div className="report-brief-pickers">
-              <div className="report-brief-picker">
-                <span>Suggested items</span>
-                <Select
-                  value=""
-                  ariaLabel="Suggested report items"
-                  placeholder="Choose from 15 suggestions…"
-                  className="report-brief-select"
-                  options={REPORT_BRIEF_SUGGESTIONS.map((item) => ({ value: item, label: item }))}
-                  onChange={(item) => setBriefText((current) => current.trim() ? `${current.trim()}\n${item}.` : `${item}.`)}
-                />
-              </div>
-              <div className="report-brief-picker">
-                <span>Last 10 requests</span>
-                <Select
-                  value=""
-                  ariaLabel="Previous report requests"
-                  placeholder={briefHistory.length ? "Reuse a previous request…" : "No previous requests yet"}
-                  disabled={briefHistory.length === 0}
-                  className="report-brief-select"
-                  options={briefHistory.map((item, index) => ({ value: `${index}`, label: item }))}
-                  onChange={(index) => {
-                    const item = briefHistory[Number(index)];
-                    if (!item) return;
-                    const separator = item.indexOf(": ");
-                    setBriefText(separator >= 0 ? item.slice(separator + 2) : item);
-                  }}
-                />
-              </div>
-            </div>
             <div className="field report-brief-field">
               <textarea
                 id="report-brief-text"

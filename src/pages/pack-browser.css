@@ -1,0 +1,50 @@
+.pack-browser { min-width: 0; }
+.pack-browser .ob-crumbs { gap: 8px; margin-bottom: 14px; color: var(--ink-3); flex-wrap: wrap; }
+.pack-browser .ob-crumb-link { color: var(--ink-3); font-size: 12px; }
+.pack-browser .ob-crumb-link:hover { color: var(--ink); }
+.pack-browser > .page-title { margin: 0 0 6px; font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
+.pack-browser > .page-sub { margin: 0 0 20px; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
+.pack-browser .ob-explorer-toolbar { gap: 8px; margin: 0 0 14px; }
+.pack-browser .ob-explorer-toolbar .btn.sm { min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; }
+.pack-browser .ob-explorer-toolbar .btn.solid { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.pack-browser .ob-explorer-actions { gap: 8px; }
+.pack-browser .ob-explorer-toolbar .ob-search { flex: 1 1 240px; max-width: 460px; min-height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.pack-browser .ob-search input { min-height: 32px; padding: 6px 0; font-size: 13px; background: transparent; }
+.pack-browser .ob-search input:focus { outline: none; border-color: transparent !important; box-shadow: none; }
+.pack-browser .ob-search:focus-within { outline: none; box-shadow: none; border-color: var(--border); }
+.pack-browser .ob-explorer { border: 1px solid var(--border); border-radius: 10px; box-shadow: none; background: var(--surface); }
+.pack-browser .ob-folder-nav { padding: 8px; background: var(--surface-3); }
+.pack-browser .ob-folder-nav button { min-height: 32px; padding-block: 6px; border-radius: 6px; font-size: 12px; color: var(--ink-2); }
+.pack-browser .ob-folder-nav button,
+.pack-browser .ob-folder-nav button:is(:hover, :active, :focus, .active) { background: transparent; color: var(--ink-2); }
+.pack-browser .ob-folder-nav button.active,
+.pack-browser .ob-folder-nav button.active:is(:hover, :active, :focus) { background: var(--surface); color: var(--ink); }
+.pack-browser .ob-folder-resizer:hover { border-color: var(--ink-3); }
+.pack-browser .ob-details { min-width: 740px; font-size: 12px; }
+.pack-browser .ob-details thead { background: var(--surface-3); }
+.pack-browser .ob-details th button { padding: 10px 12px; color: var(--ink-3); font-size: 11px; }
+.pack-browser .ob-details th:first-child { width: auto; }
+.pack-browser .ob-details th:nth-child(2) { width: 156px; }
+.pack-browser .ob-details th:nth-child(3) { width: 100px; }
+.pack-browser .ob-details th:nth-child(4) { width: 62px; }
+.pack-browser .ob-details th:nth-child(5) { width: 160px; }
+.pack-browser .ob-actions-label { font-size: 11px; color: var(--ink-3); }
+.pack-browser .ob-details td { height: 36px; padding: 4px 12px; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+.pack-browser .ob-details tbody tr:last-child td { border-bottom: 0; }
+.pack-browser .ob-details tbody tr:not(.ob-file-group-row):hover { background: var(--surface-3); }
+.pack-browser .ob-entry-name { gap: 8px; color: var(--ink); font-size: 12px; }
+.pack-browser .ob-real-folder-icon { width: 17px; height: 17px; filter: brightness(1.18) saturate(1.55) hue-rotate(350deg); }
+.pack-browser .ob-details .ob-real-file-icon { color: #e5ad18; }
+.pack-browser .ob-details img.ob-real-file-icon { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(5deg); }
+.pack-browser .ob-details img.ob-real-file-pdf-image { filter: none; }
+.pack-browser .ob-details .ob-real-file-pdf { color: #e14848; }
+.pack-browser .ob-details .ob-icon-btn { border-radius: 5px; color: var(--ink-3); }
+.pack-browser .ob-details .ob-icon-btn:hover { color: var(--ink); background: var(--surface-3); }
+.pack-browser .ob-details .ob-icon-btn.danger:hover { color: var(--danger, #c43d3d); }
+.pack-browser .ob-explorer-count { margin: 10px 0 0; gap: 10px; font-size: 11px; color: var(--ink-3); }
+.pack-browser button:focus-visible { outline: 1px solid var(--ink-3); outline-offset: -2px; }
+@media (max-width: 700px) {
+  .pack-browser > .page-title { font-size: 22px; }
+  .pack-browser .ob-explorer-toolbar .ob-search { max-width: none; }
+  .pack-browser .ob-details { min-width: 480px; }
+}

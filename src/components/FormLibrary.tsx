@@ -11,6 +11,7 @@ import { ConfirmModal, Modal } from "./Modal";
 import { EditingTools } from "./EditingSidebar";
 import { usePhoneView } from "./usePhoneView";
 import "./form-builder.css";
+import "./forms-library.css";
 
 function printForm() {
   const source = document.querySelector<HTMLElement>(".paper-form-wrap, .srf-wrap");
@@ -62,21 +63,23 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
   };
 
   return (
-    <div className="forms-library">
-      <div className="eyebrow no-print"><Icon name="document" size={15} /> Learner forms</div>
-      <h1 className="page-title no-print">Forms</h1>
+    <div className={`forms-library${view === "list" ? " forms-library-list" : view === "registration" ? " forms-registration-view" : ""}`}>
+      {view === "registration" ? <button className="forms-back no-print" type="button" onClick={() => setView("list")}><Icon name="chevronLeft" size={15} />All forms</button> : <div className="eyebrow no-print"><Icon name="document" size={15} /> Learner forms</div>}
+      <h1 className="page-title no-print">{view === "registration" ? "Student Registration Form" : "Forms"}</h1>
+      {view === "registration" && <p className="forms-registration-description no-print">Complete your details and save your registration.</p>}
+      {view === "list" && <p className="forms-library-description">Find and complete your learner forms.</p>}
       {!cloudEnabled && <p className="fb-field-note no-print">Local-only mode</p>}
 
       {view === "builder" && canBuild ? (
         <FormBuilder profile={profile} onCancel={() => setView("list")} onSaved={form => { setNotice(`Saved ${form.title}.`); setSearch(""); setView("list"); }} />
       ) : view === "registration" ? (
-        <><div className="fb-toolbar no-print"><button className="btn ghost" type="button" onClick={() => setView("list")}><Icon name="chevronLeft" size={16} /> Forms</button></div>{children}</>
+        <>{children}</>
       ) : typeof view === "object" ? (
         <SavedFormView key={`${view.id}:${profile.id}`} template={view} profile={profile} onClose={() => setView("list")} />
       ) : (
         <>
-          <div className="fb-toolbar no-print">
-            <div className="field fb-filter"><label htmlFor="form-search">Find a form</label><input id="form-search" value={search} onChange={event => setSearch(event.target.value)} type="search" /></div>
+          <div className="fb-toolbar forms-library-toolbar no-print">
+            <div className="field fb-filter"><label className="sr-only" htmlFor="form-search">Find a form</label><div className="forms-search"><Icon name="search" size={17} /><input id="form-search" placeholder="Search forms…" value={search} onChange={event => setSearch(event.target.value)} type="search" /></div></div>
             {canBuild && <button type="button" className="btn primary" onClick={() => { setNotice(""); setActionError(""); setView("builder"); }}><Icon name="document" size={16} /> Upload form</button>}
             <button type="button" className="btn fb-icon" onClick={reload} data-app-tooltip="Refresh forms" aria-label="Refresh forms" disabled={loading}><Icon name="refresh" size={16} /></button>
           </div>
@@ -85,6 +88,7 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
           {actionError && !confirmDelete && <p role="alert" className="auth-error">{actionError}</p>}
           {loading && <p role="status" className="fb-field-note">Loading forms...</p>}
           <div className="forms-table-wrap">
+            <div className="forms-list-heading"><h2>Available forms</h2><span>{visibleForms.length + Number(showRegistration)} shown</span></div>
             <table className="forms-table" aria-label="Available forms">
               <thead><tr><th scope="col">Form</th><th scope="col">Fields</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>

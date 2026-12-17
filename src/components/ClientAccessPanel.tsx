@@ -15,6 +15,7 @@ import '../pages/client-portal.css';
 
 export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cloud: CloudLearnerData | null }) {
   const [activeDialog, setActiveDialog] = useState<'management' | 'accounts' | 'cohort' | 'documents' | null>(null);
+  const [managementSearch, setManagementSearch] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (activeDialog) dialog.current?.showModal();
@@ -26,7 +27,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
     setActiveDialog(null);
   }
   function openDialog(section: 'management' | 'accounts' | 'cohort' | 'documents') {
-    setError(''); setMessage(''); setFileName(''); setActiveDialog(section);
+    setError(''); setMessage(''); setFileName(''); setManagementSearch(''); setActiveDialog(section);
   }
   const [qualificationId, setQualificationId] = useState('');
   const [qualificationError, setQualificationError] = useState('');
@@ -129,45 +130,90 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       setTitle(''); setFileName(''); if (file.current) file.current.value = ''; await refresh(); setMessage('Document uploaded and shared with this portal.');
     });
   }
+  const portalActions = [
+    { id: 'accounts', icon: 'person', title: 'Client accounts', description: 'Invite clients and manage portal access.', count: accounts.length },
+    { id: 'cohort', icon: 'people', title: 'Qualification and cohort', description: 'Assign qualifications and publish learners.' },
+    { id: 'documents', icon: 'folder', title: 'Evidence and compliance', description: 'Upload and manage portal documents.', count: documents.length },
+  ] as const;
+  const filteredPortalActions = portalActions.filter(action => `${action.title} ${action.description}`.toLowerCase().includes(managementSearch.trim().toLowerCase()));
   return <section className="client-admin-panel" aria-label="Client portal management">
     <p>Choose a client to manage their portal. Clients can view published cohorts and view all uploaded portal documents.</p>
     {!supabase ? <><ClientOrganisationTiles value={clientTenant} disabled={busy} onChange={setClientTenant} /><p>Enable cloud access to invite clients and publish evidence.</p></> : <>
     <div className="client-management-layout">
       <div className="client-management-overview">
         <ClientOrganisationTiles value={clientTenant} disabled={busy} onChange={setClientTenant} />
-    <div className="client-admin-status"><strong>{ready ? 'Portal database connected' : 'Checking portal setup...'}</strong><span>{accounts.length} client accounts / {documents.filter(document => document.published).length} published documents</span><button type="button" className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh</button></div>
     </div>
     </div>
-    <footer className="client-management-footer"><button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('management')}>Portal management</button></footer>
+    <footer className="client-management-footer"><div className="client-admin-status"><strong>{ready ? 'Portal database connected' : 'Checking portal setup...'}</strong><span>{accounts.length} client accounts / {documents.filter(document => document.published).length} published documents</span><button type="button" className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh</button></div><button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('management')}>Portal management</button></footer>
     {activeDialog && <dialog ref={dialog} className="client-management-dialog" aria-labelledby="client-dialog-title" onCancel={event => { event.preventDefault(); closeDialog(); }} onClose={() => setActiveDialog(null)}>
-      <header className="client-dialog-header"><div><small>{TENANTS[clientTenant].name}</small><h2 id="client-dialog-title">{activeDialog === 'management' ? 'Portal management' : activeDialog === 'accounts' ? 'Client accounts' : activeDialog === 'cohort' ? 'Qualification and cohort' : 'Evidence and compliance documents'}</h2></div><button type="button" className="btn" disabled={busy} onClick={closeDialog} aria-label="Close dialog">Close</button></header>
+      <header className="client-dialog-header"><div><small>{TENANTS[clientTenant].name}</small><h2 id="client-dialog-title">{activeDialog === 'management' ? 'Portal management' : activeDialog === 'accounts' ? 'Client accounts' : activeDialog === 'cohort' ? 'Qualification and cohort' : 'Evidence and compliance documents'}</h2></div><button type="button" className="btn client-dialog-close" disabled={busy} onClick={closeDialog} aria-label="Close dialog"><Icon name="close" size={20} /></button></header>
+      <div className="client-dialog-body">
       {activeDialog === 'management' ? <>
-      <aside className="client-management-sidebar" aria-label="Client portal actions">
-        <h3>Portal management</h3><p>{TENANTS[clientTenant].name}</p>
-        <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('accounts')}><Icon name="person" size={24} /><span className="client-action-label">Client accounts</span><span className="client-action-count" aria-label={`${accounts.length} accounts`}>{accounts.length}</span></button>
-        <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('cohort')}><Icon name="people" size={24} /><span className="client-action-label">Qualification and cohort</span></button>
-        <button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('documents')}><Icon name="folder" size={24} /><span className="client-action-label">Evidence and compliance</span><span className="client-action-count" aria-label={`${documents.length} documents`}>{documents.length}</span></button>
-      </aside>
-      </> : <button type="button" className="btn client-management-back" disabled={busy} onClick={() => openDialog('management')}>Back to portal management</button>}
+        <label className="client-management-search">
+          <Icon name="search" size={17} />
+          <input type="search" aria-label="Search portal tools" placeholder="Search portal tools" value={managementSearch} onChange={event => setManagementSearch(event.target.value)} />
+        </label>
+        <h3 className="client-management-section-title">Manage portal</h3>
+        <nav className="client-management-sidebar" aria-label="Client portal actions">
+          {filteredPortalActions.map(action =>
+            <button key={action.id} type="button" className="btn" disabled={busy} onClick={() => openDialog(action.id)}>
+              <span className="client-action-icon"><Icon name={action.icon} size={18} /></span>
+              <span className="client-action-copy">
+                <span className="client-action-label">{action.title}{'count' in action && <span className="client-action-count">{action.count}</span>}</span>
+                <span className="client-action-description">{action.description}</span>
+              </span>
+            </button>
+          )}
+        </nav>
+        {filteredPortalActions.length === 0 && <p className="client-management-empty" role="status">No matching tools. Try accounts, cohort, or documents.</p>}
+      </> : <button type="button" className="btn client-management-back" disabled={busy} onClick={() => openDialog('management')}><span aria-hidden="true">&#8592;</span> Portal management</button>}
       <fieldset disabled={busy} className="client-dialog-fields">
-    {activeDialog === 'accounts' && <><form onSubmit={createClient}><label>Client name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label><label>Email<input type="email" value={email} onChange={event => setEmail(event.target.value)} required /></label><label>Temporary password<input type="password" value={password} onChange={event => setPassword(event.target.value)} minLength={12} required /></label><button className="btn client-create-account-action" disabled={busy || !ready || !setup?.serviceKeyReady}>Create client account</button></form>
+    {activeDialog === 'accounts' && <>
+      <div className="client-account-intro">
+        <span className="client-account-intro-icon"><Icon name="person" size={20} /></span>
+        <div><h3>New client account</h3><p>Give a client access to the {TENANTS[clientTenant].name} portal.</p></div>
+      </div>
+      <form className="client-account-form" onSubmit={createClient}>
+        <label>Client name<input name="client-name" autoComplete="name" placeholder="Enter client name" value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label>
+        <label>Email address<input name="client-email" autoComplete="off" type="email" placeholder="name@company.com" value={email} onChange={event => setEmail(event.target.value)} required /></label>
+        <label>Temporary password<input name="client-password" autoComplete="new-password" type="password" placeholder="Create a temporary password" aria-describedby="client-password-hint" value={password} onChange={event => setPassword(event.target.value)} minLength={12} required /><small id="client-password-hint">Use at least 12 characters.</small></label>
+        <button className="btn client-create-account-action" disabled={busy || !ready || !setup?.serviceKeyReady}>{busy ? 'Creating account...' : 'Create client account'}</button>
+      </form>
     {accounts.length > 0 && <ul>{accounts.map(account => <li key={account.user_id}><span>{account.display_name} · {account.email} · {account.enabled ? 'Active' : 'Access disabled'}</span><button className="btn ghost" disabled={busy} onClick={() => void run(async () => { const result = await supabase!.from('client_portal_accounts').update({ enabled: !account.enabled }).eq('user_id', account.user_id).eq('tenant_id', clientTenant); if (result.error) throw new Error(portalError(result.error)); await refresh(); })}>{account.enabled ? 'Disable access' : 'Enable access'}</button>{clientTenant === 'mpact' && <button type="button" className="btn ghost" disabled={busy} onClick={() => void run(async () => {
       const result = await supabase!.from('client_portal_accounts').update({ can_upload_documents: !account.can_upload_documents }).eq('user_id', account.user_id).eq('tenant_id', 'mpact');
       if (result.error) throw new Error(portalError(result.error));
       await refresh();
     })}>{account.can_upload_documents ? 'Remove upload permission' : 'Allow learner uploads'}</button>}</li>)}</ul>}
     </>}
-    {activeDialog === 'cohort' && <>
-      <div className="client-admin-row"><label>Client qualification<Select ariaLabel="Client qualification" value={qualificationId} placeholder="Choose a qualification" disabled={busy} options={courses.map(course => ({ value: course.id, label: course.meta.title }))} onChange={setQualificationId} /></label><button type="button" className="btn" disabled={busy || !qualification || !!qualificationError} onClick={() => void run(saveQualification)}>Save qualification</button></div>
-      {qualificationError && <p role="alert">{qualificationError}</p>}
-      <p>The client dashboard uses this qualification's modules and unit standards.</p>
-      <div className="client-admin-row"><label>Programme start<input type="date" value={start} onChange={event => setStart(event.target.value)} /></label><label>Programme end<input type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label><button className="btn" disabled={busy || !qualifiedLearners.length || !!qualificationError || clientTenant !== TENANT_ID} onClick={() => void publishCohort()}>Publish cohort ({qualifiedLearners.length} learners)</button></div><p>Start dates use each learner’s first qualifying signed register when available; the enrolment form date is a fallback.</p>
-    </>}
+    {activeDialog === 'cohort' && <div className="client-cohort-editor">
+      <section className="client-cohort-section" aria-labelledby="client-qualification-heading">
+        <header><span className="client-cohort-step">01</span><div><h3 id="client-qualification-heading">Qualification</h3><p>Choose the modules and unit standards shown in the client portal.</p></div></header>
+        <div className="client-admin-row">
+          <label>Client qualification<Select ariaLabel="Client qualification" value={qualificationId} placeholder="Choose a qualification" disabled={busy} options={courses.map(course => ({ value: course.id, label: course.meta.title }))} onChange={setQualificationId} /></label>
+          <button type="button" className="btn client-cohort-save" disabled={busy || !qualification || !!qualificationError} onClick={() => void run(saveQualification)}>Save qualification</button>
+        </div>
+        {qualificationError && <p role="alert">{qualificationError}</p>}
+      </section>
+      <section className="client-cohort-section" aria-labelledby="client-programme-heading">
+        <header><span className="client-cohort-step">02</span><div><h3 id="client-programme-heading">Programme dates</h3><p>Set the programme period before publishing the cohort.</p></div></header>
+        <div className="client-admin-row">
+          <div className="client-cohort-dates">
+            <label>Start date<input aria-label="Programme start" type="date" value={start} onChange={event => setStart(event.target.value)} /></label>
+            <label>End date<input aria-label="Programme end" type="date" value={end} min={start} onChange={event => setEnd(event.target.value)} /></label>
+          </div>
+          <div className="client-cohort-summary"><Icon name="people" size={18} /><span>Cohort learners</span><strong>{qualifiedLearners.length}</strong></div>
+          <p className="client-cohort-note">Learner start dates use their first qualifying signed register, or their enrolment date when no register is available.</p>
+          <button type="button" className="btn" disabled={busy || !qualifiedLearners.length || !!qualificationError || clientTenant !== TENANT_ID} onClick={() => void publishCohort()}>Publish cohort</button>
+        </div>
+      </section>
+    </div>}
     {activeDialog === 'documents' && <><form onSubmit={upload}><label>Document title<input value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></label><label>Category<Select disabled={busy} value={category} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} onChange={setCategory} /></label><label className="client-file-field">File<button type="button" className="btn ghost client-file-picker" onClick={() => file.current?.click()} disabled={busy}>{fileName || 'Select document'}</button><input type="file" ref={file} className="client-dialog-file-input" onChange={event => setFileName(event.target.files?.[0]?.name ?? '')} required /></label><button className="btn primary client-form-action" disabled={busy}>Upload document</button></form>
     {documents.length > 0 && <ClientDocumentGroups documents={documents} busy={busy} />}
     </>}
       </fieldset>
       {busy && <p role="status">Working...</p>}{error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+      </div>
+      {activeDialog === 'management' && <footer className="client-dialog-footer"><a href={`/clients/${clientTenant}`} target="_blank" rel="noopener noreferrer"><Icon name="folder" size={17} />Open client portal<span aria-hidden="true">?</span></a><span>{TENANTS[clientTenant].name}</span></footer>}
     </dialog>}
   </>}{!activeDialog && busy && <p role="status">Working...</p>}{!activeDialog && error && <p role="alert">{error}</p>}{!activeDialog && message && <p role="status">{message}</p>}</section>;
 }

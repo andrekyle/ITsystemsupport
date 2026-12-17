@@ -924,7 +924,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
   }
 
   return (
-    <>
+    <div className="poe-page-content">
       <div className="eyebrow">
         <Icon name="folder" size={15} />
         {logbookUnit ? "Logbook" : "Portfolio of Evidence"}
@@ -1005,7 +1005,6 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
         </div>
         {canDownload && (
           <div className="poe-download-all-wrap">
-            <span className="poe-download-owner">{viewing.name}&apos;s POE</span>
             <button
               className="btn ghost poe-upload"
               onClick={downloadAll}
@@ -1688,6 +1687,6 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
           account — and by administrators for moderation and verification.
         </span>
       </div>
-    </>
+    </div>
   );
 }

@@ -25,9 +25,6 @@ function ClientRegister() {
   const local = loadProfiles();
   const learners = [...local.map(p => mergeProfileWithCloud(p, cloud)), ...(cloud ? remoteOnlyProfiles(local, cloud.profiles) : [])].filter(p => p.role === "Learner").sort((a, b) => a.name.localeCompare(b.name));
   return <div className="admin-overview evidence-register-page">
-    <header className="evidence-register-banner">
-      <div><span>LEARNING &amp; DEVELOPMENT</span><h1>Client portal</h1></div>
-    </header>
     <div className="evidence-register-shell">
       {loading && <p role="status">Loading learners...</p>}
       {error && <div className="card" role="alert"><p>{error}</p><button type="button" className="btn" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Retry</button></div>}

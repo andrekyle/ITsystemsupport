@@ -2,6 +2,7 @@ import { useState, type ReactNode, type SetStateAction } from "react";
 import { availableStaffRoles, type Profile } from "../types";
 import { Avatar } from "./Avatar";
 import { Select } from "./Select";
+import { Icon } from "../icons";
 import { getCourses, activeCourseId } from "../data/courses";
 import {
   assignmentFor,
@@ -100,7 +101,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId: initialCours
     setLearnerIds(ids => ids.filter(id => !cohortIds.has(id)));
   };
   const saveButton = <button className={`btn primary assignment-save${message === "Assignments saved." ? " saved" : ""}`} type="submit" disabled={busy} aria-busy={busy}>
-    <span className="assignment-save-symbol" aria-hidden="true">{busy ? "" : message === "Assignments saved." ? "✓" : "↑"}</span>
+    <span className="assignment-save-symbol" aria-hidden="true">{busy ? null : <Icon name={message === "Assignments saved." ? "checkCircle" : "save"} size={17} />}</span>
     {busy ? "Saving..." : message === "Assignments saved." ? "Saved" : "Save assignments"}
   </button>;
   return <form className="staff-assignment-form" onSubmit={async e => {
@@ -135,12 +136,13 @@ function AssignmentForm({ viewer, staff, people, current, courseId: initialCours
     <fieldset className="assignment-section" disabled={busy}><legend>Qualification access <span>{courseIds.length} assigned</span></legend>
       <p className="mini-note">Select all that apply. Learners and cohorts can be added later.</p>
       <div className="assignment-course-grid">{courses.map(course => <label key={course.id} className={courseIds.includes(course.id) ? "selected" : ""}>
-        <input type="checkbox" checked={courseIds.includes(course.id)} onChange={event => {
+        <span className="assignment-setting-icon" aria-hidden="true"><Icon name="document" size={22} /></span>
+        <input type="checkbox" role="switch" checked={courseIds.includes(course.id)} onChange={event => {
           const checked = event.target.checked;
           setCourseIds(ids => checked ? [...new Set([...ids, course.id])] : ids.filter(id => id !== course.id));
           setMessage("");
         }} />
-        <span>{course.label}</span>
+        <span className="assignment-setting-copy"><strong>{course.label}</strong><small>{courseIds.includes(course.id) ? "Qualification access enabled" : "Enable access to this qualification"}</small></span>
       </label>)}</div>
     </fieldset>
     <div className="assignment-save-bar">{saveButton}{message && <p role="status">{message}</p>}</div>
@@ -156,6 +158,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId: initialCours
               <label key={role}>
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={selected.includes(role)}
                   disabled={!selected.includes(role) && !staffRolesAreCompatible([...selected, role])}
                   onChange={event => setCohortRoles(roles => {
@@ -200,7 +203,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId: initialCours
         const cohortLabel = p.cohortId?.trim();
         const checked = learnerIds.includes(key) || learnerIds.includes(p.id);
         return <label key={p.id} className={checked ? "selected" : ""}>
-          <input type="checkbox" checked={learnerIds.includes(key) || learnerIds.includes(p.id)} onChange={e => {
+          <input type="checkbox" role="switch" checked={learnerIds.includes(key) || learnerIds.includes(p.id)} onChange={e => {
             const remaining = learnerIds.filter(id => id !== p.id && id !== key);
             setLearnerIds(e.target.checked ? [...new Set([...remaining, p.id, key])] : remaining);
           }} /><span className="assignment-learner-line"><strong>{p.name}</strong><small>{cohortLabel ? `(${cohortLabel})` : "(No cohort)"}</small></span>

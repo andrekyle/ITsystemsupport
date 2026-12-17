@@ -27,3 +27,7 @@
   scrollbar-width: thin;
   scrollbar-color: var(--ink-3) var(--surface);
 }
+
+/* Validation belongs below the trigger, never beside it. */
+.nice-select:has(> [role="alert"]) { display: block; }
+.nice-select > [role="alert"] { display: block; margin-top: 5px; color: var(--danger, #b42318); font-size: 12px; line-height: 1.4; white-space: normal; }

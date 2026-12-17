@@ -4,6 +4,7 @@ import { Icon } from "../icons";
 import { fileToSignature, REMOVED_SIGNATURE_REFERENCE, SAVED_SIGNATURE_REFERENCE } from "../lib/signature";
 import { EditingTools } from "./EditingSidebar";
 import { Modal } from "./Modal";
+import { BusyLabel } from "./BusyAction";
 
 export function DocumentSignature({
   value,
@@ -12,6 +13,7 @@ export function DocumentSignature({
   onChange,
   className = "",
   editable = true,
+  showActionLabels = false,
 }: {
   value?: string;
   savedSignature?: string;
@@ -20,6 +22,7 @@ export function DocumentSignature({
   className?: string;
   /** False keeps another role's signature visible but prevents replacing it. */
   editable?: boolean;
+  showActionLabels?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -163,19 +166,21 @@ export function DocumentSignature({
   };
 
   const active = editable && (busy || !!error);
-  const tools = editable && <div className={active ? "unit-editor-actions" : "document-signature-actions"}>
-        {savedSignature && savedSignature !== image && (
+  const tools = editable && <div className={active && !showActionLabels ? "unit-editor-actions" : "document-signature-actions"}>
+        {savedSignature && savedSignature !== image && (!showActionLabels || image || (localValue && !removed)) && (
           <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onClick={(event) => { event.stopPropagation(); signWithSavedSignature(); }} data-app-tooltip={`Use uploaded ${label.toLowerCase()}`} aria-label={`Use uploaded ${label.toLowerCase()}`}>
             <Icon name="checkCircle" size={12} />
+            {showActionLabels && "Use saved signature"}
           </button>
         )}
         <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); openDrawing(); }} disabled={busy} data-app-tooltip={`Draw ${label.toLowerCase()}`} aria-label={`Draw ${label.toLowerCase()}`}>
           <Icon name="pencil" size={12} />
+          {showActionLabels && "Draw"}
         </button>
-        <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); chooseFile(); }} disabled={busy} data-app-tooltip={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`} aria-label={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}>
-          <Icon name={image || (localValue && !removed) ? "pencil" : "upload"} size={12} />
+        <button type="button" className={active ? "btn ghost sm" : undefined} onClick={(event) => { event.stopPropagation(); chooseFile(); }} disabled={busy} aria-busy={busy} data-app-tooltip={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`} aria-label={image || (localValue && !removed) ? `Edit ${label.toLowerCase()}` : `Upload ${label.toLowerCase()}`}>
+          {showActionLabels ? <BusyLabel busy={busy} label="Upload" busyLabel="Processing…" icon="upload" /> : <Icon name={image || (localValue && !removed) ? "pencil" : "upload"} size={12} />}
         </button>
-        {(image || (localValue && !removed)) && <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onPointerDown={event => event.stopPropagation()} onClick={remove} data-app-tooltip={`Remove ${label.toLowerCase()}`} aria-label={`Remove ${label.toLowerCase()}`}><Icon name="close" size={12} /></button>}
+        {(image || (localValue && !removed)) && <button type="button" className={active ? "btn ghost sm" : undefined} disabled={busy} onPointerDown={event => event.stopPropagation()} onClick={remove} data-app-tooltip={`Remove ${label.toLowerCase()}`} aria-label={`Remove ${label.toLowerCase()}`}><Icon name="close" size={12} />{showActionLabels && "Remove"}</button>}
         {busy && <span role="status">Saving signature...</span>}
         {error && <><p className="auth-error" role="alert">{error}</p><button type="button" className="btn ghost sm" onClick={() => setError("")}>Done</button></>}
       </div>;
@@ -189,14 +194,14 @@ export function DocumentSignature({
         <button type="button" className="document-signature-use-saved" disabled={busy} onClick={signWithSavedSignature}>
           Use saved signature
         </button>
-      ) : editable ? (
+      ) : editable && showActionLabels ? null : editable ? (
         <button type="button" className="document-signature-use-saved" disabled={busy} onClick={openDrawing}>
           Draw signature
         </button>
       ) : (
         <span className="document-signature-empty">{removed ? "" : "Signature"}</span>
       )}
-      {active ? <EditingTools active title={label}>{tools}</EditingTools> : tools}
+      {active && !showActionLabels ? <EditingTools active title={label}>{tools}</EditingTools> : tools}
       {editable && <input
         ref={inputRef}
         className="document-signature-file"

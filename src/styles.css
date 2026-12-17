@@ -326,7 +326,7 @@ a:hover {
 
 .editing-sidebar[hidden] { display: none; }
 .editing-sidebar-header { position: sticky; top: 0; z-index: 3; padding: 20px 0 14px; background: var(--surface); }
-.editing-sidebar-title { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 8px; }
+.editing-sidebar-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; margin: 0 0 8px; }
 .editing-sidebar-header p { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 .editing-sidebar-groups { display: flex; flex-direction: column; gap: 12px; }
 .editing-tool-group { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
@@ -472,12 +472,16 @@ a:hover {
 
 .content {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
   background: var(--app-canvas);
 }
 
 .content-inner {
-  max-width: 1360px;
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 28px 40px 64px;
 }
@@ -3082,6 +3086,7 @@ td .with-ico .ico {
   background: transparent;
 }
 .unit-page-dropdown > .tabs {
+  border-bottom: 0;
   flex-wrap: wrap;
   overflow: visible;
   gap: 4px;
@@ -3098,13 +3103,23 @@ td .with-ico .ico {
 
 .unit-tab-name-input { width: 16ch; max-width: 32ch; min-width: 8ch; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 3px; padding: 2px 4px; }
 .unit-tab-rename-hint { margin: 4px 12px 0; font-size: 12px; color: var(--muted); }
-.unit-tab-manager { margin: 10px 12px; }
+.unit-management-toolbar { box-sizing: border-box; width: fit-content; max-width: 100%; margin: 0 0 18px auto; padding: 10px 12px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--surface); }
+.unit-management-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.unit-management-actions > .btn, .unit-management-delete > .no-print > .btn { min-height: 36px; padding: 8px 12px; font-size: 13px; line-height: 18px; border-radius: 6px; white-space: nowrap; }
+.unit-management-actions .unit-tab-manager-toggle { background: var(--app-canvas); }
+.unit-management-delete { margin-left: auto; }
+.unit-management-delete > .no-print > .btn { background: transparent; box-shadow: none; }
+.unit-tab-manager { margin: 0; }
 .unit-tab-manager-toggle { gap: 8px; border: 1px solid var(--border-2); border-radius: var(--radius); }
 .unit-tab-manager-toggle > .ico:last-child { transition: transform .15s ease; }
 .unit-tab-manager-toggle[aria-expanded="true"] > .ico:last-child { transform: rotate(180deg); }
-.unit-tab-manager-panel { margin-top: 8px; padding: 12px 16px; max-width: 660px; border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.unit-tab-manager-panel { max-width: 620px; margin-top: 10px; padding: 12px 0 0; border-top: 1px solid var(--border-2); color: var(--ink); }
 .unit-tab-manager-panel .unit-tab-manager-actions { margin-top: 0; }
 .unit-tab-manager-panel .mini-note { margin: 8px 0; }
+@media (max-width: 640px) {
+  .unit-management-delete { margin-left: 0; }
+  .unit-management-actions > .btn, .unit-management-delete > .no-print > .btn { white-space: normal; text-align: left; }
+}
 .unit-tab-add-form label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .unit-tab-add-form input { padding: 7px 10px; border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--app-canvas); color: var(--ink); font: inherit; }
 .unit-tab-add-form input:focus-visible { outline: 2px solid var(--azure); outline-offset: 1px; }
@@ -4672,6 +4687,34 @@ textarea:focus {
 .workbook-memo-list li,
 .workbook-memo-list li strong { color:var(--memo-text); }
 .workbook-memo-list li span { color:var(--memo-soft); }
+
+/* Compact memo settings, with actions aligned alongside their descriptions. */
+.workbook-memo.memo-settings { width:100%; margin:12px 0 18px; padding:0; border:0; border-radius:0; box-shadow:none; }
+.memo-settings .workbook-memo-head { padding:12px 14px; background:var(--app-canvas); border-bottom:1px solid var(--border); }
+.memo-settings .workbook-memo-head h2 { margin:0; font-size:14px; font-weight:650; letter-spacing:0; }
+.memo-settings .workbook-memo-intro { max-width:none; margin:3px 0 0; color:var(--ink-3); font-size:13px; line-height:1.5; }
+.memo-settings .workbook-memo-upload { display:flex; gap:16px; flex-wrap:nowrap; margin:0; padding:15px 12px; min-height:76px; border:0; border-bottom:1px solid var(--border); }
+.memo-settings-icon, .memo-settings .workbook-memo-ready > svg { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; border:1px solid var(--border); border-radius:10px; background:var(--app-canvas); color:var(--ink-3); box-shadow:0 1px 2px #0000000d; }
+.memo-settings .workbook-memo-ready > svg { padding:10px; }
+.memo-settings-copy { flex:1; min-width:0; }
+.memo-settings-copy strong, .memo-settings .workbook-memo-ready strong { color:var(--ink); font-size:13px; font-weight:600; }
+.memo-settings-copy p, .memo-settings .workbook-memo-ready span { margin:4px 0 0; color:var(--ink-3); font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.memo-settings-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; }
+.memo-settings .memo-settings-actions .btn { min-height:30px; padding:5px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--ink); font-size:12px; white-space:nowrap; }
+.memo-settings .memo-settings-actions .btn:hover:not(:disabled) { background:var(--app-canvas); }
+.memo-settings .workbook-memo-ready { gap:16px; margin:0; padding:15px 12px; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; }
+.memo-settings .workbook-memo-list { gap:0; margin:0; padding:0; border:0; }
+.memo-settings .workbook-memo-list details { padding:0 12px; border:0; border-radius:0; background:transparent; }
+.memo-settings .workbook-memo-list summary { min-height:70px; grid-template-columns:minmax(0,1fr) auto; gap:16px; padding:12px 0; font-size:13px; }
+.memo-settings .workbook-memo-list summary b { padding:5px 9px; border:1px solid var(--border); border-radius:6px; color:var(--ink-2); font-size:12px; font-weight:400; }
+.memo-settings .workbook-memo-list summary:focus-visible { outline:2px solid var(--azure); outline-offset:2px; }
+.memo-settings > p, .memo-settings > .btn { margin:12px; }
+@media (max-width:640px) {
+  .memo-settings .workbook-memo-upload { flex-wrap:wrap; gap:12px; }
+  .memo-settings .memo-settings-copy { flex-basis:calc(100% - 52px); }
+  .memo-settings-actions { width:100%; justify-content:flex-start; padding-left:52px; }
+  .memo-settings .workbook-memo-table th:last-child, .memo-settings .workbook-memo-table td:last-child { width:70px; }
+}
 .lw-outcome-head { box-sizing:border-box; width:100%; border:.5px solid #888; }
 .lw-outcome-head>strong,.lw-outcome-head>b,.lw-outcome-head>span { border:0; border-bottom:.5px solid #888; }
 .lw-question,.lw-sign { box-sizing:border-box; width:100% !important; max-width:none; table-layout:fixed; border-collapse:separate; border-spacing:0; border:0; border-top:.5px solid #888; border-left:.5px solid #888; }
@@ -8346,6 +8389,13 @@ table.data.kv tr:last-child td {
   min-width: 220px;
 }
 
+.poe-page-content {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
 .poe-progress {
   max-width: 1200px;
   padding: 20px 16px 20px 24px;
@@ -8498,15 +8548,29 @@ table.data.kv tr:last-child td {
 .poe-download-all-wrap {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: flex-start;
+  flex-shrink: 0;
+  max-width: 100%;
+  gap: 8px;
+}
+.poe-download-all-wrap .btn.poe-upload {
+  width: auto;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  justify-content: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
 }
 .poe-download-owner {
   max-width: 220px;
   overflow: hidden;
   color: var(--ink-2);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -13366,7 +13430,7 @@ input.att-sig {
 
 .att-company {
   text-align: center;
-  color: #479ef5;
+  color: #000;
   font-size: 11.5px;
   line-height: 1.5;
   margin-top: 16px;
@@ -13374,7 +13438,7 @@ input.att-sig {
 }
 
 .att-company .att-link {
-  color: #479ef5;
+  color: #000;
   text-decoration: underline;
 }
 
@@ -14676,7 +14740,7 @@ table.data th.sortable.sorted { color: var(--ink); }
 
 /* POE workspace — flat, premium reporting layout. */
 [data-theme="light"] .content-inner:has(.poe-table) {
-  max-width:none;
+  max-width:1280px;
   padding:26px 34px 56px;
   background:#fff;
 }
@@ -17126,7 +17190,7 @@ table.data th.sortable.sorted { color: var(--ink); }
 /* Clean AI Assistant layout: spacious, white, and conversation-first. */
 .content-inner:has(.reports-content-layout) {
   width: 100%;
-  max-width: none;
+  max-width: 1280px;
   min-height: calc(100dvh - var(--header-h));
   box-sizing: border-box;
   padding: 28px 32px 48px;
@@ -21650,7 +21714,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-menu-items .btn.ghost.sm:hover:not(:disabled),
 .attendance-page .att-menu-items .dtp-btn:hover,
 .attendance-page .att-menu-items .nice-select-btn:hover {
-  border-color: var(--azure, #0754c9) !important;
+  border-color: var(--border-2, #777) !important;
   background: var(--surface-2, var(--surface)) !important;
   opacity: .72;
 }
@@ -22264,3 +22328,169 @@ body:not(:has(.workbook-preview)) .workbook-table .poe-doc > .poe-file-actions {
 body:has(.workbook-preview) .app > .body,
 body:has(.workbook-preview) .app > .editing-layout { visibility:hidden; }
 body:has(.workbook-preview) .workbook-preview { visibility:visible; }
+
+/* Neutral, compact profile editing actions in the shared tools sidebar. */
+.editing-tool-group:has(.profile-edit-actions) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.editing-tool-group:has(.profile-edit-actions) > summary { padding: 12px 0; }
+.editing-tool-group:has(.profile-edit-actions) > summary h3 { font-size: 14px; font-weight: 500; }
+.editing-tool-group:has(.profile-edit-actions) .editing-tool-group-body { padding: 2px 0 12px; }
+.editing-tool-group .profile-edit-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.editing-tool-group .profile-edit-actions .btn { min-height: 36px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; line-height: 18px; box-shadow: none; }
+.editing-tool-group .profile-edit-actions .profile-save-action { background: #191919; border: 1px solid #191919; color: #fff; }
+.editing-tool-group .profile-edit-actions .profile-save-action:hover:not(:disabled) { background: #303030; border-color: #303030; }
+.editing-tool-group .profile-edit-actions .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--ink); }
+.editing-tool-group .profile-edit-actions .btn:disabled { opacity: .55; cursor: default; }
+
+/* Consistent neutral attendance toolbar. */
+.attendance-page .att-menu-items { gap: 6px; padding: 0; justify-content: flex-start; }
+.attendance-page .att-menu-items > .att-saved-register-control {
+  height: 36px; padding: 0 10px; flex-wrap: nowrap; gap: 10px;
+  border-radius: 9px; background: var(--app-canvas); box-shadow: none;
+}
+.attendance-page .att-saved-register-control > label { font-size: 12px; font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--ink-3); }
+.attendance-page .att-saved-register-control > .nice-select { width: 160px; }
+.attendance-page .att-menu-items > .btn,
+.attendance-page .att-menu-items .att-date-control .dtp-btn {
+  width: 36px; height: 36px; min-height: 36px; padding: 0;
+  border-radius: 9px; background: var(--app-canvas); color: var(--ink-2); box-shadow: none;
+}
+.attendance-page .att-menu-items > .btn svg,
+.attendance-page .att-menu-items .att-date-control .dtp-btn svg { width: 17px; height: 17px; color: inherit; }
+.attendance-page .att-menu-items .att-register-select > .nice-select-btn {
+  height: 34px; min-height: 34px; padding: 0; border: 0 !important;
+  background: transparent; color: var(--ink); font-size: 13px !important; box-shadow: none;
+}
+.attendance-page .att-menu-items .att-register-select .nice-select-chev { color: var(--ink-3); }
+.attendance-page .att-menu-items > .btn:hover:not(:disabled),
+.attendance-page .att-menu-items .att-date-control .dtp-btn:hover { background: var(--surface-2); color: var(--ink); }
+.attendance-page .att-menu-items > .btn.danger:hover:not(:disabled) { color: #b42318; }
+.attendance-page .att-sign-button,
+[data-theme="dark"] .attendance-page .att-sign-button,
+.attendance-page .att-sign-button[aria-pressed="true"]:disabled,
+[data-theme="dark"] .attendance-page .att-sign-button[aria-pressed="true"]:disabled {
+  height: 36px; min-height: 36px !important; background: #191919; border-color: #191919; color: #fff; border-radius: 9px; font-weight: 500;
+}
+.attendance-page .att-sign-button:hover:not(:disabled),
+[data-theme="dark"] .attendance-page .att-sign-button:hover:not(:disabled) { background: #303030; border-color: #303030; }
+@media (max-width: 480px) {
+  .attendance-page .att-saved-register-control > label { display: none; }
+  .attendance-page .att-saved-register-control > .nice-select { width: 145px; }
+}
+
+/* Use one surface for the saved-register field in both themes. */
+.attendance-page .att-menu-items .att-register-select > .nice-select-btn {
+  background: transparent !important; border: 0 !important; border-radius: 0;
+}
+.attendance-page .att-menu-items .att-date-control .dtp-btn svg,
+[data-theme="dark"] .attendance-page .att-menu-items .att-date-control .dtp-btn svg {
+  color: var(--ink-2) !important;
+}
+[data-theme="dark"] .attendance-page .att-menu-items { background: transparent; box-shadow: none; }
+.attendance-page .att-menu-items > .att-date-control { width: 36px; min-width: 36px; }
+.attendance-page .att-menu-items .att-register-select > .nice-select-btn:focus-visible {
+  outline: 1px solid var(--ink-3) !important; outline-offset: 2px; border-radius: 4px;
+}
+
+/* Centre attendance action icons within their button bounds. */
+.attendance-page .att-menu-items > .btn,
+.attendance-page .att-menu-items .att-date-control .dtp-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 0; padding: 0;
+}
+.attendance-page .att-menu-items > .btn > svg,
+.attendance-page .att-menu-items .att-date-control .dtp-btn svg {
+  display: block; flex: 0 0 auto; margin: 0; position: static; transform: none;
+}
+
+/* The hidden date label must not occupy space in the icon-only calendar. */
+.attendance-page .att-menu-items .att-date-control .dtp { width: 36px; min-width: 0; }
+.attendance-page .att-menu-items .att-date-control .dtp-value { display: none; }
+.attendance-page .att-menu-items .att-date-control .dtp-ico { display: flex; align-items: center; justify-content: center; margin: 0; color: var(--ink-2); }
+.attendance-page .att-menu-items .att-date-control .dtp-btn:is(:hover, :focus, :focus-visible, .open) {
+  border: 1px solid var(--border-2, #777) !important;
+  border-radius: 9px; background: var(--app-canvas) !important;
+  box-shadow: none !important; outline: none;
+}
+.attendance-page .att-menu-items .att-date-control .dtp-btn:focus-visible {
+  outline: 2px solid var(--ink-3); outline-offset: 2px;
+}
+
+/* Neutral interaction states for every attendance action button. */
+.attendance-page .att-menu-items > .btn:is(:hover, :focus, :focus-visible, .open) {
+  border: 1px solid var(--border-2, #777) !important;
+  border-radius: 9px; background: var(--surface-2) !important;
+  box-shadow: none !important; outline: none;
+}
+.attendance-page .att-menu-items > .btn:focus-visible {
+  outline: 2px solid var(--ink-3); outline-offset: 2px;
+}
+
+/* Video performance cards, using the selected comparison metric. */
+.video-performance-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.video-performance-card { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 3px var(--surface-2); }
+.video-performance-card header { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; }
+.video-performance-card header h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.video-rank { flex-shrink: 0; padding: 4px 8px; border-radius: 7px; background: var(--surface-2); color: var(--ink-3); font-size: 12px; }
+.video-card-result { display: flex; align-items: baseline; gap: 10px; margin: 20px 0 14px; }
+.video-card-result strong { font-size: 26px; font-weight: 500; line-height: 1.2; }
+.video-card-result > span { color: var(--ink-3); font-size: 12px; }
+.video-card-segments { display: flex; gap: 3px; height: 25px; margin-bottom: 18px; }
+.video-card-segments i { flex: 1; min-width: 0; border-radius: 3px; background: var(--surface-2); }
+.video-card-segments i.filled { background: #10b981; }
+.video-performance-card:nth-child(3n + 2) .video-card-segments i.filled { background: #9460ed; }
+.video-performance-card:nth-child(3n) .video-card-segments i.filled { background: #e9aa00; }
+.video-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; margin: 0; }
+.video-card-stats dt { font-size: 11px; color: var(--ink-3); margin-bottom: 3px; }
+.video-card-stats dd { margin: 0; font-size: 14px; font-weight: 500; }
+.video-card-caption { margin: 16px 0 0; font-size: 11px; color: var(--ink-3); }
+@media (max-width: 1100px) { .video-performance-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .video-performance-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Evidence and declaration: understated settings navigation and form rows. */
+.section-d-settings { width: 100%; max-width: 760px; margin-inline: auto; }
+.section-d-settings .page-title { font-size: 25px; font-weight: 500; line-height: 1.3; margin-bottom: 10px; }
+.section-d-settings .eyebrow { color: var(--ink-3); }
+.section-d-settings .page-sub { font-size: 14px; line-height: 1.6; max-width: 780px; }
+.section-d-tabs { display: flex; gap: 26px; margin: 24px 0; border-bottom: 1px solid var(--border); }
+.section-d-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ink-3); font: inherit; font-size: 14px; cursor: pointer; }
+.section-d-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.section-d-tabs button:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
+.section-d-settings .sd-list { padding-left: 20px; margin: 0 0 24px; font-size: 14px; line-height: 1.8; }
+.section-d-settings .section-title { font-size: 18px; font-weight: 500; }
+.section-d-settings .ico { color: var(--ink-3); }
+.section-d-settings .muted { font-size: 13px; line-height: 1.6; }
+.section-d-settings .checklist-table { width: 100%; table-layout: fixed; border: 0; }
+.section-d-settings .checklist-table :is(th, td) { padding: 12px; border: 0; border-bottom: 1px solid var(--border); background: transparent; font-size: 14px; overflow-wrap: anywhere; }
+.section-d-settings .checklist-table th { font-size: 12px; text-transform: none; letter-spacing: normal; font-weight: 500; color: var(--ink-3); }
+.section-d-settings .checklist-table .no { width: 38px; padding-left: 0; color: var(--ink-3); }
+.section-d-settings .checklist-table .tick { width: 70px; text-align: center; }
+.section-d-settings .checklist-table input[type="checkbox"] { accent-color: #191919; width: 17px; height: 17px; }
+.section-d-settings .declaration { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.section-d-settings .decl-head { padding: 0; background: transparent; color: var(--ink); font-size: 16px; font-weight: 500; }
+.section-d-settings .decl-text { font-size: 14px; line-height: 1.8; }
+.section-d-settings .decl-signs { gap: 24px; }
+.section-d-settings .decl-sign input { border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; }
+.section-d-settings .callout { margin-top: 24px; border: 0; background: transparent; padding: 0; font-size: 13px; color: var(--ink-3); }
+@media (max-width: 600px) {
+  .section-d-tabs { gap: 16px; }
+  .section-d-tabs button { font-size: 12px; }
+  .section-d-settings .page-title { font-size: 21px; }
+  .section-d-settings .checklist-table .tick { width: 48px; padding: 10px 4px; }
+  .section-d-settings .checklist-table :is(th, td) { font-size: 12px; padding: 10px 6px; }
+}
+@media print { .section-d-settings > section[hidden] { display: block !important; } }
+
+/* Centre bounded page sections while keeping their content left-aligned. */
+@media screen {
+  .content-inner > :is(.learner-dashboard, .admin-overview, .poe-page-content,
+    .section-d-settings, .qualification-packs, .people-tabs-page, .user-detail-settings,
+    .discovery-onboarding, .learner-guide-details-page, .learner-guide-document,
+    .lw-document, .lgd-document, .generated-workbook, .practical-task,
+    .lesson-screen, .unit-header-area, .deliv-board, .res-board,
+    .notes-layout, .answer-key-wrap, .att-sheet, .att-controls,
+    .activity, .lesson-section, .task-card, .quiz-q, .quiz-result,
+    .attempts-card, .summary-card, .saqa-details, .about-card, .fact-grid,
+    .plan-card, .unit-locked-card, .qa-question-composer, .qa-section-heading) {
+    margin-inline: auto;
+  }
+}

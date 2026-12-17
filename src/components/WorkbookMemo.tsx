@@ -133,16 +133,18 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
 
   if (!isStaff(profile.role)) return null;
 
-  return <section className="card workbook-memo activity-editor-card">
-    <header className="workbook-memo-head activity-editor-card-header">
-      <div><span className="practical-kicker">Marking memo builder</span><h2>Marking memo</h2></div>
-      <span className="activity-editor-draft">{memo.items.length || memo.file ? "Ready" : "Draft"}</span>
+  return <section className="workbook-memo memo-settings">
+    <header className="workbook-memo-head">
+      <div><h2>Marking memo</h2><p className="workbook-memo-intro">Manage the official memo, model answers and marking criteria for this unit.</p></div>
     </header>
-    <p className="workbook-memo-intro">{blueprint.length ? "Upload the official PDF memo used for model answers and marking criteria." : "Upload or replace the PDF memo for this unit standard."}</p>
     <div className="workbook-memo-upload">
+      <span className="memo-settings-icon"><Icon name="document" size={20}/></span>
+      <div className="memo-settings-copy"><strong>Memo PDF</strong><p>{memo.file?.name ?? "Upload the official PDF for model answers and marking criteria."}</p></div>
+      <div className="memo-settings-actions">
       {canManage && <><input ref={input} hidden type="file" accept="application/pdf,.pdf" onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void pick(file); }}/>
       <button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace memo PDF" : "Upload memo PDF"}</button></>}
-      {memo.file && <>{(memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download memo</button>}<span className="muted">{memo.file.name}</span></>}
+      {memo.file && (memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download memo</button>}
+      </div>
     </div>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {error && retryFile && <button type="button" className="btn" disabled={busy} onClick={() => void pick(retryFile)}>Retry memo upload</button>}

@@ -22,6 +22,7 @@ import { mailtoLink, outlookComposeLink, teamsChatLink } from "../lib/integratio
 import { Avatar } from "../components/Avatar";
 import { cloudEnabled } from "../lib/supabase";
 import { autoGrowTextarea } from "../lib/autoGrow";
+import "./question-composer.css";
 
 const fmtWhen = (iso: string) => {
   const d = new Date(iso);
@@ -344,7 +345,7 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
 
   return (
     <>
-      <h2 className="section-title">
+      <h2 className="section-title qa-section-heading">
         <span className="ico">
           <Icon name="chat" size={20} />
         </span>
@@ -359,10 +360,11 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
       </h2>
 
       {asking && (
-        <div className="card compose-card">
+        <div className="card compose-card qa-question-composer">
           <div className="field">
-            <label>Question</label>
+            <label htmlFor="qa-question-title">Question</label>
             <input
+              id="qa-question-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. How do I upload my logbook project?"
@@ -370,8 +372,10 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
             />
           </div>
           <div className="field">
-            <label>Details (optional)</label>
+            <label htmlFor="qa-question-details">Details <span>(optional)</span></label>
             <textarea
+              id="qa-question-details"
+              placeholder="Add context to help others answer your question."
               ref={(el) => autoGrowTextarea(el)}
               rows={3}
               value={body}
@@ -380,11 +384,12 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
             />
           </div>
           <div className="field">
-            <label>Related unit standard (optional)</label>
+            <label id="qa-question-unit-label">Related unit standard <span>(optional)</span></label>
             <div className="unit-dd" ref={unitDdRef}>
               <button
                 type="button"
                 className="unit-dd-btn"
+                aria-labelledby="qa-question-unit-label"
                 aria-haspopup="listbox"
                 aria-expanded={unitOpen}
                 onClick={() => setUnitOpen((o) => !o)}
@@ -437,9 +442,11 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
               )}
             </div>
           </div>
-          <button className="btn sm" onClick={submitAsk} disabled={!title.trim()}>
+          <div className="qa-composer-footer">
+          <button className="btn sm qa-post-question" onClick={submitAsk} disabled={!title.trim()}>
             <Icon name="chat" size={15} /> Post question
           </button>
+          </div>
         </div>
       )}
 

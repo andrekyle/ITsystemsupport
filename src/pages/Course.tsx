@@ -45,7 +45,7 @@ import { videoEngagementKey, videoQuizId } from "../lib/videoLearning";
 import { fiveResearchSelfAssessment } from "../lib/selfAssessment114076";
 import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHtml, hydrateSlideImages, normalizeSlideDocument, inlineFigureReferences } from "../lib/slideRichText";
 import { SlideViewer } from "../components/SlideViewer";
-import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, LearnerWorkbookUpload, effectiveBuiltContent } from "../components/UnitBuilder";
+import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, effectiveBuiltContent } from "../components/UnitBuilder";
 import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
 import { lessonEditsAfterInsert, lessonEditsAfterSplit } from "../lib/lessonSectionEdits";
 import { InlineText, InlineIconBtn } from "../components/InlineText";
@@ -4034,13 +4034,28 @@ function UnitPageContent({
             />
           ))}
       </div>
-      {isAdminRole(profile.role) && !phone && <p className="unit-tab-rename-hint">Double-click a tab name to rename it for this unit standard. Enter saves; Escape cancels.</p>}
-      {isAdminRole(profile.role) && !phone && <div className="unit-tab-manager">
-        <button type="button" className="btn ghost sm unit-tab-manager-toggle"
+      </details>
+      </div>
+
+      {((isAdminRole(profile.role) && !phone) || (isSuperUser && !inlineUnit)) && <div className="unit-management-toolbar">
+        <div className="unit-management-actions">
+        {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
           aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
           onClick={() => setTabManagerOpen(open => !open)}>
           <Icon name="layers" size={16} />Manage tabs<Icon name="chevronDown" size={14} />
-        </button>
+        </button>}
+        {isSuperUser && !inlineUnit && <>
+          <button type="button" className="btn ghost sm" aria-haspopup="dialog"
+            aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
+            onClick={() => setUnitBuilderOpen(true)}>
+            <Icon name="layers" size={16} />Open Unit Builder
+          </button>
+          {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
+            <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
+          </div>}
+        </>}
+        </div>
+      {isAdminRole(profile.role) && !phone && <div className="unit-tab-manager">
         {tabManagerOpen && <div id="unit-tab-manager-panel" className="unit-tab-manager-panel" role="region" aria-label="Manage unit tabs"
           onKeyDown={event => {
             if (event.key !== "Escape") return;
@@ -4069,16 +4084,9 @@ function UnitPageContent({
           onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: fresh.hidden.filter(id => id !== item.id) }))}>Restore {item.label}</button>)}
         </div>}
       </div>}
-      </details>
-      </div>
+      </div>}
 
-      {isSuperUser && !inlineUnit && <div className="unit-builder-launch-row">
-        <button type="button" className="btn ghost sm" aria-haspopup="dialog"
-          aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
-          onClick={() => setUnitBuilderOpen(true)}>
-          <Icon name="layers" size={16} />
-          Open Unit Builder
-        </button>
+      {isSuperUser && !inlineUnit && <>
         <dialog id="unit-builder-dialog" ref={unitBuilderDialogRef} className="unit-edit-dialog"
           aria-labelledby="unit-builder-dialog-title" onClose={() => setUnitBuilderOpen(false)}>
           <header className="unit-edit-dialog-header">
@@ -4099,7 +4107,7 @@ function UnitPageContent({
               onSaved={() => { setLessonSaveStatus(""); setLessonSaveError(""); }} />
           </div>
         </dialog>
-      </div>}
+      </>}
 
       {isSuperUser && inlineUnit && <div hidden>
         <UnitBuilder key={unitId} unit={u} content={content} edits={lessonEdits} profileId={profile.id}
@@ -4108,7 +4116,7 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
-      {missingTabContent[tab] && !(tab === "workbook" && isSuperUser && !inlineUnit) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
+      {missingTabContent[tab] && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
         <p>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</p>
       </section>}
@@ -4116,16 +4124,6 @@ function UnitPageContent({
       {isSuperUser && !inlineUnit && <section className="card unit-guide-publish" hidden={tab !== "guide"}>
         <h2>{missingTabContent.guide ? "Upload Learner Guide" : "Replace Learner Guide"}</h2>
         <LearnerGuideUpload key={unitId} unit={u} content={content} />
-      </section>}
-
-      {/* Keep one uploader mounted across tab switches and first publication so
-          conversion progress, the selected file and prepared activities survive. */}
-      {isSuperUser && !inlineUnit && tab === "workbook" && !missingTabContent.workbook && <section className="card">
-        <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
-      </section>}
-      {isSuperUser && !inlineUnit && !originalAssessment8968 && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
-        <header className="assessment-upload-heading"><span className="assessment-upload-heading-icon"><Icon name="document" size={23}/></span><div><h2>{missingTabContent.workbook?"Create Assessment Instrument":"Replace Assessment Instrument"}</h2><p>Generate learner answer pages from your official PDF.</p></div></header>
-        <LearnerWorkbookUpload key={unitId} unit={u} content={content} />
       </section>}
 
       {tab === "overview" && (

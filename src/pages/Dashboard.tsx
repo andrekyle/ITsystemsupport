@@ -169,7 +169,7 @@ export function Dashboard({
         </div>
         <div
           className="card stat-card clickable"
-          onClick={() => navigate({ page: isSuperUserDashboard ? "analytics" : "poe" })}
+          onClick={() => navigate({ page: isSuperUserDashboard ? "trackerReport" : "poe" })}
           role="button"
           tabIndex={0}
           style={{ cursor: "pointer" }}

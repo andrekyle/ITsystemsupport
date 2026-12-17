@@ -342,7 +342,7 @@ export function EnrolmentDetails({
               {g.rows.map(([k, v]) => (
                 <tr key={k}>
                   <td className="k">{k}</td>
-                  <td style={{ whiteSpace: "pre-line" }}>{v}</td>
+                  <td style={{ whiteSpace: "pre-line" }}><span className="enrol-detail-value">{v}</span></td>
                 </tr>
               ))}
             </React.Fragment>

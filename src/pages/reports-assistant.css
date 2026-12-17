@@ -1,3 +1,22 @@
+.reports-content-layout .reports-hero.reports-compact-hero { box-sizing: border-box; width: min(100%, 760px); min-height: 0; margin: 0 auto; padding: 24px 0; align-items: stretch; justify-content: flex-start; gap: 18px; text-align: left; }
+.reports-content-layout .reports-compact-hero .reports-hero-title { margin: 0; font-size: clamp(23px, 2.5vw, 28px); font-weight: 500; line-height: 1.3; letter-spacing: -.025em; text-align: left; }
+.reports-content-layout .reports-compact-hero .reports-gpt-pill { width: 100%; min-height: 54px; margin: 0; padding: 7px 9px 7px 16px; gap: 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: none; }
+.reports-content-layout .reports-compact-hero .reports-gpt-pill:focus-within { border-color: var(--border); box-shadow: none; }
+.reports-content-layout .reports-compact-hero .reports-gpt-pill textarea { min-height: 30px; height: 30px; padding: 4px 0; font-size: 14px; line-height: 1.5; }
+.reports-content-layout .reports-compact-hero .reports-gpt-pill textarea:focus { outline: none; border-color: transparent !important; box-shadow: none; }
+.reports-content-layout .reports-compact-hero .reports-gpt-plus { width: 30px; height: 30px; color: var(--ink-3); }
+.reports-content-layout .reports-compact-hero .reports-gpt-send { width: 32px; height: 32px; min-height: 32px; background: var(--azure, #0078eb); color: #fff; }
+.reports-content-layout .reports-compact-hero .reports-inst { font-size: 12px; }
+.reports-content-layout .reports-compact-hero .reports-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; width: 100%; margin: 0; padding: 0; gap: 8px; }
+.reports-content-layout .reports-compact-hero .reports-list-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 46px; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 400; line-height: 1.4; text-align: left; }
+.reports-content-layout .reports-compact-hero .reports-list-btn svg { flex-shrink: 0; width: 17px; height: 17px; color: var(--ink-3); }
+.reports-content-layout .reports-compact-hero .reports-list-btn:hover:not(:disabled) { background: transparent; color: var(--ink); }
+.reports-content-layout .reports-compact-hero .reports-list-btn[role="switch"] { grid-column: 1 / -1; min-height: 34px; padding: 6px 0; border: 0; border-radius: 0; background: transparent; color: var(--ink-3); font-size: 12px; }
+.reports-content-layout .reports-compact-hero .reports-hero-note { margin: 0; max-width: none; text-align: left; font-size: 11px; color: var(--ink-3); line-height: 1.6; }
+@media (max-width: 600px) {
+  .reports-content-layout .reports-hero.reports-compact-hero { padding: 16px 0; gap: 14px; }
+  .reports-content-layout .reports-compact-hero .reports-list { grid-template-columns: minmax(0, 1fr); }
+}
 .section-title.reports-assistant-heading { gap: 8px; font-size: 16px; font-weight: 400; }
 .reports-mascot-icon { display: block; width: 28px; height: 28px; object-fit: contain; }
 .reports-mascot { display: block; width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; }
@@ -36,3 +55,26 @@
   .reports-content-layout .reports-gpt-pill textarea { font-size: 16px; }
   .reports-content-layout .reports-gpt-send { width: 42px; height: 42px; min-height: 42px; }
 }
+.modal-card.report-brief-modal { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.modal-card.report-brief-modal .modal-title { margin: 0 0 8px; font-size: 17px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; }
+.modal-card.report-brief-modal .modal-body { padding: 0; margin: 0; }
+.report-brief-modal .report-brief-intro { margin: 0 0 14px; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
+.report-brief-modal .report-brief-options { gap: 6px; margin: 0 0 18px; }
+.report-brief-modal .report-brief-options .btn { min-height: 32px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.report-brief-modal .report-brief-options .btn.selected { background: var(--surface-3); color: var(--ink); border-color: var(--border-2); font-weight: 400; }
+.report-brief-modal .report-brief label { margin-bottom: 10px; font-size: 13px; font-weight: 500; }
+.report-brief-modal .report-brief-pickers { gap: 10px; margin-bottom: 12px; }
+.report-brief-modal .report-brief-picker { font-size: 12px; font-weight: 400; }
+.report-brief-modal .report-brief-select .nice-select-btn { min-height: 34px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 400; }
+.report-brief-modal .report-brief-select .nice-select-panel { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.report-brief-modal .report-brief-select .nice-select-opt { padding: 8px 10px; font-size: 12px; font-weight: 400; }
+.report-brief-modal .report-brief-select .nice-select-opt:is(:hover, .active) { background: transparent; color: var(--ink); }
+.report-brief-modal .report-brief-select .nice-select-opt.selected { background: var(--surface-3); color: var(--ink); }
+.report-brief-modal .report-brief-field textarea { resize: vertical; box-sizing: border-box; width: 100%; min-height: 94px; padding: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; }
+.report-brief-modal .report-brief-field textarea:focus { border-color: var(--border) !important; outline: none; box-shadow: none; }
+.modal-card.report-brief-modal .modal-actions { gap: 8px; margin: 14px 0 0; padding: 0; border: 0; background: transparent; }
+.modal-card.report-brief-modal .modal-actions .btn { min-width: 0; min-height: 32px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 400; }
+.modal-card.report-brief-modal .modal-actions .report-brief-generate { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.modal-card.report-brief-modal .modal-actions .report-brief-generate:hover:not(:disabled) { background: var(--ink); color: var(--surface); opacity: .85; }
+
+.report-brief-modal .report-brief-field textarea::-webkit-resizer { background: transparent; border: 0; }

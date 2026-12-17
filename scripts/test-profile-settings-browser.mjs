@@ -1,0 +1,10 @@
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { runBrowserTest } from './browser-test-runner.mjs';
+const dir = mkdtempSync(join(tmpdir(), 'profile-settings-'));
+await build({ entryPoints: [resolve('scripts/test-profile-settings-browser.tsx')], bundle: true, outfile: join(dir, 'test.js'), format: 'esm', jsx: 'automatic', define: { 'import.meta.env': '{}' } });
+writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="test.css"><style>body{font-family:Arial,sans-serif;margin:24px}#result{white-space:pre-wrap}</style></head><body><div id="fixture"></div><pre id="result">Running</pre><script type="module" src="test.js"></script></body></html>');
+await runBrowserTest(dir, { width: 1000, height: 900 });
+await runBrowserTest(dir, { width: 390, height: 844 });

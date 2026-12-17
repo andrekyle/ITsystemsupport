@@ -22,7 +22,6 @@ import { ChecklistPage } from "./pages/Checklist";
 import { SectionDPage } from "./pages/Checklist";
 import { AttendancePage } from "./pages/Attendance";
 import { CompliancePage } from "./pages/Compliance";
-import { AnalyticsPage } from "./pages/Analytics";
 import { AdminDashboardPage } from "./pages/AdminDashboard";
 import { EvidenceRegisterPage } from "./pages/EvidenceRegister";
 import { CommunityPage } from "./pages/Community";
@@ -66,7 +65,6 @@ const VALID_PAGES = new Set<Route["page"]>([
   "attendance",
   "voting",
   "compliance",
-  "analytics",
   "community",
   "memories",
   "chat",
@@ -79,6 +77,7 @@ const VALID_PAGES = new Set<Route["page"]>([
 function parseRoute(value: unknown): Route | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const candidate = value as Record<string, unknown>;
+  if (candidate.page === "analytics") return { page: "dashboard" };
   if (typeof candidate.page !== "string" || !VALID_PAGES.has(candidate.page as Route["page"])) return null;
   return {
     page: candidate.page as Route["page"],
@@ -136,10 +135,9 @@ function Shell({
   onSignOut: () => void;
   onUpdateProfile: (patch: Partial<Profile>) => void;
 }) {
-  // on phones/tablets the sidebar starts collapsed so content gets the full
-  // width; below this breakpoint the sidebar behaves as an overlay drawer
+  // Start with the icon rail; mobile uses a toggle-controlled overlay drawer.
   const MOBILE_BP = 860;
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < MOBILE_BP);
+  const [collapsed, setCollapsed] = useState(true);
   const assignments = useAssignments();
   const catalogue = useCourseCatalogue();
   const courseRoles = staffRolesForProfile(profile, assignments, loadProfiles());
@@ -282,13 +280,13 @@ function Shell({
             {route.page === "deliverables" && <DeliverablesPage />}
             {route.page === "calendar" && <CalendarPage navigate={navigate} progress={state} profile={profile} />}
             {route.page === "attendance" && (
-              <AttendancePage profile={profile} onUpdateProfile={onUpdateProfile} />
+              <AttendancePage profile={profile} onUpdateProfile={onUpdateProfile}
+ />
             )}
             {route.page === "voting" && <VotingPage profile={profile} />}
             {route.page === "compliance" && (
               <CompliancePage profile={profile} progress={state} navigate={navigate} />
             )}
-            {route.page === "analytics" && <AnalyticsPage profile={profile} navigate={navigate} />}
             {route.page === "community" && <CommunityPage profile={profile} navigate={navigate} />}
             {route.page === "memories" && <MemoriesPage profile={profile} />}
             {route.page === "chat" && (

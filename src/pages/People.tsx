@@ -46,6 +46,9 @@ import { VerdictSwitch } from "../components/VerdictSwitch";
 import { Avatar, fileToAvatar } from "../components/Avatar";
 import { DocumentSignature } from "../components/DocumentSignature";
 import { ProfilePortfolio } from "../components/ProfilePortfolio";
+import { ProfileSettings } from "../components/ProfileSettings";
+import { BusyLabel, useBusyAction } from "../components/BusyAction";
+import { ManagementSetting } from "../components/ManagementSetting";
 import { EMPTY_ENROLMENT, EnrolmentDetails, EnrolmentForm } from "../components/EnrolmentForm";
 import { AlertModal, ConfirmModal, PromptModal } from "../components/Modal";
 import { downloadDoc, getFileBlob } from "../lib/files";
@@ -150,13 +153,13 @@ function OnlineNow({ people, viewer }: { people: Profile[]; viewer: Profile }) {
         Who's online
         <span className="online-count">{online.length} online now</span>
       </div>
-      <div className="online-people">
+      <div className="online-people" role="list" aria-label="People online now">
         {online.map(({ p }) => (
-          <span key={p.id} className="online-person">
-            <Avatar profile={p} size={24} />
-            {p.name}
-            {p.id === viewer.id ? " (you)" : ""}
-          </span>
+          <div key={p.id} className="online-person" role="listitem">
+            <Avatar profile={p} size={38} />
+            <span className="online-person-copy"><strong>{p.name}{p.id === viewer.id ? " (you)" : ""}</strong><small>{profileRoleLabel(p)}</small></span>
+            <span className="online-person-status"><span className="online-dot" aria-hidden="true" />Online</span>
+          </div>
         ))}
       </div>
       {footParts.length > 0 && <div className="online-now-foot">{footParts.join(" · ")}</div>}
@@ -246,8 +249,11 @@ export function ProfilePage({
   ];
   const [sharedSettings] = useSharedSettings();
   const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(profile));
+  const [enrolmentMessage, setEnrolmentMessage] = useState("");
+  const enrolmentSave = useBusyAction();
+  const openingPack = useBusyAction();
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
     // If the learner filled in first names + surname, keep the top-level
     // profile name in sync so avatars, sidebars, chats and lists match.
@@ -257,21 +263,22 @@ export function ProfilePage({
       .join(" ");
     const patch: Partial<Profile> = { enrolment: nextEnrol };
     if (derived && derived !== profile.name) patch.name = derived;
-    onUpdateProfile(patch);
+    await enrolmentSave.run(async () => {
+    await onUpdateProfile(patch);
     logAudit(profile, "enrolment.saved", "Updated own biographical enrolment information");
     setEditing(false);
+    setEnrolmentMessage("Enrolment information saved.");
+    });
   }
 
   return (
-    <>
+    <div className="profile-settings-page">
       <div className="eyebrow">
         <Icon name="person" size={15} />
         My profile
       </div>
       <h1 className="page-title">My profile</h1>
-      <p className="page-sub">System Support NQF Level 5 Learnership · Investec Group</p>
-
-      <ProfileHead profile={profile} onAvatarChange={(avatar) => onUpdateProfile({ avatar })} />
+      <p className="page-sub">Manage your personal details, documents and account settings.</p>
 
       <div className="tabs" role="tablist" aria-label="Profile settings">
         {profileTabs.map((tab, index) => (
@@ -304,43 +311,42 @@ export function ProfilePage({
 
       <section role="tabpanel" id="profile-panel-details" aria-labelledby="profile-tab-details"
         hidden={profileTab !== "details"}>
-      <h2 className="section-title">
-        <span className="ico">
-          <Icon name="clipboard" size={20} />
-        </span>
-        Biographical enrolment information
-        {!editing && (
-          <button className="btn ghost profile-edit" onClick={() => setEditing(true)}>
-            <Icon name="design" size={15} />
-            {profile.enrolment ? "Edit" : "Complete now"}
-          </button>
-        )}
-      </h2>
+      <ProfileSettings key={profile.id} profile={profile} onUpdateProfile={onUpdateProfile} />
+      <div className="profile-settings profile-enrolment-settings">
+      <header className="profile-settings-heading"><div>
+        <h2>Biographical enrolment information</h2>
+        <p>Personal details for your learnership registration.</p>
+      </div></header>
 
       {editing ? (
-        <form id="profile-enrol-edit" className="card profile-enrol-card" onSubmit={save}>
+        <form id="profile-enrol-edit" onSubmit={save}>
+          <fieldset className="profile-settings-fields profile-settings-fieldset" disabled={enrolmentSave.busy}>
           <EnrolmentForm value={draft} onChange={setDraft} required={profile.role === "Learner"} />
-          <EditingTools active={editing} title="Enrolment details">
-          <div className="profile-edit-actions">
-            <button className="btn" type="submit" form="profile-enrol-edit">
-              <Icon name="checkCircle" size={15} />
-              Save
-            </button>
+          {enrolmentSave.error && <p role="alert" className="profile-settings-error">{enrolmentSave.error}</p>}
+          </fieldset>
+          <footer className="profile-settings-footer">
+          <p>Changes stay private until saved.</p>
+          <div>
             <button
-              className="btn ghost"
               type="button"
+              disabled={enrolmentSave.busy}
               onClick={() => {
                 setDraft(enrolmentDraftFor(profile));
                 setEditing(false);
               }}
             >
-              Cancel
+              <Icon name="undo" size={17} />Cancel
+            </button>
+            <button className="profile-settings-save" type="submit" disabled={enrolmentSave.busy} aria-busy={enrolmentSave.busy}>
+              <BusyLabel busy={enrolmentSave.busy} />
             </button>
           </div>
-          </EditingTools>
+          </footer>
         </form>
       ) : profile.enrolment ? (
+        <div className="profile-enrolment-summary">
         <EnrolmentDetails enrolment={profile.enrolment} />
+        </div>
       ) : (
         <div className="callout">
           <span className="ico">
@@ -352,27 +358,35 @@ export function ProfilePage({
           </span>
         </div>
       )}
+      {!editing && <footer className="profile-settings-footer">
+        <p role="status">{enrolmentMessage || "Keep your registration details up to date."}</p>
+        <div><button type="button" className="profile-settings-save" onClick={() => { setDraft(enrolmentDraftFor(profile)); setEnrolmentMessage(""); setEditing(true); }}>
+          <Icon name="pencil" size={17} />{profile.enrolment ? "Edit details" : "Complete now"}
+        </button></div>
+      </footer>}
+      </div>
 
-      <h2 className="section-title">
-        <span className="ico">
-          <Icon name="document" size={20} />
-        </span>
-        Onboarding pack
-      </h2>
-      <div className="card profile-onboarding-pack">
+      <div className="profile-settings">
+        <header className="profile-settings-heading"><div><h2>Onboarding pack</h2><p>Your learnership essentials, together.</p></div></header>
+        <div className="profile-settings-fields">
         <p>Your welcome letter, calendar, document checklist and POE guide in one printable pack.</p>
+        </div>
+        <footer className="profile-settings-footer"><p role="status">{openingPack.error || "Open a printable copy of your pack."}</p><div>
         <button
           type="button"
-          className="btn ghost sm"
-          onClick={() =>
+          className="profile-settings-save"
+          disabled={openingPack.busy}
+          aria-busy={openingPack.busy}
+          onClick={() => void openingPack.run(() => {
             openOnboardingPack(profile, {
               supportEmail: sharedSettings.supportEmail,
               teamsUrl: sharedSettings.teamsUrl,
-            })
-          }
+            });
+          }, true)}
         >
-          <Icon name="document" size={15} /> Open onboarding pack
+          <BusyLabel busy={openingPack.busy} icon="document" label="Open onboarding pack" busyLabel="Opening…" />
         </button>
+        </div></footer>
       </div>
       </section>
 
@@ -385,12 +399,6 @@ export function ProfilePage({
 
       <section role="tabpanel" id="profile-panel-signature" aria-labelledby="profile-tab-signature"
         hidden={profileTab !== "signature"}>
-      <h2 className="section-title">
-        <span className="ico">
-          <Icon name="design" size={20} />
-        </span>
-        My signature
-      </h2>
       {(staffRoles.has("Assessor") || staffRoles.has("Moderator")) && (
         <StaffRegistrationEditor profile={profile} onUpdateProfile={onUpdateProfile} />
       )}
@@ -399,19 +407,13 @@ export function ProfilePage({
 
       <section role="tabpanel" id="profile-panel-security" aria-labelledby="profile-tab-security"
         hidden={profileTab !== "security"}>
-      <h2 className="section-title">
-        <span className="ico">
-          <Icon name="shield" size={20} />
-        </span>
-        Security
-      </h2>
       <PasswordEditor
         hasPassword={!!profile.passwordHash}
         onSet={(hash) => onUpdateProfile({ passwordHash: hash })}
         onClear={() => onUpdateProfile({ passwordHash: undefined })}
       />
       </section>
-    </>
+    </div>
   );
 }
 
@@ -425,24 +427,29 @@ function StaffRegistrationEditor({
 }) {
   const [registrationNumber, setRegistrationNumber] = useState(profile.registrationNumber ?? "");
   const [saved, setSaved] = useState(false);
+  const saving = useBusyAction();
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
     const value = registrationNumber.trim();
     if (!value) return;
-    onUpdateProfile({ registrationNumber: value });
+    await saving.run(async () => {
+    await onUpdateProfile({ registrationNumber: value });
     setRegistrationNumber(value);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
+    });
   }
 
   return (
-    <form className="card profile-enrol-card" onSubmit={save}>
-      <div className="pw-row" style={{ alignItems: "end" }}>
-        <div className="field">
+    <form className="profile-settings" onSubmit={save}>
+      <header className="profile-settings-heading"><div><h2>Professional registration</h2><p>Your assessor or moderator credentials.</p></div></header>
+      <div className="profile-settings-fields">
+        <div className="profile-settings-row">
           <label htmlFor="staff-registration-number">Registration number</label>
           <input
             id="staff-registration-number"
+            disabled={saving.busy}
             value={registrationNumber}
             onChange={(event) => {
               setRegistrationNumber(event.target.value);
@@ -452,13 +459,15 @@ function StaffRegistrationEditor({
             autoComplete="off"
           />
         </div>
-        <button className="btn sm" type="submit" disabled={!registrationNumber.trim()}>
-          <Icon name="checkCircle" size={15} /> Save registration number
-        </button>
       </div>
-      <p className="muted" style={{ margin: "8px 0 0" }}>
-        {saved ? "Registration number saved." : "This number is printed on your assessor or moderator PDF stamp."}
-      </p>
+      <footer className="profile-settings-footer"><p role="status">
+        {saving.error || (saved ? "Registration number saved." : "This number is printed on your assessor or moderator PDF stamp.")}
+      </p><div>
+        <button type="button" disabled={saving.busy || registrationNumber === (profile.registrationNumber ?? "")} onClick={() => { setRegistrationNumber(profile.registrationNumber ?? ""); setSaved(false); }}><Icon name="undo" size={17} />Cancel</button>
+        <button className="profile-settings-save" type="submit" disabled={saving.busy || !registrationNumber.trim() || registrationNumber.trim() === profile.registrationNumber} aria-busy={saving.busy}>
+          <BusyLabel busy={saving.busy} />
+        </button>
+      </div></footer>
     </form>
   );
 }
@@ -472,19 +481,26 @@ function SignatureEditor({
 }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const saving = useBusyAction();
 
-  function save() {
+  async function save() {
     if (!preview) return;
-    onUpdateProfile({ signatureImage: preview, signatureAsked: true });
+    await saving.run(async () => {
+    await onUpdateProfile({ signatureImage: preview, signatureAsked: true });
     // pull the new signature through to every register this learner signed
-    void updateRegisterSignatures(profile.id, preview);
+    await updateRegisterSignatures(profile.id, preview);
     setPreview(null);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
+    });
   }
 
   return (
-    <div className="card profile-enrol-card">
+    <div className="profile-settings">
+      <header className="profile-settings-heading"><div><h2>My signature</h2><p>Your signature for documents and attendance registers.</p></div></header>
+      <div className="profile-settings-fields">
+      <div className="profile-settings-row profile-settings-signature-row">
+      <span>Saved signature</span><div>
       {profile.signatureImage && !preview ? (
         <div className="sig-current">
           <img src={profile.signatureImage} alt="Your signature" />
@@ -495,13 +511,14 @@ function SignatureEditor({
           add a clear photo. It can be reused on documents and attendance registers.
         </p>
       ) : null}
+      </div></div>
 
-      <div className="sig-current preview">
-        <div className="task-label" style={{ marginTop: 0 }}>
-          {preview ? "New signature — preview" : "Draw or upload a signature"}
-        </div>
+      <div className="profile-settings-row profile-settings-signature-row">
+        <span>{preview ? "New signature" : "Draw or upload"}</span>
         <DocumentSignature
           className="profile-signature-pad"
+          showActionLabels
+          editable={!saving.busy}
           value={preview ?? ""}
           label="Your signature"
           onChange={value => {
@@ -510,28 +527,14 @@ function SignatureEditor({
           }}
         />
       </div>
-
-      <div className="pw-row" style={{ alignItems: "center" }}>
-        {preview && (
-          <>
-            <button className="btn sm" type="button" onClick={save}>
-              <Icon name="checkCircle" size={15} />
-              {profile.signatureImage ? "Replace signature" : "Save signature"}
-            </button>
-            <button className="btn ghost sm" type="button" onClick={() => setPreview(null)}>
-              Cancel
-            </button>
-          </>
-        )}
       </div>
-
-      {saved && <p className="muted" style={{ margin: "8px 0 0" }}>Signature saved — updated on every register you have signed.</p>}
-      {profile.signatureImage && !preview && (
-        <p className="muted" style={{ margin: "8px 0 0" }}>
-          You can replace your signature as many times as you like — the new one pulls through to
-          every attendance register you have signed, past sessions included.
-        </p>
-      )}
+      <footer className="profile-settings-footer">
+        <p role="status">{saving.error || (saving.busy ? "Saving signature and updating registers…" : saved ? "Signature saved." : "Changes stay private until saved.")}</p>
+        <div>
+          <button type="button" disabled={saving.busy || !preview} onClick={() => { setPreview(null); setSaved(false); }}><Icon name="undo" size={17} />Cancel</button>
+          <button className="profile-settings-save" type="button" disabled={saving.busy || !preview} aria-busy={saving.busy} onClick={save}><BusyLabel busy={saving.busy} /></button>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -546,41 +549,66 @@ function PasswordEditor({
   onClear: () => void;
 }) {
   const [pw, setPw] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!pw) return;
-    onSet(await hashPassword(pw));
-    setPw("");
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    if (!pw || busy) return;
+    setError("");
+    setSaved(false);
+    if (pw !== confirmation) { setError("Passwords do not match."); return; }
+    setBusy(true);
+    try {
+      if (cloudEnabled && supabase) {
+        const { error: authError } = await supabase.auth.updateUser({ password: pw });
+        if (authError) throw authError;
+      } else {
+        onSet(await hashPassword(pw));
+      }
+      setPw("");
+      setConfirmation("");
+      setSaved(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save your password. Please try again.");
+    } finally { setBusy(false); }
   }
 
   return (
-    <form className="card profile-enrol-card" onSubmit={save}>
-      <div className="pw-row">
-        <div className="field" style={{ flex: 1, marginBottom: 0 }}>
-          <label htmlFor="set-pw">{hasPassword ? "Change password" : "Set a sign-in password"}</label>
+    <form className="profile-settings" onSubmit={save}>
+      <header className="profile-settings-heading"><div><h2>Security</h2><p>Manage your sign-in password.</p></div></header>
+      <div className="profile-settings-fields">
+        <div className="profile-settings-row">
+          <label htmlFor="set-pw">New password</label>
           <input
             id="set-pw"
             type="password"
             value={pw}
-            onChange={(e) => setPw(e.target.value)}
-            placeholder="New password"
+            onChange={(e) => { setPw(e.target.value); setSaved(false); setError(""); }}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+            minLength={8}
+            required
+            disabled={busy}
           />
         </div>
-        <button className="btn sm" type="submit" disabled={!pw}>
-          <Icon name="checkCircle" size={15} />
-          Save
-        </button>
-        {hasPassword && (
-          <button className="btn ghost sm" type="button" onClick={onClear}>
-            Remove password
+        <div className="profile-settings-row"><label htmlFor="confirm-pw">Confirm password</label>
+          <input id="confirm-pw" type="password" autoComplete="new-password" required disabled={busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); setSaved(false); setError(""); }} />
+        </div>
+        {hasPassword && !cloudEnabled && (
+          <div className="profile-settings-row"><span>Local sign-in</span><div><button type="button" disabled={busy} onClick={() => { onClear(); setSaved(false); }}>
+            <Icon name="close" size={17} />Remove password
           </button>
+          </div></div>
         )}
+        {error && <p className="profile-settings-error" role="alert">{error}</p>}
       </div>
-      {saved && <p className="muted" style={{ margin: "8px 0 0" }}>Password saved.</p>}
+      <footer className="profile-settings-footer"><p role="status">{saved ? "Password saved." : "Changes stay private until saved."}</p><div>
+        <button type="button" disabled={busy || (!pw && !confirmation)} onClick={() => { setPw(""); setConfirmation(""); setError(""); setSaved(false); }}><Icon name="undo" size={17} />Cancel</button>
+        <button className="profile-settings-save" type="submit" disabled={busy || !pw || !confirmation} aria-busy={busy}><BusyLabel busy={busy} /></button>
+      </div></footer>
     </form>
   );
 }
@@ -602,7 +630,6 @@ export function StudentsPage({
   const [peopleTab, setPeopleTab] = useState("directory");
   const peopleTabs = [
     { id: "directory", label: "Directory", icon: "people" },
-    ...(isPrivileged ? [{ id: "summary", label: "Summary", icon: "chart" }] : []),
     { id: "online", label: "Online activity", icon: "clock" },
     ...(isSuper ? [{ id: "management", label: "Management", icon: "settings" }] : []),
   ];
@@ -828,7 +855,7 @@ export function StudentsPage({
   }
 
   return (
-    <>
+    <div className={`people-page${isSuper && activePeopleTab === "directory" ? " people-page-directory" : ""}`}>
       <div className="eyebrow">
         <Icon name="people" size={15} />
         {isSuper ? "User management" : isPrivileged ? "Students" : "Enrolled learners"}
@@ -841,7 +868,7 @@ export function StudentsPage({
           ? "All learner profiles on this device and in the cloud — select a student to view their enrolment information and uploaded documents."
           : "Everyone enrolled on this learnership. Personal contact details are kept private."}
       </p>}
-      <div className="people-tabs-page">
+      <div className={`people-tabs-page${isSuper ? " user-management-settings" : ""}`}>
       <div className="tabs" role="tablist" aria-label="People sections">
         {peopleTabs.map((tab, index) => (
           <button key={tab.id} type="button" role="tab" id={`people-tab-${tab.id}`}
@@ -866,6 +893,7 @@ export function StudentsPage({
       </div>
       <section role="tabpanel" id="people-panel-directory" aria-labelledby="people-tab-directory" hidden={activePeopleTab !== "directory"}>
       <h2 className="section-title">User directory <span className="muted">({people.length})</span></h2>
+      {isSuper && <p className="management-section-description">Browse learner cohorts, delivery staff and administrators.</p>}
 
       {people.length === 0 && (
         <div className="callout">
@@ -907,22 +935,6 @@ export function StudentsPage({
       )}
       </div>
       </section>
-      {isPrivileged && (
-        <section role="tabpanel" id="people-panel-summary" aria-labelledby="people-tab-summary" hidden={activePeopleTab !== "summary"}>
-          <h2 className="section-title">Cohort summary</h2>
-          {people.length > 0 ? (
-            <div className="people-directory-tiles people-cohort-summaries">
-              {[...cohortIds(people), ...(people.some(person => !person.cohortId?.trim()) ? ["Unassigned"] : [])].map(cohort => {
-                const members = people.filter(person => cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort);
-                return <details className="people-directory-group" key={cohort}>
-                  <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="chart" size={22} /></span><span className="directory-tile-copy"><strong>{cohort}</strong><small>Progress, activity and assessment summary</small></span><span className="directory-tile-count">{members.length}</span></summary>
-                  <PeopleSummary people={members} viewer={profile} cloud={cloud} remoteIds={remoteIds} navigate={navigate} />
-                </details>;
-              })}
-            </div>
-          ) : <p className="muted">No profiles available to summarise.</p>}
-        </section>
-      )}
       <section role="tabpanel" id="people-panel-online" aria-labelledby="people-tab-online" hidden={activePeopleTab !== "online"}>
         <h2 className="section-title">Online activity</h2>
         {people.length > 0 ? <OnlineNow people={people} viewer={profile} /> : <p className="muted">No profiles available.</p>}
@@ -930,15 +942,26 @@ export function StudentsPage({
       {isSuper && (
         <section role="tabpanel" id="people-panel-management" aria-labelledby="people-tab-management" hidden={activePeopleTab !== "management"}>
           <h2 className="section-title">Accounts and submissions</h2>
-          <AddUser viewer={profile} profiles={all} onAdded={refresh} />
-          <BulkCohortAssignment viewer={profile} people={all} cloud={cloud} onChanged={refresh} />
-          <StaffAssignmentsPanel viewer={profile} people={all.map(p => ({ ...p, cloudUserId: p.cloudUserId ?? resolveCloudLink(p, cloud)?.owner }))} />
-          <DownloadAllAssignments learners={people.filter(p => p.role === "Learner")}
+          <p className="management-section-description">Manage user accounts, cohort membership and qualification access.</p>
+          <div className="management-settings-list">
+          <ManagementSetting title="Create user accounts" description="Add learners, delivery staff and administrators to your platform." icon="person">
+            <AddUser viewer={profile} profiles={all} onAdded={refresh} initiallyOpen />
+          </ManagementSetting>
+          <ManagementSetting title="Assign learners to cohorts" description="Group learners into the right intake or training cohort." icon="people">
+            <BulkCohortAssignment viewer={profile} people={all} cloud={cloud} onChanged={refresh} />
+          </ManagementSetting>
+          <ManagementSetting title="Manage staff assignments" description="Set qualification access, cohort duties and assigned learners." icon="shield">
+            <StaffAssignmentsPanel viewer={profile} people={all.map(p => ({ ...p, cloudUserId: p.cloudUserId ?? resolveCloudLink(p, cloud)?.owner }))} />
+          </ManagementSetting>
+          <ManagementSetting title="Export learner submissions" description="Prepare a combined download of completed learner assignments." icon="document">
+            <DownloadAllAssignments learners={people.filter(p => p.role === "Learner")}
             remoteIds={remoteIds} owners={cloud?.owners ?? {}} cloudProfiles={cloud?.profiles ?? []} />
+          </ManagementSetting>
+          </div>
         </section>
       )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -994,9 +1017,9 @@ function BulkCohortAssignment({ viewer, people, cloud, onChanged }: {
   </section>;
 }
 
-function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Profile[]; onAdded: () => void }) {
+function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer: Profile; profiles: Profile[]; onAdded: () => void; initiallyOpen?: boolean }) {
   const NEW_COHORT_OPTION = "__new_cohort__";
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("Learner");
@@ -1136,7 +1159,7 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
     );
 
   return (
-    <form className="card profile-enrol-card" style={{ marginBottom: 14 }} onSubmit={submit}>
+    <form className="card profile-enrol-card add-user-form" style={{ marginBottom: 14 }} onSubmit={submit}>
       <div className="pw-row">
         <div className="field" style={{ flex: 2, marginBottom: 0 }}>
           <label htmlFor="au-nm">Full name</label>
@@ -1200,13 +1223,14 @@ function AddUser({ viewer, profiles, onAdded }: { viewer: Profile; profiles: Pro
           <label htmlFor="au-pw">{cloudEnabled ? "Initial password" : "Password (optional)"}</label>
           <input id="au-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} required={cloudEnabled} minLength={cloudEnabled ? 6 : undefined} />
         </div>
-        <button className="btn" type="submit" disabled={busy}>
-          <Icon name="checkCircle" size={15} />
-          {busy ? "Creating…" : "Create"}
+        <div className="add-user-actions">
+        <button className="btn add-user-icon" type="submit" disabled={busy} aria-busy={busy} aria-label={busy ? "Creating user" : "Create user"} title={busy ? "Creating user…" : "Create user"}>
+          {busy ? <span className="action-spinner" aria-hidden="true" /> : <Icon name="check" size={17} />}
         </button>
-        <button className="btn ghost" type="button" onClick={() => setOpen(false)} disabled={busy}>
-          Cancel
+        <button className="btn ghost add-user-icon" type="button" onClick={() => setOpen(false)} disabled={busy} aria-label="Cancel creating user" title="Cancel">
+          <Icon name="close" size={20} />
         </button>
+        </div>
       </div>
       {DELIVERY_ROLES.some(item => item === role) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} />}
       <p className="muted" style={{ margin: "8px 0 0" }}>
@@ -1246,134 +1270,120 @@ function AdminPanel({
   const [staffRoles, setStaffRoles] = useState<DeliveryRole[]>(() => availableStaffRoles(student));
   const [pw, setPw] = useState("");
   const [email, setEmail] = useState(student.enrolment?.email ?? "");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-
-  const flash = (m: string) => {
-    setMsg(m);
-    setTimeout(() => setMsg(null), 2500);
+  const [msg, setMsg] = useState("");
+  const detailsAction = useBusyAction();
+  const emailAction = useBusyAction();
+  const passwordAction = useBusyAction();
+  const busy = detailsAction.busy || emailAction.busy || passwordAction.busy;
+  const deliveryStaff = DELIVERY_ROLES.some(item => item === role);
+  const resetDraft = () => {
+    setName(student.name);
+    setRole(student.role);
+    setStaffRoles(availableStaffRoles(student));
+    setEmail(student.enrolment?.email ?? "");
+    setPw("");
+    setMsg("");
   };
-
-  async function saveDetails(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    const deliveryStaff = DELIVERY_ROLES.some(item => item === role);
-    if (deliveryStaff && !staffRoles.length) return;
-    if (await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff ? staffRoles : undefined })) flash("Profile updated.");
-  }
-
-  async function setPassword() {
-    if (!pw || busy) return;
-    setBusy(true);
-    try {
-    if (await (cloudEnabled ? onLogin({ password: pw }) : onPatch({ passwordHash: await hashPassword(pw) }))) {
-      setPw("");
-      flash("Password set.");
-    }
-    } finally { setBusy(false); }
-  }
-
-  async function resetPassword() {
-    if (await onPatch({ passwordHash: undefined })) {
-      flash("Password removed — they can sign in without one and set a new password from My profile.");
-    }
-  }
-
+  const row = (icon: string, title: string, description: string, control: React.ReactNode, htmlFor?: string) => (
+    <div className="account-setting-row">
+      <span className="account-setting-icon"><Icon name={icon} size={22} /></span>
+      <div className="account-setting-copy">
+        {htmlFor ? <label htmlFor={htmlFor}>{title}</label> : <strong>{title}</strong>}
+        <p>{description}</p>
+      </div>
+      <div className="account-setting-control">{control}</div>
+    </div>
+  );
   return (
-    <>
-      <h2 className="section-title">
-        <span className="ico">
-          <Icon name="shield" size={20} />
-        </span>
-        Manage account
-      </h2>
-      <div className="card profile-enrol-card">
-        <form className="staff-account-form" onSubmit={saveDetails}>
-          <div className="pw-row">
-          <div className="field" style={{ flex: 2, marginBottom: 0 }}>
-            <label htmlFor="ad-nm">Full name</label>
-            <input id="ad-nm" value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="field" style={{ flex: 1, marginBottom: 0 }}>
-            <label htmlFor="ad-rl">Account type</label>
-            <Select
-              value={DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
-              onChange={(v) => {
-                setRole(v as Role);
-                if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
-              }}
-              ariaLabel="Account type"
-              options={[
-                { value: "Learner", label: "Learner" },
-                { value: "Facilitator", label: "Delivery staff" },
-                { value: "Admin", label: "Admin" },
-              ]}
-            />
-          </div>
-          <button className="btn sm" type="submit">
-            <Icon name="checkCircle" size={15} />
-            Save
-          </button>
-          </div>
-          {DELIVERY_ROLES.some(item => item === role) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} />}
+    <section className="account-settings-panel" aria-label="Manage account">
+      <header className="account-settings-heading">
+        <h2>Manage account</h2>
+        <p>Manage this user's identity, access and sign-in settings.</p>
+      </header>
+      <div className="account-settings-rows">
+        <form id="admin-account-details" onSubmit={e => {
+          e.preventDefault();
+          if (busy || !name.trim() || (deliveryStaff && !staffRoles.length)) return;
+          void detailsAction.run(async () => {
+            setMsg("");
+            if (await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff ? staffRoles : undefined })) setMsg("Account changes saved.");
+          });
+        }}>
+          {row("person", "Full name", "The name displayed on this user's profile.",
+            <input id="ad-nm" value={name} onChange={e => setName(e.target.value)} required disabled={busy} />, "ad-nm")}
+          {row("shield", "Account type", "Choose the level of access for this account.",
+            <Select disabled={busy} value={deliveryStaff ? "Facilitator" : role} onChange={v => {
+              if (busy) return;
+              setRole(v as Role);
+              if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
+            }} ariaLabel="Account type" options={[
+              { value: "Learner", label: "Learner" },
+              { value: "Facilitator", label: "Delivery staff" },
+              { value: "Admin", label: "Admin" },
+            ]} />)}
+          {deliveryStaff && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
+            {row("shield", staffRole, {
+              Facilitator: "Enable facilitation duties for assigned qualifications and cohorts.",
+              Assessor: "Enable assessment duties for assigned qualifications and cohorts.",
+              Moderator: "Enable moderation duties for assigned qualifications and cohorts.",
+            }[staffRole], <input className="account-role-switch" type="checkbox" role="switch"
+              aria-label={staffRole} checked={staffRoles.includes(staffRole)}
+              disabled={busy || (staffRoles.length === 1 && staffRoles.includes(staffRole))}
+              onChange={e => setStaffRoles(e.target.checked ? [...staffRoles, staffRole] : staffRoles.filter(item => item !== staffRole))} />)}
+          </div>)}
         </form>
-
-        {cloudEnabled && <form className="pw-row" style={{ marginTop: 14 }} onSubmit={async e => {
+        {cloudEnabled && <form onSubmit={e => {
           e.preventDefault();
           if (busy) return;
-          setBusy(true);
-          try { if (await onLogin({ email: email.trim() })) flash("Login email updated."); }
-          finally { setBusy(false); }
+          void emailAction.run(async () => {
+            setMsg("");
+            if (await onLogin({ email: email.trim() })) setMsg("Login email updated.");
+          });
         }}>
-          <div className="field" style={{ flex: 2, marginBottom: 0 }}>
-            <label htmlFor="ad-email">Login email</label>
-            <input id="ad-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
-          </div>
-          <button className="btn sm" disabled={busy} type="submit">Save login email</button>
+          {row("outlook", "Login email", "Update the email address used to sign in.", <>
+            <input id="ad-email" type="email" required value={email} disabled={busy} onChange={e => setEmail(e.target.value)} />
+            <button className="btn ghost sm" type="submit" disabled={busy} aria-busy={emailAction.busy}>
+              <BusyLabel busy={emailAction.busy} label="Save email" />
+            </button>
+          </>, "ad-email")}
         </form>}
-        <div className="pw-row" style={{ marginTop: 14 }}>
-          <div className="field" style={{ flex: 2, marginBottom: 0 }}>
-            <label htmlFor="ad-pw">
-              {student.passwordHash ? "Set a new password" : "Set a password"}
-            </label>
-            <input
-              id="ad-pw"
-              type="password"
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-              placeholder={cloudEnabled ? "New password (at least 8 characters)" : "New password"}
-              autoComplete="new-password"
-            />
-          </div>
-          <button className="btn ghost sm" type="button" disabled={busy || !pw || (cloudEnabled && pw.length < 8)} onClick={setPassword}>
-            Set password
-          </button>
-          {!cloudEnabled && student.passwordHash && (
-            <button className="btn ghost sm" type="button" onClick={resetPassword}>
-              Reset (remove) password
+        <form onSubmit={e => {
+          e.preventDefault();
+          if (busy || !pw || (cloudEnabled && pw.length < 8)) return;
+          void passwordAction.run(async () => {
+            setMsg("");
+            if (await (cloudEnabled ? onLogin({ password: pw }) : onPatch({ passwordHash: await hashPassword(pw) }))) {
+              setPw(""); setMsg("Password updated.");
+            }
+          });
+        }}>
+          {row("lock", "Password", "Set a new password for this account.", <>
+            <input id="ad-pw" type="password" value={pw} disabled={busy} onChange={e => setPw(e.target.value)}
+              placeholder={cloudEnabled ? "At least 8 characters" : "New password"} autoComplete="new-password" />
+            <button className="btn ghost sm" type="submit" disabled={busy || !pw || (cloudEnabled && pw.length < 8)} aria-busy={passwordAction.busy}>
+              <BusyLabel busy={passwordAction.busy} label="Set password" />
             </button>
-          )}
-          {onRemoveLocal && (
-            <button
-              className="btn ghost sm"
-              type="button"
-              onClick={onRemoveLocal}
-              data-app-tooltip="Remove the copy stored on this device only — their cloud account is not touched"
-            >
-              Remove from this device
-            </button>
-          )}
-          <button className="btn danger sm" type="button" onClick={onDelete}>
-            Delete user
-          </button>
-        </div>
-        {msg && (
-          <p className="muted" style={{ margin: "10px 0 0" }}>
-            {msg}
-          </p>
-        )}
+          </>, "ad-pw")}
+        </form>
+        {!cloudEnabled && student.passwordHash && row("lock", "Remove password", "Allow sign-in without the current local password.",
+          <button className="btn ghost sm" disabled={busy} onClick={() => void passwordAction.run(async () => {
+            if (await onPatch({ passwordHash: undefined })) setMsg("Password removed.");
+          })}>Remove password</button>)}
+        {onRemoveLocal && row("person", "Local copy", "Remove this account from this device only.",
+          <button className="btn ghost sm" disabled={busy} onClick={onRemoveLocal}>Remove copy</button>)}
+        {row("shield", "Delete user", "Permanently remove this user account.",
+          <button className="btn danger sm" type="button" disabled={busy} onClick={onDelete}>Delete user</button>)}
       </div>
-    </>
+      {(msg || detailsAction.error || emailAction.error || passwordAction.error) && <p className="account-settings-message" role="status">
+        {detailsAction.error || emailAction.error || passwordAction.error || msg}
+      </p>}
+      <footer className="account-settings-footer">
+        <button className="btn ghost sm" type="button" disabled={busy} onClick={resetDraft}>Cancel</button>
+        <button className="btn sm" type="submit" form="admin-account-details" disabled={busy || !name.trim()} aria-busy={detailsAction.busy}>
+          <BusyLabel busy={detailsAction.busy} />
+        </button>
+      </footer>
+    </section>
   );
 }
 
@@ -1642,7 +1652,10 @@ interface SummaryRowCtx {
 }
 
 const SUMMARY_COLS: SummaryCol[] = [
-  { id: "name", label: "Name", cell: ({ p }) => <strong>{p.name}</strong>, sort: ({ p }) => p.name },
+  { id: "name", label: "Name", cell: ({ p }) => <span className="summary-person">
+    <Avatar profile={p} size={38} />
+    <span className="summary-cell-stack"><strong>{p.name}</strong><small>{p.cohortId || "No cohort assigned"}</small></span>
+  </span>, sort: ({ p }) => p.name },
   { id: "role", label: "Role", cell: ({ p }) => p.role, sort: ({ p }) => p.role },
   {
     id: "idNumber",
@@ -1708,7 +1721,7 @@ const SUMMARY_COLS: SummaryCol[] = [
         ? "—"
         : !stats
           ? "…"
-          : `${stats.questionsBest} / ${stats.questionsTotal} (${stats.overallPct}%)`,
+          : <span className="summary-cell-stack"><span>{stats.overallPct}%</span><small>{stats.questionsBest} / {stats.questionsTotal} points</small></span>,
     sort: ({ p, stats }) => (p.role !== "Learner" || !stats ? null : stats.overallPct),
   },
   {
@@ -1720,7 +1733,7 @@ const SUMMARY_COLS: SummaryCol[] = [
         ? "—"
         : !stats
           ? "…"
-          : `${stats.quizCompetent} of ${stats.quizCount} (${stats.quizAttempted} attempted)`,
+          : <span className="summary-cell-stack"><span>{stats.quizCompetent} of {stats.quizCount}</span><small>{stats.quizAttempted} attempted</small></span>,
     sort: ({ p, stats }) => (p.role !== "Learner" || !stats ? null : stats.quizCompetent),
   },
   {
@@ -2730,8 +2743,7 @@ function StudentEnrolmentEditor({
       >
         <div className="profile-edit-actions">
           <button className="btn profile-save-action" type="submit" form="student-enrol-edit" disabled={saving} aria-busy={saving}>
-            <Icon name="checkCircle" size={15} />
-            {saving ? "Saving..." : "Save"}
+            <BusyLabel busy={saving} label="Save" />
           </button>
           <button className="btn ghost" type="button" disabled={saving} onClick={onCancel}>
             Cancel
@@ -2753,7 +2765,7 @@ function CohortEditor({
   const [draft, setDraft] = useState(value);
 
   return (
-    <div className="card" style={{ marginTop: 14, padding: 16 }}>
+    <div className="card user-cohort-editor" style={{ marginTop: 14, padding: 16 }}>
       <label className="field" style={{ margin: 0 }}>
         <span>Chat cohort / intake</span>
         <input value={draft} placeholder="e.g. 2026-january" onChange={event => setDraft(event.target.value)} />
@@ -3005,7 +3017,7 @@ function StudentDetail({
   }
 
   return (
-    <>
+    <div className="user-detail-settings">
       <button className="btn ghost" onClick={() => navigate({ page: "students" })}>
         <Icon name="arrowLeft" size={15} />
         {isSuper ? "All users" : "All students"}
@@ -3276,7 +3288,7 @@ function StudentDetail({
         />
       )}
       {alertMsg && <AlertModal message={alertMsg} onClose={() => setAlertMsg("")} />}
-    </>
+    </div>
   );
 }
 

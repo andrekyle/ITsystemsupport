@@ -12,7 +12,7 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,50));
 async function test(){
  createRoot(document.getElementById('fixture')).render(<ClientAccessPanel learners={[]} cloud={null}/>);
  await tick(); await tick();
- const trigger=document.querySelector('.client-management-footer button');
+ const trigger=document.querySelector('.client-management-footer > button');
  assert(trigger,'Portal management button at bottom');
  assert(!document.querySelector('.client-management-sidebar'),'Management menu hidden initially');
  assert(!document.querySelector('form'),'Forms hidden until opened');
@@ -22,8 +22,15 @@ async function test(){
   assert(dialog?.open && dialog.matches(':modal'),'Button opens side panel');
   assert(dialog.contains(document.activeElement),'Focus moves into panel');
   const bounds=dialog.getBoundingClientRect();
-  assert(Math.abs(bounds.right-innerWidth)<2 && bounds.top===0,'Panel aligned to right edge');
-  assert(Math.abs(bounds.height-innerHeight)<2,'Panel fills viewport height');
+  assert(bounds.right < innerWidth && bounds.right >= innerWidth-21 && bounds.top > 0,'Panel inset from right edge');
+  assert(bounds.bottom < innerHeight && bounds.height > innerHeight-50,'Panel inset vertically');
+  const search=dialog.querySelector('input[type=search]');
+  const searchFor=value=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,value);search.dispatchEvent(new Event('input',{bubbles:true}));};
+  searchFor('cohort'); await tick();
+  assert(dialog.querySelectorAll('.client-management-sidebar button').length===1,'Search filters tools');
+  searchFor('no matching tool'); await tick();
+  assert(dialog.querySelector('.client-management-empty'),'Search shows empty state');
+  searchFor(''); await tick();
   const buttons=[...dialog.querySelectorAll('.client-management-sidebar button')];
   assert(buttons.length===3,'Three management actions inside panel');
   buttons[index].click(); await tick();

@@ -3,6 +3,8 @@ import type { OnboardingFile, OnboardingPack } from "../store";
 import { entryFiles, renameOnboardingEntry, type OnboardingEntry } from "../lib/onboardingFiles";
 import { getFileBlob, uploadFile } from "../lib/files";
 import { Modal } from "./Modal";
+import { Icon } from "../icons";
+import "./onboarding-entry-dialog.css";
 
 export type EntryAction = { mode: "rename" | "delete" | "edit"; entry: OnboardingEntry };
 export type UpdatePackFiles = (mutate: (files: OnboardingFile[]) => OnboardingFile[]) => Promise<void>;
@@ -83,7 +85,7 @@ export function OnboardingEntryDialog({ pack, action, onUpdate, onClose, onSaved
 
   const kind = "folder" in action.entry ? "folder" : "file";
   const title = `${action.mode === "delete" ? "Delete" : action.mode === "edit" ? "Edit" : "Rename"} ${kind}`;
-  return <Modal title={title} className={action.mode === "edit" ? "ob-entry-editor" : undefined} onClose={onClose} actions={<>
+  return <Modal title={title} className={action.mode === "edit" || action.mode === "rename" ? "ob-entry-editor" : undefined} onClose={onClose} actions={<>
     <button className="btn ghost" disabled={busy} onClick={onClose}>Cancel</button>
     <button className={`btn ${action.mode === "delete" ? "danger" : "solid"}`}
       disabled={busy || !files.length || (action.mode === "rename" && !name.trim()) ||
@@ -97,17 +99,16 @@ export function OnboardingEntryDialog({ pack, action, onUpdate, onClose, onSaved
     </div>}
     {action.mode === "delete" && <p>Delete “{originalName}”{kind === "folder" ? ` and all ${files.length} files inside it` : ""}? This removes access for everyone using this pack. This cannot be undone.</p>}
     {action.mode === "edit" && <>
-      <p>{originalName}</p>
+      <p className="ob-edit-filename"><Icon name="document" size={18} /><span>{originalName}</span></p>
       {loading && <p role="status">Loading file…</p>}
       {isText && loaded && !replacement && <div className="field"><label htmlFor="ob-entry-content">File contents</label>
         <textarea id="ob-entry-content" value={text} disabled={busy} onChange={event => setText(event.target.value)} rows={18} spellCheck={false} />
       </div>}
-      {!isText && <p>To update this document, drop an edited copy below or choose a replacement. The name and folder will be preserved.</p>}
       <div className="ob-file-picker" onDragOver={event => event.preventDefault()} onDrop={event => {
         event.preventDefault();
         if (!busy) setReplacement(event.dataTransfer.files[0] ?? null);
       }}>
-        <label className="field">Replacement file (optional)
+        <label className="field">{isText ? "Drop or choose a replacement (optional)" : "Drop or choose an updated file"}
           <input type="file" disabled={busy} onChange={event => setReplacement(event.target.files?.[0] ?? null)} />
         </label>
         {replacement && <p role="status">Replace contents with {replacement.name}. <button className="btn ghost sm" disabled={busy} onClick={() => setReplacement(null)}>Clear</button></p>}

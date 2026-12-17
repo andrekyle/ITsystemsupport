@@ -220,6 +220,7 @@ function StudentRegistrationForm({
   return (
     <div className="card srf-wrap">
       <div className="srf-actions no-print">
+        <span className="srf-toolbar-title"><Icon name="document" size={17} />Registration details</span>
         <button className="btn primary" onClick={save}>
           <Icon name="checkCircle" size={15} /> Save
         </button>

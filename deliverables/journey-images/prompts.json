@@ -1,0 +1,22 @@
+{
+  "mode": "Built-in image_gen",
+  "purpose": "Conceptual client presentation imagery; not product screenshots.",
+  "prompts": [
+    {
+      "asset": "facilitator.png",
+      "prompt": "Use case: productivity-visual. Asset type: large illustration for a high-level client PowerPoint about a learning platform. A confident female adult training facilitator guiding four diverse adult learners at laptops in a bright modern South African workplace training room. Large wall display with abstract lesson diagram, welcoming engaged scene. Style: premium editorial digital illustration with dimensional soft forms, refined friendly human figures, restrained navy blue, azure, teal and pale blue palette, white background, gentle natural light, contemporary professional design. Wide landscape composition, visual interest across frame, generous whitespace at edges. No readable text, letters, logos, watermarks or branding. People have natural anatomy. Make this an attractive polished presentation image, not an infographic."
+    },
+    {
+      "asset": "learner.png",
+      "prompt": "Use case: productivity-visual. Asset type: large illustration for a high-level client PowerPoint about a learning platform. A young adult learner working at a laptop in a bright professional learning space, completing an activity with an open workbook and neatly arranged evidence folder. Another learner in soft background. Sense of focus and progress. Style: premium editorial digital illustration with dimensional soft forms, refined friendly human figures, restrained navy blue, azure, teal and pale blue palette, white background, gentle natural light, contemporary professional design. Wide landscape composition, visual interest across frame, generous whitespace at edges. No readable text, letters, logos, watermarks or branding. People have natural anatomy. Make this an attractive polished presentation image, not an infographic."
+    },
+    {
+      "asset": "client.png",
+      "prompt": "Use case: productivity-visual. Asset type: large illustration for a high-level client PowerPoint about a learning platform. Two business clients reviewing a programme dashboard together on a large desktop monitor in a modern office. Screen contains abstract clean blue charts, progress bars and document cards without readable text. Professional oversight and collaboration. Style: premium editorial digital illustration with dimensional soft forms, refined friendly human figures, restrained navy blue, azure, teal and pale blue palette, white background, gentle natural light, contemporary professional design. Wide landscape composition, visual interest across frame, generous whitespace at edges. No readable text, letters, logos, watermarks or branding. People have natural anatomy. Make this an attractive polished presentation image, not an infographic."
+    },
+    {
+      "asset": "assessment.png",
+      "prompt": "Use case: productivity-visual. Asset type: large illustration for a high-level client PowerPoint about a learning platform. Three adult education professionals seated around a table reviewing a portfolio of learner evidence, a laptop and assessment documents. Collaborative quality review meeting with a facilitator, assessor and moderator, papers and subtle checkmarks. Diverse South African professional context. Style: premium editorial digital illustration with dimensional soft forms, refined friendly human figures, restrained navy blue, azure, teal and pale blue palette, white background, gentle natural light, contemporary professional design. Wide landscape composition, visual interest across frame, generous whitespace at edges. No readable text, letters, logos, watermarks or branding. People have natural anatomy. Make this an attractive polished presentation image, not an infographic."
+    }
+  ]
+}

@@ -721,7 +721,6 @@ export type PageId =
   | "sectiond"
   | "attendance"
   | "compliance"
-  | "analytics"
   | "chat"
   | "community"
   | "memories"

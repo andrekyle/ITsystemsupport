@@ -19,8 +19,10 @@ export function AssessmentInstrumentDelete({ us, content }: { us: string; conten
     } finally { setBusy(false); }
   };
   return <div className="no-print">
-    <button type="button" className="btn danger" disabled={busy} onClick={() => setConfirming(true)}>
-      <Icon name="trash" size={16} />{busy ? "Deleting..." : "Delete Assessment Instrument"}
+    <button type="button" className="btn danger" disabled={busy} onClick={() => setConfirming(true)}
+      aria-label={busy ? "Deleting Assessment Instrument" : "Delete Assessment Instrument"}
+      title="Delete Assessment Instrument" aria-busy={busy}>
+      <Icon name="trash" size={16} />
     </button>
     {error && !confirming && <p role="alert" className="auth-error">{error}</p>}
     {confirming && <ConfirmModal title="Delete Assessment Instrument?"
