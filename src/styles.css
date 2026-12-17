@@ -3513,28 +3513,37 @@ td .with-ico .ico {
   transform: none;
 }
 .gate.eruditio-gate {
+  --surface: #fff;
+  --ink: #374151;
   color-scheme: light;
-  color: #173f38;
-  background: radial-gradient(ellipse at top left, #fce5ce, transparent 60%),
-    linear-gradient(135deg, #fffaf5, #e7f3ef);
+  color: #374151;
+  background: #f7f7f5;
 }
 .eruditio-gate .gate-card { width: 410px; padding: 30px 34px; background: #fff; }
 .eruditio-gate .gate-card .logo { justify-content: center; margin-bottom: 18px; }
 .gate.eruditio-gate .gate-card .tenant-logo { width: 230px; }
-.eruditio-gate .gate-card h1 { font-size: 21px; }
-.eruditio-gate .gate-card .sub { margin-bottom: 18px; }
-.eruditio-gate .field label { color: #173f38; }
+.gate.eruditio-gate .gate-card h1 { font-size: 21px; color: #374151; }
+.gate.eruditio-gate .gate-card .sub { margin-bottom: 18px; color: #6b7280; }
+.eruditio-gate .field label { color: #374151; }
 .eruditio-gate .field input {
   color-scheme: light;
-  color: #173f38;
-  background: #fff;
-  border-color: #b5c9c2;
+  color: #374151;
+  background: transparent;
+  border-color: #c9cdd3;
+  box-shadow: none;
+}
+.eruditio-gate .field input:is(:-webkit-autofill, :autofill) {
+  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  box-shadow: 0 0 0 1000px #fff inset;
+  -webkit-text-fill-color: #374151;
+  caret-color: #374151;
 }
 .eruditio-gate .field input:focus,
 .eruditio-gate .field input:focus-visible { outline: none; border-color: #737984 !important; box-shadow: none; }
-.eruditio-gate .gate-card .muted { color: #5c6d68; }
+.eruditio-gate .gate-card .muted { color: #6b7280; }
 .eruditio-gate .gate-card .btn.ghost,
-.eruditio-gate .pw-toggle { color: #176454; }
+.eruditio-gate .pw-toggle { color: #6b7280; }
+.eruditio-gate .pw-toggle:hover { color: #374151; background: transparent; }
 .eruditio-gate .auth-error { color: #b42332; }
 .investec-gate { background: #f7f7f5; }
 .investec-gate .gate-card { border-top: 0 !important; border-color: #dededc; box-shadow: 0 14px 35px rgba(48,55,73,.08); }
@@ -20384,8 +20393,8 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 
 .ob-mode-toggle {
   position: relative;
-  width: 42px;
-  height: 23px;
+  width: 36px;
+  height: 21px;
   padding: 0;
   border: 1px solid var(--border-2);
   border-radius: 999px;
@@ -20398,8 +20407,8 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: var(--ink-3);
   box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
@@ -20407,7 +20416,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 }
 
 .ob-mode-toggle[aria-checked="true"] .ob-mode-knob {
-  transform: translateX(19px);
+  transform: translateX(15px);
   background: var(--ink-2);
 }
 

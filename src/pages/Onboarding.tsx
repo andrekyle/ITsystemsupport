@@ -24,6 +24,7 @@ import {
   ImageRegular,
 } from "@fluentui/react-icons";
 import { logAudit } from "../lib/audit";
+import { qualificationTile } from "../lib/qualificationTile";
 import {
   archiveFilePaths, fileTypeLabel, filesFromDroppedEntry,
   onboardingFilePath, onboardingFolders, parentFolder, selectedFiles, withoutUploadRoot,
@@ -1031,20 +1032,27 @@ export function OnboardingPage({
             <div className="ob-pack-grid">
               {matchingPacks.map((pack) => {
                 const types = new Set(pack.files.map((f) => groupOf(f).label));
+                const tile = qualificationTile(pack.name);
                 return (
                   <div key={pack.id} className="ob-pack card">
                     <button
                       className="ob-pack-open"
                       onClick={() => navigate({ page: "onboarding", packId: pack.id })}
                     >
-                      <span className="ob-pack-ico">
-                        <Icon name="folder" size={26} />
+                      <span className="qualification-pack-banner">
+                        <img src={tile.image} alt="" loading="lazy" />
+                        <span className="qualification-pack-banner-copy">
+                          <span>{tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'}</span>
+                          <strong>{tile.title}</strong>
+                        </span>
                       </span>
                       <span className="ob-pack-copy">
                         <span className="ob-pack-heading">
+                          <Icon name={tile.icon} size={22} />
                           <strong>{pack.name}</strong>
                         </span>
-                        <small>{pack.description || `${pack.files.length} ${pack.files.length === 1 ? "file" : "files"}${types.size ? ` · ${[...types].join(", ")}` : ""}`}{pack.audience === "staff" ? " · Staff only" : ""}</small>
+                        {pack.description && <small className="qualification-pack-description">{pack.description}</small>}
+                        <small>{`${pack.files.length} ${pack.files.length === 1 ? "file" : "files"}${types.size ? ` · ${[...types].join(", ")}` : ""}`}{pack.audience === "staff" ? " · Staff only" : ""}</small>
                       </span>
                     </button>
                     {canManage && (

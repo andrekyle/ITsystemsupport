@@ -61,32 +61,32 @@
 .staff-assignments-card .assignment-section > .mini-note { margin: 0; padding: 0 20px 18px; color: var(--ink-3); font-size: 14px; }
 .staff-assignments-card .assignment-course-grid,
 .staff-assignments-card .assignment-learner-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
-.staff-assignments-card .assignment-course-grid label { display: grid; grid-template-columns: 48px minmax(0, 1fr) 40px; align-items: center; gap: 18px; margin: 0; padding: 18px 20px; min-height: 88px; box-sizing: border-box; }
+.staff-assignments-card .assignment-course-grid label { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; align-items: center; gap: 18px; margin: 0; padding: 13px 20px; min-height: 70px; box-sizing: border-box; }
 .staff-assignments-card .assignment-course-grid label + label,
 .staff-assignments-card .assignment-learner-grid label + label { border-top: 1px solid var(--assignment-line); }
-.staff-assignments-card .assignment-setting-icon { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--assignment-panel); border-radius: 13px; color: #808080; background: var(--assignment-tile); box-shadow: 0 1px 4px #0000001a; }
+.staff-assignments-card .assignment-setting-icon { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; box-sizing: border-box; border: 2px solid var(--assignment-panel); border-radius: 13px; color: #808080; background: var(--assignment-tile); box-shadow: 0 1px 4px #0000001a; }
 .staff-assignments-card .assignment-setting-copy { grid-column: 2; grid-row: 1; display: grid; gap: 4px; min-width: 0; }
-.staff-assignments-card .assignment-setting-copy strong { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
-.staff-assignments-card .assignment-setting-copy small { color: var(--ink-3); font-size: 14px; }
+.staff-assignments-card .assignment-setting-copy strong { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.staff-assignments-card .assignment-setting-copy small { color: var(--ink-3); font-size: 12px; }
 .staff-assignments-card .assignment-course-grid input { grid-column: 3; grid-row: 1; margin: 0; }
-.staff-assignments-card input[role="switch"] { appearance: none; position: relative; flex: 0 0 40px; width: 40px; height: 23px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 999px; background: #e5e5e5; cursor: pointer; transition: background .15s; }
-.staff-assignments-card input[role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #00000020; transition: transform .15s; }
+.staff-assignments-card input[role="switch"] { appearance: none; position: relative; flex: 0 0 36px; width: 36px; height: 21px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 999px; background: #e5e5e5; cursor: pointer; transition: background .15s; }
+.staff-assignments-card input[role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #00000020; transition: transform .15s; }
 .staff-assignments-card input[role="switch"]:checked { background: #191919; }
-.staff-assignments-card input[role="switch"]:checked::after { transform: translateX(17px); }
+.staff-assignments-card input[role="switch"]:checked::after { transform: translateX(15px); }
 .staff-assignments-card input[role="switch"]:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
 .staff-assignments-card input[role="switch"]:disabled { opacity: .45; cursor: not-allowed; }
 .staff-assignments-card .assignment-cohort-roles { gap: 0; }
 .staff-assignments-card .assignment-cohort-role { display: grid; gap: 12px; padding: 18px 20px; }
 .staff-assignments-card .assignment-cohort-role + .assignment-cohort-role { border-top: 1px solid var(--assignment-line); }
-.staff-assignments-card .assignment-cohort-role > strong { font-size: 16px; font-weight: 500; }
+.staff-assignments-card .assignment-cohort-role > strong { font-size: 14px; font-weight: 500; }
 .staff-assignments-card .assignment-role-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; }
-.staff-assignments-card .assignment-role-options label { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.staff-assignments-card .assignment-role-options label { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
 .staff-assignments-card .assignment-role-options input { order: 2; }
-.staff-assignments-card .assignment-learner-grid label { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+.staff-assignments-card .assignment-learner-grid label { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 20px; }
 .staff-assignments-card .assignment-learner-grid input { order: 2; }
 .staff-assignments-card .assignment-learner-line { flex-direction: column; align-items: flex-start; gap: 4px; white-space: normal; }
-.staff-assignments-card .assignment-learner-line strong { font-size: 16px; white-space: normal; }
-.staff-assignments-card .assignment-learner-line small { font-size: 14px; }
+.staff-assignments-card .assignment-learner-line strong { font-size: 14px; white-space: normal; }
+.staff-assignments-card .assignment-learner-line small { font-size: 12px; }
 .staff-assignments-card .assignment-quick-actions,
 .staff-assignments-card .assignment-cohort-bar { padding: 0 20px 16px; }
 .staff-assignments-card .assignment-save-bar { justify-content: flex-end; border: 0; padding: 14px 0; }
@@ -97,7 +97,7 @@
 .staff-assignments-card .btn.ghost { border: 1px solid var(--assignment-line); border-radius: 10px; background: var(--assignment-panel); color: var(--ink); font-weight: 400; }
 [data-theme="dark"] .staff-assignments-card { --assignment-line: #444; --assignment-panel: #242424; --assignment-tile: #303030; }
 @media (max-width: 600px) {
-  .staff-assignments-card .assignment-course-grid label { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 12px; padding: 16px 12px; }
+  .staff-assignments-card .assignment-course-grid label { grid-template-columns: 40px minmax(0, 1fr) 36px; gap: 12px; padding: 13px 12px; }
   .staff-assignments-card .assignment-setting-icon { width: 40px; height: 40px; }
   .staff-assignments-card .assignment-role-options { grid-template-columns: minmax(0, 1fr); }
 }
