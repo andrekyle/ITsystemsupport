@@ -131,7 +131,7 @@
 .user-detail-settings .enrol-details td.k { width: auto; font-weight: 500; color: var(--ink); }
 .user-detail-settings .enrol-details tr.group td { padding: 16px 0 4px; border-bottom: 1px solid var(--border); background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: normal; }
 .user-detail-settings .enrol-detail-value { display: block; padding: 9px 12px; min-height: 40px; box-sizing: border-box; border: 1px solid var(--border-2); border-radius: 10px; }
-.user-detail-settings .enrol-grid { grid-template-columns: minmax(0,1fr); gap: 14px; max-width: 900px; }
+.user-detail-settings .enrol-grid { grid-template-columns: minmax(0,1fr); gap: 8px; max-width: 720px; }
 .user-detail-settings .enrol-grid > .field:is(.c1,.c2,.full) { grid-column: 1 / -1; }
 .user-detail-settings .enrol-grid > .field { display: grid; grid-template-columns: minmax(180px,240px) minmax(0,1fr); align-items: center; gap: 24px; margin: 0; }
 .user-detail-settings .enrol-head { margin: 16px 0 0; padding: 0 0 4px; background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: normal; }
@@ -145,13 +145,13 @@
 .user-detail-settings .enrol-details tr.group td,
 .user-detail-settings .enrol-head { border-bottom: 0; }
 .user-detail-settings .user-cohort-editor { border-top: 0; }
- .user-detail-settings .enrol-grid > .field > label { margin: 0; font-size: 14px; font-weight: 500; }
+ .user-detail-settings .enrol-grid > .field > label { margin: 0; font-size: 12px; font-weight: 500; }
 .user-detail-settings .enrol-grid .nice-select { min-width: 0; }
 .user-detail-settings .enrol-grid :is(input, textarea, .nice-select-btn) {
-  width: 100%; min-width: 0; box-sizing: border-box; min-height: 40px;
-  padding: 9px 12px; border: 1px solid var(--border-2, #d4d4d4);
-  border-radius: 10px; background: var(--app-canvas); color: var(--ink);
-  font-family: inherit; font-size: 14px; line-height: 20px;
+  width: 100%; min-width: 0; box-sizing: border-box; min-height: 30px;
+  padding: 5px 9px; border: 1px solid var(--border-2, #d4d4d4);
+  border-radius: 6px; background: var(--app-canvas); color: var(--ink);
+  font-family: inherit; font-size: 12px; line-height: 18px;
 }
 @media (max-width: 600px) {
   .user-detail-settings .enrol-details tr, .user-detail-settings .user-cohort-editor > .field, .user-detail-settings .enrol-grid > .field { grid-template-columns: minmax(0,1fr); gap: 8px; }

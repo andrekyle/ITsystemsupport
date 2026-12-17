@@ -22336,11 +22336,14 @@ body:has(.workbook-preview) .workbook-preview { visibility:visible; }
 
 /* Neutral, compact profile editing actions in the shared tools sidebar. */
 .editing-tool-group:has(.profile-edit-actions) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.editing-tool-group:has(.profile-edit-actions) > summary { padding: 12px 0; }
-.editing-tool-group:has(.profile-edit-actions) > summary h3 { font-size: 14px; font-weight: 500; }
+.editing-tool-group:has(.profile-edit-actions) > summary { min-height: 30px; padding: 6px 0; }
+.editing-tool-group:has(.profile-edit-actions) > summary h3 { font-size: 12px; font-weight: 500; }
 .editing-tool-group:has(.profile-edit-actions) .editing-tool-group-body { padding: 2px 0 12px; }
 .editing-tool-group .profile-edit-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
-.editing-tool-group .profile-edit-actions .btn { min-height: 36px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; line-height: 18px; box-shadow: none; }
+.editing-tool-group .profile-edit-actions .btn { min-height: 28px; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 500; line-height: 18px; box-shadow: none; }
+.editing-sidebar:has(.profile-edit-actions) .editing-sidebar-header { padding: 12px 0 8px; }
+.editing-sidebar:has(.profile-edit-actions) .editing-sidebar-title { font-size: 14px; gap: 6px; margin-bottom: 4px; }
+.editing-sidebar:has(.profile-edit-actions) .editing-sidebar-header p { font-size: 11px; }
 .editing-tool-group .profile-edit-actions .profile-save-action { background: #191919; border: 1px solid #191919; color: #fff; }
 .editing-tool-group .profile-edit-actions .profile-save-action:hover:not(:disabled) { background: #303030; border-color: #303030; }
 .editing-tool-group .profile-edit-actions .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--ink); }
