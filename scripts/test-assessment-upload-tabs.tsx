@@ -26,7 +26,7 @@ async function test() {
       generationAttempts++;
       await new Promise<void>(resolve => { finishAi = resolve; });
       if (generationAttempts === 1) return Response.json({ error: 'Temporary generation failure' }, { status: 503 });
-      return new Response(JSON.stringify({ workbook: { title: 'Assessment upload', outcomes: [{ id: 'so1', specificOutcome: 1, title: 'Retained outcome', learningOutcomes: ['Identify network resources.'], questions: [{ task: 1, text: 'Retained activity', marks: 5 }] }] } }), { status: 200 });
+      return new Response(JSON.stringify({ workbook: { title: 'Assessment upload', outcomes: [{ id: 'so1', specificOutcome: 1, title: 'Retained outcome', learningOutcomes: ['Identify network resources.'], questions: [{ task: 1, text: '1. Retained activity (5)', marks: 5 }] }] } }), { status: 200 });
     }
     return originalFetch(input, init);
   };
@@ -92,6 +92,7 @@ async function test() {
   tab('Assessment Instrument').click(); await tick();
   assert(panel.querySelector<HTMLInputElement>('.assessment-review-title')?.value === 'Retained outcome', 'Conversion and AI complete while away');
   assert(panel.querySelector<HTMLButtonElement>('.unit-guide-save')?.disabled === false, 'Prepared guide remains ready to publish');
+  assert(panel.querySelector<HTMLTextAreaElement>('[aria-label="Task 1 question"]')?.value === 'Retained activity', 'Review wording excludes the question number and total marks');
   tab('Notes').click(); await tick(); tab('Assessment Instrument').click(); await tick();
   assert(panel.querySelector<HTMLInputElement>('.assessment-review-title')?.value === 'Retained outcome', 'Prepared results survive repeated tab switches');
   assert(state.conversionCalls === 1, 'Tab switches never restart processing');

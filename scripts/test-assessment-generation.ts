@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import handler from '../api/build-learner-workbook';
-import { parseAssessmentWorkbook, questionTextMarks } from '../src/lib/assessmentWorkbook';
+import { parseAssessmentWorkbook, questionTextMarks, assessmentQuestionText } from '../src/lib/assessmentWorkbook';
 
 const question = { id: 'repeated', task: 1, text: 'Identify physical components of LAN.', marks: 5 };
 const extraction = { title: 'Network assessment', outcomes: [1, 2].map(specificOutcome => ({ id: 'repeated', specificOutcome, title: `Specific outcome ${specificOutcome}`, learningOutcomes: ['Identify resources whose access can be managed.'], questions: [{ ...question }] })) };
@@ -23,6 +23,21 @@ for (const marks of [0, undefined, null]) {
 }
 assert.throws(() => parseAssessmentWorkbook(summative(0, 'Explain qualitative data.'), { requireSummativeMarks: true }), /has no mark allocation/);
 assert.throws(() => parseAssessmentWorkbook({ ...extraction, outcomes: [{ ...extraction.outcomes[0], questions: [{ ...question, marks: 0 }] }] }, { requireSummativeMarks: true, assessmentSection: 'summative' }), /has no mark allocation/, 'Summative uploads cannot bypass validation through a formative model label');
+
+const clean = (text: string, marks = 5, sourceLabel = '1.') => assessmentQuestionText({ text, marks, sourceLabel, task: 1 });
+assert.equal(clean('1. Identify Features Common To Most Operating Systems (5)'), 'Identify Features Common To Most Operating Systems');
+assert.equal(clean('2. Identify Types of Operating Systems (10)', 10, '2.'), 'Identify Types of Operating Systems');
+assert.equal(clean('Question 1: Describe operating systems. [5 marks]', 5, 'Question 1'), 'Describe operating systems.');
+assert.equal(clean('1(a). Explain systems (5)', 5, '1(a)'), 'Explain systems');
+assert.equal(clean('List two (2) reasons. (5)'), 'List two (2) reasons.');
+assert.equal(clean(bracketQuestion, 10), bracketQuestion, 'Keep sub-question numbering and individual mark allocations');
+assert.equal(clean('Explain (see section 5).'), 'Explain (see section 5).');
+assert.equal(clean('Use port (80)', 5), 'Use port (80)', 'Do not remove numbers that differ from the total');
+assert.equal(clean('Describe systems.'), 'Describe systems.', 'Cleanup is idempotent');
+const cleanedImport = parseAssessmentWorkbook({ ...extraction, outcomes: [{ ...extraction.outcomes[0], questions: [{...question, text:'1. Identify features (5)', marks:0}] }] }).workbook.outcomes[0].questions[0];
+assert.equal(cleanedImport.text, 'Identify features', 'Imported question wording excludes redundant table values');
+assert.equal(cleanedImport.marks, 5, 'Recover marks before cleaning question text');
+assert.equal(cleanedImport.task, 1);
 
 const originalFetch = globalThis.fetch;
 const env = { ...process.env };

@@ -1,4 +1,4 @@
-import type { WorkbookSpec } from '../types';
+import type { WorkbookSpec, WorkbookQuestion } from '../types';
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
@@ -11,6 +11,21 @@ export function questionTextMarks(question: string): number | undefined {
   const total = allocations.find(match => /\btotal(?:\s+marks?)?\s*[:=]?\s*$/i.test(question.slice(0, match.index)));
   if (total) return Number(total[1] ?? total[2]);
   return allocations.reduce((sum, match) => sum + Number(match[1] ?? match[2]), 0);
+}
+
+
+/** The task label and total already have their own table columns. */
+export function assessmentQuestionText(question: Pick<WorkbookQuestion, 'text' | 'task' | 'sourceLabel' | 'marks'>): string {
+  let wording = question.text.trim();
+  const label = (question.sourceLabel ?? String(question.task)).trim()
+    .replace(/^(?:question|task)\s*/i, '').replace(/[.:\s]+$/, '').replace(/^(\d+)\)$/, '$1');
+  const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (escapedLabel) wording = wording.replace(new RegExp(`^(?:(?:question|task)\\s+)?${escapedLabel}(?:[.):]\\s+|\\s+)(?=\\S)`, 'i'), '');
+  const allocation = /\s*(?:\(\s*(\d+(?:\.\d+)?)\s*(?:marks?|points?)?\s*\)|\[\s*(\d+(?:\.\d+)?)\s*(?:marks?|points?)?\s*\])\s*$/i.exec(wording);
+  if (allocation && Number(allocation[1] ?? allocation[2]) === question.marks) {
+    wording = wording.slice(0, allocation.index).replace(/(?:^|\n)\s*Total(?:\s+marks?)?\s*[:=]?\s*$/i, '').trimEnd();
+  }
+  return wording;
 }
 
 /** Validate before review or publication; IDs and answer keys are deterministic
@@ -39,8 +54,8 @@ export function parseAssessmentWorkbook(value: unknown, options: { requireSummat
         if (!Number.isInteger(task) || task < 1 || used.has(task)) { task = next; renumberedTasks++; }
         used.add(task);
         while (used.has(next)) next++;
-        return { id: `${id}-task-${questionIndex + 1}`, task, text: question.text, marks,
-          sourceLabel: text(question.sourceLabel) ? question.sourceLabel : undefined,
+        return { id: `${id}-task-${questionIndex + 1}`, task, text: assessmentQuestionText({text:question.text,task:Number(question.task),sourceLabel:text(question.sourceLabel)?question.sourceLabel:undefined,marks}), marks,
+          sourceLabel: text(question.sourceLabel) ? question.sourceLabel : question.text.match(/^(?:Question|Task)\s+\d+(?:\.\d+)*/i)?.[0],
           sourceOrder: Number.isInteger(question.sourceOrder) && Number(question.sourceOrder) > 0 ? Number(question.sourceOrder) : undefined,
           assessmentSection };
       }),

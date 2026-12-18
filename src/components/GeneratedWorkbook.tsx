@@ -1,3 +1,4 @@
+import { assessmentQuestionText } from "../lib/assessmentWorkbook";
 import { assessmentOutcomeSections, assessmentTaskLabel } from "../lib/assessmentSections";
 import { workbookGuideContext } from "../lib/workbookGuideContext";
 import { isAdminRole } from "../types";
@@ -229,7 +230,7 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
           {outcome.questions.map(question => <div className="lw-task-answer" key={question.id}>
             <table className="lw-table lw-question">
               <thead><tr><th>Task</th><th>Questions Description</th><th>SO</th><th>Mark</th></tr></thead>
-              <tbody><tr><td>{assessmentTaskLabel(question)}</td><td style={{ whiteSpace: "pre-line" }}>{question.text}</td><td>{outcome.specificOutcome}</td><td>{question.marks}</td></tr></tbody>
+              <tbody><tr><td>{assessmentTaskLabel(question)}</td><td style={{ whiteSpace: "pre-line" }}>{assessmentQuestionText(question)}</td><td>{outcome.specificOutcome}</td><td>{question.marks}</td></tr></tbody>
             </table>
             <WorkbookTaskAnswer unitId={unit.us}
               profile={profile}
@@ -242,7 +243,7 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
               onChange={onChange}
             />
           </div>)}
-        </section>{String(unit.us).trim() === "114074" && Array.from({ length: continuationPages }, (_, continuationIndex) => <section className="lw-page" data-page={sourcePageStart + continuationIndex + 1} key={`${outcome.id}-continuation-${continuationIndex}`}><div className="lw-outcome-head"><strong>ACTIVITY {outcome.questions[0]?.task}</strong><b>{outcome.questions[0]?.text}</b></div><div className="lw-lines"><textarea rows={18} aria-label={`Activity ${outcome.questions[0]?.task} continuation answer page ${continuationIndex + 1}`} /></div></section>)}</React.Fragment>;
+        </section>{String(unit.us).trim() === "114074" && Array.from({ length: continuationPages }, (_, continuationIndex) => <section className="lw-page" data-page={sourcePageStart + continuationIndex + 1} key={`${outcome.id}-continuation-${continuationIndex}`}><div className="lw-outcome-head"><strong>ACTIVITY {outcome.questions[0]?.task}</strong><b>{outcome.questions[0] ? assessmentQuestionText(outcome.questions[0]) : ""}</b></div><div className="lw-lines"><textarea rows={18} aria-label={`Activity ${outcome.questions[0]?.task} continuation answer page ${continuationIndex + 1}`} /></div></section>)}</React.Fragment>;
       })}
       {false && String(unit.us).trim() === "114074" && <>
         <section className="lw-page" data-page="15"><div className="lw-bar">SELF-ASSESSMENT</div><p>The learner must use this self-evaluation checklist to rate mastery of the learning outcomes.</p><ol><li>Not able to comply</li><li>Reasonable compliance (not acceptable for final evaluation)</li><li>Able to comply fully</li></ol><table className="lw-table lw-self"><thead><tr><th>LEARNING OUTCOMES</th><th>1</th><th>2</th><th>3</th></tr></thead><tbody>{[1,2,3,4,5,6,7].map(item=><tr key={item}><td>{item}</td><td><input type="checkbox" aria-label={`Learning outcome ${item}, rating 1`} /></td><td><input type="checkbox" aria-label={`Learning outcome ${item}, rating 2`} /></td><td><input type="checkbox" aria-label={`Learning outcome ${item}, rating 3`} /></td></tr>)}</tbody></table><p>Learner Signature: <input aria-label="Learner signature" /> Date: <input type="date" aria-label="Learner self assessment date" /></p><p>Facilitator’s Signature: <input aria-label="Facilitator signature" /> Date: <input type="date" aria-label="Facilitator self assessment date" /></p></section>
