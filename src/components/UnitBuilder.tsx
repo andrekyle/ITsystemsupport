@@ -835,10 +835,10 @@ export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandar
       const document=prepared??await importAssessmentGuidePdf(file,targetTab?.title??unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);},unit.us);
       setPendingDocument(document);setPendingFile(file);setProgress(null);
       setBusy("AI is extracting workbook outcomes, activities and marks...");
-      const response=await authenticatedApiFetch("/api/build-learner-workbook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({unit,sourceText:document.sourceText,model:loadContentModel()}),signal:AbortSignal.timeout(120_000)});
+      const response=await authenticatedApiFetch("/api/build-learner-workbook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({unit,sourceText:document.sourceText,assessmentSection:targetTab?"summative":undefined,model:loadContentModel()}),signal:AbortSignal.timeout(120_000)});
       const result=await readApiJson(response,"The workbook generator");
       if(!response.ok||!result.workbook)throw new Error(result.error??"The workbook could not be generated.");
-      const {workbook,renumberedTasks:locallyRenumbered}=parseAssessmentWorkbook(result.workbook);
+      const {workbook,renumberedTasks:locallyRenumbered}=parseAssessmentWorkbook(result.workbook,{requireSummativeMarks:true,assessmentSection:targetTab?"summative":undefined});
       if(targetTab){
         workbook.outcomes=workbook.outcomes.map(outcome=>({...outcome,id:`${targetTab.id}.${outcome.id}`,assessmentSection:"summative",questions:outcome.questions.map(question=>({...question,id:`${targetTab.id}.${question.id}`,assessmentSection:"summative"}))}));
       }
