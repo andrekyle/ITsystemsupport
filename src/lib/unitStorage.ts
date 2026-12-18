@@ -11,7 +11,7 @@ let generation=0;
 export const isUnitPackKey = (key:string) => /^itss\.unitbuilder\.(?:custom-[^.]+\.)?[^.]+\.(?:shared|deleted-backup)$/.test(key);
 export const isProgressKey = (key: string) => /^itss\.progress\.(?:custom-[^.]+\.)?[^.]+$/.test(key);
 /** Large shared records that must bypass quota-limited localStorage. */
-export const isLargeStateKey = (key:string) => isUnitPackKey(key) || /^itss\.workbookmemo\..+\.shared$/.test(key) || /^itss\.progress\..+$/.test(key);
+export const isLargeStateKey = (key:string) => isUnitPackKey(key) || /^itss\.(?:workbookmemo|unittablayout)\..+\.shared$/.test(key) || /^itss\.progress\..+$/.test(key);
 /** Free legacy quota before sign-in. Never remove a value until its copy commits. */
 export async function migrateLegacyLargeState(): Promise<void> {
   const keys: string[] = [];

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { deletedProfileIds } from './lib/deletedProfiles';
 import { readDeviceSession, writeDeviceSession } from './lib/deviceSession';
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, UnitActivity, UnitProgress } from "./types";
@@ -15,7 +15,7 @@ import { TENANT, TENANT_ID } from "./lib/tenant";
 import { tenantFilePrefix } from "./lib/files";
 import { lessonFigureFolder, matchFigureFile, safeFigureId, type StoredFigureFile } from "./lib/lessonFigureRecovery";
 import { cachedLessonEdits, flushLessonEdits, loadLessonEdits, queueLessonEdits, receiveLessonEdits, subscribeLessonEdits, watchLessonEdits } from "./lib/lessonEditStore";
-import { flushUnitPack, loadUnitPack, unitPackSnapshot } from "./lib/unitStorage";
+import { flushUnitPack, loadUnitPack, unitPackSnapshot, persistUnitPack, rememberUnitPack } from "./lib/unitStorage";
 import { SAVED_SIGNATURE_REFERENCE } from "./lib/signature";
 import { parseProgressSnapshot } from "./lib/progressEvidence";
 import { hasFormativeEvidence, savedWorkbookAnswers } from "./lib/academicEvidence";
@@ -862,9 +862,45 @@ export interface UnitTabLayout {
   hidden: string[];
   custom: { id: string; title: string; text: string }[];
 }
+const tabLayoutWrites = new Map<string, Promise<UnitTabLayout>>();
+function decodeTabLayout(raw: string | null): UnitTabLayout {
+  try {
+    const saved = JSON.parse(raw ?? "{}") as Partial<UnitTabLayout>;
+    return { hidden: Array.isArray(saved?.hidden) ? saved.hidden : [], custom: Array.isArray(saved?.custom) ? saved.custom : [] };
+  } catch { return { hidden: [], custom: [] }; }
+}
 
 export function useUnitTabLayout(us: string) {
-  return useSharedState<UnitTabLayout>(`itss.unittablayout.${courseScopedUnit(us)}.shared`, { hidden: [], custom: [] });
+  const key = `itss.unittablayout.${courseScopedUnit(us)}.shared`;
+  const subscribe = useCallback((listener: () => void) => {
+    window.addEventListener("unit-built", listener);
+    window.addEventListener("storage", listener);
+    return () => {
+      window.removeEventListener("unit-built", listener);
+      window.removeEventListener("storage", listener);
+    };
+  }, []);
+  const snapshot = useSyncExternalStore(subscribe, () => unitPackSnapshot(key), () => null);
+  const value = useMemo(() => decodeTabLayout(snapshot), [snapshot]);
+  const update = useCallback(async (updater: (fresh: UnitTabLayout) => UnitTabLayout) => {
+    const previous = tabLayoutWrites.get(key);
+    const saving = (async () => {
+      await previous?.catch(() => {});
+      await loadUnitPack(key);
+      const next = updater(decodeTabLayout(unitPackSnapshot(key)));
+      const encoded = JSON.stringify(next);
+      // Commit before publishing the UI change. Tab creation must work even
+      // when legacy PDFs/signatures have exhausted localStorage's small quota.
+      await persistUnitPack(key, encoded);
+      rememberUnitPack(key, encoded);
+      void flushValue(key, encoded, cloudEnabled).catch(error => console.warn("Tab changes saved on this device; cloud sync is pending:", error));
+      return next;
+    })();
+    tabLayoutWrites.set(key, saving);
+    try { return await saving; }
+    finally { if (tabLayoutWrites.get(key) === saving) tabLayoutWrites.delete(key); }
+  }, [key]);
+  return [value, update] as const;
 }
 
 /* ---------- announcements (staff → everyone) ---------- */

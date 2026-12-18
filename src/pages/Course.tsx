@@ -2523,11 +2523,20 @@ function UnitPageContent({
   const COURSE_META = course.meta;
   const [tab, setTab] = useState<UnitTab>(() => loadUnitTab(unitId));
   const [tabLabels, updateTabLabels] = useUnitTabLabels(unitId);
-  const [tabLayout, updateTabLayout] = useUnitTabLayout(unitId);
+  const [tabLayout, persistTabLayout] = useUnitTabLayout(unitId);
   const [addingTab, setAddingTab] = useState(false);
   const [tabManagerOpen, setTabManagerOpen] = useState(false);
   const [legacyLogbookOpen, setLegacyLogbookOpen] = useState(false);
   const [newTabName, setNewTabName] = useState("");
+  const [savingTab, setSavingTab] = useState(false);
+  const [tabSaveError, setTabSaveError] = useState("");
+  const updateTabLayout = async (updater: Parameters<typeof persistTabLayout>[0]) => {
+    try { return await persistTabLayout(updater); }
+    catch (error) {
+      setTabSaveError(error instanceof Error ? `The tab could not be saved. ${error.message}` : "The tab could not be saved. Please try again.");
+      return undefined;
+    }
+  };
   const [lessonControlsHost, setLessonControlsHost] = useState<HTMLDivElement | null>(null);
   const phone = usePhoneView();
   const builtUnit = useBuiltUnit(unitId);
@@ -4073,18 +4082,25 @@ function UnitPageContent({
             onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: [...new Set([...fresh.hidden, tab])] }))}><Icon name="trash" size={15} />Remove current tab</button>
         </div>
         <p className="mini-note">Removed tabs are hidden for everyone in this unit standard. Their content and learner work are kept, and you can restore them below.</p>
-        {addingTab && <form className="unit-tab-add-form" onSubmit={event => {
+        {addingTab && <form className="unit-tab-add-form" onSubmit={async event => {
           event.preventDefault();
           const title = newTabName.replace(/\s+/g, " ").trim();
-          if (!title || !isAdminRole(profile.role)) return;
-          const id = `custom-${crypto.randomUUID()}` as UnitTab;
-          updateTabLayout(fresh => ({ ...fresh, custom: [...fresh.custom, { id, title, text: "" }] }));
-          setTab(id); setNewTabName(""); setAddingTab(false); setTabManagerOpen(false);
+          if (!title || !isAdminRole(profile.role) || savingTab) return;
+          setSavingTab(true); setTabSaveError("");
+          try {
+            const id = `custom-${crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}` as UnitTab;
+            const saved = await updateTabLayout(fresh => ({ ...fresh, custom: [...fresh.custom, { id, title, text: "" }] }));
+            if (!saved) return;
+            setTab(id); setNewTabName(""); setAddingTab(false); setTabManagerOpen(false);
+          } catch (error) {
+            setTabSaveError(error instanceof Error ? `The tab could not be saved. ${error.message}` : "The tab could not be saved. Please try again.");
+          } finally { setSavingTab(false); }
         }}>
           <label>Tab name <input autoFocus aria-label="New tab name" value={newTabName} maxLength={80} required onChange={event => setNewTabName(event.target.value)} /></label>
-          <button type="submit" className="btn solid sm" disabled={!newTabName.trim()}>Create tab</button>
+          <button type="submit" className="btn solid sm" disabled={!newTabName.trim() || savingTab}>{savingTab ? "Creating tab..." : "Create tab"}</button>
           <button type="button" className="btn ghost sm" onClick={() => { setAddingTab(false); setNewTabName(""); }}>Cancel</button>
         </form>}
+        {tabSaveError && <p role="alert" className="auth-error">{tabSaveError}</p>}
         {tabs.filter(item => item.show && tabLayout.hidden.includes(item.id)).map(item => <button key={item.id} type="button" className="btn ghost sm"
           onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: fresh.hidden.filter(id => id !== item.id) }))}>Restore {item.label}</button>)}
         </div>}

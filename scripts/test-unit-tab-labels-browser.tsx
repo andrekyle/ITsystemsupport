@@ -108,6 +108,45 @@ async function test() {
     assert(!document.querySelector(".unit-tab-rename-hint"), `${role} has no rename hint`);
     assert(!document.querySelector(".unit-tab-manager"), `${role} cannot manage tabs`);
   }
+  await render('114059', 'Admin');
+  await click('Manage tabs'); await click('Add tab');
+  const quotaName = document.querySelector<HTMLInputElement>('[aria-label="New tab name"]')!;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(quotaName,'Summative Assessment');
+  quotaName.dispatchEvent(new Event('input',{bubbles:true})); await tick();
+  const originalSet = Storage.prototype.setItem;
+  const uuidDescriptor = Object.getOwnPropertyDescriptor(crypto,'randomUUID');
+  Object.defineProperty(crypto,'randomUUID',{value:undefined,configurable:true});
+  Storage.prototype.setItem = function(key,value) {
+    if (key.startsWith('itss.unittablayout.')) throw new DOMException('Browser storage is full','QuotaExceededError');
+    return originalSet.call(this,key,value);
+  };
+  try {
+    await click('Create tab');
+    for(let i=0;i<100&&!Array.from(document.querySelectorAll('[role="tab"]')).some(item=>item.textContent==='Summative Assessment');i++)await tick();
+    assert(tab('Summative Assessment').getAttribute('aria-selected')==='true','Creating a tab works when localStorage cannot accept tab records');
+  } finally {
+    Storage.prototype.setItem = originalSet;
+    if(uuidDescriptor)Object.defineProperty(crypto,'randomUUID',uuidDescriptor);else delete (crypto as any).randomUUID;
+  }
+  root.render(<div/>); await tick(); await render('114059','Learner');
+  assert(tab('Summative Assessment'),'The new assessment tab survives remount');
+  await render('114059','Admin');
+  await click('Manage tabs'); await click('Add tab');
+  const retryName = document.querySelector<HTMLInputElement>('[aria-label="New tab name"]')!;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(retryName,'Retry assessment');
+  retryName.dispatchEvent(new Event('input',{bubbles:true}));await tick();
+  const originalTransaction=IDBDatabase.prototype.transaction;
+  IDBDatabase.prototype.transaction=function(...args:Parameters<IDBDatabase['transaction']>){
+    if(args[1]==='readwrite')throw new DOMException('Storage unavailable','UnknownError');
+    return originalTransaction.apply(this,args);
+  } as IDBDatabase['transaction'];
+  try {
+    await click('Create tab');
+    assert(document.querySelector('[role="alert"]')?.textContent?.includes('Storage unavailable'),'Save errors are visible instead of failing silently');
+    assert(document.querySelector<HTMLInputElement>('[aria-label="New tab name"]')?.value==='Retry assessment','A failed save keeps the entered tab name');
+  } finally { IDBDatabase.prototype.transaction=originalTransaction; }
+  await click('Create tab');assert(tab('Retry assessment'),'The same form can retry successfully');
+  (globalThis as any).remountTabFixture=async()=>{root.render(<div/>);await tick();await render('114059','Admin');};
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: Admin and Super User rename; add, remove, restore, content persistence and unit isolation; other roles cannot edit or manage tabs";
 }
