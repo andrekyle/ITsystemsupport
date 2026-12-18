@@ -65,6 +65,7 @@ export async function runBrowserTest(dir, viewport, options = {}) {
       if (options.media) await command(page, "Emulation.setEmulatedMedia", { media: options.media });
       await command(page, "Page.navigate", { url: options.url ?? pathToFileURL(join(dir, "index.html")).href });
       await new Promise(resolve => setTimeout(resolve, 200));
+      if (options.beforeCheck) await options.beforeCheck(page, command);
       const result = await command(page, "Runtime.evaluate", {
         expression: `new Promise(resolve => {
           const check = () => {
