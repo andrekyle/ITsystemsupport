@@ -8,6 +8,7 @@ import { useBuiltUnit, useDeletedBuiltUnit, saveBuiltUnit, deleteBuiltUnit, dele
 import { unitHistory, unitVersionArchive, MAX_UNIT_HISTORY, readBuiltUnit, type BuiltUnitVersion, type UnitSourceDocuments } from "../lib/builtUnits";
 import { importUnitSource } from "../lib/unitSourceImport";
 import { importUnitPdf, importLearnerGuidePdf } from "../lib/unitPdfImport";
+import { authenticatedApiFetch } from "../lib/authenticatedApiFetch";
 import { importLearnerGuideHtml } from "../lib/learnerGuideHtmlImport";
 import { importAssessmentGuidePdf } from "../lib/assessmentGuideImport";
 import { parseAssessmentWorkbook } from "../lib/assessmentWorkbook";
@@ -827,15 +828,14 @@ export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandar
   const [message,setMessage]=useState("");
   const convert=async(file?:File,prepared?:UnitContent["learnerWorkbook"])=>{
     if(!file)return;
-    if(!prepared){setPendingDocument(undefined);setPendingFile(undefined);}
+    if(!prepared){setPendingDocument(undefined);setPendingFile(file);}
     setPendingWorkbook(undefined);setError("");setMessage("");setProgress(0);
     try{
       setBusy("Reading the Assessment Instrument PDF...");
       const document=prepared??await importAssessmentGuidePdf(file,targetTab?.title??unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);},unit.us);
       setPendingDocument(document);setPendingFile(file);setProgress(null);
       setBusy("AI is extracting workbook outcomes, activities and marks...");
-      const token=(await supabase?.auth.getSession())?.data.session?.access_token;
-      const response=await fetch("/api/build-learner-workbook",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({unit,sourceText:document.sourceText,model:loadContentModel()}),signal:AbortSignal.timeout(120_000)});
+      const response=await authenticatedApiFetch("/api/build-learner-workbook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({unit,sourceText:document.sourceText,model:loadContentModel()}),signal:AbortSignal.timeout(120_000)});
       const result=await readApiJson(response,"The workbook generator");
       if(!response.ok||!result.workbook)throw new Error(result.error??"The workbook could not be generated.");
       const {workbook,renumberedTasks:locallyRenumbered}=parseAssessmentWorkbook(result.workbook);
@@ -885,7 +885,7 @@ export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandar
     </div>
     {outcomes.length>0&&<div className="assessment-upload-review"><h3>Review extracted activities</h3><p>Check the wording and marks against your PDF before publishing.</p>{outcomes.map(outcome=><section key={outcome.id}><h4>{outcome.assessmentSection === "summative" ? "SUMMATIVE ASSESSMENT ? " : ""}SO {outcome.specificOutcome}: {outcome.title}</h4>{outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>{point}</li>)}</ul>}<div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}><td>{question.sourceLabel ?? question.task}</td><td style={{whiteSpace:"pre-line"}}>{question.text}</td><td>{question.marks||"—"}</td></tr>)}</tbody></table></div></section>)}</div>}
     {(busy||message)&&<p role="status" className="assessment-upload-status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
-    {error&&pendingDocument&&pendingFile&&!pendingWorkbook&&<button type="button" className="btn" disabled={!!busy} onClick={()=>void convert(pendingFile,pendingDocument)}>Retry generation</button>}
+    {error&&pendingFile&&!pendingWorkbook&&<button type="button" className="btn" disabled={!!busy} onClick={()=>void convert(pendingFile,pendingDocument)}>{pendingDocument?"Retry generation":"Retry reading PDF"}</button>}
     {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":`Publish ${targetTab?.title??"Assessment Instrument"}`}</button>}
   </div>;
 }

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { authSessionStorage } from "./authSessionStorage";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -15,7 +16,7 @@ export const SUPABASE_ANON_KEY = anonKey ?? "";
  * don't prevent running the app without Supabase access.
  */
 export const supabase: SupabaseClient | null =
-  url && anonKey && cloudRequested ? createClient(url, anonKey) : null;
+  url && anonKey && cloudRequested ? createClient(url, anonKey, {auth: {storage: authSessionStorage}}) : null;
 
 export const cloudEnabled = supabase !== null;
 

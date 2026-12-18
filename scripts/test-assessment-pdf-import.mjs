@@ -52,6 +52,7 @@ const assert=(ok,message)=>{if(!ok)throw Error(message)};
  document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: real PDF text extraction, complete page order, page progress, source validation and no AI layout prerequisite.';
 }catch(error){globalThis.document.body.dataset.result='failed';globalThis.document.getElementById('result').textContent=error.stack}})();`;
 await build({ stdin: { contents: entry, resolveDir: resolve('.'), sourcefile: 'assessment-pdf-test.ts', loader: 'ts' }, bundle: true, format: 'esm', outfile: join(dir, 'test.js'), define: { 'import.meta.env': '{}' }, plugins: [{ name: 'worker', setup(builder) {
+  builder.onLoad({filter:/[\\/]authenticatedApiFetch\.ts$/},()=>({contents:'export const authenticatedApiFetch = (...args) => fetch(...args);',loader:'js'}));
   builder.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: 'worker-url' }));
   builder.onLoad({ filter: /.*/, namespace: 'worker-url' }, () => ({ contents: 'export default "./pdf.worker.mjs";', loader: 'js' }));
 } }] });

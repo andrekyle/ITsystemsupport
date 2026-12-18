@@ -12,11 +12,11 @@ const previousFetch=globalThis.fetch;
 const names=['OPENAI_API_KEY','SUPABASE_URL','SUPABASE_ANON_KEY'];
 const previous=Object.fromEntries(names.map(name=>[name,process.env[name]]));
 process.env.OPENAI_API_KEY='test-only';process.env.SUPABASE_URL='https://assessment-test.invalid';process.env.SUPABASE_ANON_KEY='test-only';
-let administrator=true, aiCalls=0, mode='text';
+let administrator=true, aiCalls=0, mode='text', authStatus=200;
 const image='data:image/jpeg;base64,aA==';
 const transcript='SUMMATIVE ASSESSMENT\nQuestion 2: Explain network standards. (5 marks)';
 globalThis.fetch=async (url,init)=>{
-  if(String(url).endsWith('/rpc/can_manage_qualifications'))return Response.json(administrator);
+  if(String(url).endsWith('/rpc/can_manage_qualifications'))return Response.json(administrator,{status:authStatus});
   assert.equal(String(url),'https://api.openai.com/v1/responses');aiCalls++;
   const request=JSON.parse(init.body);
   assert.equal(request.input[1].content[1].image_url,image);
@@ -30,6 +30,7 @@ try{
   assert.equal((await handler(request(undefined,false))).status,401);
   assert.equal(aiCalls,0,'Anonymous callers cannot request transcription');
   administrator=false;assert.equal((await handler(request())).status,403);administrator=true;
+  authStatus=401;assert.equal((await handler(request())).status,401,'Expired tokens request renewal instead of reporting a role failure');authStatus=200;
   assert.equal(aiCalls,0,'Non-admin callers cannot request transcription');
   assert.equal((await handler(request({image:'https://example.invalid/image.jpg',pageNumber:8}))).status,400);
   assert.equal((await handler(request({image,pageNumber:251}))).status,400);

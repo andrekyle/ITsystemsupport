@@ -175,7 +175,11 @@ async function test() {
   }
   const summativeTransfer = new DataTransfer(); summativeTransfer.items.add(new File(['%PDF-fixture'],'summative.pdf',{type:'application/pdf'}));
   state.finishConversion = undefined; finishAi = undefined;
+  state.failAssessmentReadOnce = true;
   summativeInput.files = summativeTransfer.files; summativeInput.dispatchEvent(new Event('change',{bubbles:true}));
+  await waitFor(()=>!!document.querySelector('.custom-tab-assessment-upload [role="alert"]'));
+  assert(document.querySelector('.custom-tab-assessment-upload')?.textContent?.includes('summative.pdf'), 'A session failure keeps the selected PDF ready for retry');
+  button('Retry reading PDF', document.querySelector('.custom-tab-assessment-upload')!).click();
   await waitFor(()=>!!state.finishConversion); state.finishConversion();
   await waitFor(()=>!!finishAi); finishAi!();
   const summativePanel = document.querySelector<HTMLElement>('.custom-tab-assessment-upload')!;

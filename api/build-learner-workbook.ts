@@ -15,7 +15,9 @@ export default async function handler(request: Request): Promise<Response> {
   if (!/^Bearer\s+\S+$/.test(authorization)) return json({ error: "Sign in as an administrator." }, 401);
   try {
     const admin = await fetch(`${url}/rest/v1/rpc/can_manage_qualifications`, { method: "POST", headers: { Authorization: authorization, apikey: anon, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(5000) });
-    if (!admin.ok || await admin.json() !== true) return json({ error: "Administrator access is required." }, 403);
+    if (admin.status === 401) return json({ error: "Your cloud session has expired. Renew it and retry generation." }, 401);
+    if (!admin.ok) return json({ error: "Your assessment-management access could not be verified. Retry shortly." }, 502);
+    if (await admin.json() !== true) return json({ error: "This account does not have assessment-management access." }, 403);
     const raw = await request.text();
     if (raw.length > 300_000) return json({ error: "Workbook text is too large." }, 413);
     const body = JSON.parse(raw) as { sourceText?: string; unit?: { us?: string; title?: string }; model?: string };

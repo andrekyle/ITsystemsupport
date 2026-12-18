@@ -1,5 +1,5 @@
 import type { PDFPageProxy } from "pdfjs-dist";
-import { supabase } from "./supabase";
+import { authenticatedApiFetch } from "./authenticatedApiFetch";
 import { loadContentModel, recordTokenUsage } from "./tokens";
 
 /** Recover only pages without a PDF text layer; text-based pages stay local. */
@@ -18,9 +18,8 @@ export async function readAssessmentPage(page: PDFPageProxy, pageNumber: number,
       if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) { blank = false; break; }
     }
     if (blank) return `[Blank source page ${pageNumber}]`;
-    const token = (await supabase?.auth.getSession())?.data.session?.access_token;
-    const response = await fetch("/api/read-assessment-page", {
-      method: "POST", headers: {"Content-Type": "application/json", ...(token ? {Authorization: `Bearer ${token}`} : {})},
+    const response = await authenticatedApiFetch("/api/read-assessment-page", {
+      method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({image: canvas.toDataURL("image/jpeg", 0.92), pageNumber, model: loadContentModel()}),
       signal: AbortSignal.timeout(90_000),
     });

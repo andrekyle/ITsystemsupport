@@ -11,11 +11,13 @@ export default async function handler(request: Request): Promise<Response> {
   const anon = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
   if (!env.OPENAI_API_KEY || !url || !anon) return json({error: "Scanned assessment reading requires server OpenAI and Supabase configuration."}, 503);
   const authorization = request.headers.get("authorization") ?? "";
-  if (!/^Bearer\s+\S+$/.test(authorization)) return json({error: "Sign in as an administrator to read scanned assessment pages."}, 401);
+  if (!/^Bearer\s+\S+$/.test(authorization)) return json({error: "Your cloud session is missing or expired. Renew your session and retry the assessment upload."}, 401);
   try {
     const admin = await fetch(`${url}/rest/v1/rpc/can_manage_qualifications`, {method: "POST",
       headers: {Authorization: authorization, apikey: anon, "Content-Type": "application/json"}, body: "{}", signal: AbortSignal.timeout(5000)});
-    if (!admin.ok || await admin.json() !== true) return json({error: "Administrator access is required."}, 403);
+    if (admin.status === 401) return json({error: "Your cloud session has expired. Renew it and retry the assessment upload."}, 401);
+    if (!admin.ok) return json({error: "Your assessment-management access could not be verified. Retry shortly."}, 502);
+    if (await admin.json() !== true) return json({error: "This account does not have assessment-management access."}, 403);
     const raw = await request.text();
     if (raw.length > 4_000_000) return json({error: "The assessment page image is too large."}, 413);
     const body = JSON.parse(raw);

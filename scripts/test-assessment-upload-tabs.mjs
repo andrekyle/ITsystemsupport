@@ -12,8 +12,10 @@ await build({ entryPoints: [resolve('scripts/test-assessment-upload-tabs.tsx')],
     b.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: 'test-url' }));
     b.onLoad({ filter: /.*/, namespace: 'test-url' }, () => ({ contents: 'export default "unused-worker";', loader: 'js' }));
     b.onResolve({ filter: /^\// }, args => ({ path: resolve('public', args.path.slice(1)) }));
+    b.onLoad({ filter: /[\\/]authenticatedApiFetch\.ts$/ }, () => ({ contents: 'export const authenticatedApiFetch = (...args) => fetch(...args);', loader: 'js' }));
     b.onLoad({ filter: /[\\/]assessmentGuideImport\.ts$/ }, () => ({ contents: `
       export async function importAssessmentGuidePdf(file, title, progress) {
+        if (globalThis.failAssessmentReadOnce) { globalThis.failAssessmentReadOnce = false; throw new Error('Cloud session could not be restored. Retry the upload.'); }
         globalThis.conversionCalls = (globalThis.conversionCalls || 0) + 1;
         progress(1, 2);
         await new Promise(resolve => { globalThis.finishConversion = resolve; });

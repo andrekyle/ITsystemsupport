@@ -1,5 +1,5 @@
-// Profile selection is device state, not learner work. Keep it usable even
-// when the persistent browser cache is full. A null override represents logout.
+// Device session state (profile selection and verified cloud credentials)
+// must remain usable when the persistent cache is full. Null means logout.
 const overrides = new Map<string, string | null>();
 const fallbackKey = (key: string) => `itssDevice.sessionFallback.${key}`;
 
