@@ -17,7 +17,7 @@ function publish(key: string, value: string) {
  * their potentially large rich HTML into quota-limited localStorage. */
 export function receiveLessonEdits(key: string, value: string): void {
   const previous = cache.get(key) ?? localStorage.getItem(key);
-  if (previous && previous !== value) void archiveCourseCopy(key, previous).catch(() => {});
+  if (!supabase && previous && previous !== value) void archiveCourseCopy(key, previous).catch(() => {});
   publish(key, value);
 }
 
@@ -66,10 +66,7 @@ export async function loadLessonEdits<T>(key: string, fallback: T): Promise<T> {
 
 async function persist(key: string, value: string): Promise<void> {
   if (!supabase) {
-    // Offline/local installations retain the old fallback where capacity
-    // permits. Cloud installations never depend on browser quota.
-    localStorage.setItem(key, value);
-    return;
+    throw new Error("A database connection is required to save lesson content. Connect and sign in, then retry.");
   }
   const previous = pending.get(key);
   const request = (async () => {

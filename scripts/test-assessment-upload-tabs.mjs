@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runBrowserTest } from './browser-test-runner.mjs';
@@ -9,6 +9,8 @@ await build({ entryPoints: [resolve('scripts/test-assessment-upload-tabs.tsx')],
   outfile: join(dir, 'test.js'), jsx: 'automatic', define: { 'import.meta.env': '{}' },
   loader: { '.svg': 'dataurl', '.png': 'dataurl', '.ttf': 'dataurl' },
   plugins: [{ name: 'fixture-assets', setup(b) {
+    b.onLoad({filter: /[\\/]supabase\.ts$/}, () => ({contents: readFileSync('scripts/content-database-fixture.js','utf8'), loader:'js'}));
+    b.onLoad({filter: /[\\/]files\.ts$/}, args => ({contents: readFileSync(args.path,'utf8').replace(/if \(supabase\) \{\s+const path/, 'if (supabase) return {...meta, path: "fixture/cloud/"+file.name};\n  if (supabase) {\n    const path'), loader:'ts'}));
     b.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: 'test-url' }));
     b.onLoad({ filter: /.*/, namespace: 'test-url' }, () => ({ contents: 'export default "unused-worker";', loader: 'js' }));
     b.onResolve({ filter: /^\// }, args => ({ path: resolve('public', args.path.slice(1)) }));

@@ -37,8 +37,7 @@ export async function saveBuiltUnit(us: string, next: BuiltUnitVersion): Promise
     // A full local cache must not turn a successful shared save into an error.
     await persistUnitPack(key,value).catch(()=>{});
   } else {
-    try { await persistUnitPack(key,value); }
-    catch { throw new Error("The unit could not be saved on this device. Browser storage is unavailable or full. Your previous unit is unchanged."); }
+    throw new Error("A database connection is required to save course content. Connect and sign in, then retry publishing.");
   }
   rememberUnitPack(key,value);
   // Remove only this migrated copy; never clear other app data or queue a cloud deletion.
@@ -63,7 +62,7 @@ export async function deleteBuiltUnitVersion(us: string, revision: string): Prom
     if (error) throw new Error(`The saved version could not be deleted: ${error.message}`);
     await persistUnitPack(key, value).catch(() => {});
   } else {
-    await persistUnitPack(key, value);
+    throw new Error("A database connection is required to change saved course content.");
   }
   rememberUnitPack(key, value);
 }
@@ -99,7 +98,7 @@ export async function deleteBuiltUnit(us: string): Promise<void> {
     if (error) throw new Error(`The unit could not be deleted from the shared course: ${error.message}`);
     await persistUnitPack(backupKey,backupValue).catch(()=>{});
   } else {
-    await persistUnitPack(backupKey,backupValue);
+    throw new Error("A database connection is required to delete course content and save its backup.");
   }
   forgetUnitPack(key);
   // Delete from localStorage
@@ -119,7 +118,5 @@ export async function restoreDeletedBuiltUnit(us:string):Promise<void>{
     const {error}=await supabase.from("shared_state").delete().eq("tenant_id",TENANT_ID).eq("key",backupKey);
     if(error)throw new Error(`The build was restored, but its backup marker could not be cleared: ${error.message}`);
   }
-  const database=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("itss-unit-packs",1);request.onerror=()=>reject(request.error);request.onsuccess=()=>resolve(request.result);});
-  await new Promise<void>((resolve,reject)=>{const tx=database.transaction("packs","readwrite");tx.objectStore("packs").delete(backupKey);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
   forgetUnitPack(backupKey);
 }

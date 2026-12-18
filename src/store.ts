@@ -15,7 +15,7 @@ import { TENANT, TENANT_ID } from "./lib/tenant";
 import { tenantFilePrefix } from "./lib/files";
 import { lessonFigureFolder, matchFigureFile, safeFigureId, type StoredFigureFile } from "./lib/lessonFigureRecovery";
 import { cachedLessonEdits, flushLessonEdits, loadLessonEdits, queueLessonEdits, receiveLessonEdits, subscribeLessonEdits, watchLessonEdits } from "./lib/lessonEditStore";
-import { flushUnitPack, loadUnitPack, unitPackSnapshot, persistUnitPack, rememberUnitPack } from "./lib/unitStorage";
+import { flushUnitPack, loadUnitPack, unitPackSnapshot, rememberUnitPack } from "./lib/unitStorage";
 import { SAVED_SIGNATURE_REFERENCE } from "./lib/signature";
 import { parseProgressSnapshot } from "./lib/progressEvidence";
 import { hasFormativeEvidence, savedWorkbookAnswers } from "./lib/academicEvidence";
@@ -889,11 +889,17 @@ export function useUnitTabLayout(us: string) {
       await loadUnitPack(key);
       const next = updater(decodeTabLayout(unitPackSnapshot(key)));
       const encoded = JSON.stringify(next);
-      // Commit before publishing the UI change. Tab creation must work even
-      // when legacy PDFs/signatures have exhausted localStorage's small quota.
-      await persistUnitPack(key, encoded);
+      // Report success only after the shared database accepts the change.
+      // Browser storage availability must not determine whether a tab can save.
+      if (supabase) {
+        const { error } = await supabase.from("shared_state").upsert({
+          tenant_id: TENANT_ID, key, value: encoded, updated_at: new Date().toISOString(),
+        }, { onConflict: "tenant_id,key" });
+        if (error) throw new Error(`Tab changes could not be saved to the database: ${error.message}`);
+      } else {
+        throw new Error("A database connection is required to save tabs. Connect and sign in, then retry.");
+      }
       rememberUnitPack(key, encoded);
-      void flushValue(key, encoded, cloudEnabled).catch(error => console.warn("Tab changes saved on this device; cloud sync is pending:", error));
       return next;
     })();
     tabLayoutWrites.set(key, saving);

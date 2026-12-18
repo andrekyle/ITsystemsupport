@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { runBrowserTest } from "./browser-test-runner.mjs";
@@ -8,6 +8,7 @@ const dir = mkdtempSync(join(tmpdir(), "unit-tab-labels-"));
 await build({entryPoints: [resolve("scripts/test-unit-tab-labels-browser.tsx")], bundle: true,
   outfile: join(dir, "test.js"), jsx: "automatic", loader: {".svg": "dataurl", ".png": "dataurl", ".ttf": "dataurl"},
   define: {"import.meta.env": "{}"}, plugins: [{name: "fixture-assets", setup(b) {
+    b.onLoad({filter: /[\\/]supabase\.ts$/}, () => ({contents: readFileSync('scripts/content-database-fixture.js','utf8'), loader:'js'}));
     b.onResolve({filter: /\?url$/}, args => ({path: args.path, namespace: "test-url"}));
     b.onLoad({filter: /.*/, namespace: "test-url"}, () => ({contents: 'export default "unused-test-worker";', loader: "js"}));
     b.onResolve({filter: /^\//}, args => ({path: resolve("public", args.path.slice(1))}));

@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { UnitPage } from '../src/pages/Course';
-import { rememberUnitPack, storedUnitPacks } from '../src/lib/unitStorage';
+import { rememberUnitPack } from '../src/lib/unitStorage';
 import { assessmentGuideLabel } from '../src/lib/assessmentGuideLabel';
 import { readBuiltUnit } from '../src/lib/builtUnits';
 import '../src/styles.css';
@@ -120,8 +120,8 @@ async function test() {
   assert(!deleted.content.workbook && !deleted.content.learnerWorkbook && !deleted.files.sourceDocuments?.learnerWorkbook, 'Deletion removes both assessment representations and the active source reference');
   assert(deleted.content.studyNotes?.[0].text === 'Retain this change' && deleted.files.material?.name === 'Keep presentation.pdf', 'Deleting preserves other unit content and files');
   assert(deleted.history?.some(version => version.content.workbook), 'Previous assessment remains restorable in version history');
-  const durable = (await storedUnitPacks()).find(([key]) => key === 'itss.unitbuilder.114074.shared');
-  assert(durable && JSON.parse(durable[1]).content.assessmentInstrumentDeleted, 'Deletion persists in IndexedDB');
+  const durable = [...state.contentDatabaseRows.values()].find((row:any) => row.key === 'itss.unitbuilder.114074.shared') as any;
+  assert(durable && JSON.parse(durable.value).content.assessmentInstrumentDeleted, 'Deletion persists in the shared database');
   assert(!document.querySelector('.lw-document'), 'Deleted uploaded instrument does not reveal the bundled one');
   const replacementInput = document.querySelector<HTMLInputElement>('[aria-label="Upload Assessment Instrument PDF"]')!;
   const replacement = new DataTransfer(); replacement.items.add(new File(['%PDF-fixture'], 'replacement.pdf', { type: 'application/pdf' }));
@@ -148,7 +148,7 @@ async function test() {
   assert(!document.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Learners cannot replace assessment content');
   assert(![...document.querySelectorAll('button')].some(item => item.textContent?.includes('Delete Assessment Instrument')), 'Learners cannot delete assessment content');
   learnerRoot.unmount();
-  localStorage.setItem('itss.unittablayout.114074.shared', JSON.stringify({hidden:[],custom:[{id:'custom-summative',title:'Summative Assessment',text:''}]}));
+  rememberUnitPack('itss.unittablayout.114074.shared', JSON.stringify({hidden:[],custom:[{id:'custom-summative',title:'Summative Assessment',text:''}]}));
   localStorage.setItem('itss.unittab.us', '114074'); localStorage.setItem('itss.unittab', 'custom-summative');
   const mainAssessmentBefore = JSON.stringify(readBuiltUnit('114074')!.content.workbook);
   const mainSourceBefore = readBuiltUnit('114074')!.files.sourceDocuments?.learnerWorkbook?.name;

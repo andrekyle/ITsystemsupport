@@ -1,5 +1,6 @@
-/** Large generated packs belong in IndexedDB, not the small localStorage quota. */
+/** Published cloud content lives in the database; learner/offline state uses IndexedDB. */
 import { TENANT_ID } from "./tenant";
+import { supabase } from "./supabase";
 
 const recoveryPrefix = "itssDevice.courseRecovery.";
 const recoveryKey = () => `${recoveryPrefix}${TENANT_ID}.${Date.now()}.${crypto.randomUUID()}`;
@@ -12,12 +13,14 @@ export const isUnitPackKey = (key:string) => /^itss\.unitbuilder\.(?:custom-[^.]
 export const isProgressKey = (key: string) => /^itss\.progress\.(?:custom-[^.]+\.)?[^.]+$/.test(key);
 /** Large shared records that must bypass quota-limited localStorage. */
 export const isLargeStateKey = (key:string) => isUnitPackKey(key) || /^itss\.(?:workbookmemo|unittablayout)\..+\.shared$/.test(key) || /^itss\.progress\..+$/.test(key);
+/** Published course content is database-owned; the open page keeps only a memory copy. */
+const databaseContent = (key: string) => !!supabase && (isUnitPackKey(key) || /^itss\.(?:workbookmemo|unittablayout)\..+\.shared$/.test(key));
 /** Free legacy quota before sign-in. Never remove a value until its copy commits. */
 export async function migrateLegacyLargeState(): Promise<void> {
   const keys: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && isLargeStateKey(key)) keys.push(key);
+    if (key && isLargeStateKey(key) && !databaseContent(key)) keys.push(key);
   }
   for (const key of keys) {
     const value = localStorage.getItem(key);
@@ -39,6 +42,8 @@ function db() {
 function notify(){ window.dispatchEvent(new Event("unit-built")); }
 export function rememberUnitPack(key:string,value:string){cache.set(key,value);notify();}
 export async function persistUnitPack(key:string,value:string, preservePrevious = false){
+  // Database callers commit first. Never make a second persistent browser copy.
+  if (databaseContent(key)) return;
   const legacyAtStart = localStorage.getItem(key);
   const database=await db();
   await new Promise<void>((resolve,reject)=>{
@@ -81,17 +86,25 @@ export async function loadUnitPack(key:string):Promise<void> {
   const existing=loads.get(key);
   if(existing)return existing;
   const started=generation;
-  const loading=db().then(database=>new Promise<void>((resolve,reject)=>{
+  const loading=(databaseContent(key) ? (async () => {
+    const { data, error } = await supabase!.from("shared_state").select("value")
+      .eq("tenant_id", TENANT_ID).eq("key", key).maybeSingle();
+    if (error) throw new Error(`Could not load saved course content: ${error.message}`);
+    if (started === generation && !cache.has(key)) {
+      cache.set(key, data?.value ?? null);
+      notify();
+    }
+  })() : db().then(database=>new Promise<void>((resolve,reject)=>{
     const request=database.transaction("packs").objectStore("packs").get(key);
     request.onsuccess=()=>{if(started===generation&&typeof request.result==="string"&&!cache.has(key))rememberUnitPack(key,request.result);resolve();};
     request.onerror=()=>reject(request.error);
-  })).finally(()=>{if(loads.get(key)===loading)loads.delete(key);});
+  }))).finally(()=>{if(loads.get(key)===loading)loads.delete(key);});
   loads.set(key,loading);
   return loading;
 }
 export function unitPackSnapshot(key:string):string|null {
   if(cache.has(key))return cache.get(key)!;
-  const legacy=localStorage.getItem(key);
+  const legacy=databaseContent(key) ? null : localStorage.getItem(key);
   if(legacy) {
     rememberUnitPack(key,legacy);
     void persistUnitPack(key,legacy).catch(()=>{});
@@ -113,6 +126,7 @@ export function receiveUnitPack(key:string,value:string, preservePrevious = fals
 export function forgetUnitPack(key:string){
   cache.set(key,null);
   try { Storage.prototype.removeItem.call(localStorage,key); } catch { /* optional cleanup */ }
+  if (databaseContent(key)) { notify(); return; }
   void db().then(database=>new Promise<void>((resolve,reject)=>{
     const tx=database.transaction("packs","readwrite");
     const store = tx.objectStore("packs");

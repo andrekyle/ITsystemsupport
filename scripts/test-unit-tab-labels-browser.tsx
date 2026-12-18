@@ -2,6 +2,8 @@ import { createRoot } from "react-dom/client";
 import { UnitPage } from "../src/pages/Course";
 import "../src/styles.css";
 import { readBuiltUnit } from "../src/lib/builtUnits";
+import { clearUnitPacks, loadUnitPack, unitPackSnapshot } from "../src/lib/unitStorage";
+import { builtUnitKey } from "../src/lib/builtUnits";
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 70));
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
@@ -135,17 +137,29 @@ async function test() {
   const retryName = document.querySelector<HTMLInputElement>('[aria-label="New tab name"]')!;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(retryName,'Retry assessment');
   retryName.dispatchEvent(new Event('input',{bubbles:true}));await tick();
-  const originalTransaction=IDBDatabase.prototype.transaction;
-  IDBDatabase.prototype.transaction=function(...args:Parameters<IDBDatabase['transaction']>){
-    if(args[1]==='readwrite')throw new DOMException('Storage unavailable','UnknownError');
-    return originalTransaction.apply(this,args);
-  } as IDBDatabase['transaction'];
+  (globalThis as any).contentDatabaseError='Database unavailable';
   try {
     await click('Create tab');
-    assert(document.querySelector('[role="alert"]')?.textContent?.includes('Storage unavailable'),'Save errors are visible instead of failing silently');
+    assert(document.querySelector('[role="alert"]')?.textContent?.includes('Database unavailable'),'Database errors are visible instead of failing silently');
     assert(document.querySelector<HTMLInputElement>('[aria-label="New tab name"]')?.value==='Retry assessment','A failed save keeps the entered tab name');
-  } finally { IDBDatabase.prototype.transaction=originalTransaction; }
+  } finally { (globalThis as any).contentDatabaseError=null; }
   await click('Create tab');assert(tab('Retry assessment'),'The same form can retry successfully');
+  const databaseRows = [...(globalThis as any).contentDatabaseRows.values()] as {key:string;value:string}[];
+  const layout = databaseRows.find(row=>row.key.includes('unittablayout.114059.'));
+  assert(layout && JSON.parse(layout.value).custom.some((item:any)=>item.title==='Retry assessment'),'Created tabs are committed to the shared database');
+  assert(databaseRows.some(row=>row.key===builtUnitKey('114059') && row.value.includes('resources.pdf')),'Uploaded PDF content is committed to the shared database');
+  root.render(<div/>); await tick();
+  clearUnitPacks();
+  const originalOpen=IDBFactory.prototype.open;
+  IDBFactory.prototype.open=function(){throw new Error('Browser database disabled');};
+  try {
+    await loadUnitPack(layout!.key);
+    await loadUnitPack(builtUnitKey('114059'));
+    assert(unitPackSnapshot(layout!.key)===layout!.value,'Tabs reload from the server without browser persistence');
+    assert(readBuiltUnit('114059')?.content.editableDocuments?.[0].sourceName==='resources.pdf','Published PDF reloads from the server without browser persistence');
+    await render('114059','Admin');
+    assert(tab('Retry assessment'),'Database-backed tabs survive clearing browser content');
+  } finally { IDBFactory.prototype.open=originalOpen; }
   (globalThis as any).remountTabFixture=async()=>{root.render(<div/>);await tick();await render('114059','Admin');};
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: Admin and Super User rename; add, remove, restore, content persistence and unit isolation; other roles cannot edit or manage tabs";
