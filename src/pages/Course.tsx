@@ -6786,8 +6786,8 @@ function UnitPageContent({
         return <section className={assessmentTab ? "unit-custom-assessment-tab" : "card"} key={item.id} hidden={item.id !== tab} style={item.id !== tab ? { display: "none" } : undefined}>
         {!assessmentTab && <h2>{tabLabels[item.id] || item.title}</h2>}
         {isSuperUser && <CustomTabPdfUpload unit={u} tabId={item.id} title={tabLabels[item.id] || item.title} content={content} />}
-        {(!assessmentTab || item.text.trim()) && <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
-          placeholder="Add tab content" editable={isAdminRole(profile.role) && !phone}
+        {!!item.text.trim() && <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
+          editable={isAdminRole(profile.role) && !phone}
           onSave={text => {
             if (!isAdminRole(profile.role)) return;
             updateTabLayout(fresh => ({ ...fresh, custom: fresh.custom.map(entry => entry.id === item.id ? { ...entry, text } : entry) }));

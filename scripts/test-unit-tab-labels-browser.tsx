@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { UnitPage } from "../src/pages/Course";
 import "../src/styles.css";
 import { readBuiltUnit } from "../src/lib/builtUnits";
-import { clearUnitPacks, loadUnitPack, unitPackSnapshot } from "../src/lib/unitStorage";
+import { clearUnitPacks, loadUnitPack, unitPackSnapshot, rememberUnitPack } from "../src/lib/unitStorage";
 import { builtUnitKey } from "../src/lib/builtUnits";
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 70));
@@ -65,6 +65,11 @@ async function test() {
   await click("Create tab");
   assert(tab("Resources").getAttribute("aria-selected") === "true", "New tab opens");
   assert(!document.querySelector('.unit-tab-manager-panel'), "Creating a tab closes Manage tabs");
+  // Existing tab text remains editable; new PDF tabs have no empty text editor.
+  const layoutKey='itss.unittablayout.114059.shared';
+  const savedLayout=JSON.parse(unitPackSnapshot(layoutKey)!);
+  savedLayout.custom.find((item:any)=>item.title==='Resources').text='Existing tab text';
+  rememberUnitPack(layoutKey,JSON.stringify(savedLayout)); await tick();
   const body = document.querySelector<HTMLElement>(".unit-custom-tab-content")!;
   body.innerText = "Shared resources for this unit";
   body.dispatchEvent(new FocusEvent("focusout", {bubbles: true})); await tick();
