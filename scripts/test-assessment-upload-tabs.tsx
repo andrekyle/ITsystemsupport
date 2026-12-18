@@ -164,6 +164,15 @@ async function test() {
   renderSummative('Admin'); await tick(); await tick();
   const summativeInput = document.querySelector<HTMLInputElement>('[aria-label="Upload Summative Assessment PDF"]');
   assert(summativeInput, 'Summative tab uses the assessment instrument generator');
+  const summativeUpload = document.querySelector<HTMLElement>('.custom-tab-assessment-upload')!;
+  assert(summativeUpload.classList.contains('unit-workbook-publish'), 'Summative uses the same upload panel styling as Assessment Instrument');
+  assert(!summativeUpload.closest('.unit-custom-assessment-tab')?.classList.contains('card'), 'Summative is not wrapped in an extra generic card');
+  assert(!document.querySelector('.unit-custom-assessment-tab .unit-custom-tab-content'), 'Summative does not show the generic Add tab content editor');
+  assert(summativeUpload.querySelector('h2')?.textContent==='Create Summative Assessment', 'Summative uses the same Create/Replace heading behavior');
+  const mainUpload = document.querySelector<HTMLElement>('.unit-workbook-publish:not(.custom-tab-assessment-upload)')!;
+  for (const property of ['padding','borderWidth','borderRadius','boxShadow','backgroundColor','fontFamily','fontSize'] as const) {
+    assert(getComputedStyle(summativeUpload)[property]===getComputedStyle(mainUpload)[property], `Summative panel matches Assessment Instrument: ${property}`);
+  }
   const summativeTransfer = new DataTransfer(); summativeTransfer.items.add(new File(['%PDF-fixture'],'summative.pdf',{type:'application/pdf'}));
   state.finishConversion = undefined; finishAi = undefined;
   summativeInput.files = summativeTransfer.files; summativeInput.dispatchEvent(new Event('change',{bubbles:true}));
@@ -178,6 +187,7 @@ async function test() {
   await waitFor(()=>!!document.querySelector('.assessment-section-heading'));
   const summative = readBuiltUnit('114074')!.content.editableDocuments!.find(item=>item.id==='custom-summative')!;
   assert(summative.workbook!.outcomes[0].assessmentSection==='summative', 'Summative content retains its assessment section');
+  assert(summativeUpload.querySelector('h2')?.textContent==='Replace Summative Assessment', 'Published summative assessments use the replacement heading');
   assert(summative.sourceFile?.name==='summative.pdf', 'Original summative PDF is archived with its tab');
   assert(JSON.stringify(readBuiltUnit('114074')!.content.workbook)===mainAssessmentBefore, 'Publishing summative content preserves the main assessment');
   assert(readBuiltUnit('114074')!.files.sourceDocuments?.learnerWorkbook?.name===mainSourceBefore, 'Publishing preserves the main assessment PDF');

@@ -831,7 +831,7 @@ export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandar
     setPendingWorkbook(undefined);setError("");setMessage("");setProgress(0);
     try{
       setBusy("Reading the Assessment Instrument PDF...");
-      const document=prepared??await importAssessmentGuidePdf(file,targetTab?.title??unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);});
+      const document=prepared??await importAssessmentGuidePdf(file,targetTab?.title??unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);},unit.us);
       setPendingDocument(document);setPendingFile(file);setProgress(null);
       setBusy("AI is extracting workbook outcomes, activities and marks...");
       const token=(await supabase?.auth.getSession())?.data.session?.access_token;

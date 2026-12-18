@@ -45,9 +45,10 @@ import { videoEngagementKey, videoQuizId } from "../lib/videoLearning";
 import { fiveResearchSelfAssessment } from "../lib/selfAssessment114076";
 import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHtml, hydrateSlideImages, normalizeSlideDocument, inlineFigureReferences } from "../lib/slideRichText";
 import { SlideViewer } from "../components/SlideViewer";
-import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, LearnerWorkbookUpload, effectiveBuiltContent } from "../components/UnitBuilder";
+import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, effectiveBuiltContent } from "../components/UnitBuilder";
 import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
-import { CustomTabPdfUpload } from "../components/CustomTabPdfUpload";
+import { CustomTabPdfUpload, isCustomAssessmentTab } from "../components/CustomTabPdfUpload";
+import { AssessmentUploadPanel } from "../components/AssessmentUploadPanel";
 import { lessonEditsAfterInsert, lessonEditsAfterSplit } from "../lib/lessonSectionEdits";
 import { InlineText, InlineIconBtn } from "../components/InlineText";
 import { ActivityQuestionEditor } from "../components/ActivityQuestionEditor";
@@ -4147,12 +4148,8 @@ function UnitPageContent({
         <LearnerGuideUpload key={unitId} unit={u} content={content} />
       </section>}
 
-      {isSuperUser && !inlineUnit && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
-        <div className="assessment-upload-heading">
-          <h2>{missingTabContent.workbook ? "Create Assessment Instrument" : "Replace Assessment Instrument"}</h2>
-        </div>
-        <LearnerWorkbookUpload key={unitId} unit={u} content={content} />
-      </section>}
+      {isSuperUser && !inlineUnit && <AssessmentUploadPanel key={unitId} unit={u} content={content}
+        hasAssessment={!missingTabContent.workbook} hidden={tab !== "workbook"} />}
 
       {tab === "overview" && (
         <section className="unit-activity-checklist">
@@ -6784,15 +6781,17 @@ function UnitPageContent({
       })()}
 
       {content?.customTabs?.filter(item => item.id === tab).map(item => <section className="card" key={item.id}><h2>{unitText(item.title, (d, v) => { d.customTabs!.find(t => t.id === item.id)!.title = v; })}</h2><div style={{ whiteSpace: "pre-wrap" }}>{unitText(item.text, (d, v) => { d.customTabs!.find(t => t.id === item.id)!.text = v; })}</div></section>)}
-      {tabLayout.custom.map(item => <section className="card" key={item.id} hidden={item.id !== tab} style={item.id !== tab ? { display: "none" } : undefined}>
-        <h2>{tabLabels[item.id] || item.title}</h2>
+      {tabLayout.custom.map(item => {
+        const assessmentTab = isCustomAssessmentTab(tabLabels[item.id] || item.title, !!content.editableDocuments?.find(document => document.id === item.id)?.workbook);
+        return <section className={assessmentTab ? "unit-custom-assessment-tab" : "card"} key={item.id} hidden={item.id !== tab} style={item.id !== tab ? { display: "none" } : undefined}>
+        {!assessmentTab && <h2>{tabLabels[item.id] || item.title}</h2>}
         {isSuperUser && <CustomTabPdfUpload unit={u} tabId={item.id} title={tabLabels[item.id] || item.title} content={content} />}
-        <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
+        {(!assessmentTab || item.text.trim()) && <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
           placeholder="Add tab content" editable={isAdminRole(profile.role) && !phone}
           onSave={text => {
             if (!isAdminRole(profile.role)) return;
             updateTabLayout(fresh => ({ ...fresh, custom: fresh.custom.map(entry => entry.id === item.id ? { ...entry, text } : entry) }));
-          }} />
+          }} />}
         {content.editableDocuments?.filter(document => document.id === item.id).map(document => document.workbook ? <TemplateLearnerWorkbook key={document.id}
           workbook={document.workbook} unit={u} profile={profile} memoItems={workbookMemo.items}
           values={Object.fromEntries(Object.entries(progress.units[u.us]?.logbook ?? {}).filter(([key]) => key.startsWith(`editable-document.${document.id}.`)).map(([key, value]) => [key.slice(`editable-document.${document.id}.`.length), value]))}
@@ -6801,7 +6800,7 @@ function UnitPageContent({
           document={document.document} unitId={u.us} storagePrefix={`editable-document.${document.id}.`} profile={profile}
           values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)}
           onSave={() => flushProgress(profile.id)} />)}
-      </section>)}
+      </section>})}
       {tab === "practical" && practicalTask && <PracticalTask document={practicalTask} unitId={u.us} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {tab === "workbook" && originalAssessment8968 && <Assessment8968 key={`${COURSE_META.saqaId}-${unitId}`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "114074" && !workbookDocument && <Workbook114074 profile={profile} memoItems={effectiveWorkbookMemo.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}

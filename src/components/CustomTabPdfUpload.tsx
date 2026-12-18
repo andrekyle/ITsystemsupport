@@ -4,7 +4,9 @@ import type { UnitContent, UnitStandard } from "../types";
 import { readBuiltUnit } from "../lib/builtUnits";
 import { saveBuiltUnit } from "../lib/useBuiltUnit";
 import { importUnitPdf } from "../lib/unitPdfImport";
-import { LearnerWorkbookUpload } from "./UnitBuilder";
+import { AssessmentUploadPanel } from "./AssessmentUploadPanel";
+
+export const isCustomAssessmentTab = (title: string, hasWorkbook = false) => /\bsummative\b/i.test(title) || hasWorkbook;
 
 export function CustomTabPdfUpload({ unit, tabId, title, content }: {
   unit: UnitStandard; tabId: string; title: string; content: UnitContent;
@@ -43,9 +45,8 @@ export function CustomTabPdfUpload({ unit, tabId, title, content }: {
       setError(reason instanceof Error ? reason.message : "The PDF could not be added. Try again.");
     } finally { setBusy(""); }
   }
-  if (/\bsummative\b/i.test(title) || existing?.workbook) return <div className="custom-tab-assessment-upload no-print">
-    <LearnerWorkbookUpload unit={unit} content={content} targetTab={{id: tabId, title}} />
-  </div>;
+  if (isCustomAssessmentTab(title, !!existing?.workbook)) return <AssessmentUploadPanel
+    unit={unit} content={content} hasAssessment={!!existing} targetTab={{id: tabId, title}} />;
   return <div className="custom-tab-pdf-upload no-print" aria-busy={!!busy}>
     <label className="unit-import-button"><Icon name="upload" size={16} />
       <span>{existing ? "Replace tab PDF" : "Upload tab PDF"}</span>

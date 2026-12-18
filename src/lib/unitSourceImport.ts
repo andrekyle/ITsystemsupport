@@ -138,7 +138,8 @@ function officeDocumentText(doc: XMLDocument, presentation: boolean, listPrefix:
   return blocks.join("\n\n");
 }
 
-export async function importUnitSource(file: File, onProgress?: (done: number, total: number) => void): Promise<string> {
+export async function importUnitSource(file: File, onProgress?: (done: number, total: number) => void,
+  options?: {readImagePage?: (page: import("pdfjs-dist").PDFPageProxy, pageNumber: number) => Promise<string>}): Promise<string> {
   if (file.size > 20 * 1024 * 1024) throw new Error("Choose a source document under 20 MB.");
   const extension = file.name.split(".").pop()?.toLowerCase();
   let text = "";
@@ -150,6 +151,7 @@ export async function importUnitSource(file: File, onProgress?: (done: number, t
     const task = pdfjs.getDocument({ data: await file.arrayBuffer() });
     try {
       const doc = await task.promise;
+      if (options?.readImagePage && doc.numPages > 250) throw new Error("Choose an assessment PDF with no more than 250 pages.");
       onProgress?.(0, doc.numPages);
       for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);
@@ -168,6 +170,7 @@ export async function importUnitSource(file: File, onProgress?: (done: number, t
           pageText += item.str + (item.hasEOL ? "\n" : "");
           previous = { x, y, width: item.width, height: item.height, eol: item.hasEOL };
         }
+        if (!pageText.trim() && options?.readImagePage) pageText = await options.readImagePage(page, n);
         if (!pageText.trim()) throw new Error(`Page ${n} has no readable text. Run OCR or upload a text-based document so no page is lost.`);
         text += (n > 1 ? "\n\f\n" : "") + pageText.trim();
         if (text.length > MAX_SOURCE_LENGTH) throw new Error("The source exceeds 120,000 characters. Split the document.");

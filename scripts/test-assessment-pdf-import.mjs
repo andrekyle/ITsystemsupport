@@ -5,11 +5,17 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { runBrowserTest } from './browser-test-runner.mjs';
+import sharp from 'sharp';
 
 const dir = mkdtempSync(join(tmpdir(), 'assessment-pdf-import-'));
 const pdf = await PDFDocument.create();
 const font = await pdf.embedFont(StandardFonts.Helvetica);
-for (const text of ['ASSESSMENT INSTRUMENT\nUNIT STANDARD 114046\nTask 1: Identify physical components of LAN.', 'Specific outcome 2\nTask 1: Explain network access control.\nFINAL PAGE TASK']) {
+for (const [index,text] of ['ASSESSMENT INSTRUMENT\nUNIT STANDARD 114046\nTask 1: Identify physical components of LAN.', 'Specific outcome 2\nTask 1: Explain network access control.\nFINAL PAGE TASK'].entries()) {
+  if(index===1){
+    pdf.addPage();
+    const scan=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="white"/><text x="40" y="80" font-size="20">Question 2: Explain network standards. (5 marks)</text></svg>')).png().toBuffer();
+    const image=await pdf.embedPng(scan);pdf.addPage([600,800]).drawImage(image,{x:0,y:0,width:600,height:800});
+  }
   pdf.addPage().drawText(text, { x: 40, y: 700, font, size: 14 });
 }
 const encoded = Buffer.from(await pdf.save()).toString('base64');
@@ -22,12 +28,23 @@ const assert=(ok,message)=>{if(!ok)throw Error(message)};
  const file = new File([Uint8Array.from(atob(${JSON.stringify(encoded)}),c=>c.charCodeAt(0))], 'assessment.pdf', {type:'application/pdf'});
  const progress=[];
  const originalFetch=fetch;
- window.fetch=(input,init)=>{assert(!String(input).includes('/api/'),'Reading a PDF must not run AI layout conversion');return originalFetch(input,init)};
+ let ocrCalls=0;
+ window.fetch=(input,init)=>{
+   if(String(input)==='/api/read-assessment-page'){
+     ocrCalls++;const body=JSON.parse(init.body);
+     assert(body.pageNumber===3&&body.image.startsWith('data:image/jpeg;base64,'),'Only the scanned page is sent for transcription');
+     return Promise.resolve(Response.json({text:'Question 2: Explain network standards. (5 marks)',blank:false}));
+   }
+   assert(!String(input).includes('/api/'),'No AI layout conversion is needed');return originalFetch(input,init)
+ };
  const imported=await importAssessmentGuidePdf(file,'Network assessment',(done,total)=>progress.push([done,total]));
- assert(imported.sourcePageCount===2,'Every PDF page is read');
+ assert(imported.sourcePageCount===4,'Every PDF page, including blank and scanned pages, is read');
+ assert(imported.sourceText.includes('[Blank source page 2]'),'A blank page preserves its source position without blocking import');
+ assert(imported.sourceText.includes('Question 2: Explain network standards. (5 marks)'),'Scanned questions and marks are preserved');
+ assert(ocrCalls===1,'Blank and text-based pages do not request OCR');
  assert(imported.sourceText.includes('Identify physical components of LAN.'),'Original questions are preserved');
  assert(imported.sourceText.endsWith('FINAL PAGE TASK'),'The final source page is retained');
- assert(JSON.stringify(progress)===JSON.stringify([[0,2],[1,2],[2,2]]),'Page progress reports real page counts');
+ assert(JSON.stringify(progress)===JSON.stringify([[0,4],[1,4],[2,4],[3,4],[4,4]]),'Page progress reports real page counts');
  assert(!imported.replica,'Structured assessment does not require uploaded image replicas');
  validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],learnerWorkbook:imported},false);
  let rejected=false;try{await importAssessmentGuidePdf(new File(['x'],'wrong.txt',{type:'text/plain'}),'Invalid')}catch{rejected=true}
