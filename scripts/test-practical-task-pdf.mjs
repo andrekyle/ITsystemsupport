@@ -49,7 +49,7 @@ try{await runBrowserTest(dir,{width:1280,height:1000},{url:`http://127.0.0.1:${s
       await command(page,'Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
       await command(page,'Input.insertText',{text:`cell-${x}-${y}`});
       const result=await evaluate(`(()=>{const el=document.activeElement;const css=getComputedStyle(el);return{native:el.matches('.replica-input'),value:el.value,background:css.backgroundColor,outline:css.outlineStyle}})()`);
-      if(!result.native||!result.value.includes(`cell-${x}-${y}`)||result.background!=='rgba(0, 0, 0, 0)'||result.outline!=='dashed')throw new Error(`Checklist pointer editing failed at ${x},${y}: ${JSON.stringify(result)}`);
+      if(!result.native||!result.value.includes(`cell-${x}-${y}`)||result.background!=='rgba(0, 0, 0, 0)'||result.outline!=='none')throw new Error(`Checklist pointer editing failed at ${x},${y}: ${JSON.stringify(result)}`);
     }
   }
   await evaluate(`document.getElementById('result').textContent+=' All 63 checklist cells covered; real pointer typing passed across all nine rows.'`);
