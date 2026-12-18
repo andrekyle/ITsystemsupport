@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { UnitPage } from "../src/pages/Course";
 import "../src/styles.css";
+import { readBuiltUnit } from "../src/lib/builtUnits";
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 70));
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
@@ -51,15 +52,39 @@ async function test() {
   assert(!document.querySelector(".unit-tab-manager-panel"), "App dropdown starts closed");
   await click("Manage tabs");
   assert(document.querySelector('.unit-tab-manager-toggle[aria-expanded="true"]'), "App dropdown opens accessibly");
+  await click("Close");
+  assert(!document.querySelector('.unit-tab-manager-panel'), "Close dismisses Manage tabs");
+  assert(document.activeElement?.classList.contains('unit-tab-manager-toggle'), "Close restores focus to Manage tabs");
+  await click("Manage tabs");
   await click("Add tab");
   const name = document.querySelector<HTMLInputElement>('[aria-label="New tab name"]')!;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Resources");
   name.dispatchEvent(new Event("input", {bubbles: true})); await tick();
   await click("Create tab");
   assert(tab("Resources").getAttribute("aria-selected") === "true", "New tab opens");
+  assert(!document.querySelector('.unit-tab-manager-panel'), "Creating a tab closes Manage tabs");
   const body = document.querySelector<HTMLElement>(".unit-custom-tab-content")!;
   body.innerText = "Shared resources for this unit";
   body.dispatchEvent(new FocusEvent("focusout", {bubbles: true})); await tick();
+  const pdfInput = document.querySelector<HTMLInputElement>('[aria-label="Upload PDF for Resources"]');
+  assert(pdfInput, "New tab offers a PDF upload");
+  const transfer = new DataTransfer(); transfer.items.add(new File(['%PDF-fixture'], 'resources.pdf', {type:'application/pdf'}));
+  pdfInput.files = transfer.files; pdfInput.dispatchEvent(new Event('change', {bubbles:true})); await tick();
+  assert(pdfInput.disabled, "PDF input is disabled while converting");
+  tab('Classwork').click(); await tick();
+  assert(pdfInput.isConnected, "Conversion remains mounted when switching tabs");
+  (globalThis as any).finishTabPdf();
+  for (let i = 0; i < 100 && !readBuiltUnit('114059')?.content.editableDocuments?.length; i++) await tick();
+  await click('Resources');
+  assert(document.body.textContent?.includes('Network resource material from the PDF'), "Uploaded PDF content renders in the selected custom tab");
+  assert(document.querySelectorAll('[role="tab"]').length === new Set([...document.querySelectorAll('[role="tab"]')].map(item => item.textContent)).size, "Upload does not create a duplicate tab");
+  assert(document.querySelector('.custom-tab-pdf-upload')?.textContent?.includes('resources.pdf'), "Current PDF filename is shown");
+  const failed = new DataTransfer(); failed.items.add(new File(['%PDF-fixture'], 'broken.pdf', {type:'application/pdf'}));
+  pdfInput.files = failed.files; pdfInput.dispatchEvent(new Event('change', {bubbles:true})); await tick();
+  (globalThis as any).finishTabPdf(); await tick();
+  assert(document.querySelector('.custom-tab-pdf-upload [role="alert"]'), "Conversion errors are reported");
+  assert(readBuiltUnit('114059')?.content.editableDocuments?.[0].sourceName === 'resources.pdf', "Failed replacement preserves published content");
+  await click('Manage tabs');
   await click("Remove current tab");
   assert(!Array.from(document.querySelectorAll('[role="tab"]')).some(el => el.textContent === "Resources"), "Removed tab disappears");
   assert(document.querySelector('[role="tab"][aria-selected="true"]'), "Removal selects a remaining tab");
@@ -68,6 +93,8 @@ async function test() {
   root.render(<div />); await tick(); await render("114059", "Learner");
   await click("Resources");
   assert(document.querySelector(".unit-custom-tab-content")?.textContent === "Shared resources for this unit", "Learners see saved custom content");
+  assert(document.body.textContent?.includes('Network resource material from the PDF'), "Learners see saved PDF content after remount");
+  assert(!document.querySelector('.custom-tab-pdf-upload'), "Learners cannot replace tab PDFs");
   assert(!document.querySelector(".unit-tab-manager"), "Learners cannot manage tabs");
   assert(!document.querySelector('.unit-custom-tab-content[contenteditable]'), "Learners cannot edit custom content");
   await render("114051", "Admin");

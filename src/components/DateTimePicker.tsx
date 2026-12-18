@@ -72,7 +72,7 @@ export function DateTimePicker({
   const firstAllowedDay = minDay > today ? minDay : maxDay && maxDay < today ? maxDay : today;
 
   const [view, setView] = useState(() => {
-    const d = new Date(value || `${firstAllowedDay}T00:00:00`);
+    const d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() };
   });
   // days → (tap the title) months of a year → (tap the year) 20-year page
@@ -84,7 +84,7 @@ export function DateTimePicker({
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
   const openPanel = () => {
-    const d = new Date(value || `${firstAllowedDay}T00:00:00`);
+    const d = new Date();
     setView({ y: d.getFullYear(), m: d.getMonth() });
     setMode("days");
     setPos(null);

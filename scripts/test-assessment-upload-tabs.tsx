@@ -147,7 +147,47 @@ async function test() {
   assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input => input.value === 'My saved response'), 'Learner answers reload into the generated answer fields');
   assert(!document.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Learners cannot replace assessment content');
   assert(![...document.querySelectorAll('button')].some(item => item.textContent?.includes('Delete Assessment Instrument')), 'Learners cannot delete assessment content');
-  learnerRoot.unmount(); window.fetch = originalFetch;
+  learnerRoot.unmount();
+  localStorage.setItem('itss.unittablayout.114074.shared', JSON.stringify({hidden:[],custom:[{id:'custom-summative',title:'Summative Assessment',text:''}]}));
+  localStorage.setItem('itss.unittab.us', '114074'); localStorage.setItem('itss.unittab', 'custom-summative');
+  const mainAssessmentBefore = JSON.stringify(readBuiltUnit('114074')!.content.workbook);
+  const mainSourceBefore = readBuiltUnit('114074')!.files.sourceDocuments?.learnerWorkbook?.name;
+  const summativeRoot = createRoot(document.getElementById('fixture')!);
+  function renderSummative(role: string) {
+    summativeRoot.render(<UnitPage unitId="114074" profile={{id:'summative-user',name:'Test',role} as any}
+      progress={{units:{'114074':{activities:{},logbook:{
+        'learner-workbook.name':'Main assessment learner',
+        'editable-document.custom-summative.learner-workbook.name':'Summative learner',
+        'editable-document.custom-summative.learner-workbook.custom-summative.outcome-1.custom-summative.outcome-1-task-1.answer':'Saved summative response',
+      }}}} as any} toggleActivity={()=>{}} saveQuizResult={()=>{}} setLogbookField={()=>{}} saveExerciseResult={()=>{}} navigate={()=>{}} />);
+  }
+  renderSummative('Admin'); await tick(); await tick();
+  const summativeInput = document.querySelector<HTMLInputElement>('[aria-label="Upload Summative Assessment PDF"]');
+  assert(summativeInput, 'Summative tab uses the assessment instrument generator');
+  const summativeTransfer = new DataTransfer(); summativeTransfer.items.add(new File(['%PDF-fixture'],'summative.pdf',{type:'application/pdf'}));
+  state.finishConversion = undefined; finishAi = undefined;
+  summativeInput.files = summativeTransfer.files; summativeInput.dispatchEvent(new Event('change',{bubbles:true}));
+  await waitFor(()=>!!state.finishConversion); state.finishConversion();
+  await waitFor(()=>!!finishAi); finishAi!();
+  const summativePanel = document.querySelector<HTMLElement>('.custom-tab-assessment-upload')!;
+  await waitFor(()=>!!summativePanel.querySelector('.unit-guide-save'));
+  assert(summativePanel.textContent?.includes('Retained activity'), 'Summative questions are extracted for review');
+  assert(!readBuiltUnit('114074')!.content.editableDocuments?.some(item=>item.id==='custom-summative'), 'Review does not publish the assessment early');
+  button('Publish Summative Assessment', summativePanel).click();
+  await waitFor(()=>!!readBuiltUnit('114074')!.content.editableDocuments?.find(item=>item.id==='custom-summative')?.workbook);
+  await waitFor(()=>!!document.querySelector('.assessment-section-heading'));
+  const summative = readBuiltUnit('114074')!.content.editableDocuments!.find(item=>item.id==='custom-summative')!;
+  assert(summative.workbook!.outcomes[0].assessmentSection==='summative', 'Summative content retains its assessment section');
+  assert(summative.sourceFile?.name==='summative.pdf', 'Original summative PDF is archived with its tab');
+  assert(JSON.stringify(readBuiltUnit('114074')!.content.workbook)===mainAssessmentBefore, 'Publishing summative content preserves the main assessment');
+  assert(readBuiltUnit('114074')!.files.sourceDocuments?.learnerWorkbook?.name===mainSourceBefore, 'Publishing preserves the main assessment PDF');
+  assert(document.querySelector('.lw-question')?.textContent?.includes('Retained activity'), 'Summative assessment uses the same question tables');
+  assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input=>input.value==='Saved summative response'), 'Summative answers reload from their own storage');
+  assert(document.querySelector<HTMLInputElement>('.lw-cover input')?.value==='Summative learner', 'Summative cover fields remain separate from the main assessment');
+  renderSummative('Learner'); await tick(); await tick();
+  assert(!document.querySelector('[aria-label="Upload Summative Assessment PDF"]'), 'Learners cannot replace summative content');
+  assert(document.querySelector('.assessment-section-heading'), 'Learners see the published summative assessment');
+  summativeRoot.unmount(); window.fetch = originalFetch;
   document.body.dataset.result = 'passed';
   document.getElementById('result')!.textContent = 'PASS: Assessment deletion, cancellation, durable storage, bundled fallback suppression and reupload; extraction and publication; tab progress retained; editable answers; other content and files preserved; learner controls restricted.';
 }

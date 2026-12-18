@@ -609,6 +609,8 @@ export interface EditableUnitDocument {
   title: string;
   sourceName: string;
   document: PracticalTaskDocument;
+  workbook?: WorkbookSpec;
+  sourceFile?: PoeDoc;
 }
 
 export interface PracticalTaskField {

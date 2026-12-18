@@ -6,6 +6,34 @@ export function formatWorkbookModelAnswer(answer: string = ""): string {
     .replace(/^[^\S\r\n]*(?:[-\u2010-\u2015\u2212\u2022*][^\S\r\n]+)+/gm, "");
 }
 
+/** Display legacy paragraphs as separate points while preserving saved text
+ * and keeping deliberately labelled, multi-sentence points together. */
+export function workbookModelAnswerPoints(answer: string = ""): string[] {
+  return formatWorkbookModelAnswer(answer).split(/\r?\n+/).flatMap(line => {
+    const text = line.trim().replace(/^\d+[.)]\s+/, "").replace(/\*\*([^*]+)\*\*/g, "$1");
+    if (!text) return [];
+    if (/^[^.!?\n]{1,80}\s[—–]\s/.test(text)) return [text];
+    const points: string[] = [];
+    let start = 0;
+    const citationStart = /^\((?:Learner Guide|Source|Reference|pages?\b|pp?\.)/i;
+    const citationEnd = /\((?:Learner Guide|Source|Reference|pages?\b|pp?\.)[^()]*\)$/i;
+    // Split sentences, keeping abbreviations, decimals, URLs and references.
+    for (const boundary of text.matchAll(/[.!?]["”’']?\s+(?=[A-Z(])|\)\s+(?=[A-Z])/g)) {
+      const end = boundary.index! + boundary[0].trimEnd().length;
+      const prefix = text.slice(0, end);
+      const remainder = text.slice(boundary.index! + boundary[0].length);
+      if ((prefix.match(/\(/g)?.length ?? 0) > (prefix.match(/\)/g)?.length ?? 0)) continue;
+      if (/\b(?:e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|Prof|vs|Fig|No)\.$/i.test(prefix) || /\b[A-Z]\.$/.test(prefix)) continue;
+      if (citationStart.test(remainder)) continue;
+      if (boundary[0].startsWith(")") && !citationEnd.test(prefix)) continue;
+      points.push(text.slice(start, end).trim());
+      start = boundary.index! + boundary[0].length;
+    }
+    points.push(text.slice(start).trim());
+    return points.filter(Boolean);
+  });
+}
+
 /** Stable, non-sensitive fingerprint used to reuse a mark while the answer and
  * its exact rubric remain unchanged. This is not a security hash. */
 export function workbookMarkFingerprint(answer: string, rubric: unknown): string {

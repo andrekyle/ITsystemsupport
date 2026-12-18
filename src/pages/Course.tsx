@@ -47,6 +47,7 @@ import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHt
 import { SlideViewer } from "../components/SlideViewer";
 import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, LearnerWorkbookUpload, effectiveBuiltContent } from "../components/UnitBuilder";
 import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
+import { CustomTabPdfUpload } from "../components/CustomTabPdfUpload";
 import { lessonEditsAfterInsert, lessonEditsAfterSplit } from "../lib/lessonSectionEdits";
 import { InlineText, InlineIconBtn } from "../components/InlineText";
 import { ActivityQuestionEditor } from "../components/ActivityQuestionEditor";
@@ -3934,7 +3935,7 @@ function UnitPageContent({
   const tabs: { id: UnitTab; label: string; icon: string; show: boolean }[] = [
     ...STANDARD_UNIT_TABS.map(item => ({ ...item, label: assessmentGuideLabel(tabLabels[item.id] || item.label),
       show: item.id === "logbook" ? unitRequiresLogbook(activeCourseId(), unitId, content) : item.id !== "memo" || isPrivileged })),
-    ...(content?.editableDocuments ?? []).map(item => ({ id: `pdf-${item.id}` as UnitTab, label: tabLabels[`pdf-${item.id}`] || item.title, icon: "document", show: true })),
+    ...(content?.editableDocuments ?? []).filter(item => !tabLayout.custom.some(custom => custom.id === item.id)).map(item => ({ id: `pdf-${item.id}` as UnitTab, label: tabLabels[`pdf-${item.id}`] || item.title, icon: "document", show: true })),
     ...(content?.customTabs ?? []).map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
     ...tabLayout.custom.map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
   ];
@@ -4063,6 +4064,10 @@ function UnitPageContent({
             document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
           }}>
         <div className="unit-tab-manager-actions">
+          <button type="button" className="btn ghost sm" aria-label="Close Manage tabs" onClick={() => {
+            setTabManagerOpen(false); setAddingTab(false); setNewTabName("");
+            document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
+          }}><Icon name="close" size={15} />Close</button>
           <button type="button" className="btn ghost sm" onClick={() => setAddingTab(true)}><Icon name="plus" size={15} />Add tab</button>
           <button type="button" className="btn ghost sm" disabled={visibleTabs.length <= 1}
             onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: [...new Set([...fresh.hidden, tab])] }))}><Icon name="trash" size={15} />Remove current tab</button>
@@ -4074,7 +4079,7 @@ function UnitPageContent({
           if (!title || !isAdminRole(profile.role)) return;
           const id = `custom-${crypto.randomUUID()}` as UnitTab;
           updateTabLayout(fresh => ({ ...fresh, custom: [...fresh.custom, { id, title, text: "" }] }));
-          setTab(id); setNewTabName(""); setAddingTab(false);
+          setTab(id); setNewTabName(""); setAddingTab(false); setTabManagerOpen(false);
         }}>
           <label>Tab name <input autoFocus aria-label="New tab name" value={newTabName} maxLength={80} required onChange={event => setNewTabName(event.target.value)} /></label>
           <button type="submit" className="btn solid sm" disabled={!newTabName.trim()}>Create tab</button>
@@ -6763,14 +6768,23 @@ function UnitPageContent({
       })()}
 
       {content?.customTabs?.filter(item => item.id === tab).map(item => <section className="card" key={item.id}><h2>{unitText(item.title, (d, v) => { d.customTabs!.find(t => t.id === item.id)!.title = v; })}</h2><div style={{ whiteSpace: "pre-wrap" }}>{unitText(item.text, (d, v) => { d.customTabs!.find(t => t.id === item.id)!.text = v; })}</div></section>)}
-      {tabLayout.custom.filter(item => item.id === tab).map(item => <section className="card" key={item.id}>
+      {tabLayout.custom.map(item => <section className="card" key={item.id} hidden={item.id !== tab} style={item.id !== tab ? { display: "none" } : undefined}>
         <h2>{tabLabels[item.id] || item.title}</h2>
+        {isSuperUser && <CustomTabPdfUpload unit={u} tabId={item.id} title={tabLabels[item.id] || item.title} content={content} />}
         <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
           placeholder="Add tab content" editable={isAdminRole(profile.role) && !phone}
           onSave={text => {
             if (!isAdminRole(profile.role)) return;
             updateTabLayout(fresh => ({ ...fresh, custom: fresh.custom.map(entry => entry.id === item.id ? { ...entry, text } : entry) }));
           }} />
+        {content.editableDocuments?.filter(document => document.id === item.id).map(document => document.workbook ? <TemplateLearnerWorkbook key={document.id}
+          workbook={document.workbook} unit={u} profile={profile} memoItems={workbookMemo.items}
+          values={Object.fromEntries(Object.entries(progress.units[u.us]?.logbook ?? {}).filter(([key]) => key.startsWith(`editable-document.${document.id}.`)).map(([key, value]) => [key.slice(`editable-document.${document.id}.`.length), value]))}
+          onChange={(key, value) => setLogbookField(u.us, `editable-document.${document.id}.${key}`, value)}
+          onSave={() => flushProgress(profile.id)} /> : <PracticalTask key={document.id}
+          document={document.document} unitId={u.us} storagePrefix={`editable-document.${document.id}.`} profile={profile}
+          values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)}
+          onSave={() => flushProgress(profile.id)} />)}
       </section>)}
       {tab === "practical" && practicalTask && <PracticalTask document={practicalTask} unitId={u.us} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {tab === "workbook" && originalAssessment8968 && <Assessment8968 key={`${COURSE_META.saqaId}-${unitId}`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}

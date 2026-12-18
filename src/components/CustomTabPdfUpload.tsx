@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { Icon } from "../icons";
+import type { UnitContent, UnitStandard } from "../types";
+import { readBuiltUnit } from "../lib/builtUnits";
+import { saveBuiltUnit } from "../lib/useBuiltUnit";
+import { importUnitPdf } from "../lib/unitPdfImport";
+import { LearnerWorkbookUpload } from "./UnitBuilder";
+
+export function CustomTabPdfUpload({ unit, tabId, title, content }: {
+  unit: UnitStandard; tabId: string; title: string; content: UnitContent;
+}) {
+  const unitId = unit.us;
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const existing = content.editableDocuments?.find(item => item.id === tabId);
+  async function upload(file?: File) {
+    if (!file || busy) return;
+    setError(""); setMessage("");
+    if (!/\.pdf$/i.test(file.name) || file.type && file.type !== "application/pdf") {
+      setError("Choose a PDF document."); return;
+    }
+    if (!file.size || file.size > 20 * 1024 * 1024) {
+      setError("Choose a non-empty PDF up to 20 MB."); return;
+    }
+    setBusy("Reading PDF...");
+    try {
+      const document = await importUnitPdf(file, title,
+        (done, total) => setBusy(`Preparing tab content: ${done}/${total} pages...`),
+        (done, total) => setBusy(`Reading PDF: ${done}/${total} pages...`));
+      setBusy("Saving tab content...");
+      const current = readBuiltUnit(unitId);
+      const next = structuredClone(current?.content ?? content);
+      const entry = { id: tabId, title, sourceName: file.name, document };
+      next.editableDocuments = [...(next.editableDocuments ?? []).filter(item => item.id !== tabId), entry];
+      await saveBuiltUnit(unitId, {
+        revision: crypto.randomUUID(), createdAt: new Date().toISOString(),
+        source: current?.source ?? "", content: next, files: current?.files ?? {},
+        aiUsed: true, planSource: current?.planSource,
+      });
+      setMessage("PDF content saved to this tab.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The PDF could not be added. Try again.");
+    } finally { setBusy(""); }
+  }
+  if (/\bsummative\b/i.test(title) || existing?.workbook) return <div className="custom-tab-assessment-upload no-print">
+    <LearnerWorkbookUpload unit={unit} content={content} targetTab={{id: tabId, title}} />
+  </div>;
+  return <div className="custom-tab-pdf-upload no-print" aria-busy={!!busy}>
+    <label className="unit-import-button"><Icon name="upload" size={16} />
+      <span>{existing ? "Replace tab PDF" : "Upload tab PDF"}</span>
+      <input type="file" accept="application/pdf,.pdf" aria-label={`Upload PDF for ${title}`}
+        disabled={!!busy} onChange={event => {
+          const file = event.target.files?.[0]; event.target.value = ""; void upload(file);
+        }} />
+    </label>
+    <p className="mini-note">{existing?.sourceName ?? "Choose a PDF up to 20 MB to add its content to this tab."}</p>
+    {(busy || message) && <p role="status">{busy || message}</p>}
+    {error && <p role="alert" className="auth-error">{error}</p>}
+  </div>;
+}

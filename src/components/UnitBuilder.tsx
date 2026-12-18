@@ -816,7 +816,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
 }
 
 /** Extract assessed activities once, review, then publish the editable workbook. */
-export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?:UnitContent}) {
+export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandard;content?:UnitContent;targetTab?:{id:string;title:string}}) {
   const built=useBuiltUnit(unit.us);
   const [pendingDocument,setPendingDocument]=useState<UnitContent["learnerWorkbook"]>();
   const [pendingWorkbook,setPendingWorkbook]=useState<UnitContent["workbook"]>();
@@ -831,7 +831,7 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
     setPendingWorkbook(undefined);setError("");setMessage("");setProgress(0);
     try{
       setBusy("Reading the Assessment Instrument PDF...");
-      const document=prepared??await importAssessmentGuidePdf(file,unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);});
+      const document=prepared??await importAssessmentGuidePdf(file,targetTab?.title??unit.title,(done,total)=>{setProgress(total?Math.round(done/total*100):0);setBusy(`Reading PDF: ${done}/${total} pages`);});
       setPendingDocument(document);setPendingFile(file);setProgress(null);
       setBusy("AI is extracting workbook outcomes, activities and marks...");
       const token=(await supabase?.auth.getSession())?.data.session?.access_token;
@@ -839,6 +839,9 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
       const result=await readApiJson(response,"The workbook generator");
       if(!response.ok||!result.workbook)throw new Error(result.error??"The workbook could not be generated.");
       const {workbook,renumberedTasks:locallyRenumbered}=parseAssessmentWorkbook(result.workbook);
+      if(targetTab){
+        workbook.outcomes=workbook.outcomes.map(outcome=>({...outcome,id:`${targetTab.id}.${outcome.id}`,assessmentSection:"summative",questions:outcome.questions.map(question=>({...question,id:`${targetTab.id}.${question.id}`,assessmentSection:"summative"}))}));
+      }
       validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],workbook},false);
       setPendingDocument({...document,workbookTemplateBuilt:true});setPendingWorkbook(workbook);setPendingFile(file);
       if(result.usage)void recordTokenUsage({us:unit.us,model:result.model??"gpt-4.1-mini",promptTokens:result.usage.input_tokens??0,completionTokens:result.usage.output_tokens??0,totalTokens:result.usage.total_tokens??0});
@@ -854,15 +857,20 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
       setBusy("Publishing the Assessment Instrument...");
       const document=structuredClone(pendingDocument);
       validateUnitContent({lesson:[],exercises:[],assignments:[],quiz:[],learnerWorkbook:document,workbook:pendingWorkbook},false);
-      const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}`;
+      const prefix=`shared/unitbuilder/${courseScopedUnit(unit.us)}${targetTab?`/tabs/${targetTab.id}`:""}`;
       setProgress(0);
       const sourceDocument=await uploadFile(`${prefix}/source-documents`,pendingFile,setProgress);
       setProgress(null);setBusy("Saving the editable Assessment Instrument...");
       const current=readBuiltUnit(unit.us)??built;
       const next=structuredClone(current?.content??content??{lesson:[],exercises:[],assignments:[],quiz:[]});
-      next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);delete next.assessmentInstrumentDeleted;
-      await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}},aiUsed:true,planSource:current?.planSource});
-      setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage("Assessment Instrument published. It is now available and editable in this tab.");
+      if(targetTab){
+        next.editableDocuments=[...(next.editableDocuments??[]).filter(item=>item.id!==targetTab.id),{id:targetTab.id,title:targetTab.title,sourceName:pendingFile.name,document,workbook:structuredClone(pendingWorkbook),sourceFile:sourceDocument}];
+      }else{
+        next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);delete next.assessmentInstrumentDeleted;
+      }
+      const files=targetTab?{...current?.files}:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}};
+      await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files,aiUsed:true,planSource:current?.planSource});
+      setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage(`${targetTab?.title??"Assessment Instrument"} published. It is now available and editable in this tab.`);
     }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Instrument could not be published. The current unit is unchanged.")}`);}
     finally{setBusy("");setProgress(null);}
   };
@@ -871,14 +879,14 @@ export function LearnerWorkbookUpload({unit,content}:{unit:UnitStandard;content?
     <p>Upload the official assessment or assessment instrument PDF to create an editable guide with a cover, learning outcomes, task tables and learner answer fields.</p>
     <ol className="assessment-upload-steps" aria-label="Assessment Instrument publishing steps"><li className={!pendingDocument?"active":"complete"}>1. Read PDF</li><li className={pendingDocument&&!pendingWorkbook?"active":pendingWorkbook?"complete":""}>2. Extract activities</li><li className={pendingWorkbook?"active":""}>3. Review and publish</li></ol>
     <div className="learner-guide-upload-actions">
-      <label className="unit-import-button"><Icon name="upload" size={17}/><span>{pendingFile?"Choose another PDF":"Choose Assessment Instrument PDF"}</span><input aria-label="Upload Assessment Instrument PDF" type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
+      <label className="unit-import-button"><Icon name="upload" size={17}/><span>{pendingFile?"Choose another PDF":`Choose ${targetTab?.title??"Assessment Instrument"} PDF`}</span><input aria-label={`Upload ${targetTab?.title??"Assessment Instrument"} PDF`} type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
       <span className="assessment-upload-file">{pendingFile?.name??"PDF up to 20 MB"}</span>
       {progress!==null&&<span role="progressbar" aria-label="Assessment Instrument processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}
     </div>
     {outcomes.length>0&&<div className="assessment-upload-review"><h3>Review extracted activities</h3><p>Check the wording and marks against your PDF before publishing.</p>{outcomes.map(outcome=><section key={outcome.id}><h4>{outcome.assessmentSection === "summative" ? "SUMMATIVE ASSESSMENT ? " : ""}SO {outcome.specificOutcome}: {outcome.title}</h4>{outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>{point}</li>)}</ul>}<div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}><td>{question.sourceLabel ?? question.task}</td><td style={{whiteSpace:"pre-line"}}>{question.text}</td><td>{question.marks||"—"}</td></tr>)}</tbody></table></div></section>)}</div>}
     {(busy||message)&&<p role="status" className="assessment-upload-status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
     {error&&pendingDocument&&pendingFile&&!pendingWorkbook&&<button type="button" className="btn" disabled={!!busy} onClick={()=>void convert(pendingFile,pendingDocument)}>Retry generation</button>}
-    {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":"Publish Assessment Instrument"}</button>}
+    {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":`Publish ${targetTab?.title??"Assessment Instrument"}`}</button>}
   </div>;
 }
 

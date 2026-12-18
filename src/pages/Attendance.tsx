@@ -217,6 +217,15 @@ async function pullLatest(key: string, strict = false): Promise<AttData | null> 
         /* ignore one malformed row without hiding the rest of the class */
       }
     }
+    // A queued deletion must also suppress the older cloud aggregate/row
+    // while the device is waiting to reconnect.
+    for (const profileId of Object.keys(merged.rows)) {
+      const rowKey = attRowKey(dateIso, profileId);
+      if (hasPendingCloudWrite(rowKey) && localStorage.getItem(rowKey) === null) {
+        delete merged.rows[profileId];
+        merged.order = merged.order.filter(id => id !== profileId);
+      }
+    }
     // The legacy aggregate can contain rows that were never copied to the
     // per-person cloud keys, or the row query can be partially unavailable.
     // Restore only rows missing from the cloud result; cloud rows remain
@@ -360,28 +369,8 @@ function isoDate(d: Date): string {
   ).padStart(2, "0")}`;
 }
 
-/** Today if a unit is scheduled today; otherwise the next scheduled session date; otherwise the upcoming Friday. */
-function defaultFriday(): string {
-  const now = new Date();
-  const todayIso = isoDate(now);
-  // gather all future/today session dates from the training calendar
-  const upcoming: string[] = [];
-  for (const m of MODULES) {
-    for (const u of m.units) {
-      for (const iso of unitScheduledIsoDates(u)) {
-        if (iso >= todayIso) upcoming.push(iso);
-      }
-    }
-  }
-  if (upcoming.length) {
-    upcoming.sort();
-    return upcoming[0];
-  }
-  const d = new Date();
-  const shift = (5 - d.getDay() + 7) % 7;
-  d.setDate(d.getDate() + shift);
-  return isoDate(d);
-}
+/** Opening the register always starts with today's local date. */
+const defaultRegisterDate = () => isoDate(new Date());
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -545,7 +534,10 @@ export function AttendancePage({
   const [directoryProfiles, setDirectoryProfiles] = useState<Profile[]>([]);
   const staff = isStaff(profile.role);
   const isSuper = isAdminRole(profile.role);
-  const [dateIso, setDateIso] = useState(defaultFriday);
+  const [dateIso, setDateIso] = useState(defaultRegisterDate);
+  const registerRevision = useRef(0);
+  const deletingRegister = useRef(false);
+  const [deleting, setDeleting] = useState(false);
   const [reg, setReg] = useState<AttData>(() => readReg(attKey(dateIso)));
   const [askSig, setAskSig] = useState(false);
   const [sigPreview, setSigPreview] = useState<string | null>(null);
@@ -610,6 +602,9 @@ export function AttendancePage({
   }, []);
 
   const refresh = useCallback(async () => {
+    if (deletingRegister.current) return;
+    const revision = registerRevision.current;
+    const isCurrent = () => revision === registerRevision.current;
     setRefreshing(true);
     try {
       const local = readReg(storageKey);
@@ -625,8 +620,10 @@ export function AttendancePage({
             migrations.push(flushKey(rowKey, !!supabase));
           }
           await Promise.all(migrations);
+          if (!isCurrent()) return;
           localStorage.setItem(attendanceMigrationKey(dateIso), "1");
         } catch {
+          if (!isCurrent()) return;
           setAttendanceNote("Some saved signatures are waiting to sync — try Refresh again online.");
           setReg(local);
           // A failed legacy upload must not block the download half of
@@ -636,6 +633,7 @@ export function AttendancePage({
         }
       }
       const latest = await pullLatest(storageKey, !!supabase);
+      if (!isCurrent()) return;
       if (latest) {
         // Keep a newly signed local row while its cloud write is still queued.
         const myLocalRow = local.rows[profile.id];
@@ -657,8 +655,10 @@ export function AttendancePage({
       if (hasPendingCloudWrite(ownRowKey)) {
         try {
           await flushKey(ownRowKey, true);
+          if (!isCurrent()) return;
           setAttendanceNote("Your signature is saved and synced.");
         } catch {
+          if (!isCurrent()) return;
           setAttendanceNote("Signature saved. Cloud sync is pending — tap Refresh to retry.");
         }
       } else if (supabase) {
@@ -666,6 +666,7 @@ export function AttendancePage({
         setAttendanceNote(`Register refreshed — ${count} learner${count === 1 ? "" : "s"} signed.`);
       }
     } catch (error) {
+      if (!isCurrent()) return;
       console.error("Attendance refresh failed:", error);
       setReg(readReg(storageKey));
       const detail = error && typeof error === "object" && "message" in error ? String(error.message) : "";
@@ -680,14 +681,16 @@ export function AttendancePage({
 
   // load the selected day's register and keep it fresh while class is on
   useEffect(() => {
+    registerRevision.current++;
     setReg(readReg(storageKey));
     void refresh();
     const t = setInterval(() => void refresh(), 30_000);
-    return () => clearInterval(t);
+    return () => { clearInterval(t); registerRevision.current++; };
   }, [storageKey, refresh]);
 
   const save = useCallback(
     (next: AttData) => {
+      registerRevision.current++;
       writeReg(storageKey, next);
       setReg(next);
     },
@@ -706,7 +709,8 @@ export function AttendancePage({
 
   /** Sign the register: my details from my enrolment form + arrival time now. */
   const signNow = async (signatureImage?: string) => {
-    if (signing) return;
+    if (signing || deletingRegister.current) return;
+    registerRevision.current++;
     setSigning(true);
     setAttendanceNote("");
     try {
@@ -860,33 +864,43 @@ export function AttendancePage({
   };
 
   const clearRow = async (pid: string) => {
-    const rows = { ...reg.rows };
-    delete rows[pid];
-    const rowKey = attRowKey(dateIso, pid);
-    save({ ...reg, rows, order: reg.order.filter((id) => id !== pid) });
-    localStorage.removeItem(rowKey);
+    if (!canDeleteRow(pid) || deletingRegister.current) return;
+    deletingRegister.current = true; setDeleting(true);
+    registerRevision.current++;
     try {
+      const rows = { ...reg.rows };
+      delete rows[pid];
+      const rowKey = attRowKey(dateIso, pid);
+      save({ ...reg, rows, order: reg.order.filter((id) => id !== pid) });
+      localStorage.removeItem(rowKey);
       // A destructive edit must reach the cloud before a refresh or export
       // can pull the former row back into this device's register cache.
-      await Promise.all([flushKey(rowKey, true), flushKey(storageKey, true)]);
+      await Promise.all([flushKey(rowKey, !!supabase), flushKey(storageKey, !!supabase)]);
       setAttendanceNote("Learner removed from this register.");
     } catch (error) {
       console.error("Attendance row deletion is waiting to sync:", error);
       setAttendanceNote("Learner removed on this device. Cloud deletion is pending — keep this page open and tap Refresh when online.");
+    } finally {
+      deletingRegister.current = false; setDeleting(false);
     }
   };
 
-  /** Super user only: wipe the whole register for the selected date. */
+  /** Administrators can clear the whole register for the selected date. */
   const clearRegister = async () => {
-    const rowKeys = Object.keys(reg.rows).map((pid) => attRowKey(dateIso, pid));
-    for (const rowKey of rowKeys) localStorage.removeItem(rowKey);
-    save(EMPTY);
+    if (!isSuper || deletingRegister.current) return;
+    deletingRegister.current = true; setDeleting(true);
+    registerRevision.current++;
     try {
-      await Promise.all([...rowKeys.map((rowKey) => flushKey(rowKey, true)), flushKey(storageKey, true)]);
+      const rowKeys = Object.keys(reg.rows).map((pid) => attRowKey(dateIso, pid));
+      for (const rowKey of rowKeys) localStorage.removeItem(rowKey);
+      save(EMPTY);
+      await Promise.all([...rowKeys.map((rowKey) => flushKey(rowKey, !!supabase)), flushKey(storageKey, !!supabase)]);
       setAttendanceNote("Register cleared.");
     } catch (error) {
       console.error("Attendance register deletion is waiting to sync:", error);
       setAttendanceNote("Register cleared on this device. Cloud deletion is pending — keep this page open and tap Refresh when online.");
+    } finally {
+      deletingRegister.current = false; setDeleting(false);
     }
   };
 
@@ -1055,6 +1069,7 @@ export function AttendancePage({
     const learner = knownProfiles.find(person => person.id === pid || person.cloudUserId === pid);
     return !!learner && staffRolesForCohort(profile, learner.cohortId, assignments, knownProfiles).has("Facilitator");
   };
+  const canDeleteRow = (pid: string) => isSuper || (isAssignedStaff(profile) && canEditRow(pid));
 
   const cell = (pid: string, field: keyof AttRow, cls?: string) => {
     const row = reg.rows[pid];
@@ -1105,6 +1120,7 @@ export function AttendancePage({
             <div className="att-date-control">
               <DateTimePicker
                 id="att-session-date"
+                ariaLabel="Register date"
                 withTime={false}
                 clearable={false}
                 value={dateIso}
@@ -1128,7 +1144,7 @@ export function AttendancePage({
                 />
               </div>
             )}
-            <button className="btn ghost sm" aria-label="Refresh register" data-tooltip="Refresh register" disabled={refreshing || signing} onClick={() => void refresh()}>
+            <button className="btn ghost sm" aria-label="Refresh register" data-tooltip="Refresh register" disabled={refreshing || signing || deleting} onClick={() => void refresh()}>
               <Icon name="refresh" size={15} /> {refreshing ? "Refreshing…" : "Refresh"}
             </button>
             {staff && (
@@ -1147,7 +1163,7 @@ export function AttendancePage({
               </button>
             )}
             {isAdminRole(profile.role) && (
-              <button className="btn ghost sm danger" aria-label="Clear register" data-tooltip="Clear register" onClick={() => setConfirming({ kind: "register" })}>
+              <button className="btn ghost sm danger" aria-label="Clear register" data-tooltip="Clear register" disabled={deleting} onClick={() => setConfirming({ kind: "register" })}>
                 <Icon name="trash" size={15} /> Clear register
               </button>
             )}
@@ -1358,9 +1374,12 @@ export function AttendancePage({
                       ) : pid ? (
                         cell(pid, "signature", "att-sig")
                       ) : null}
-                      {pid && isSuper && (
+                      {pid && canDeleteRow(pid) && (
                         <button
                           className="att-clear no-print"
+                          type="button"
+                          aria-label={`Remove ${reg.rows[pid].name} ${reg.rows[pid].surname} from register`}
+                          disabled={deleting}
                           data-app-tooltip="Remove this learner from the register"
                           onClick={() => setConfirming({ kind: "row", pid })}
                         >

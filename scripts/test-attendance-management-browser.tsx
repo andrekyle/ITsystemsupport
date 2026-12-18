@@ -1,0 +1,79 @@
+import {createRoot} from 'react-dom/client';
+import {AttendancePage} from '../src/pages/Attendance';
+import {DateTimePicker} from '../src/components/DateTimePicker';
+import {activeCourse, saveCourse} from '../src/data/courses';
+import type {Profile} from '../src/types';
+import '../src/styles.css';
+
+const state = globalThis as any;
+const tick = () => new Promise(resolve=>setTimeout(resolve,80));
+function assert(value:unknown,message:string):asserts value {if(!value)throw new Error(message);}
+async function waitFor(check:()=>boolean) {for(let i=0;i<100;i++){if(check())return;await tick();}throw new Error('Timed out: '+check);}
+const fixed = new Date('2026-12-16T12:00:00+02:00').getTime();
+globalThis.Date = new Proxy(Date,{construct(target,args){return Reflect.construct(target,args.length?args:[fixed]);},get(target,key){return key==='now'?()=>fixed:Reflect.get(target,key);}});
+const day='2026-12-16', key=`itss.attendance.${day}`;
+const learner:Profile={id:'register-learner',name:'Test Learner',role:'Learner',cohortId:'A',createdAt:day};
+const row={name:'Test',surname:'Learner',idNumber:'123',race:'',gender:'',arrival:'09:00',signature:'Test Learner'};
+const root=createRoot(document.getElementById('fixture')!);
+function seed() {
+  localStorage.setItem(key,JSON.stringify({header:{venue:'Keep venue'},rows:{[learner.id]:row},order:[learner.id]}));
+  localStorage.setItem(`${key}.row.${learner.id}`,JSON.stringify(row));
+  localStorage.removeItem(`itssDevice.attendanceMigrated.${day}`);
+}
+function button(label:string, scope:ParentNode=document) {
+  const found=[...scope.querySelectorAll<HTMLButtonElement>('button')].find(button=>(button.getAttribute('aria-label')||button.textContent?.trim())===label);
+  assert(found,`Button exists: ${label}`);return found;
+}
+async function render(role:Profile['role'],pause=false) {
+  root.render(<div/>);await tick();seed();
+  state.pauseAttendanceFlush=pause;state.releaseAttendanceRefresh=undefined;
+  root.render(<AttendancePage profile={{id:'register-staff',name:'Staff',role,createdAt:day}} onUpdateProfile={()=>{}}/>);
+  await tick();await tick();
+}
+async function test() {
+  localStorage.setItem('itss.profiles',JSON.stringify([learner]));
+  const course=activeCourse();saveCourse({...course,learnerIds:[learner.id]});
+  const assignment=(role:string)=>({courseIds:[course.id],learnerIds:[learner.id],courseAssignments:{[course.id]:{learnerIds:[learner.id],cohortRoles:{A:[role]}}}});
+  for(const role of ['Super User','Admin','Facilitator'] as const){
+    localStorage.setItem('itss.staff-assignments.shared',JSON.stringify({'register-staff':assignment('Facilitator')}));
+    await render(role,true);
+    assert(state.releaseAttendanceRefresh,`${role}: a refresh is held in flight`);
+    assert(button('Register date').textContent?.includes('16'), 'Register starts on today rather than the next training session');
+    button('Remove Test Learner from register').click();await tick();
+    button('Cancel',document.querySelector('[role="dialog"]')!).click();await tick();
+    assert(localStorage.getItem(`${key}.row.${learner.id}`),'Cancel preserves the entry');
+    button('Remove Test Learner from register').click();await tick();
+    button('Remove learner',document.querySelector('[role="dialog"]')!).click();
+    await waitFor(()=>!document.querySelector('.att-clear'));
+    assert(!localStorage.getItem(`${key}.row.${learner.id}`),`${role}: authoritative row is removed`);
+    assert(!JSON.parse(localStorage.getItem(key)!).rows[learner.id],`${role}: aggregate row is removed`);
+    assert(JSON.parse(localStorage.getItem(key)!).header.venue==='Keep venue','Removing a learner preserves register details');
+    state.releaseAttendanceRefresh();await tick();await tick();
+    assert(!document.querySelector('.att-clear'),`${role}: a stale refresh cannot restore the deleted entry`);
+    button('Refresh register').click();await tick();await tick();
+    assert(!document.querySelector('.att-clear'),`${role}: deletion survives another refresh`);
+  }
+  await render('Admin',true);
+  button('Clear register').click();await tick();
+  button('Clear register',document.querySelector('[role="dialog"]')!).click();
+  await waitFor(()=>!document.querySelector('.att-clear'));
+  state.releaseAttendanceRefresh();await tick();await tick();
+  assert(!document.querySelector('.att-clear'),'A stale refresh cannot restore a cleared register');
+  localStorage.setItem('itss.staff-assignments.shared','{}');
+  await render('Facilitator');assert(!document.querySelector('.att-clear'),'Unassigned facilitators cannot delete entries');
+  localStorage.setItem('itss.staff-assignments.shared',JSON.stringify({'register-staff':assignment('Assessor')}));
+  await render('Assessor');assert(!document.querySelector('.att-clear'),'Assessment-only staff cannot delete register entries');
+  await render('Learner');assert(!document.querySelector('.att-clear'),'Learners cannot delete register entries');
+  let changed='';
+  root.render(<DateTimePicker value="1999-01-02" withTime={false} ariaLabel="Test date" onChange={value=>{changed=value;}}/>);await tick();
+  button('Test date').click();await tick();
+  assert(document.querySelector('.dtp-month')?.textContent?.includes('December 2026'),'Date picker opens on the current month even for an old saved value');
+  assert(!changed,'Opening the calendar preserves the saved date');
+  button('Previous month').click();await tick();
+  assert(document.querySelector('.dtp-month')?.textContent?.includes('November'),'Users can navigate to past dates');
+  button('Test date').click();await tick();button('Test date').click();await tick();
+  assert(document.querySelector('.dtp-month')?.textContent?.includes('December 2026'),'Reopening resets the calendar to today');
+  button('Today').click();await tick();assert(changed===day,'Today selects the current local date');
+  document.body.dataset.result='passed';document.getElementById('result')!.textContent='PASS: Admin, Super User and assigned facilitator deletion; cancellation; stale refresh protection; other roles restricted; register and date picker start on today.';
+}
+test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result')!.textContent=String(error);});

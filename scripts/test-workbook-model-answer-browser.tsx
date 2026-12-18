@@ -78,6 +78,18 @@ async function test() {
   assert(document.querySelector(".workbook-model-answer")?.textContent?.includes("Official memo answer") && calls === 1, "Existing memo answers take precedence without an AI request");
   const officialPoints = [...document.querySelectorAll(".workbook-model-answer li span")].map(point => point.textContent);
   assert(officialPoints[0] === "Official memo answer" && officialPoints[1] === "Cost: Keep wide-area connections and in-text dashes.", "Leading dashes are removed while punctuation inside the answer is preserved");
+  const paragraph = "Network standards ensure networks are reliable and efficient. There are two main types: de facto and de jure. De facto standards develop informally; an example is SNA. De jure standards are developed through formal research and regulation. (Learner Guide, pages 7-8) Computer networks can be classified by topology. Common topologies include bus, ring and star. (Learner Guide, pages 8-16)";
+  flushSync(() => root.render(<Harness answer={paragraph} />));
+  const paragraphPoints = [...document.querySelectorAll(".workbook-model-answer li span")].map(point => point.textContent);
+  assert(paragraphPoints.length === 6, "A saved paragraph is displayed as six separate checkmarked points without regenerating it");
+  assert(paragraphPoints[3]?.endsWith("(Learner Guide, pages 7-8)"), "Source citations stay with the preceding explanation");
+  assert(paragraphPoints.join(" ") === paragraph, "Splitting a paragraph preserves every fact and citation in order");
+  assert(document.querySelectorAll(".workbook-model-answer li svg").length === 6, "Each paragraph point receives its own checkmark");
+  flushSync(() => root.render(<Harness answer={"Examples include e.g. Ethernet and Wi-Fi. Dr. Smith uses IEEE 802.3 (Ethernet). Visit https://example.com for details."} />));
+  const technicalPoints = [...document.querySelectorAll(".workbook-model-answer li span")].map(point => point.textContent);
+  assert(technicalPoints.length === 3, "Abbreviations, network standard numbers, parentheses and URLs stay intact");
+  flushSync(() => root.render(<Harness answer={"Coverage — WANs span large areas. Carrier links connect them.\nStandards — Follow the official specifications."} />));
+  assert(document.querySelectorAll(".workbook-model-answer li").length === 2, `Existing labelled points keep their supporting sentences together: ${document.querySelector(".workbook-model-answer")?.textContent}`);
   rememberUnitPack("itss.workbookmemo.114046.shared", JSON.stringify({ items: [] }));
   saved = { answer: "gggh" }; fail = true;
   flushSync(() => root.render(null));
