@@ -179,7 +179,7 @@ function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, re
           <input
             className="fill-text"
             value={item.text ?? ""}
-            placeholder="Type here"
+            placeholder={simpleEditing ? undefined : "Type here"}
             aria-label="Added text"
             readOnly={readOnly}
             autoFocus={!readOnly && selected && !item.text}
