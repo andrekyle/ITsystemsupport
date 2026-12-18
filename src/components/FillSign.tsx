@@ -16,6 +16,8 @@ export interface FillSign {
   selected: string | null;
   setSelected: (id: string | null) => void;
   disabled?: boolean;
+  /** Practical forms accept text in answer spaces missed by detection. */
+  clickToType?: boolean;
   /** a signature saved once, reused for every signature placed afterwards */
   signature: { text?: string; path?: string } | null;
   setSignature: (signature: { text?: string; path?: string } | null) => void;

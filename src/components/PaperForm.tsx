@@ -23,12 +23,13 @@ function savedSignature(): { text?: string; path?: string } | null {
  * form gets the white sheet, hairline table grid, bold captions beside
  * write-in boxes and orange tick cells of the hand-built registration form.
  */
-export function PaperForm({ definition, answers, onChange, errors = {}, adjust, annotations, onAnnotationsChange, onLayerText, disabled = false, readOnlyFields }: {
+export function PaperForm({ definition, answers, onChange, errors = {}, adjust, annotations, onAnnotationsChange, onLayerText, disabled = false, readOnlyFields, clickToType = false }: {
   definition: FormDefinition;
   answers: FormAnswers;
   onChange: (fieldId: string, value: FormAnswer) => void;
   errors?: Record<string, string>;
   disabled?: boolean;
+  clickToType?: boolean;
   readOnlyFields?: readonly string[];
   /** form-builder box editing for replica pages */
   adjust?: ReplicaAdjust;
@@ -49,7 +50,7 @@ export function PaperForm({ definition, answers, onChange, errors = {}, adjust, 
   if (definition.pages.length) {
     const unplaced = definition.sections.flatMap(section => section.fields).filter(field => !isFullyPlaced(field));
     const fill: FillSign | undefined = onAnnotationsChange && !adjust && !onLayerText
-      ? { annotations: annotations ?? [], onChange: onAnnotationsChange, tool, setTool, selected, setSelected, signature, setSignature, disabled }
+      ? { annotations: annotations ?? [], onChange: onAnnotationsChange, tool, setTool, selected, setSelected, signature, setSignature, disabled, clickToType }
       : undefined;
     return (
       <>

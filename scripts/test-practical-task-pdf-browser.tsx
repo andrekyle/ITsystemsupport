@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { getDocument } from "pdfjs-dist";
 import { importUnitPdf } from "../src/lib/unitPdfImport";
 import { PDF_WASM_URL } from "../src/lib/formImport";
+import { ANNOTATIONS_KEY } from "../src/lib/formSchema";
 import { PracticalTask } from "../src/components/PracticalTask";
 import "../src/styles.css";
 
@@ -33,11 +34,28 @@ async function test() {
     profile={{id:"learner",name:"Learner",role:"Learner"} as any} values={{}} onChange={(key,value)=>{saved[key]=value;}} />));
   assert(document.querySelectorAll('.replica-page > img').length===4,"Existing Practical Task uploads render preserved pages");
   assert(!document.querySelector('.replica-page.digital'),"Broken converted text does not overlay the original document");
+  assert(!document.querySelector('.replica-page input[readonly],.replica-page input:disabled,.replica-page textarea:disabled'),"Every Practical Task field is editable, including signatures");
   const input=document.querySelector<HTMLInputElement>('.replica-page input[type="text"]');
   assert(input,"Practical Task exposes editable learner fields");
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,"Practical learner");
   input.dispatchEvent(new Event('input',{bubbles:true}));
   assert(Object.keys(saved).some(key=>key.startsWith('editable-document.practical-tab.')),"Answers keep the custom tab's separate storage namespace");
+  for (const signature of document.querySelectorAll<HTMLInputElement>('.paper-signature')) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(signature,"Test signature");
+    signature.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  const signatureIds=model.replica.sections.flatMap(section=>section.fields).filter(field=>field.type==='signature').map(field=>field.id);
+  const answers=JSON.parse(String(saved['editable-document.practical-tab.replica.answers']));
+  assert(signatureIds.every(id=>answers[id]==='Test signature'),"All signature fields accept and save edits");
+  const paper=document.querySelector<HTMLElement>('.replica-page')!;
+  const rect=paper.getBoundingClientRect();
+  flushSync(()=>paper.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*0.5,clientY:rect.top+rect.height*0.5})));
+  const extra=document.querySelector<HTMLInputElement>('.fill-text');
+  assert(extra,"Clicking an undetected answer space creates an editable field without selecting a tool");
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(extra,"Previously missing answer");
+  flushSync(()=>extra.dispatchEvent(new Event('input',{bubbles:true})));
+  const latest=JSON.parse(String(saved['editable-document.practical-tab.replica.answers']));
+  assert(JSON.parse(latest[ANNOTATIONS_KEY]).some((item:any)=>item.text==='Previously missing answer'),"Answers entered in missed spaces are saved with the tab's other fields");
   document.body.dataset.result="passed";
   document.getElementById("result")!.textContent="PASS: Actual 114074 Practical Task: four pixel-identical PDF pages, editable fields, existing-upload repair and isolated tab answers.";
 }

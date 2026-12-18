@@ -66,13 +66,15 @@ export function ReplicaForm({ definition, answers, onChange, errors = {}, adjust
   // a signature tool click waits for the signature dialog the first time
   const [pendingSignature, setPendingSignature] = useState<{ page: number; x: number; y: number; ratio: number } | null>(null);
   const place = (page: number, x: number, y: number, ratio: number) => {
-    if (!fill?.tool) return;
-    if (fill.tool === "signature" && !fill.signature) { setPendingSignature({ page, x, y, ratio }); return; }
-    const mark = { ...annotationAt(fill.tool, x, y, ratio), page, ...(fill.tool === "signature" ? fill.signature : {}) };
+    if (!fill || fill.disabled) return;
+    const tool = fill.tool ?? (fill.clickToType ? "text" : null);
+    if (!tool) return;
+    if (tool === "signature" && !fill.signature) { setPendingSignature({ page, x, y, ratio }); return; }
+    const mark = { ...annotationAt(tool, x, y, ratio), page, ...(tool === "signature" ? fill.signature : {}) };
     fill.onChange([...fill.annotations, mark]);
     fill.setSelected(mark.id);
     // symbols keep the tool for the next box; text and signatures are placed one at a time
-    if (fill.tool === "text" || fill.tool === "signature") fill.setTool(null);
+    if (tool === "text" || tool === "signature") fill.setTool(null);
   };
   return (
     <div className={`srf-wrap paper-form-wrap replica-wrap${adjust ? " replica-adjust" : ""}${fill?.tool ? " replica-placing" : ""}${onLayerText ? " replica-editing-text" : ""}`}>
@@ -161,7 +163,7 @@ function ReplicaPage({ page, src, layer, ratio, title, fields, dates, prefix, an
   // a click on bare paper places the active mark, or drops the selection
   const clickPaper = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (!fill || !pageRef.current || !onPaper(event.target, event.currentTarget)) return;
-    if (fill.tool) {
+    if (fill.tool || fill.clickToType) {
       const point = pageFraction(pageRef.current, event.clientX, event.clientY);
       onPlace(page, point.x, point.y, ratio);
     } else {

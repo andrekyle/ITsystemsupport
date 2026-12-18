@@ -268,7 +268,7 @@ export function PracticalTask({ document, unitId, profile, values: storedValues,
     const definition=storagePrefix==="learner-guide." || /\bpractical[\s_-]*tasks?\b/i.test(document.title)
       ?{...document.replica,display:"image" as const}
       :document.replica;
-    return <><UploadedPdf key={`${profile.id}.${storagePrefix}${unitId}.${document.sourceName}`} definition={definition} profile={profile} values={values} onChange={onChange} onSave={onSave} storageKey="replica.answers" showFillSign={storagePrefix !== "learner-guide."} />{document.notice && <details className="no-print"><summary>Source document notes</summary><p>{document.notice}</p></details>}</>;
+    return <><UploadedPdf key={`${profile.id}.${storagePrefix}${unitId}.${document.sourceName}`} definition={definition} profile={profile} values={values} onChange={onChange} onSave={onSave} storageKey="replica.answers" allFieldsEditable={/\bpractical[\s_-]*tasks?\b/i.test(document.title)} showFillSign={storagePrefix !== "learner-guide."} />{document.notice && <details className="no-print"><summary>Source document notes</summary><p>{document.notice}</p></details>}</>;
   }
   if (document.sourceText !== undefined) return <SourceDocument key={`${storagePrefix}${unitId}.${document.sourceName}`} document={document} unitId={unitId} profile={profile} values={values} onChange={onChange} onSave={onSave} presentation={presentation} />;
   if (unitId === "114046" && !storagePrefix) return <PracticalTask114046 values={values} onChange={onChange} profile={profile} />;
