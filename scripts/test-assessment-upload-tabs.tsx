@@ -31,9 +31,9 @@ async function test() {
     return originalFetch(input, init);
   };
   // Keep a separate presentation while replacing this unit's assessment.
-  rememberUnitPack('itss.unitbuilder.114059.shared', JSON.stringify({ revision: 'tabs-fixture', source: '', files: {}, content: { lesson: [], exercises: [], assignments: [], quiz: [], learnerGuide: { title: 'Published learner guide', sourceName: 'original-guide.pdf', sections: [] } } }));
+  rememberUnitPack('itss.unitbuilder.114074.shared', JSON.stringify({ revision: 'tabs-fixture', source: '', files: {}, content: { lesson: [], exercises: [], assignments: [], quiz: [], learnerGuide: { title: 'Published learner guide', sourceName: 'original-guide.pdf', sections: [] } } }));
   const root = createRoot(document.getElementById('fixture')!);
-  root.render(<UnitPage unitId="114059" profile={{ id: 'upload-tab-admin', name: 'Admin', role: 'Admin' } as any}
+  root.render(<UnitPage unitId="114074" profile={{ id: 'upload-tab-admin', name: 'Admin', role: 'Admin' } as any}
     progress={{ units: {} }} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await tick(); await tick();
   tab('Learner Guide').click(); await tick();
@@ -44,16 +44,19 @@ async function test() {
   assert(guideUpload.querySelector('input[type="file"]'), 'A replacement file can be selected');
   tab('Assessment Instrument').click(); await tick();
   assert(guideUpload.hidden, 'Guide replacement is hidden on other tabs');
+  const existingAssessmentUpload = document.querySelector<HTMLElement>('.unit-workbook-publish');
+  assert(existingAssessmentUpload && !existingAssessmentUpload.hidden, 'Unit 114074 shows its assessment uploader alongside the bundled instrument');
+  assert(existingAssessmentUpload.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Unit 114074 accepts an assessment PDF before deleting its bundled instrument');
   function button(label: string, scope: ParentNode = document) {
-    const found = [...scope.querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent?.trim() === label);
+    const found = [...scope.querySelectorAll<HTMLButtonElement>('button')].find(item => (item.getAttribute('aria-label') || item.textContent?.trim()) === label);
     assert(found, `Button exists: ${label}`); return found;
   }
   button('Delete Assessment Instrument').click(); await tick();
   button('Cancel', document.querySelector('[role="dialog"]')!).click(); await tick();
-  assert(!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted, 'Cancel preserves the bundled assessment');
+  assert(!readBuiltUnit('114074')?.content.assessmentInstrumentDeleted, 'Cancel preserves the bundled assessment');
   button('Delete Assessment Instrument').click(); await tick();
   button('Delete', document.querySelector('[role="dialog"]')!).click();
-  await waitFor(() => !!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted);
+  await waitFor(() => !!readBuiltUnit('114074')?.content.assessmentInstrumentDeleted);
   await tick();
   assert(!document.querySelector('.lw-document'), 'Deleting a bundled instrument suppresses its fallback');
   assert(document.querySelector('.assessment-upload-heading h2')?.textContent === 'Create Assessment Instrument', 'Deletion leaves the upload control ready for a replacement');
@@ -92,13 +95,13 @@ async function test() {
   tab('Notes').click(); await tick(); tab('Assessment Instrument').click(); await tick();
   assert(panel.textContent?.includes('Retained outcome'), 'Prepared results survive repeated tab switches');
   assert(state.conversionCalls === 1, 'Tab switches never restart processing');
-  const latest = readBuiltUnit('114059')!;
+  const latest = readBuiltUnit('114074')!;
   latest.content.studyNotes = [{ title: 'Concurrent edit', text: 'Retain this change' }];
   latest.files.material = { name: 'Keep presentation.pdf', type: 'application/pdf', size: 1, data: 'data:application/pdf;base64,eA==', uploadedAt: '2026-12-10' };
-  rememberUnitPack('itss.unitbuilder.114059.shared', JSON.stringify(latest));
+  rememberUnitPack('itss.unitbuilder.114074.shared', JSON.stringify(latest));
   panel.querySelector<HTMLButtonElement>('.unit-guide-save')!.click();
-  await waitFor(() => !!readBuiltUnit('114059')?.content.learnerWorkbook?.workbookTemplateBuilt);
-  const published = readBuiltUnit('114059')!;
+  await waitFor(() => !!readBuiltUnit('114074')?.content.learnerWorkbook?.workbookTemplateBuilt);
+  const published = readBuiltUnit('114074')!;
   assert(published.files.material?.name === 'Keep presentation.pdf', 'Publishing retains the presentation');
   assert(published.content.studyNotes?.[0].text === 'Retain this change', 'Publishing merges with the newest course edits');
   assert(published.files.sourceDocuments?.learnerWorkbook?.name === 'assessment.pdf', 'The original PDF is archived');
@@ -111,13 +114,13 @@ async function test() {
   assert(!published.content.assessmentInstrumentDeleted, 'Publishing clears the deletion marker');
   button('Delete Assessment Instrument').click(); await tick();
   button('Delete', document.querySelector('[role="dialog"]')!).click();
-  await waitFor(() => !!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted);
+  await waitFor(() => !!readBuiltUnit('114074')?.content.assessmentInstrumentDeleted);
   await tick();
-  const deleted = readBuiltUnit('114059')!;
+  const deleted = readBuiltUnit('114074')!;
   assert(!deleted.content.workbook && !deleted.content.learnerWorkbook && !deleted.files.sourceDocuments?.learnerWorkbook, 'Deletion removes both assessment representations and the active source reference');
   assert(deleted.content.studyNotes?.[0].text === 'Retain this change' && deleted.files.material?.name === 'Keep presentation.pdf', 'Deleting preserves other unit content and files');
   assert(deleted.history?.some(version => version.content.workbook), 'Previous assessment remains restorable in version history');
-  const durable = (await storedUnitPacks()).find(([key]) => key === 'itss.unitbuilder.114059.shared');
+  const durable = (await storedUnitPacks()).find(([key]) => key === 'itss.unitbuilder.114074.shared');
   assert(durable && JSON.parse(durable[1]).content.assessmentInstrumentDeleted, 'Deletion persists in IndexedDB');
   assert(!document.querySelector('.lw-document'), 'Deleted uploaded instrument does not reveal the bundled one');
   const replacementInput = document.querySelector<HTMLInputElement>('[aria-label="Upload Assessment Instrument PDF"]')!;
@@ -128,9 +131,9 @@ async function test() {
   await waitFor(() => !!finishAi); finishAi!();
   await waitFor(() => !!panel.querySelector('.unit-guide-save'));
   panel.querySelector<HTMLButtonElement>('.unit-guide-save')!.click();
-  await waitFor(() => readBuiltUnit('114059')?.files.sourceDocuments?.learnerWorkbook?.name === 'replacement.pdf');
+  await waitFor(() => readBuiltUnit('114074')?.files.sourceDocuments?.learnerWorkbook?.name === 'replacement.pdf');
   await waitFor(() => !!document.querySelector('.lw-document textarea'));
-  assert(!readBuiltUnit('114059')?.content.assessmentInstrumentDeleted, 'Reupload restores the assessment after deletion');
+  assert(!readBuiltUnit('114074')?.content.assessmentInstrumentDeleted, 'Reupload restores the assessment after deletion');
   root.unmount();
   // This filename used to force 114076 back to its bundled workbook even
   // after a newly generated editable assessment had been published.

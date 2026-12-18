@@ -45,7 +45,7 @@ import { videoEngagementKey, videoQuizId } from "../lib/videoLearning";
 import { fiveResearchSelfAssessment } from "../lib/selfAssessment114076";
 import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHtml, hydrateSlideImages, normalizeSlideDocument, inlineFigureReferences } from "../lib/slideRichText";
 import { SlideViewer } from "../components/SlideViewer";
-import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, effectiveBuiltContent } from "../components/UnitBuilder";
+import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, LearnerWorkbookUpload, effectiveBuiltContent } from "../components/UnitBuilder";
 import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
 import { lessonEditsAfterInsert, lessonEditsAfterSplit } from "../lib/lessonSectionEdits";
 import { InlineText, InlineIconBtn } from "../components/InlineText";
@@ -4116,7 +4116,7 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
-      {missingTabContent[tab] && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
+      {missingTabContent[tab] && !(tab === "workbook" && isSuperUser && !inlineUnit) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
         <p>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</p>
       </section>}
@@ -4124,6 +4124,13 @@ function UnitPageContent({
       {isSuperUser && !inlineUnit && <section className="card unit-guide-publish" hidden={tab !== "guide"}>
         <h2>{missingTabContent.guide ? "Upload Learner Guide" : "Replace Learner Guide"}</h2>
         <LearnerGuideUpload key={unitId} unit={u} content={content} />
+      </section>}
+
+      {isSuperUser && !inlineUnit && <section className="card unit-workbook-publish" hidden={tab !== "workbook"}>
+        <div className="assessment-upload-heading">
+          <h2>{missingTabContent.workbook ? "Create Assessment Instrument" : "Replace Assessment Instrument"}</h2>
+        </div>
+        <LearnerWorkbookUpload key={unitId} unit={u} content={content} />
       </section>}
 
       {tab === "overview" && (
