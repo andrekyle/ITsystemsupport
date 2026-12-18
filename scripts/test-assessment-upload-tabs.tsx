@@ -189,6 +189,8 @@ async function test() {
   button('Publish Summative Assessment', summativePanel).click();
   await waitFor(()=>!!readBuiltUnit('114074')!.content.editableDocuments?.find(item=>item.id==='custom-summative')?.workbook);
   await waitFor(()=>!!document.querySelector('.assessment-section-heading'));
+  assert(document.querySelector('.unit-custom-tab .lw-cover aside')?.textContent === 'SUMMATIVE ASSESSMENT' || [...document.querySelectorAll('.lw-cover aside')].some(cover=>cover.textContent==='SUMMATIVE ASSESSMENT'), 'Summative cover identifies the document as Summative Assessment');
+  assert(document.querySelector('.lw-workbook-actions-copy strong')?.textContent === 'Summative Assessment tools', 'Summative document tools use its assessment type');
   const summative = readBuiltUnit('114074')!.content.editableDocuments!.find(item=>item.id==='custom-summative')!;
   assert(summative.workbook!.outcomes[0].assessmentSection==='summative', 'Summative content retains its assessment section');
   assert(summativeUpload.querySelector('h2')?.textContent==='Replace Summative Assessment', 'Published summative assessments use the replacement heading');

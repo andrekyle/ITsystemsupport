@@ -6793,7 +6793,7 @@ function UnitPageContent({
             updateTabLayout(fresh => ({ ...fresh, custom: fresh.custom.map(entry => entry.id === item.id ? { ...entry, text } : entry) }));
           }} />}
         {content.editableDocuments?.filter(document => document.id === item.id).map(document => document.workbook ? <TemplateLearnerWorkbook key={document.id}
-          workbook={document.workbook} unit={u} profile={profile} memoItems={workbookMemo.items}
+          workbook={document.workbook} unit={u} profile={profile} memoItems={workbookMemo.items} summative={/\bsummative\b/i.test(item.title)}
           values={Object.fromEntries(Object.entries(progress.units[u.us]?.logbook ?? {}).filter(([key]) => key.startsWith(`editable-document.${document.id}.`)).map(([key, value]) => [key.slice(`editable-document.${document.id}.`.length), value]))}
           onChange={(key, value) => setLogbookField(u.us, `editable-document.${document.id}.${key}`, value)}
           onSave={() => flushProgress(profile.id)} /> : <PracticalTask key={document.id}
