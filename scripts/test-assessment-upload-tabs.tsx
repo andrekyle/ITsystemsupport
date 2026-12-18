@@ -90,11 +90,25 @@ async function test() {
   finishAi!();
   await waitFor(() => !!panel.querySelector('.unit-guide-save'));
   tab('Assessment Instrument').click(); await tick();
-  assert(panel.textContent?.includes('Retained outcome'), 'Conversion and AI complete while away');
+  assert(panel.querySelector<HTMLInputElement>('.assessment-review-title')?.value === 'Retained outcome', 'Conversion and AI complete while away');
   assert(panel.querySelector<HTMLButtonElement>('.unit-guide-save')?.disabled === false, 'Prepared guide remains ready to publish');
   tab('Notes').click(); await tick(); tab('Assessment Instrument').click(); await tick();
-  assert(panel.textContent?.includes('Retained outcome'), 'Prepared results survive repeated tab switches');
+  assert(panel.querySelector<HTMLInputElement>('.assessment-review-title')?.value === 'Retained outcome', 'Prepared results survive repeated tab switches');
   assert(state.conversionCalls === 1, 'Tab switches never restart processing');
+  function editReview(label: string, value: string) {
+    const field = panel.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[aria-label="${label}"]`);
+    assert(field, `Editable review field exists: ${label}`);
+    const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(field, value);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  editReview('Specific outcome 1 title', 'Edited outcome'); await tick();
+  editReview('Specific outcome 1 learning outcome 1', 'Edited learning outcome'); await tick();
+  editReview('Task 1 label', '1(a)'); await tick();
+  editReview('Task 1 question', 'Edited activity\nExplain your answer.'); await tick();
+  editReview('Task 1 marks', '12'); await tick();
+  tab('Notes').click(); await tick(); tab('Assessment Instrument').click(); await tick();
+  assert(panel.querySelector<HTMLTextAreaElement>('[aria-label="Task 1 question"]')?.value === 'Edited activity\nExplain your answer.', 'Review edits survive tab switches');
   const latest = readBuiltUnit('114074')!;
   latest.content.studyNotes = [{ title: 'Concurrent edit', text: 'Retain this change' }];
   latest.files.material = { name: 'Keep presentation.pdf', type: 'application/pdf', size: 1, data: 'data:application/pdf;base64,eA==', uploadedAt: '2026-12-10' };
@@ -102,6 +116,10 @@ async function test() {
   panel.querySelector<HTMLButtonElement>('.unit-guide-save')!.click();
   await waitFor(() => !!readBuiltUnit('114074')?.content.learnerWorkbook?.workbookTemplateBuilt);
   const published = readBuiltUnit('114074')!;
+  const reviewedOutcome = published.content.workbook!.outcomes[0];
+  assert(reviewedOutcome.title === 'Edited outcome' && reviewedOutcome.learningOutcomes[0] === 'Edited learning outcome', 'Publishing retains edited outcome text');
+  assert(reviewedOutcome.questions[0].text === 'Edited activity\nExplain your answer.' && reviewedOutcome.questions[0].marks === 12 && reviewedOutcome.questions[0].sourceLabel === '1(a)', 'Publishing retains edited question, marks and printed task label');
+  assert(reviewedOutcome.questions[0].id === 'outcome-1-task-1' && reviewedOutcome.questions[0].task === 1, 'Editing retains stable answer keys');
   assert(published.files.material?.name === 'Keep presentation.pdf', 'Publishing retains the presentation');
   assert(published.content.studyNotes?.[0].text === 'Retain this change', 'Publishing merges with the newest course edits');
   assert(published.files.sourceDocuments?.learnerWorkbook?.name === 'assessment.pdf', 'The original PDF is archived');
@@ -143,7 +161,7 @@ async function test() {
   learnerRoot.render(<UnitPage unitId="114076" profile={{ id: 'assessment-learner', name: 'Learner', role: 'Learner' } as any}
     progress={{ units: { '114076': { activities: {}, logbook: { 'learner-workbook.outcome-1.outcome-1-task-1.answer': 'My saved response' } } } } as any} toggleActivity={() => {}} saveQuizResult={() => {}} setLogbookField={() => {}} saveExerciseResult={() => {}} navigate={() => {}} />);
   await waitFor(() => !!document.querySelector('.lw-outcome-head'));
-  assert(document.querySelector('.lw-question')?.textContent?.includes('Retained activity'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
+  assert(document.querySelector('.lw-question')?.textContent?.includes('Edited activity'), 'Newly published 114076 assessment takes precedence over the bundled workbook');
   assert([...document.querySelectorAll<HTMLTextAreaElement>('.lw-document textarea')].some(input => input.value === 'My saved response'), 'Learner answers reload into the generated answer fields');
   assert(!document.querySelector('[aria-label="Upload Assessment Instrument PDF"]'), 'Learners cannot replace assessment content');
   assert(![...document.querySelectorAll('button')].some(item => item.textContent?.includes('Delete Assessment Instrument')), 'Learners cannot delete assessment content');

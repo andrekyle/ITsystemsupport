@@ -37,3 +37,11 @@ section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min
 .assessment-delete-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .assessment-upload-heading > div:not(.assessment-heading-action) { flex: 1; min-width: 180px; }
 @media (max-width: 640px) { .assessment-heading-action { width: 100%; margin-left: 57px; } }
+
+.assessment-upload-review input, .assessment-upload-review textarea { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid var(--border-2); border-radius: 4px; background: var(--surface, #fff); color: inherit; font: inherit; }
+.assessment-upload-review textarea { display: block; min-height: 64px; resize: vertical; line-height: 1.5; }
+.assessment-upload-review input:focus, .assessment-upload-review textarea:focus { outline: 2px solid var(--azure, #0078d4); outline-offset: 1px; }
+.assessment-upload-review .assessment-review-title { margin-top: 6px; font-weight: 600; }
+.assessment-upload-table td:first-child input { min-width: 64px; }
+.assessment-upload-table td:last-child input { min-width: 76px; }
+.assessment-upload-table td:nth-child(2) { width: 100%; min-width: 280px; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import type { LogbookSpec, PoeDoc, UnitContent, UnitStandard } from "../types";
+import type { LogbookSpec, PoeDoc, UnitContent, UnitStandard, WorkbookOutcome, WorkbookQuestion } from "../types";
 import type { LessonEdits } from "../store";
 import { buildUnitContent, validateUnitContent, lessonPlanFromSource, MAX_SOURCE_LENGTH, MAX_LESSON_PLAN_LENGTH, mergeUnitContentEnhancement } from "../lib/unitBuilder";
 import { logbookFromSource, logbookStats, MAX_LOGBOOK_SOURCE_LENGTH } from "../lib/logbookBuilder";
@@ -874,6 +874,8 @@ export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandar
     }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Instrument could not be published. The current unit is unchanged.")}`);}
     finally{setBusy("");setProgress(null);}
   };
+  const updateOutcome=(id:string,patch:Partial<WorkbookOutcome>)=>setPendingWorkbook(current=>current?{...current,outcomes:current.outcomes.map(outcome=>outcome.id===id?{...outcome,...patch}:outcome)}:current);
+  const updateQuestion=(outcomeId:string,questionId:string,patch:Partial<WorkbookQuestion>)=>setPendingWorkbook(current=>current?{...current,outcomes:current.outcomes.map(outcome=>outcome.id===outcomeId?{...outcome,questions:outcome.questions.map(question=>question.id===questionId?{...question,...patch}:question)}:outcome)}:current);
   const outcomes=pendingWorkbook?.outcomes??[];
   return <div className="learner-guide-upload learner-workbook-upload" aria-busy={!!busy}>
     <p>Upload the official assessment or assessment instrument PDF to create an editable guide with a cover, learning outcomes, task tables and learner answer fields.</p>
@@ -883,7 +885,22 @@ export function LearnerWorkbookUpload({unit,content,targetTab}:{unit:UnitStandar
       <span className="assessment-upload-file">{pendingFile?.name??"PDF up to 20 MB"}</span>
       {progress!==null&&<span role="progressbar" aria-label="Assessment Instrument processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>{progress}%</span>}
     </div>
-    {outcomes.length>0&&<div className="assessment-upload-review"><h3>Review extracted activities</h3><p>Check the wording and marks against your PDF before publishing.</p>{outcomes.map(outcome=><section key={outcome.id}><h4>{outcome.assessmentSection === "summative" ? "SUMMATIVE ASSESSMENT ? " : ""}SO {outcome.specificOutcome}: {outcome.title}</h4>{outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>{point}</li>)}</ul>}<div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}><td>{question.sourceLabel ?? question.task}</td><td style={{whiteSpace:"pre-line"}}>{question.text}</td><td>{question.marks||"—"}</td></tr>)}</tbody></table></div></section>)}</div>}
+    {outcomes.length>0&&<div className="assessment-upload-review">
+      <h3>Review extracted activities</h3><p>Edit the text and marks below before publishing. Your changes are included when you publish.</p>
+      {outcomes.map(outcome=><section key={outcome.id}>
+        <h4>{outcome.assessmentSection === "summative" ? "SUMMATIVE ASSESSMENT ? " : ""}SO {outcome.specificOutcome}:
+          <input className="assessment-review-title" aria-label={`Specific outcome ${outcome.specificOutcome} title`} value={outcome.title} disabled={!!busy} onChange={event=>updateOutcome(outcome.id,{title:event.target.value})}/>
+        </h4>
+        {outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>
+          <textarea aria-label={`Specific outcome ${outcome.specificOutcome} learning outcome ${index+1}`} rows={2} value={point} disabled={!!busy} onChange={event=>updateOutcome(outcome.id,{learningOutcomes:outcome.learningOutcomes.map((item,i)=>i===index?event.target.value:item)})}/>
+        </li>)}</ul>}
+        <div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}>
+          <td><input aria-label={`Task ${question.task} label`} value={question.sourceLabel??question.task} disabled={!!busy} onChange={event=>updateQuestion(outcome.id,question.id,{sourceLabel:event.target.value})}/></td>
+          <td><textarea aria-label={`Task ${question.task} question`} rows={Math.max(2,question.text.split("\n").length)} value={question.text} disabled={!!busy} onChange={event=>updateQuestion(outcome.id,question.id,{text:event.target.value})}/></td>
+          <td><input aria-label={`Task ${question.task} marks`} type="number" min={0} step="any" value={Number.isNaN(question.marks)?"":question.marks} disabled={!!busy} onChange={event=>updateQuestion(outcome.id,question.id,{marks:event.target.valueAsNumber})}/></td>
+        </tr>)}</tbody></table></div>
+      </section>)}
+    </div>}
     {(busy||message)&&<p role="status" className="assessment-upload-status">{busy||message}</p>}{error&&<p role="alert" className="auth-error">{error}</p>}
     {error&&pendingFile&&!pendingWorkbook&&<button type="button" className="btn" disabled={!!busy} onClick={()=>void convert(pendingFile,pendingDocument)}>{pendingDocument?"Retry generation":"Retry reading PDF"}</button>}
     {pendingWorkbook&&<button type="button" className="btn solid unit-guide-save" disabled={!!busy} onClick={()=>void save()}>{busy?"Publishing...":`Publish ${targetTab?.title??"Assessment Instrument"}`}</button>}
