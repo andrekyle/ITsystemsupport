@@ -8,7 +8,7 @@ export function WorkbookModelAnswer({ answer }: { answer: string }) {
   return <div className="workbook-model-answer no-print">
     <h4><Icon name="document" size={18} />Model answer</h4>
     {points.length ? <ul>{points.map((point, index) => <li key={index}>
-      <Icon name="checkCircle" size={20} /><span>{point}</span>
+      <Icon name="checkCircle" size={14} /><span>{point}</span>
     </li>)}</ul> : <p role="status">Preparing a model answer from the memo and learner guide…</p>}
   </div>;
 }
