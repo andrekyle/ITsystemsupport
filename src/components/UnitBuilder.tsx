@@ -268,7 +268,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
       const workbook=sourceDocumentFiles.learnerWorkbook?learnerWorkbook:undefined;
       const practical=sourceDocumentFiles.practicalTask?practicalTask:undefined;
       const guide=sourceDocumentFiles.learnerGuide?learnerGuide:undefined;
-      if ([workbook,practical,guide,...editableDocuments.map(item=>item.document)].some(document=>document?.replica?.display==="image")) throw new Error("An older document still uses page images. Upload its original PDF again to convert it to real HTML before rebuilding.");
+      if ([workbook,guide,...editableDocuments.filter(item=>!/\bpractical[\s_-]*tasks?\b/i.test(item.title)).map(item=>item.document)].some(document=>document?.replica?.display==="image")) throw new Error("An older document still uses page images. Upload its original PDF again to convert it to real HTML before rebuilding.");
       const documentsOnly=!generateLessons;
       // Document uploads/edits are scoped mutations. Re-read the latest saved
       // content before applying them so an old builder tab can never publish a

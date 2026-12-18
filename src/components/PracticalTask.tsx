@@ -262,10 +262,10 @@ export function PracticalTask({ document, unitId, profile, values: storedValues,
   if (unitId === "114076" && !storagePrefix) return <Practical114076 profile={profile} values={values} onChange={onChange} onSave={onSave} />;
   if (unitId === "114074" && !storagePrefix && !document.replica && document.sourceText === undefined) return <PracticalTask114074 values={values} onChange={onChange} profile={profile} onSave={onSave} />;
   if (document.replica) {
-    // Learner guides contain decorative fonts, logos and symbol legends that
-    // can vary between AI rebuilds. Their preserved source-page image is the
-    // authoritative visual; fields remain positioned over that exact page.
-    const definition=storagePrefix==="learner-guide."
+    // Guides and practical checklists keep their exact printed artwork and
+    // tables. This also repairs older uploads with damaged digital layers;
+    // existing answer fields and saved answer ids remain in place.
+    const definition=storagePrefix==="learner-guide." || /\bpractical[\s_-]*tasks?\b/i.test(document.title)
       ?{...document.replica,display:"image" as const}
       :document.replica;
     return <><UploadedPdf key={`${profile.id}.${storagePrefix}${unitId}.${document.sourceName}`} definition={definition} profile={profile} values={values} onChange={onChange} onSave={onSave} storageKey="replica.answers" showFillSign={storagePrefix !== "learner-guide."} />{document.notice && <details className="no-print"><summary>Source document notes</summary><p>{document.notice}</p></details>}</>;
