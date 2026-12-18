@@ -5,6 +5,7 @@ import { importUnitPdf } from "../src/lib/unitPdfImport";
 import { PDF_WASM_URL } from "../src/lib/formImport";
 import { ANNOTATIONS_KEY } from "../src/lib/formSchema";
 import { PracticalTask } from "../src/components/PracticalTask";
+import { completePracticalTaskFields } from "../src/lib/practicalTaskFields";
 import "../src/styles.css";
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -26,12 +27,20 @@ async function test() {
     }
   } finally { await loading.destroy(); }
   assert(model.replica.sections.flatMap(section=>section.fields).length>10,"Original answer areas remain editable");
+  const completed=await completePracticalTaskFields(model.replica);
+  const checklistFields=completed.sections.flatMap(section=>section.fields).filter(field=>field.placement?.page===3);
+  for (const y of [0.174,0.23,0.30,0.367,0.62,0.66,0.691,0.714,0.737]) {
+    for (const x of [0.44,0.48,0.535,0.57,0.62,0.675,0.8]) {
+      assert(checklistFields.some(field=>{const box=field.placement?.box;return box && x>box.x && x<box.x+box.w && y>box.y && y<box.y+box.h;}),`Checklist cell at ${x},${y} has a directly editable field`);
+    }
+  }
   // Existing uploads keep their source pixels even when their digital layer is damaged.
   model.replica.display="digital";
   const saved:Record<string,string|boolean>={};
   const root=createRoot(document.getElementById("fixture")!);
   flushSync(()=>root.render(<PracticalTask document={model} unitId="114074" storagePrefix="editable-document.practical-tab."
     profile={{id:"learner",name:"Learner",role:"Learner"} as any} values={{}} onChange={(key,value)=>{saved[key]=value;}} />));
+  for(let attempt=0;attempt<100 && (document.querySelectorAll('.replica-page')[2]?.querySelectorAll('.replica-field').length??0)<checklistFields.length;attempt++) await new Promise(resolve=>setTimeout(resolve,30));
   assert(document.querySelectorAll('.replica-page > img').length===4,"Existing Practical Task uploads render preserved pages");
   assert(!document.querySelector('.replica-page.digital'),"Broken converted text does not overlay the original document");
   assert(!document.querySelector('.replica-page input[readonly],.replica-page input:disabled,.replica-page textarea:disabled'),"Every Practical Task field is editable, including signatures");
@@ -59,5 +68,6 @@ async function test() {
   assert(JSON.parse(latest[ANNOTATIONS_KEY]).some((item:any)=>item.text==='Previously missing answer'),"Answers entered in missed spaces are saved with the tab's other fields");
   document.body.dataset.result="passed";
   document.getElementById("result")!.textContent="PASS: Actual 114074 Practical Task: four pixel-identical PDF pages, editable fields, existing-upload repair and isolated tab answers.";
+  (globalThis as any).practicalAnswers=saved;
 }
 test().catch(error=>{document.body.dataset.result="failed";document.getElementById("result")!.textContent=String(error);});

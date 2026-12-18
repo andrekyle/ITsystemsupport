@@ -318,12 +318,20 @@ export function estimateSkew({ data, width, height, channels }: PixelSource): nu
   return Math.round(best * 100) / 100;
 }
 
-export function analysePage(pixels: PixelSource, runs: TextRun[], page: number): PageAnalysis {
+export function analysePage(pixels: PixelSource, runs: TextRun[], page: number, includeShadedEdges = false): PageAnalysis {
   const { width, height } = pixels;
   const mask = darkMask(pixels);
   const minLine = Math.max(10, Math.round(width * 0.0085));
   const tolerance = Math.max(3, Math.round(width * 0.002));
   const hLines = horizontalLines(mask, width, height, minLine);
+  if (includeShadedEdges) {
+    // Filled table headers hide their bottom border from the thin-line scan.
+    // Keep that edge so the first answer row is bounded like subsequent rows.
+    for (const line of horizontalLines(mask, width, height, minLine, true)) {
+      if (line.t <= MAX_THICKNESS || line.t > height * 0.08 || line.x2 - line.x1 < width * 0.25) continue;
+      hLines.push({ ...line, y: line.y + line.t - 1, t: 1 });
+    }
+  }
   const vLines = verticalLines(mask, width, height, minLine);
   const { rects, used } = cells(hLines, vLines, tolerance, minLine);
 

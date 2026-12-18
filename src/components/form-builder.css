@@ -182,6 +182,7 @@
   box-sizing: border-box;
 }
 .replica-input:focus { background: transparent; }
+.replica-direct-entry .replica-input:focus { outline: 1px dashed var(--azure); outline-offset: -2px; }
 /* browser autofill must not paint over the printed boxes or recolour the text */
 .replica-input:-webkit-autofill, .replica-input:-webkit-autofill:hover, .replica-input:-webkit-autofill:focus {
   -webkit-box-shadow: none;

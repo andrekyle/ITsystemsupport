@@ -5,6 +5,7 @@ import { canSignDocumentField } from "../lib/documentSignatures";
 import type { Profile } from "../types";
 import { PaperForm } from "./PaperForm";
 import { DocumentActions } from "./DocumentActions";
+import { completePracticalTaskFields } from "../lib/practicalTaskFields";
 import "./form-builder.css";
 import "./uploaded-pdf.css";
 
@@ -55,7 +56,7 @@ function readPdfAnswers(raw: string | boolean | undefined): FormAnswers {
   return answers;
 }
 
-export function UploadedPdf({ definition, profile, values, onChange, onSave, storageKey = "replica.answers", showFillSign = true, allFieldsEditable = false }: {
+export function UploadedPdf({ definition: sourceDefinition, profile, values, onChange, onSave, storageKey = "replica.answers", showFillSign = true, allFieldsEditable = false }: {
   definition: FormDefinition;
   profile: Profile;
   values: Record<string, string | boolean>;
@@ -65,6 +66,15 @@ export function UploadedPdf({ definition, profile, values, onChange, onSave, sto
   showFillSign?: boolean;
   allFieldsEditable?: boolean;
 }) {
+  const [completed, setCompleted] = useState<{source: FormDefinition; value: FormDefinition}>();
+  useEffect(() => {
+    if (!allFieldsEditable) return;
+    let active=true;
+    void completePracticalTaskFields(sourceDefinition).then(value=>{if(active)setCompleted({source:sourceDefinition,value});})
+      .catch(error=>console.error("Could not complete Practical Task fields:",error));
+    return ()=>{active=false;};
+  },[sourceDefinition,allFieldsEditable]);
+  const definition=completed?.source===sourceDefinition?completed.value:sourceDefinition;
   const key = storageKey;
   const raw = values[key];
   const [local, setLocal] = useState<FormAnswers>(() => readPdfAnswers(raw));

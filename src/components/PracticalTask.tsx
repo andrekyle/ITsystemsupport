@@ -14,6 +14,12 @@ import "./practical-114074.css";
 
 type SavedValues = Record<string, string | boolean>;
 type SaveField = (key: string, value: string | boolean) => void;
+const preservedDefinitions = new WeakMap<NonNullable<PracticalTaskDocument["replica"]>, NonNullable<PracticalTaskDocument["replica"]>>();
+function preservedDefinition(source: NonNullable<PracticalTaskDocument["replica"]>) {
+  let value=preservedDefinitions.get(source);
+  if (!value) { value={...source,display:"image"}; preservedDefinitions.set(source,value); }
+  return value;
+}
 
 function PdfInput({ id, values, onChange, area = false, type = "text", ariaLabel, profile }: { id: string; values: SavedValues; onChange: SaveField; area?: boolean; type?: string; ariaLabel: string; profile?: Profile }) {
   const key = `practical.pdf.${id}`;
@@ -266,7 +272,7 @@ export function PracticalTask({ document, unitId, profile, values: storedValues,
     // tables. This also repairs older uploads with damaged digital layers;
     // existing answer fields and saved answer ids remain in place.
     const definition=storagePrefix==="learner-guide." || /\bpractical[\s_-]*tasks?\b/i.test(document.title)
-      ?{...document.replica,display:"image" as const}
+      ?preservedDefinition(document.replica)
       :document.replica;
     return <><UploadedPdf key={`${profile.id}.${storagePrefix}${unitId}.${document.sourceName}`} definition={definition} profile={profile} values={values} onChange={onChange} onSave={onSave} storageKey="replica.answers" allFieldsEditable={/\bpractical[\s_-]*tasks?\b/i.test(document.title)} showFillSign={storagePrefix !== "learner-guide."} />{document.notice && <details className="no-print"><summary>Source document notes</summary><p>{document.notice}</p></details>}</>;
   }

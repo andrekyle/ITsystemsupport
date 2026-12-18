@@ -77,7 +77,7 @@ export function ReplicaForm({ definition, answers, onChange, errors = {}, adjust
     if (tool === "text" || tool === "signature") fill.setTool(null);
   };
   return (
-    <div className={`srf-wrap paper-form-wrap replica-wrap${adjust ? " replica-adjust" : ""}${fill?.tool ? " replica-placing" : ""}${onLayerText ? " replica-editing-text" : ""}`}>
+    <div className={`srf-wrap paper-form-wrap replica-wrap${fill?.clickToType ? " replica-direct-entry" : ""}${adjust ? " replica-adjust" : ""}${fill?.tool ? " replica-placing" : ""}${onLayerText ? " replica-editing-text" : ""}`}>
       {fill && !fill.clickToType && <FillSignBar fill={fill} />}
       {definition.pages.map((page, index) => (
         <FitSheet width={PAGE_WIDTH} key={index}>
