@@ -122,13 +122,13 @@ export function AnnotationLayer({ page, ratio, pageRef, fill, print }: {
   return (
     <>
       {fill.annotations.filter(item => item.page === page).map(item => (
-        <Mark key={item.id} item={item} ratio={ratio} pageRef={pageRef} selected={!print && fill.selected === item.id} onSelect={() => { fill.setSelected(item.id); fill.setTool(null); }} onChange={patch => update(item.id, patch)} onRemove={() => remove(item.id)} readOnly={!!print} />
+        <Mark key={item.id} item={item} ratio={ratio} pageRef={pageRef} selected={!print && fill.selected === item.id} onSelect={() => { fill.setSelected(item.id); fill.setTool(null); }} onChange={patch => update(item.id, patch)} onRemove={() => remove(item.id)} readOnly={!!print} simpleEditing={fill.clickToType} />
       ))}
     </>
   );
 }
 
-function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, readOnly }: {
+function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, readOnly, simpleEditing = false }: {
   item: FormAnnotation;
   ratio: number;
   pageRef: RefObject<HTMLDivElement>;
@@ -137,6 +137,7 @@ function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, re
   onChange: (patch: Partial<FormAnnotation>) => void;
   onRemove: () => void;
   readOnly: boolean;
+  simpleEditing?: boolean;
 }) {
   const gesture = useRef<{ kind: "move" | "resize"; start: { x: number; y: number }; box: FormBox } | null>(null);
   const begin = (kind: "move" | "resize") => (event: ReactPointerEvent<HTMLElement>) => {
@@ -174,7 +175,7 @@ function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, re
     <div className={`fill-mark fill-mark-${item.kind}${selected ? " selected" : ""}${readOnly ? " readonly" : ""}`} style={style} data-annotation={item.id}>
       {item.kind === "text" ? (
         <>
-          {!readOnly && <span className="fill-grip" data-app-tooltip="Drag to move" {...dragProps}>{"\u2807"}</span>}
+          {!readOnly && !simpleEditing && <span className="fill-grip" data-app-tooltip="Drag to move" {...dragProps}>{"\u2807"}</span>}
           <input
             className="fill-text"
             value={item.text ?? ""}
@@ -198,7 +199,7 @@ function Mark({ item, ratio, pageRef, selected, onSelect, onChange, onRemove, re
           {item.kind === "tick" ? "\u2713" : item.kind === "cross" ? "\u2715" : item.kind === "dot" ? "\u25CF" : ""}
         </div>
       )}
-      {selected && !readOnly && (
+      {selected && !readOnly && !simpleEditing && (
         <>
           <button type="button" className="fill-remove" data-app-tooltip="Remove" aria-label="Remove mark" onPointerDown={event => event.stopPropagation()} onClick={onRemove}><Icon name="close" size={12} /></button>
           <span className="fill-handle" aria-hidden="true" onPointerDown={begin("resize")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />

@@ -88,7 +88,7 @@ export function UploadedPdf({ definition, profile, values, onChange, onSave, sto
   return <>
     <DocumentActions name={definition.title} onSave={onSave} originalPages={showFillSign?undefined:definition.pages.map(page=>page.src)} />
     <p className="muted no-print">{showFillSign
-      ? <>{allFieldsEditable ? "Click any answer space to type. All fields, including signatures, are editable. Use Fill & sign to add ticks or signatures anywhere needed." : "Editable replica of the original document. Type in the answer areas, or use Fill & sign to add text, ticks and signatures anywhere needed."}{onSave && " Answers save automatically to your learner profile as you type. Use Save to verify your latest changes."}</>
+      ? <>{allFieldsEditable ? "Click a field and type. Answers save automatically." : <>Editable replica of the original document. Type in the answer areas, or use Fill &amp; sign to add text, ticks and signatures anywhere needed.{onSave && " Answers save automatically to your learner profile as you type. Use Save to verify your latest changes."}</>}</>
       : "Learner Guide pages from the uploaded document."}</p>
     <div className="uploaded-pdf document-print-target">
       <PaperForm definition={definition} answers={local} onChange={change} clickToType={allFieldsEditable}

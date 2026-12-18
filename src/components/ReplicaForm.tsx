@@ -78,7 +78,7 @@ export function ReplicaForm({ definition, answers, onChange, errors = {}, adjust
   };
   return (
     <div className={`srf-wrap paper-form-wrap replica-wrap${adjust ? " replica-adjust" : ""}${fill?.tool ? " replica-placing" : ""}${onLayerText ? " replica-editing-text" : ""}`}>
-      {fill && <FillSignBar fill={fill} />}
+      {fill && !fill.clickToType && <FillSignBar fill={fill} />}
       {definition.pages.map((page, index) => (
         <FitSheet width={PAGE_WIDTH} key={index}>
           <ReplicaPage

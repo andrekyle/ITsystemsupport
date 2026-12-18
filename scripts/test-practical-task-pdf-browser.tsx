@@ -52,6 +52,7 @@ async function test() {
   flushSync(()=>paper.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*0.5,clientY:rect.top+rect.height*0.5})));
   const extra=document.querySelector<HTMLInputElement>('.fill-text');
   assert(extra,"Clicking an undetected answer space creates an editable field without selecting a tool");
+  assert(!document.querySelector('[aria-label="Fill and sign"],.fill-bar,.fill-grip,.fill-handle,.fill-remove'),"Direct field editing shows no Fill and sign toolbar or mark controls");
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(extra,"Previously missing answer");
   flushSync(()=>extra.dispatchEvent(new Event('input',{bubbles:true})));
   const latest=JSON.parse(String(saved['editable-document.practical-tab.replica.answers']));
