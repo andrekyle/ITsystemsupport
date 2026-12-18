@@ -538,6 +538,7 @@ export function AttendancePage({
   const registerRevision = useRef(0);
   const deletingRegister = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [removeProfileId, setRemoveProfileId] = useState("");
   const [reg, setReg] = useState<AttData>(() => readReg(attKey(dateIso)));
   const [askSig, setAskSig] = useState(false);
   const [sigPreview, setSigPreview] = useState<string | null>(null);
@@ -876,10 +877,20 @@ export function AttendancePage({
       // A destructive edit must reach the cloud before a refresh or export
       // can pull the former row back into this device's register cache.
       await Promise.all([flushKey(rowKey, !!supabase), flushKey(storageKey, !!supabase)]);
+      if (supabase) {
+        const {data,error} = await supabase.from("shared_state").select("key,value")
+          .eq("tenant_id", TENANT_ID).in("key", [rowKey, storageKey]);
+        if (error) throw new Error(`Could not verify removal: ${error.message}`);
+        if ((data ?? []).some(record => record.key === rowKey || record.key === storageKey && JSON.parse(record.value).rows?.[pid])) {
+          throw new Error("The cloud register still contains this signed user. The database did not apply the removal.");
+        }
+      }
+      setRemoveProfileId("");
       setAttendanceNote("Learner removed from this register.");
     } catch (error) {
       console.error("Attendance row deletion is waiting to sync:", error);
-      setAttendanceNote("Learner removed on this device. Cloud deletion is pending — keep this page open and tap Refresh when online.");
+      const detail = error instanceof Error ? error.message : "Cloud removal could not be confirmed.";
+      setAttendanceNote(`Removal is saved on this device, but has not been confirmed in the cloud. ${detail}`);
     } finally {
       deletingRegister.current = false; setDeleting(false);
     }
@@ -1070,6 +1081,7 @@ export function AttendancePage({
     return !!learner && staffRolesForCohort(profile, learner.cohortId, assignments, knownProfiles).has("Facilitator");
   };
   const canDeleteRow = (pid: string) => isSuper || (isAssignedStaff(profile) && canEditRow(pid));
+  const removableProfiles = visibleOrder.filter(canDeleteRow);
 
   const cell = (pid: string, field: keyof AttRow, cls?: string) => {
     const row = reg.rows[pid];
@@ -1170,6 +1182,15 @@ export function AttendancePage({
             </div>
           </div>
           {downloadProgress && <div className="att-download-progress" role="status" aria-live="polite"><span>{downloadProgress.label} — <strong>{downloadProgress.percent}%</strong></span><progress max={100} value={downloadProgress.percent} aria-label="Register download progress" /></div>}
+          {removableProfiles.length > 0 && <div className="att-remove-user" role="group" aria-label="Remove a signed user">
+            <Select ariaLabel="Signed user to remove" placeholder="Select a signed user" disabled={deleting}
+              value={removableProfiles.includes(removeProfileId) ? removeProfileId : ""}
+              onChange={setRemoveProfileId} options={removableProfiles.map(pid => ({value: pid, label: `${reg.rows[pid].name} ${reg.rows[pid].surname}`}))} />
+            <button type="button" className="btn ghost sm danger" disabled={deleting || !removableProfiles.includes(removeProfileId)}
+              onClick={() => setConfirming({kind: "row", pid: removeProfileId})}>
+              <Icon name="trash" size={16} />Remove signed user
+            </button>
+          </div>}
           {(fixNote || attendanceNote || (staff && !Object.keys(reg.rows).length && savedDates.length > 0) || signed) && (
             <div className="att-control-status" role="status" aria-live="polite">
               {fixNote && <span className="att-note">{fixNote}</span>}
@@ -1383,7 +1404,7 @@ export function AttendancePage({
                           data-app-tooltip="Remove this learner from the register"
                           onClick={() => setConfirming({ kind: "row", pid })}
                         >
-                          ×
+                          <Icon name="trash" size={16} />
                         </button>
                       )}
                     </td>

@@ -13,7 +13,7 @@ const fixed = new Date('2026-12-16T12:00:00+02:00').getTime();
 globalThis.Date = new Proxy(Date,{construct(target,args){return Reflect.construct(target,args.length?args:[fixed]);},get(target,key){return key==='now'?()=>fixed:Reflect.get(target,key);}});
 const day='2026-12-16', key=`itss.attendance.${day}`;
 const learner:Profile={id:'register-learner',name:'Test Learner',role:'Learner',cohortId:'A',createdAt:day};
-const row={name:'Test',surname:'Learner',idNumber:'123',race:'',gender:'',arrival:'09:00',signature:'Test Learner'};
+const row={name:'Test',surname:'Learner',idNumber:'123',race:'',gender:'',arrival:'09:00',signature:'Test Learner',signatureImage:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="24"><path d="M1 20 Q40 1 90 20 T210 5" stroke="black" fill="none"/></svg>')};
 const root=createRoot(document.getElementById('fixture')!);
 function seed() {
   localStorage.setItem(key,JSON.stringify({header:{venue:'Keep venue'},rows:{[learner.id]:row},order:[learner.id]}));
@@ -39,7 +39,21 @@ async function test() {
     await render(role,true);
     assert(state.releaseAttendanceRefresh,`${role}: a refresh is held in flight`);
     assert(button('Register date').textContent?.includes('16'), 'Register starts on today rather than the next training session');
-    button('Remove Test Learner from register').click();await tick();
+    assert(document.querySelector('.att-sig-img'), 'The row has an uploaded signature image');
+    button('Signed user to remove').click();await tick();
+    const option=document.querySelector<HTMLElement>('[role="option"]');
+    assert(option?.textContent?.includes('Test Learner'),'Signed users are selectable above the sheet');
+    option.click();await tick();
+    const remove=button('Remove signed user');
+    assert(!remove.disabled,'Selecting a signed user enables removal');
+    remove.scrollIntoView({block:'center'});await tick();
+    const bounds=remove.getBoundingClientRect();
+    const hit=document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+    assert(hit===remove||remove.contains(hit),'The removal control can be clicked directly without a signature image intercepting it');
+    remove.click();await tick();
+    assert(document.querySelector('[role="dialog"]')?.textContent?.includes('Test Learner'),'Removal confirms the selected signed user');
+    button('Cancel',document.querySelector('[role="dialog"]')!).click();await tick();
+    button('Remove signed user').click();await tick();
     button('Cancel',document.querySelector('[role="dialog"]')!).click();await tick();
     assert(localStorage.getItem(`${key}.row.${learner.id}`),'Cancel preserves the entry');
     button('Remove Test Learner from register').click();await tick();
@@ -64,6 +78,28 @@ async function test() {
   localStorage.setItem('itss.staff-assignments.shared',JSON.stringify({'register-staff':assignment('Assessor')}));
   await render('Assessor');assert(!document.querySelector('.att-clear'),'Assessment-only staff cannot delete register entries');
   await render('Learner');assert(!document.querySelector('.att-clear'),'Learners cannot delete register entries');
+  for (const ignored of [false,true]) {
+    const cloud = new Map<string,string>([
+      [key,JSON.stringify({header:{},rows:{[learner.id]:row},order:[learner.id]})],
+      [`${key}.row.${learner.id}`,JSON.stringify(row)],
+    ]);
+    state.setAttendanceCloud(cloud,ignored);
+    await render('Admin');
+    await waitFor(()=>!button('Refresh register').disabled);
+    button('Signed user to remove').click();await tick();
+    document.querySelector<HTMLElement>('[role="option"]')!.click();await tick();
+    button('Remove signed user').click();await tick();
+    button('Remove learner',document.querySelector('[role="dialog"]')!).click();
+    await waitFor(()=>document.body.textContent!.includes(ignored?'has not been confirmed in the cloud':'Learner removed from this register.'));
+    assert(cloud.has(`${key}.row.${learner.id}`)===ignored,'Cloud verification distinguishes removal from a silently refused deletion');
+    if (!ignored) {
+      button('Refresh register').click();await tick();await tick();
+      assert(!document.querySelector('.att-clear'),'The uploaded signature stays removed after a cloud refresh');
+    } else {
+      assert(document.body.textContent?.includes('The cloud register still contains this signed user'),'A blocked cloud deletion displays its actual failure');
+    }
+    root.render(<div/>);await tick();state.setAttendanceCloud(null);
+  }
   let changed='';
   root.render(<DateTimePicker value="1999-01-02" withTime={false} ariaLabel="Test date" onChange={value=>{changed=value;}}/>);await tick();
   button('Test date').click();await tick();
