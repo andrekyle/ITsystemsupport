@@ -1,3 +1,5 @@
+import { DashboardPlot } from "../components/DashboardPlot";
+import { Icon } from "../icons";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile, Route } from "../types";
@@ -28,6 +30,7 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
 }
 
 export function AdminDashboardPage({ profile, navigate }: { profile: Profile; navigate: (route: Route) => void }) {
+  const [dashboardView, setDashboardView] = useState("overview");
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [loading, setLoading] = useState(cloudEnabled);
   const [error, setError] = useState(false);
@@ -113,25 +116,50 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     const a = document.createElement("a"); a.href = url; a.download = "learner-register.csv"; a.click(); URL.revokeObjectURL(url);
   }
 
-  return <div className="admin-overview">
+  function renderTile(tile: (typeof tiles)[number]) {
+    return <button type="button" className="admin-tile" key={tile.label} onClick={() => navigate({ page: tile.page })}>
+      <span className="dashboard-metric-icon" aria-hidden="true"><Icon name={tile.icon} size={19} /></span>
+      <span className="dashboard-card-arrow" aria-hidden="true"><Icon name="arrowUp" size={16} style={{ transform: "rotate(45deg)" }} /></span>
+      <span className="admin-tile-copy"><span className="admin-tile-label">{tile.label}</span><small>{tile.detail}</small></span>
+      <strong className="admin-tile-value">{tile.value}</strong>
+    </button>;
+  }
+
+  return <div className="admin-overview dashboard-surface">
     <div className="admin-overview-head">
       <div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div>
       <button type="button" className="admin-refresh" onClick={() => void refresh()} disabled={loading}><span aria-hidden="true">↻</span>{loading ? "Refreshing…" : "Refresh data"}</button>
     </div>
+    <div className="admin-dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+      {[{id:"overview",label:"Overview"},{id:"learning",label:"Learning"},{id:"people",label:"People"}].map((tab, index, tabs) => <button
+        key={tab.id} type="button" role="tab" id={`admin-tab-${tab.id}`} aria-controls={`admin-dashboard-${tab.id}`}
+        aria-selected={dashboardView === tab.id} tabIndex={dashboardView === tab.id ? 0 : -1}
+        onClick={() => setDashboardView(tab.id)} onKeyDown={event => {
+          let next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+          else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = tabs.length - 1;
+          else return;
+          event.preventDefault(); setDashboardView(tabs[next].id);
+          document.getElementById(`admin-tab-${tabs[next].id}`)?.focus();
+        }}>{tab.label}</button>)}
+    </div>
     <p className="admin-data-note" role={error ? "alert" : undefined}>{error ? "Cloud data could not be refreshed. Showing available local or previously loaded data." : cloudEnabled ? `Tenant data · ${updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading cloud data…"}` : "Local data on this device"}</p>
-    <div className="admin-tiles">{tiles.map((tile) => <button type="button" className="admin-tile" key={tile.label} onClick={() => navigate({ page: tile.page })}>
-      <span className="admin-tile-copy">
-        <span className="admin-tile-label">{tile.label}</span>
-        <small>{tile.detail}</small>
-      </span>
-      <strong className="admin-tile-value">{tile.value}</strong>
-    </button>)}</div>
-    <div className="admin-charts">
+    <div className="dashboard-workspace" hidden={dashboardView !== "overview"} role="tabpanel" id="admin-dashboard-overview" aria-labelledby="admin-tab-overview">
+      <div className="admin-tiles">{tiles.slice(0, 4).map(tile => renderTile(tile))}</div>
+      <DashboardPlot title="Learner completion" subtitle="Learners by share of the course completed"
+        rows={completion.map(row => ({ label: row.name, value: row.count }))}
+        maximum={Math.max(1, ...completion.map(row => row.count))}
+        action="Explore learning" onAction={() => setDashboardView("learning")} />
+    </div>
+    <div className="admin-tiles dashboard-secondary-metrics" hidden={dashboardView !== "overview"}>{tiles.slice(4).map(tile => renderTile(tile))}</div>
+    <div className="admin-charts" hidden={dashboardView !== "learning"} role="tabpanel" id="admin-dashboard-learning" aria-labelledby="admin-tab-learning">
       <Chart title="Users by role" subtitle="Current profiles" data={roles} />
       <Chart title="Learner completion" subtitle="Share of the course completed" data={completion} />
       <Chart title="New profiles" subtitle="Profiles created per month · last 6 months" data={signups} columns />
     </div>
-    <div className="admin-panels">
+    <div className="admin-panels" hidden={dashboardView !== "people"} role="tabpanel" id="admin-dashboard-people" aria-labelledby="admin-tab-people">
       <section className="admin-panel"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "trackerReport" })}>View programme tracker →</button></div>
         {learners.filter((r) => r.atRisk).sort((a, b) => a.completion - b.completion).slice(0, 6).map((r) => <button className="admin-user-row" type="button" key={r.profile.id} onClick={() => navigate({ page: "students", studentId: r.profile.id })}><span><strong>{r.profile.name}</strong><small>{r.riskReasons.join(" · ")}</small></span><b>{percent(r.completion)}</b></button>)}
         {!atRisk && <p className="admin-empty">No learners currently meet the at-risk criteria.</p>}

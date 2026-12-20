@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { ProfileSettings } from "../src/components/ProfileSettings";
 import { EMPTY_ENROLMENT } from "../src/components/EnrolmentForm";
 import type { Profile } from "../src/types";
+import '../src/design-system.css';
 
 let saved: Partial<Profile> | undefined;
 let finishSave: (() => void) | undefined;

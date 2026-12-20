@@ -4,6 +4,7 @@ import {DateTimePicker} from '../src/components/DateTimePicker';
 import {activeCourse, saveCourse} from '../src/data/courses';
 import type {Profile} from '../src/types';
 import '../src/styles.css';
+import '../src/design-system.css';
 
 const state = globalThis as any;
 const tick = () => new Promise(resolve=>setTimeout(resolve,80));

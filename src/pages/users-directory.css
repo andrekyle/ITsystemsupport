@@ -441,3 +441,87 @@
 
 .people-page { width: 100%; max-width: 1100px; margin-inline: auto; }
 .people-page.people-page-directory { max-width: 680px; }
+
+/* Separate directory sections with aligned expandable rows. */
+.user-management-settings #people-panel-directory .people-directory-tiles.directory-overview-table,
+#people-panel-directory .people-directory-tiles.directory-overview-table {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  width: 100%; max-width: none; border: 0;
+  border-radius: 0; background: transparent; overflow: visible;
+}
+#people-panel-directory .directory-overview-table .directory-overview-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) 64px 16px;
+  align-items: center; gap: 18px; padding: 10px 18px;
+  border-bottom: 0; color: var(--ink-3); font-size: 12px;
+}
+.directory-overview-header > span:first-child { padding-left: 36px; }
+.directory-overview-header > span:nth-child(2) { text-align: right; }
+#people-panel-directory .directory-overview-table > .people-directory-group {
+  grid-column: 1; margin: 0; border: 1px solid var(--border-2); border-radius: 14px; background: var(--app-canvas); box-shadow: none; overflow: hidden;
+}
+#people-panel-directory .directory-overview-table > .people-directory-group + .people-directory-group { border-top: 1px solid var(--border-2); }
+#people-panel-directory .directory-overview-table > .people-directory-group > summary {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) 64px 16px;
+  align-items: center; gap: 12px; min-height: 66px; padding: 12px 18px;
+  box-sizing: border-box; background: transparent;
+}
+#people-panel-directory .directory-overview-table > .people-directory-group > summary:hover,
+#people-panel-directory .directory-overview-table > .people-directory-group[open] > summary { background: var(--surface-3); }
+#people-panel-directory .directory-overview-table .directory-tile-icon { width: 24px; height: 24px; border: 0; border-radius: 0; background: transparent; color: var(--ink-3); }
+#people-panel-directory .directory-overview-table .directory-tile-copy { display: grid; gap: 3px; min-width: 0; }
+#people-panel-directory .directory-overview-table .directory-tile-copy strong { color: var(--ink); font-size: 13px; font-weight: 500; }
+#people-panel-directory .directory-overview-table .directory-tile-copy small { color: var(--ink-3); font-size: 11px; line-height: 1.4; }
+#people-panel-directory .directory-overview-table > .people-directory-group > summary .directory-tile-count {
+  display: block; justify-self: end; min-width: 0; height: auto; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500;
+}
+#people-panel-directory .directory-overview-table > .people-directory-group > summary::after { margin: 0; justify-self: end; }
+#people-panel-directory .directory-overview-table > .people-directory-group[aria-label="Admins"] > summary {
+  grid-template-columns: minmax(0, 1fr) 64px 16px;
+  min-height: 38px; padding: 8px 16px; background: var(--app-canvas);
+}
+#people-panel-directory .directory-overview-table > .people-directory-group[aria-label="Admins"][open] > summary { border-bottom: 1px solid var(--border-2); }
+#people-panel-directory .directory-overview-table > .people-directory-group[aria-label="Admins"] > summary:hover { background: var(--surface-3); }
+#people-panel-directory .directory-overview-table > .people-directory-group[aria-label="Admins"] .directory-tile-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 12px; }
+#people-panel-directory .directory-overview-table > .people-directory-group[aria-label="Admins"] > .cohort-table-shell { margin: 0; border: 0; border-radius: 0; }
+#people-panel-directory .directory-admins .cohort-learners-table th { padding-block: 7px; border-right: 0; font-size: 12px; }
+#people-panel-directory .directory-admins .cohort-learners-table td { height: 52px; padding-block: 9px; }
+#people-panel-directory .directory-overview-table > .directory-admins[open] > summary { display: none; }
+#people-panel-directory .directory-admins .cohort-learners-table th { padding-block: 10px; }
+#people-panel-directory .directory-admins .cohort-learners-table th:first-child button { color: var(--ink); font-weight: 500; }
+#people-panel-directory .directory-admins .cohort-collapse { display: flex; align-items: center; justify-content: flex-end; gap: 14px; width: 100%; color: var(--ink-2); }
+.user-management-settings #people-panel-directory .directory-overview-table .people-directory-group > summary,
+.user-management-settings #people-panel-directory .directory-overview-table .people-directory-group[open] > summary,
+.user-management-settings #people-panel-directory .directory-overview-table .people-directory-group > summary:hover,
+.user-management-settings #people-panel-directory .directory-overview-table .people-directory-cohort > summary,
+.user-management-settings #people-panel-directory .directory-overview-table .people-directory-cohort > summary:hover { background: transparent; }
+.user-management-settings #people-panel-directory .directory-overview-table > :is(.directory-learners, .directory-admins) > summary {
+  grid-template-columns: minmax(0, 1fr) 64px 16px;
+  min-height: 38px; padding: 8px 16px; border-radius: 0;
+}
+.user-management-settings #people-panel-directory .directory-overview-table > :is(.directory-learners, .directory-admins) > summary::after { grid-column: 3; grid-row: 1; }
+.user-management-settings #people-panel-directory .directory-overview-table > :is(.directory-learners, .directory-admins) > summary .directory-tile-copy { grid-column: 1; grid-row: 1; }
+.user-management-settings #people-panel-directory .directory-overview-table > :is(.directory-learners, .directory-admins) > summary .directory-tile-count { grid-column: 2; grid-row: 1; }
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .people-directory-cohort {
+  margin: 0; border: 0; border-radius: 0;
+}
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .people-directory-cohort > summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) 64px 16px;
+  gap: 12px; min-height: 34px; padding: 7px 16px;
+  border: 0; border-top: 1px solid var(--border-2); border-radius: 0;
+  color: var(--ink-3); font-size: 12px;
+}
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .people-directory-cohort > summary::after { grid-column: 3; grid-row: 1; justify-self: end; }
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .people-directory-cohort > summary > span:first-child { grid-column: 1; grid-row: 1; }
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .people-directory-cohort > summary .directory-tile-count { grid-column: 2; grid-row: 1; justify-self: end; height: auto; min-width: 0; padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 400; }
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .cohort-table-shell { margin: 0; border: 0; border-radius: 0; }
+#people-panel-directory .directory-learners .cohort-learners-table th { padding-block: 7px; border-right: 0; font-size: 12px; }
+#people-panel-directory .directory-learners .cohort-learners-table td { height: 52px; padding-block: 9px; }
+.user-management-settings #people-panel-directory .directory-overview-table .directory-learners .people-directory-cohort[open] > summary { display: none; }
+#people-panel-directory .directory-learners .cohort-learners-table th { padding-block: 10px; }
+#people-panel-directory .directory-learners .cohort-learners-table th:first-child button { color: var(--ink); font-weight: 500; }
+#people-panel-directory .directory-learners .cohort-collapse { display: flex; align-items: center; justify-content: flex-end; gap: 14px; width: 100%; color: var(--ink-2); }
+@media (max-width: 600px) {
+  #people-panel-directory .directory-overview-table .directory-overview-header { padding-inline: 12px; gap: 12px; grid-template-columns: minmax(0, 1fr) 50px 12px; }
+  #people-panel-directory .directory-overview-table > .people-directory-group > summary { padding: 12px; gap: 10px; grid-template-columns: 22px minmax(0, 1fr) 50px 12px; }
+}

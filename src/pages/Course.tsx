@@ -1855,6 +1855,13 @@ const ACTIVITY_LABELS: Record<UnitActivity, string> = {
   "POE Evidence": "POE evidence",
 };
 
+const ACTIVITY_DETAILS: Record<UnitActivity, { icon: string; description: string }> = {
+  "Lesson & Training Aids": { icon: "presenter", description: "Work through the lesson and supporting materials." },
+  "Formative Assessment": { icon: "clipboard", description: "Practise what you have learned and check your understanding." },
+  "Summative Assessment": { icon: "certificate", description: "Complete the assessment to demonstrate your skills." },
+  "POE Evidence": { icon: "folder", description: "Gather your workplace evidence for your portfolio." },
+};
+
 export function CoursePage({
   progress,
   navigate,
@@ -3993,6 +4000,7 @@ function UnitPageContent({
         </summary>
       <div className="tabs unit-section-navigation" role="navigation" aria-label="Unit sections" ref={tabsRef}>
         <div className="unit-nav-folders">
+          <div className="unit-nav-folder-switch">
           {groupedTabs.map(group => (
             <button type="button" className="unit-nav-folder" key={group.label}
               id={`unit-nav-trigger-${group.label}`}
@@ -4004,6 +4012,7 @@ function UnitPageContent({
               <Icon name={openNavGroup === group.label ? "chevronDown" : "chevronRight"} size={14} />
             </button>
           ))}
+          </div>
       {((isAdminRole(profile.role) && !phone) || (isSuperUser && !inlineUnit) || (tab === "lesson" && isPrivileged && !phone)) && <div className="unit-management-toolbar">
         <div className="unit-management-actions">
         <span className="assessment-upload-action-host" ref={setAssessmentActionsTarget} />
@@ -4174,11 +4183,17 @@ function UnitPageContent({
           <ul className="activity-steps">
           {UNIT_ACTIVITIES.map(a => {
             const done = !!acts[a];
+            const details = ACTIVITY_DETAILS[a];
+            const activityId = `activity-${UNIT_ACTIVITIES.indexOf(a)}`;
             return (
               <li key={a} className={`activity-step${done ? " is-complete" : ""}`}>
               <label className="activity-step-label">
-                <input type="checkbox" checked={done} onChange={() => toggleActivity(u.us, a)} />
-                <span>{ACTIVITY_LABELS[a]}</span>
+                <span className="activity-step-icon" aria-hidden="true"><Icon name={details.icon} size={20} /></span>
+                <span className="activity-step-copy">
+                  <strong id={`${activityId}-title`}>{ACTIVITY_LABELS[a]}</strong>
+                  <small id={`${activityId}-description`}>{details.description}</small>
+                </span>
+                <input type="checkbox" checked={done} aria-labelledby={`${activityId}-title`} aria-describedby={`${activityId}-description`} onChange={() => toggleActivity(u.us, a)} />
               </label>
               </li>
             );

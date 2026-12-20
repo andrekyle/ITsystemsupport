@@ -1,5 +1,4 @@
 .admin-overview { color: var(--ink); max-width: 1240px; margin: 0 auto; }
-.admin-overview > .admin-charts, .admin-overview > .admin-panels { display: none !important; }
 .admin-overview-head { position: relative; min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 19px; padding: 10px 0 4px; text-align: center; }
 .admin-overview h1 { margin: 0 0 10px; font-size: clamp(26px, 3vw, 32px); font-weight: 400; letter-spacing: normal; }
 .admin-overview-head p, .admin-panel p { margin: 0; color: var(--ink-3); font-size: 13px; }

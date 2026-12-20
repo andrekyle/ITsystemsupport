@@ -1,0 +1,173 @@
+/* ITSS product system. Loaded after page styles; print documents retain their layout. */
+:root {
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --ui-radius: 12px;
+  --ui-control-radius: 8px;
+  --ui-space: 8px;
+}
+html[data-theme="light"] {
+  --surface-2: #fafafa;
+  --surface-3: #fcfcfc;
+  --border: #e9e9ec;
+  --border-2: #dedee3;
+  --ink-3: #64646c;
+  --ui-page: #fcfcfc;
+  --ui-hover: #f5f5f7;
+  --ui-active: #f0f6ff;
+}
+html[data-theme="dark"] {
+  --ui-page: var(--app-canvas);
+  --ui-hover: #303238;
+  --ui-active: #20354b;
+}
+@media screen {
+  html[data-theme] :is(body, button, input, select, textarea) { font-family: var(--ui-font); }
+  html[data-theme] body { -webkit-font-smoothing: antialiased; }
+  html[data-theme] .header {
+    background: var(--app-canvas); border-color: var(--border); box-shadow: none; gap: 12px;
+  }
+  html[data-theme] .header .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.025em; }
+  html[data-theme] .header .icon-btn { border: 0; background: transparent; border-radius: 8px; }
+  html[data-theme] .header .icon-btn:hover { background: var(--ui-hover); }
+  html[data-theme] .header .profile-chip { border: 0; background: transparent; gap: 9px; }
+  html[data-theme] .header .profile-chip .nm { font-size: 12px; font-weight: 500; }
+  html[data-theme] .header .profile-chip .rl { font-size: 11px; color: var(--ink-3); }
+  html[data-theme] .sidebar { background: var(--app-canvas); border-color: var(--border); }
+  html[data-theme] .sidebar-scroll { padding: 8px; }
+  html[data-theme] .sidebar .side-section { margin: 0 0 14px; }
+  html[data-theme] .sidebar .side-label {
+    padding: 12px 12px 7px; font-size: 10px; font-weight: 600; letter-spacing: .09em; color: var(--ink-3);
+  }
+  html[data-theme] .sidebar .side-item {
+    min-height: 36px; padding: 8px 12px; gap: 10px; border-radius: 8px; color: var(--ink-2);
+    font-size: 12px; background: transparent; transition: background-color 160ms, color 160ms;
+  }
+  html[data-theme] .sidebar .side-item .txt { font-weight: 400; }
+  html[data-theme] .sidebar .side-item:hover { background: var(--ui-hover); color: var(--ink); }
+  html[data-theme] .sidebar .side-item.active { background: var(--ui-active); color: var(--azure); }
+  html[data-theme] .sidebar .side-item.active .txt { font-weight: 500; }
+  html[data-theme] .sidebar .side-item.active::before { display: none; }
+  html[data-theme] .sidebar .side-item .ico svg { width: 17px; height: 17px; }
+  html[data-theme] .sidebar-footer { border-top: 1px solid var(--border); padding: 8px; }
+  html[data-theme] .sidebar-footer .badge { background: transparent; border: 0; font-size: 10px; padding: 0; }
+  html[data-theme] .sidebar.collapsed .side-item { justify-content: center; padding-inline: 8px; }
+  html[data-theme] .sidebar.collapsed .side-section + .side-section { border-top: 1px solid var(--border); padding-top: 10px; }
+  html[data-theme] .content { background: var(--ui-page); }
+  html[data-theme] .content-inner { padding: 28px 32px 56px; }
+  html[data-theme] .content-inner > :is(.page-title, h1),
+  html[data-theme] .content-inner > section > .page-title {
+    font-size: clamp(24px, 2.3vw, 30px); line-height: 1.2; font-weight: 600; letter-spacing: -.035em; color: var(--ink);
+  }
+  html[data-theme] :is(.page-sub, .mini-note) { color: var(--ink-3); }
+  html[data-theme] .card { border-color: var(--border); border-radius: var(--ui-radius); box-shadow: none; }
+  html[data-theme] .btn { border-radius: var(--ui-control-radius); font-weight: 500; transition: background-color 160ms, border-color 160ms; }
+  html[data-theme] :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--azure); outline-offset: 3px; scroll-margin-block: 72px;
+  }
+  html[data-theme] :is(button, summary, [role="button"]):not(:disabled) { cursor: pointer; }
+  html[data-theme] button:disabled { cursor: not-allowed; }
+  html[data-theme] :is(.profile-menu, .notif-menu) {
+    border: 1px solid var(--border); border-radius: 12px; background: var(--app-canvas);
+    box-shadow: 0 8px 28px #00000012;
+  }
+  /* Compact dashboards: consistent surfaces, stronger hierarchy, borderless icons. */
+  html[data-theme] .dashboard-surface:is(.learner-dashboard, .admin-overview) {
+    padding: 0; border: 0; border-radius: 0; background: transparent;
+  }
+  html[data-theme] .dashboard-surface :is(.page-title, h1) { font-weight: 600; color: var(--ink); }
+  html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs,
+  html[data-theme] .dashboard-surface .admin-dashboard-tabs {
+    width: fit-content; max-width: 100%; margin: 18px 0 24px; padding: 4px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--app-canvas);
+  }
+  html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab,
+  html[data-theme] .dashboard-surface .admin-dashboard-tabs button {
+    min-height: 34px; padding: 7px 16px; border-radius: 7px; font-size: 12px; font-weight: 400;
+  }
+  html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab.active,
+  html[data-theme] .dashboard-surface .admin-dashboard-tabs button[aria-selected="true"] {
+    background: var(--ui-hover) !important; color: var(--ink); font-weight: 500;
+  }
+  html[data-theme] .dashboard-surface .dashboard-workspace { gap: 16px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card,
+  html[data-theme] .dashboard-surface.admin-overview .admin-tile {
+    min-height: 174px; padding: 18px; border-radius: 16px; border-color: var(--border);
+  }
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-secondary-metrics .admin-tile { min-height: 150px; }
+  html[data-theme] .dashboard-surface .dashboard-metric-icon {
+    justify-content: start; width: 28px; height: 28px; margin-bottom: 12px; border: 0; background: transparent;
+  }
+  html[data-theme] .dashboard-surface .dashboard-card-arrow { background: transparent; }
+  html[data-theme] .dashboard-surface .dashboard-workspace .admin-tile:nth-child(2) .dashboard-card-arrow { background: transparent; }
+  html[data-theme] .dashboard-surface .dashboard-card-arrow > svg { color: var(--ink-3); }
+  html[data-theme] .dashboard-surface .dashboard-workspace .admin-tile:nth-child(2) .dashboard-card-arrow > svg { color: var(--dash-feature-ink); }
+  html[data-theme] .dashboard-surface .dashboard-plot { padding: 16px; border-color: var(--border); border-radius: 16px; }
+  html[data-theme] .dashboard-surface .dashboard-plot-head { padding: 0; background: transparent; border-radius: 0; }
+  html[data-theme] .dashboard-surface .dashboard-plot-subtitle { margin: 4px 0 0; font-size: 12px; }
+  html[data-theme] .dashboard-surface .dashboard-plot-footer {
+    padding: 12px 0 0; background: transparent; border-top: 1px solid var(--border); border-radius: 0;
+  }
+  html[data-theme] .dashboard-surface .dashboard-plot-footer button { border-radius: 8px; }
+  html[data-theme] .dashboard-surface :is(.admin-panel, .dashboard-detail-panel .card) { border-radius: 16px; border-color: var(--border); }
+  /* Shared course and resource cards use the same product vocabulary. */
+  html[data-theme] :is(.deliv-board, .res-board) { border: 0; background: transparent; }
+  html[data-theme] :is(.deliv-row, .deliv-row:first-child, .res-card) {
+    min-height: 200px; padding: 24px; border: 1px solid var(--border); border-radius: 14px;
+    background: var(--app-canvas); box-shadow: none; color: var(--ink);
+  }
+  html[data-theme] :is(.deliv-row, .res-card):hover { border-color: var(--azure); transform: none; box-shadow: none; }
+  html[data-theme] :is(.deliv-name, .res-card .t) { font-size: 21px; font-weight: 500; color: var(--ink); }
+  html[data-theme] :is(.deliv-standard, .res-card .d) { font-size: 13px; color: var(--ink-3); }
+  html[data-theme] :is(.deliv-ico, .res-icon) { background: transparent !important; color: var(--ink-3); border: 0; }
+  html[data-theme] :is(.deliv-due, .res-action) { border-radius: 8px; background: var(--ink); color: var(--app-canvas); padding: 8px 12px; }
+  html[data-theme] .activity-step-label { background: var(--app-canvas); border-color: var(--border-2); }
+  html[data-theme] .activity-step-label:hover { border-color: var(--azure); }
+  /* Directories stay white and retain the combined, sortable cohort headers. */
+  html[data-theme] .user-management-settings #people-panel-directory .directory-overview-table > .people-directory-group {
+    background: var(--app-canvas); border-color: var(--border); border-radius: 12px;
+  }
+  html[data-theme] .cohort-table-shell { border-color: var(--border); background: var(--app-canvas); }
+  html[data-theme] .cohort-table-shell .cohort-learners-table :is(th, td) { border-color: var(--border); }
+  html[data-theme] .cohort-table-shell .cohort-learners-table th { font-size: 12px; font-weight: 400; }
+  html[data-theme] .gate-card { border: 1px solid var(--border); border-radius: 20px; background: var(--app-canvas); box-shadow: 0 12px 48px #00000008; }
+  html[data-theme] .profile-settings {
+    --settings-bg: var(--app-canvas); --settings-line: var(--border); --settings-field-line: var(--border-2);
+    --settings-muted: var(--ink-3); font-size: 14px;
+  }
+  html[data-theme] .profile-settings-page > .tabs { padding: 10px 18px; }
+  html[data-theme] .profile-settings-page > .tabs .tab { padding: 8px 12px; font-size: 12px; font-weight: 400; border-radius: 8px; }
+  html[data-theme] .profile-settings-page .profile-settings-heading { margin-inline: 24px; padding-block: 20px; }
+  html[data-theme] .profile-settings-page .profile-settings-heading h2 { font-size: 20px; font-weight: 500; }
+  html[data-theme] .profile-settings-page .profile-settings-heading p { font-size: 13px; }
+  html[data-theme] .profile-settings-page .profile-settings-fields { padding: 24px; gap: 20px; }
+  html[data-theme] .profile-settings-row label,
+  html[data-theme] .profile-enrolment-settings .enrol-grid label { font-size: 13px; font-weight: 500; }
+  html[data-theme] .profile-settings-label small { font-size: 12px; }
+  html[data-theme] .profile-settings-page .profile-settings-row input:not([type="file"]) { min-height: 40px; border-radius: 8px; font-size: 14px; }
+  html[data-theme] .profile-settings-page .profile-settings-footer { padding: 16px 24px; }
+  html[data-theme] .profile-settings-footer p { font-size: 12px; }
+  html[data-theme] .profile-settings button { border-radius: 8px; font-size: 13px; }
+  @media (min-width: 861px) { html[data-theme] { --sidebar-w: 240px; } }
+  @media (max-width: 860px) {
+    html[data-theme] .content-inner { padding: 20px 16px 40px; }
+    html[data-theme] .sidebar .side-item { min-height: 44px; }
+    html[data-theme] .header { gap: 6px; }
+  }
+  @media (max-width: 480px) {
+    html[data-theme] .content-inner { padding: 18px 12px 32px; }
+    html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card,
+    html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tile,
+    html[data-theme] .dashboard-surface.admin-overview .admin-tile { min-height: 160px; padding: 14px; }
+    html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats,
+    html[data-theme] .dashboard-surface.admin-overview .admin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    html[data-theme] .dashboard-surface .dashboard-plot { padding: 12px; }
+    html[data-theme] .dashboard-surface .admin-dashboard-tabs { width: 100%; box-sizing: border-box; }
+    html[data-theme] :is(.deliv-list, .res-list) { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-theme] *, html[data-theme] *::before, html[data-theme] *::after {
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important; scroll-behavior: auto !important;
+    }
+  }
+}

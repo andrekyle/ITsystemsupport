@@ -1,0 +1,166 @@
+/* Dashboard surfaces share a quiet palette and retain their actual metrics. */
+.dashboard-surface {
+  --dash-paper: var(--app-canvas);
+  --dash-track: var(--surface-2);
+  --dash-line: var(--border-2);
+  --dash-ink: var(--ink-2);
+  --dash-muted: var(--ink-3);
+  --dash-dot: var(--border-2);
+  --dash-feature: var(--azure);
+  --dash-feature-ink: var(--app-canvas);
+  --dash-accent: var(--azure);
+}
+[data-theme="light"] .dashboard-surface { --dash-track: #fafafa; }
+@media screen {
+  [data-theme] .content:has(.dashboard-surface) { background: var(--surface-2); }
+  [data-theme="light"] .content:has(.dashboard-surface) { background: #fcfcfc; }
+  [data-theme="dark"] .content:has(.dashboard-surface) { background: var(--app-canvas); }
+}
+.content-inner:has(> .dashboard-surface) { max-width:1440px; padding:24px 28px 48px; }
+html[data-theme] .dashboard-surface.learner-dashboard,
+html[data-theme] .dashboard-surface.admin-overview {
+  max-width:1320px;
+  margin:0 auto;
+  padding:28px;
+  border:1px solid color-mix(in srgb, var(--dash-line) 55%, transparent);
+  border-radius:32px;
+  background:var(--dash-paper);
+  color:var(--dash-ink);
+}
+html[data-theme] .dashboard-surface :is(.page-title, h1) {
+  color:var(--dash-ink);
+  font-size:clamp(23px, 2.4vw, 30px);
+  font-weight:500;
+  letter-spacing:-.035em;
+}
+html[data-theme] .dashboard-surface :is(.page-sub, .eyebrow, .admin-overview-head p, .admin-data-note, .admin-footnote) { color:var(--dash-muted); }
+.dashboard-surface .eyebrow { font-size:10px; letter-spacing:.12em; }
+.dashboard-surface .page-sub { margin-bottom:18px; font-size:12px; }
+.dashboard-surface .admin-overview-head { padding:0 0 10px; min-height:0; }
+.dashboard-surface .admin-data-note { margin:10px 0 16px; font-size:10px; }
+html[data-theme] .dashboard-surface .admin-refresh {
+  border:1px solid var(--dash-line); border-radius:99px; background:var(--dash-track); color:var(--dash-ink); padding:8px 13px;
+}
+/* Broad, soft tabs echo the reference without changing the tab behavior. */
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs,
+.dashboard-surface .admin-dashboard-tabs {
+  display:flex; gap:4px; flex-wrap:nowrap; margin:16px 0 22px; padding:5px;
+  border:0; border-radius:22px; background:var(--dash-track); overflow-x:auto;
+}
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab,
+.dashboard-surface .admin-dashboard-tabs button {
+  display:inline-flex; flex:1 0 auto; justify-content:center; align-items:center; gap:8px;
+  min-height:42px; padding:9px 18px; border:0; border-radius:18px;
+  background:transparent; color:var(--dash-muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer;
+}
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab.active,
+.dashboard-surface .admin-dashboard-tabs button[aria-selected="true"] { background:var(--dash-paper) !important; color:var(--dash-ink); }
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab:hover,
+.dashboard-surface .admin-dashboard-tabs button:hover { color:var(--dash-ink); }
+.dashboard-surface :is(button, [role="button"]):focus-visible { outline:2px solid var(--dash-ink); outline-offset:3px; }
+.dashboard-surface .dashboard-workspace { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:22px; align-items:stretch; }
+.dashboard-surface [hidden] { display:none !important; }
+/* Independent cards: category icon, label and a large honest value. */
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats,
+html[data-theme] .dashboard-surface.admin-overview .admin-tiles {
+  display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px;
+  margin:0; padding:0; overflow:visible; border:0; border-radius:0; background:transparent;
+}
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card,
+html[data-theme] .dashboard-surface.admin-overview .admin-tile {
+  position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start;
+  min-width:0; min-height:190px; gap:0; margin:0; padding:20px;
+  border:1px solid var(--dash-line); border-radius:26px; background:var(--dash-paper); color:var(--dash-ink);
+  box-shadow:none; text-align:left; transition:border-color .15s, transform .15s;
+}
+html[data-theme] .dashboard-surface.admin-overview .admin-tile { min-height:218px; }
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2),
+html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tile:nth-child(2) { background:var(--dash-feature); border-color:var(--dash-feature); color:var(--dash-feature-ink); }
+.dashboard-surface .dashboard-metric-icon {
+  display:grid; place-items:center; width:36px; height:36px; flex:none; margin-bottom:16px;
+  border:1px solid var(--dash-line); border-radius:50%; color:var(--dash-ink); background:transparent;
+}
+.dashboard-surface .dashboard-card-arrow {
+  position:absolute; top:20px; right:20px; display:grid; place-items:center; width:28px; height:28px;
+  border-radius:50%; background:var(--dash-ink); color:var(--dash-paper); font-size:19px; line-height:1;
+}
+html[data-theme] .dashboard-surface .dashboard-card-arrow > svg { color:var(--dash-paper); stroke-width:1.6; }
+html[data-theme] .dashboard-surface .dashboard-workspace .admin-tile:nth-child(2) .dashboard-card-arrow > svg { color:var(--dash-feature); }
+html[data-theme] .dashboard-surface .dashboard-workspace .admin-tile:nth-child(2) :is(.dashboard-metric-icon, .admin-tile-label, small, .admin-tile-value),
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2) :is(.dashboard-metric-icon, .lbl, small, .num, .stat-total) { color:var(--dash-feature-ink); }
+.dashboard-surface .dashboard-workspace .admin-tile:nth-child(2) .dashboard-card-arrow { background:var(--dash-paper); color:var(--dash-feature); }
+.dashboard-surface .dashboard-workspace .admin-tile:nth-child(2) .dashboard-metric-icon,
+.dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2) .dashboard-metric-icon { border-color:color-mix(in srgb, var(--dash-feature-ink) 30%, transparent); }
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .learner-stat-copy,
+html[data-theme] .dashboard-surface.admin-overview .admin-tile-copy {
+  display:grid; flex:0 0 auto; height:auto; min-width:0; align-content:start; gap:5px;
+  margin:0; padding:0; border:0; text-align:left;
+}
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card .lbl,
+html[data-theme] .dashboard-surface.admin-overview .admin-tile .admin-tile-label {
+  display:block; color:var(--dash-ink); font-size:14px; font-weight:500; line-height:1.4; text-align:left;
+}
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .learner-stat-copy small,
+html[data-theme] .dashboard-surface.admin-overview .admin-tile-copy small { color:var(--dash-muted); font-size:11px; font-weight:400; line-height:1.45; }
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card .num,
+html[data-theme] .dashboard-surface.admin-overview .admin-tile .admin-tile-value {
+  align-self:flex-start; margin:auto 0 0; padding:18px 0 0; color:var(--dash-ink);
+  font-size:clamp(28px, 3vw, 40px); font-weight:500; line-height:1.1; letter-spacing:-.045em; text-align:left; white-space:normal;
+}
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-total { font-size:12px; font-weight:400; color:var(--dash-muted); }
+html[data-theme] .dashboard-surface.admin-overview .admin-tile:hover,
+html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card.clickable:hover { border-color:var(--dash-ink); transform:translateY(-2px); }
+html[data-theme] .dashboard-surface.admin-overview .dashboard-secondary-metrics { grid-template-columns:repeat(4, minmax(0, 1fr)); margin-top:20px; }
+html[data-theme] .dashboard-surface.admin-overview .dashboard-secondary-metrics .admin-tile { min-height:175px; padding:18px; }
+/* A dot chart uses only the dashboard's saved counts or percentages. */
+.dashboard-plot { display:flex; flex-direction:column; min-width:0; padding:6px; border:1px solid var(--dash-line); border-radius:28px; background:var(--dash-paper); }
+.dashboard-plot-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; min-height:44px; padding:6px 12px; border-radius:22px; background:var(--dash-track); }
+html[data-theme] .dashboard-plot-head h2 { margin:0; color:var(--dash-ink); font-size:15px; font-weight:500; letter-spacing:-.02em; }
+.dashboard-plot-head > span { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:99px; background:var(--dash-paper); color:var(--dash-ink); font-size:10px; }
+.dashboard-live-dot { width:5px; height:5px; border-radius:50%; background:var(--dash-accent); }
+.dashboard-plot-subtitle { margin:12px 14px 0; color:var(--dash-muted); font-size:11px; line-height:1.5; }
+.dashboard-plot-empty { display:grid; flex:1; place-items:center; min-height:260px; padding:24px; color:var(--dash-muted); font-size:13px; text-align:center; }
+.dashboard-dot-chart { display:flex; flex:1; align-items:stretch; justify-content:space-around; gap:12px; min-height:260px; padding:24px 16px; overflow-x:auto; }
+.dashboard-dot-column { display:flex; flex:1; min-width:28px; max-width:64px; flex-direction:column; align-items:center; justify-content:flex-end; gap:12px; }
+.dashboard-dot-column > strong { color:var(--dash-ink); font-size:12px; font-weight:500; }
+.dashboard-dot-column > span { color:var(--dash-muted); font-size:11px; white-space:nowrap; }
+.dashboard-dot-stack { display:grid; flex:1; grid-template-columns:repeat(3, 4px); grid-template-rows:repeat(20, minmax(4px, 1fr)); align-items:center; gap:5px; }
+.dashboard-dot-stack i { display:block; width:4px; height:4px; border-radius:50%; background:var(--dash-dot); }
+.dashboard-dot-stack .is-filled { background:var(--dash-accent); }
+.dashboard-dot-stack.tone-1 .is-filled { background:var(--dash-accent); }
+.dashboard-dot-stack.tone-2 .is-filled { background:var(--ink-3); }
+.dashboard-plot-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:auto; padding:10px 12px; border-radius:20px; background:var(--dash-track); }
+.dashboard-plot-footer > span { display:inline-flex; align-items:center; gap:6px; color:var(--dash-muted); font-size:10px; }
+.dashboard-plot-footer button { display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border:0; border-radius:99px; background:var(--dash-ink); color:var(--dash-paper); font:inherit; font-size:11px; cursor:pointer; }
+html[data-theme] .dashboard-surface .admin-charts { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+html[data-theme] .dashboard-surface :is(.admin-panel, .dashboard-detail-panel .card) { border:1px solid var(--dash-line); border-radius:24px; background:var(--dash-paper); color:var(--dash-ink); }
+html[data-theme] .dashboard-surface .admin-panel :is(h2, strong, b, button) { color:var(--dash-ink); }
+html[data-theme] .dashboard-surface .admin-panel :is(p, small, time) { color:var(--dash-muted); }
+html[data-theme] .dashboard-surface .admin-bar-track { background:var(--dash-track); }
+html[data-theme] .dashboard-surface .admin-bar-track div { background:var(--dash-accent); }
+html[data-theme] .dashboard-surface .dashboard-module-progress .bar { background:var(--dash-track); }
+html[data-theme] .dashboard-surface .dashboard-module-progress .bar > span { background:var(--dash-accent); }
+.dashboard-surface .dashboard-detail-panel { margin-top:22px; }
+@media (max-width:1100px) {
+  .dashboard-surface .dashboard-workspace { grid-template-columns:minmax(0,1fr); }
+  .dashboard-dot-chart { min-height:240px; }
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tile { min-height:190px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-secondary-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:700px) {
+  .content-inner:has(> .dashboard-surface) { padding:14px 12px 28px; }
+  html[data-theme] .dashboard-surface.learner-dashboard,
+  html[data-theme] .dashboard-surface.admin-overview { padding:16px; border-radius:24px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card,
+  html[data-theme] .dashboard-surface.admin-overview .admin-tile { min-height:175px; padding:15px; border-radius:20px; }
+  html[data-theme] .dashboard-surface .admin-charts, .dashboard-surface .admin-panels { grid-template-columns:1fr; }
+  .dashboard-surface .dashboard-card-arrow { top:15px; right:15px; width:24px; height:24px; }
+  .dashboard-surface .dashboard-metric-icon { width:30px; height:30px; margin-bottom:12px; }
+  .dashboard-plot-footer { align-items:flex-start; flex-direction:column; }
+}
+@media (max-width:380px) {
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats,
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles { grid-template-columns:1fr; }
+}

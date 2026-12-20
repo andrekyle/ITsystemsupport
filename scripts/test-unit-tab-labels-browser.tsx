@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { UnitPage } from "../src/pages/Course";
 import "../src/styles.css";
+import "../src/design-system.css";
 import { readBuiltUnit } from "../src/lib/builtUnits";
 import { clearUnitPacks, loadUnitPack, unitPackSnapshot, rememberUnitPack } from "../src/lib/unitStorage";
 import { builtUnitKey } from "../src/lib/builtUnits";

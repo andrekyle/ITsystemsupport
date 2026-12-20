@@ -135,17 +135,14 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
 
   return <section className="workbook-memo memo-settings">
     <header className="workbook-memo-head">
-      <div><h2>Marking memo</h2><p className="workbook-memo-intro">Manage the official memo, model answers and marking criteria for this unit.</p></div>
-    </header>
-    <div className="workbook-memo-upload">
-      <span className="memo-settings-icon"><Icon name="document" size={20}/></span>
-      <div className="memo-settings-copy"><strong>Memo PDF</strong><p>{memo.file?.name ?? "Upload the official PDF for model answers and marking criteria."}</p></div>
+      <h2>Marking memo</h2>
+      {memo.file?.name && <span className="memo-toolbar-file" title={memo.file.name}>{memo.file.name}</span>}
       <div className="memo-settings-actions">
       {canManage && <><input ref={input} hidden type="file" accept="application/pdf,.pdf" onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void pick(file); }}/>
-      <button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace memo PDF" : "Upload memo PDF"}</button></>}
-      {memo.file && (memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download memo</button>}
+      <button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace PDF" : "Upload PDF"}</button></>}
+      {memo.file && (memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download</button>}
       </div>
-    </div>
+    </header>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {error && retryFile && <button type="button" className="btn" disabled={busy} onClick={() => void pick(retryFile)}>Retry memo upload</button>}
     {busy && <p role="status">{stage}</p>}
@@ -153,6 +150,6 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
     {hasUnresolvedTasks && <p role="status">Memo saved. Some questions still need a supported answer or marking criteria. Upload the matching learner guide and replace the memo to complete them.</p>}
     {!!memo.items.length && <div className="workbook-memo-ready"><Icon name="checkCircle" size={18}/><div><strong>{hasUnresolvedTasks ? "Memo uploaded — some answers need review" : hasUnscoredTasks ? "Memo uploaded — marks incomplete" : "Memo ready for marking"}</strong><span>{memo.items.length} activities · {memo.items.reduce((sum,item)=>sum+item.criteria.length,0)} marking criteria{memo.updatedAt ? ` · updated ${new Date(memo.updatedAt).toLocaleString()}` : ""}</span></div></div>}
     {!blueprint.length && memo.file && <div className="workbook-memo-ready"><Icon name="checkCircle" size={18}/><div><strong>Memo uploaded</strong><span>{memo.file.name}{memo.updatedAt ? ` · updated ${new Date(memo.updatedAt).toLocaleString()}` : ""}</span></div></div>}
-    {!!memo.items.length && <div className="workbook-memo-list">{memo.items.map(item=><details key={item.id}><summary><span>{item.question}</span><b>{item.maxMarks > 0 ? `${item.maxMarks} marks` : "Marks not specified"}</b></summary>{item.tasks?.length ? <table className="workbook-memo-table"><thead><tr><th>Question and model answer</th><th>Marks</th></tr></thead><tbody>{[...item.tasks].sort((a,b)=>a.task-b.task).map(task=><tr key={task.id}><td><strong>Task {task.task}</strong><span>{task.text}</span><p style={{ whiteSpace: "pre-wrap" }}>{formatWorkbookModelAnswer(task.modelAnswer)}</p></td><td>{task.marks > 0 ? task.marks : "Not specified"}</td></tr>)}</tbody></table> : null}<h4>Marking criteria</h4><table className="workbook-memo-table"><thead><tr><th>Criterion</th><th>Marks</th></tr></thead><tbody>{item.criteria.map(criterion=><tr key={criterion.id}><td>{criterion.text}</td><td>{criterion.marks}</td></tr>)}</tbody></table></details>)}</div>}
+    {!!memo.items.length && <div className="workbook-memo-list">{memo.items.map((item, index)=><details key={item.id}><summary><span className="memo-outcome-number">{index + 1}.</span><span>{item.question}</span><b>{item.maxMarks > 0 ? `${item.maxMarks} marks` : "Marks not specified"}</b></summary>{item.tasks?.length ? <table className="workbook-memo-table workbook-memo-reading"><thead><tr><th>Question and model answer</th><th>Marks</th></tr></thead><tbody>{[...item.tasks].sort((a,b)=>a.task-b.task).map(task=><tr key={task.id}><td><strong>Task {task.task}</strong><span>{task.text}</span><p style={{ whiteSpace: "pre-wrap" }}>{formatWorkbookModelAnswer(task.modelAnswer)}</p></td><td>{task.marks > 0 ? task.marks : "Not specified"}</td></tr>)}</tbody></table> : null}<h4>Marking criteria</h4><table className="workbook-memo-table"><thead><tr><th>Criterion</th><th>Marks</th></tr></thead><tbody>{item.criteria.map(criterion=><tr key={criterion.id}><td>{criterion.text}</td><td>{criterion.marks}</td></tr>)}</tbody></table></details>)}</div>}
   </section>;
 }

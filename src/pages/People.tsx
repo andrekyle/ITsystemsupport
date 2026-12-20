@@ -1,3 +1,4 @@
+import { CohortLearnerTable } from "../components/CohortLearnerTable";
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
 import "./users-directory.css";
 import { rememberDeletedProfiles } from '../lib/deletedProfiles';
@@ -773,7 +774,7 @@ export function StudentsPage({
     ...cohortIds(directoryLearners),
     ...(directoryLearners.some(person => !person.cohortId?.trim()) ? ["Unassigned"] : []),
   ];
-  const renderDirectoryPerson = (person: Profile) => {
+  const directoryPersonData = (person: Profile) => {
     const isRemote = remoteIds.has(person.id);
     const link = resolveCloudLink(person, cloud);
     const cloudId = link?.cloudId ?? person.id;
@@ -782,6 +783,10 @@ export function StudentsPage({
     const cloudCount = poeItemCount(cloud?.poe[cloudId] ?? {});
     const docs = isRemote ? cloudCount : localCount || cloudCount;
     const online = lastOnlineState(displayed.lastLogin);
+    return {displayed, docs, online};
+  };
+  const renderDirectoryPerson = (person: Profile) => {
+    const {displayed, docs, online} = directoryPersonData(person);
     return (
       <button
         key={person.id}
@@ -897,18 +902,24 @@ export function StudentsPage({
         </div>
       )}
 
-      <div className="people-directory-tiles">
+      <div className="people-directory-tiles directory-overview-table">
+        <div className="directory-overview-header" aria-hidden="true"><span>Directory</span><span>Members</span><span /></div>
       {directoryLearners.length > 0 && (
-        <details className="people-directory-group" aria-label="Learners by cohort">
-          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="people" size={22} /></span><span className="directory-tile-copy"><strong>Learners by Cohort</strong><small>Browse learner portfolios by cohort</small></span><span className="directory-tile-count">{directoryLearners.length}</span></summary>
+        <details className="people-directory-group directory-learners" aria-label="Learners by cohort">
+          <summary className="people-directory-group-title"><span className="directory-tile-copy"><strong>Learners by Cohort</strong></span><span className="directory-tile-count">{directoryLearners.length}</span></summary>
           {learnerCohorts.map(cohort => {
             const cohortLearners = directoryLearners.filter(person =>
               cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort
             );
             return (
               <details className="people-directory-cohort" key={cohort} aria-label={`${cohort} learners`}>
-                <summary className="people-directory-cohort-title"><Icon name="people" size={16} />{cohort} <span className="directory-tile-count">{cohortLearners.length}</span></summary>
-                {cohortLearners.map(renderDirectoryPerson)}
+                <summary className="people-directory-cohort-title"><span>{cohort}</span><span className="directory-tile-count">{cohortLearners.length}</span></summary>
+                <CohortLearnerTable cohort={cohort} evidenceTotal={POE_TOTAL} showEvidence={isPrivileged} compactHeader
+                  rows={cohortLearners.map(person => {
+                    const {displayed, docs, online} = directoryPersonData(person);
+                    return {profile:{...displayed, id:person.id}, evidenceCount:isPrivileged ? docs : undefined, activity:online};
+                  })}
+                  onOpen={studentId => navigate({ page:"students", studentId })} />
               </details>
             );
           })}
@@ -921,9 +932,15 @@ export function StudentsPage({
         </details>
       )}
       {directoryAdmins.length > 0 && (
-        <details className="people-directory-group" aria-label="Admins">
-          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="shield" size={22} /></span><span className="directory-tile-copy"><strong>Admins</strong><small>View administration team</small></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
-          {directoryAdmins.map(renderDirectoryPerson)}
+        <details className="people-directory-group directory-admins" aria-label="Admins">
+          <summary className="people-directory-group-title"><span className="directory-tile-copy"><strong>Admins</strong></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
+          <CohortLearnerTable cohort="Admins" personLabel="Administrator" peopleLabel="administrators" destinationLabel="profile" compactHeader
+            evidenceTotal={0} showEvidence={false}
+            rows={directoryAdmins.map(person => {
+              const {displayed, online} = directoryPersonData(person);
+              return {profile:{...displayed, id:person.id}, activity:online};
+            })}
+            onOpen={studentId => navigate({page:"students", studentId})} />
         </details>
       )}
       </div>

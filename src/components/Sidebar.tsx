@@ -109,25 +109,36 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
       ? navGroups.flat().filter((item, index, items) => items.findIndex(candidate => candidate.page === item.page) === index)
       : learningNav;
 
+  const navigationSections = [
+    { label: "Workspace", pages: ["dashboard", "adminDashboard", "attendance", "calendar"] },
+    { label: "Learning", pages: ["course", "progress", "poe", "onboarding", "checklist", "sectiond", "forms"] },
+    { label: "Connect", pages: ["community", "chat", "memories", "voting"] },
+    { label: "Management", pages: ["students", "evidenceRegister", "trackerReport", "reports"] },
+  ].map(section => ({ ...section, items: section.pages.flatMap(page => nav.filter(item => item.page === page)) }))
+    .filter(section => section.items.length > 0);
+
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">
       <div className="sidebar-scroll">
-        <div className="side-section">
-          {nav.map((n) => (
+        {navigationSections.map(section => <div className="side-section" key={section.label}>
+          {!collapsed && <div className="side-label">{section.label}</div>}
+          {section.items.map((n) => (
             <button
               key={n.page}
               data-page={n.page}
               className={`side-item${route.page === n.page ? " active" : ""}`}
+              aria-label={n.label}
+              aria-current={route.page === n.page ? "page" : undefined}
               onClick={() => navigate({ page: n.page })}
               data-app-tooltip={n.label}
             >
               <span className="ico">
-                {n.page === "reports" ? <img src="/images/client-ai-mascot.png" alt="" width={24} height={24} style={{ objectFit: "contain" }} /> : <Icon name={n.icon} />}
+                <Icon name={n.icon} />
               </span>
               {!collapsed && <span className="txt">{n.label}</span>}
             </button>
           ))}
-        </div>
+        </div>)}
 
       </div>
 
@@ -135,6 +146,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
         {!installed && (
           <button
             className="side-item install-app"
+            aria-label="Install App"
             data-app-tooltip="Install ITSS Learn on this device — works offline once installed"
             onClick={() => void onInstallClick()}
           >
@@ -146,6 +158,8 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
         )}
         <button
           className={`side-item${route.page === "profile" ? " active" : ""}`}
+          aria-label={`${profile.name}, view profile`}
+          aria-current={route.page === "profile" ? "page" : undefined}
           data-app-tooltip={`${profile.name} · ${profile.role} — view profile`}
           onClick={() => navigate({ page: "profile" })}
         >
