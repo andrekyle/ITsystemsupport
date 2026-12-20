@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import { Icon } from "../icons";
 import { EditingTools } from "../components/EditingSidebar";
+import { usePhoneView } from "../components/usePhoneView";
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState, Role, Route } from "../types";
 import { Select } from "../components/Select";
 import { isStaff } from "../types";
@@ -2724,6 +2725,7 @@ function StudentEnrolmentEditor({
   const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(student));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const phone = usePhoneView();
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -2744,24 +2746,28 @@ function StudentEnrolmentEditor({
     } finally { setSaving(false); }
   }
 
-  return (
+  const actions = (
+    <div className="profile-edit-actions">
+      <button className="btn profile-save-action" type="submit" form="student-enrol-edit" disabled={saving} aria-busy={saving}>
+        <BusyLabel busy={saving} label="Save" />
+      </button>
+      <button className="btn ghost" type="button" disabled={saving} onClick={onCancel}>Cancel</button>
+    </div>
+  );
+  return (<>
     <form id="student-enrol-edit" className="card profile-enrol-card" onSubmit={save}>
       <EnrolmentForm value={draft} onChange={setDraft} required={student.role === "Learner"} />
+      {phone && actions}
+      {phone && saveError && <p role="alert">{saveError}</p>}
+    </form>
       <EditingTools
         active
         title={student.role === "Learner" ? "Student enrolment" : `${student.role} profile details`}
       >
-        <div className="profile-edit-actions">
-          <button className="btn profile-save-action" type="submit" form="student-enrol-edit" disabled={saving} aria-busy={saving}>
-            <BusyLabel busy={saving} label="Save" />
-          </button>
-          <button className="btn ghost" type="button" disabled={saving} onClick={onCancel}>
-            Cancel
-          </button>
-        </div>
+        {actions}
         {saveError && <p role="alert">{saveError}</p>}
       </EditingTools>
-    </form>
+    </>
   );
 }
 
@@ -3164,7 +3170,7 @@ function StudentDetail({
       </h2>
       {editingEnrol ? (
         <StudentEnrolmentEditor
-          key={student.id}
+          key={`enrolment-${student.id}`}
           student={student}
           onSave={patchStudent}
           onCancel={() => setEditingEnrol(false)}
@@ -3180,7 +3186,7 @@ function StudentDetail({
         </div>
       )}
       {canManage && <CohortEditor
-        key={student.id}
+        key={`cohort-${student.id}`}
         value={student.cohortId ?? ""}
         onSave={cohortId => patchStudent({ cohortId })}
       />}
