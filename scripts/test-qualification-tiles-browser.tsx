@@ -41,8 +41,16 @@ async function test() {
   assert(document.querySelector('.ob-pack-copy')?.textContent?.includes('Staff only'), 'Tiles retain audience labels');
   assert(document.querySelectorAll('.ob-pack-actions button').length === 14, 'Rename and delete actions remain available');
   assert(!document.querySelector('.ob-pack progress'), 'Pack cards do not invent progress');
+  await document.fonts.ready;
+  const headings = [...document.querySelectorAll<HTMLElement>('.qualification-pack-banner-copy > strong')];
+  const typography = headings.map(heading => {
+    const style = getComputedStyle(heading);
+    return [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight, style.letterSpacing].join('|');
+  });
+  assert(new Set(typography).size === 1, 'Every banner title uses the same font family, size, weight, line height and spacing');
+  assert(headings.every(heading => heading.scrollWidth <= heading.clientWidth + 1), 'Banner titles wrap without horizontal clipping');
   const columns = getComputedStyle(document.querySelector('.ob-pack-grid')!).gridTemplateColumns.split(' ').length;
-  assert(columns === (innerWidth <= 680 ? 1 : 2), 'Two desktop columns and one mobile column');
+  assert(columns === (innerWidth <= 680 ? 1 : innerWidth <= 1000 ? 2 : 3), 'Three desktop columns, two tablet columns and one mobile column');
   (document.querySelector('.ob-pack-open') as HTMLButtonElement).click();
   assert(navigated === '0', 'Opening a tile keeps the correct pack route');
 

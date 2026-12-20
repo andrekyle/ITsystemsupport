@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-/** Balance the heading into two complete lines and fit it to the banner. */
+/** Balance heading lines while keeping typography consistent across banners. */
 export function QualificationPackBanner({ title, image, label }: { title: string; image: string; label: string }) {
   const heading = useRef<HTMLElement>(null);
-  const [fit, setFit] = useState({ lines: [title], size: 20 });
+  const [lines, setLines] = useState([title]);
   useLayoutEffect(() => {
     const element = heading.current;
     if (!element) return;
@@ -25,8 +25,7 @@ export function QualificationPackBanner({ title, image, label }: { title: string
           if (width < best) { lines = candidate; best = width; }
         }
       }
-      const width = Math.max(...lines.map(line => context.measureText(line).width), 1);
-      setFit({ lines, size: Math.min(baseSize, baseSize * (element.clientWidth - 1) / width) });
+      setLines(lines);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -38,8 +37,8 @@ export function QualificationPackBanner({ title, image, label }: { title: string
     <img src={image} alt="" loading="lazy" />
     <span className="qualification-pack-banner-copy">
       <span>{label}</span>
-      <strong ref={heading} style={{ fontSize: fit.size }} aria-label={title.replace(/\s+/g, ' ')}>
-        {fit.lines.map((line, index) => <span key={index}>{line}</span>)}
+      <strong ref={heading} aria-label={title.replace(/\s+/g, ' ')}>
+        {lines.map((line, index) => <span key={index}>{line}</span>)}
       </strong>
     </span>
   </span>;
