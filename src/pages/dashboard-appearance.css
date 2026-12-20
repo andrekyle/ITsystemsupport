@@ -7,7 +7,7 @@
   --dash-muted: var(--ink-3);
   --dash-dot: var(--border-2);
   --dash-feature: var(--azure);
-  --dash-feature-ink: var(--app-canvas);
+  --dash-feature-ink: #fff;
   --dash-accent: var(--azure);
 }
 [data-theme="light"] .dashboard-surface { --dash-track: #fafafa; }
@@ -75,7 +75,7 @@ html[data-theme] .dashboard-surface.admin-overview .admin-tile {
 }
 html[data-theme] .dashboard-surface.admin-overview .admin-tile { min-height:218px; }
 html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2),
-html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tile:nth-child(2) { background:var(--dash-feature); border-color:var(--dash-feature); color:var(--dash-feature-ink); }
+html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tile:nth-child(2) { --dash-ink: #fff; --dash-muted: #fff; background:var(--dash-feature); border-color:var(--dash-feature); color:var(--dash-feature-ink); }
 .dashboard-surface .dashboard-metric-icon {
   display:grid; place-items:center; width:36px; height:36px; flex:none; margin-bottom:16px;
   border:1px solid var(--dash-line); border-radius:50%; color:var(--dash-ink); background:transparent;

@@ -1,4 +1,33 @@
 /* ITSS product system. Loaded after page styles; print documents retain their layout. */
+/* Solid blue controls always carry white text and currentColor icons. */
+@layer blue-foreground {
+  @media screen {
+    .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2),
+    .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2) *,
+    .dashboard-surface.admin-overview .dashboard-workspace .admin-tile:nth-child(2),
+    .dashboard-surface.admin-overview .dashboard-workspace .admin-tile:nth-child(2) * {
+      color: #fff !important;
+      -webkit-text-fill-color: #fff !important;
+    }
+    .dashboard-surface .dashboard-workspace :is(.stat-card, .admin-tile):nth-child(2) .dashboard-card-arrow {
+      background: transparent !important;
+      border-color: #ffffff80 !important;
+    }
+    :is(.avatar, .proofread-action, .flow-step .num.last, .deck-chip.active,
+      .activity-editor-question-number, .chat-unread, .notif-item-badge,
+      .reports-gpt-send, .chat-user, .chat-compose .btn.ghost.sm, .dtp-day.selected,
+      .unit-banner-ai-bar button, .client-portal .client-chat-composer-tools button,
+      .logbook-editor-actions .logbook-save, .unit-workspace-save, .admin-tile-icon),
+    :is(.avatar, .proofread-action, .flow-step .num.last, .deck-chip.active,
+      .activity-editor-question-number, .chat-unread, .notif-item-badge,
+      .reports-gpt-send, .chat-user, .chat-compose .btn.ghost.sm, .dtp-day.selected,
+      .unit-banner-ai-bar button, .client-portal .client-chat-composer-tools button,
+      .logbook-editor-actions .logbook-save, .unit-workspace-save, .admin-tile-icon) :is(span, svg, small, strong) {
+      color: #fff !important;
+      -webkit-text-fill-color: #fff !important;
+    }
+  }
+}
 /* Important rules in this layer outrank legacy component focus overrides. */
 @layer field-focus-reset {
   @media screen {
