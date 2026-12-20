@@ -3483,12 +3483,17 @@ td .with-ico .ico {
 .activity-checklist-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 8px; }
 .activity-checklist-header .section-title { margin: 0; font-size: 16px; font-weight: 600; }
 .activity-checklist-progress { color: var(--ink-3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.activity-steps { list-style: none; padding: 0; margin: 0; }
-.activity-step-label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 0; box-sizing: border-box; font-size: 14px; line-height: 1.4; cursor: pointer; }
-.activity-step-label input { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; accent-color: #36454f; cursor: pointer; }
+.activity-steps { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.activity-step-label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px; box-sizing: border-box; border: 1px solid var(--border-2); border-radius: 10px; background: var(--app-canvas); font-size: 14px; font-weight: 400; line-height: 1.4; cursor: pointer; transition: background .15s, border-color .15s; }
+.activity-step-label:hover { border-color: var(--ink-3); }
+.activity-step-label input { appearance: none; box-sizing: border-box; flex: 0 0 18px; width: 18px; height: 18px; margin: 0; border: 1px solid var(--border-2); border-radius: 50%; background: var(--app-canvas); cursor: pointer; }
+.activity-step-label input:checked { border: 5px solid var(--ink); }
 .activity-step-label input:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
-.activity-step.is-complete .activity-step-label span { color: var(--ink-3); text-decoration: line-through; }
+.activity-step.is-complete .activity-step-label { border-color: var(--ink-3); background: var(--surface-2); }
 [data-theme="light"] .unit-activity-checklist { color: #36454f; }
+[data-theme="light"] .activity-step-label { border-color: #e2e2e2; background: #fff; }
+[data-theme="light"] .activity-step-label:hover { border-color: #b5b5b5; }
+[data-theme="light"] .activity-step.is-complete .activity-step-label { border-color: #b5b5b5; background: #f3f3f3; }
 
 
 .pw-row {
