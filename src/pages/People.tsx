@@ -242,10 +242,10 @@ export function ProfilePage({
   const [editing, setEditing] = useState(false);
   const [profileTab, setProfileTab] = useState("details");
   const profileTabs = [
-    { id: "details", label: "My details" },
-    ...(profile.role === "Learner" ? [{ id: "content", label: "Learning & achievements" }] : []),
-    { id: "signature", label: "Signature" },
-    { id: "security", label: "Security" },
+    { id: "details", label: "Profile", icon: "person" },
+    ...(profile.role === "Learner" ? [{ id: "content", label: "Learning & achievements", icon: "certificate" }] : []),
+    { id: "signature", label: "Signature", icon: "pencil" },
+    { id: "security", label: "Security", icon: "shield" },
   ];
   const [sharedSettings] = useSharedSettings();
   const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(profile));
@@ -273,13 +273,6 @@ export function ProfilePage({
 
   return (
     <div className="profile-settings-page">
-      <div className="eyebrow">
-        <Icon name="person" size={15} />
-        My profile
-      </div>
-      <h1 className="page-title">My profile</h1>
-      <p className="page-sub">Manage your personal details, documents and account settings.</p>
-
       <div className="tabs" role="tablist" aria-label="Profile settings">
         {profileTabs.map((tab, index) => (
           <button
@@ -304,7 +297,7 @@ export function ProfilePage({
               document.getElementById(`profile-tab-${profileTabs[nextIndex].id}`)?.focus();
             }}
           >
-            {tab.label}
+            <Icon name={tab.icon} size={19} />{tab.label}
           </button>
         ))}
       </div>

@@ -35,7 +35,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
         <aside className="editing-sidebar" aria-label="Editing tools" hidden={!active}>
           <header className="editing-sidebar-header">
             <h2 className="editing-sidebar-title"><Icon name="pencil" size={18} /> Editing tools</h2>
-            <p>Choose a section below. Edit on the page, then save your changes.</p>
+            <p>Select a section to edit content and adjust settings.</p>
           </header>
           <div id="editing-sidebar-groups" className="editing-sidebar-groups" ref={setTarget} />
         </aside>

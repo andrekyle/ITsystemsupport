@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { profileRoleLabel, type Profile, type Route } from "../types";
 import { getContent } from "../data/content";
-import { MODULES } from "../data/course";
+import { MODULES, usLabel } from "../data/course";
 import { loadProfiles, useChatThreads, useWorkflowNotifications } from "../store";
 import { notifyIncoming, syncUnreadBadge } from "../lib/notify";
 import { Avatar, fileToAvatar } from "./Avatar";
@@ -162,6 +162,7 @@ interface Props {
   onOpenProfile: () => void;
   onOpenUnit?: (us: string) => void;
   navigate?: (r: Route) => void;
+  route?: Route;
 }
 
 export function Header({
@@ -174,12 +175,17 @@ export function Header({
   onOpenProfile,
   onOpenUnit,
   navigate,
+  route,
 }: Props) {
   const assignments = useAssignments();
   const staffRoles = staffRolesForProfile(profile, assignments);
   const hideLearningHeader = !staffRoles.has("Facilitator") &&
     (staffRoles.has("Assessor") || staffRoles.has("Moderator"));
-  const loadedQualification = getCourses().find((course) => course.id === activeCourseId())?.meta.title ?? "Qualification";
+  const headerCourse = getCourses().find(course => course.id === activeCourseId());
+  const headerModuleIndex = route?.page === "unit"
+    ? headerCourse?.modules.findIndex(module => module.units.some(unit => unit.us === route.unitId)) ?? -1
+    : -1;
+  const headerModule = headerModuleIndex >= 0 ? headerCourse?.modules[headerModuleIndex] : undefined;
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [avatarError, setAvatarError] = useState("");
@@ -304,7 +310,13 @@ export function Header({
       {!hideLearningHeader && <>
         <div className="brand">
           {TENANT.id !== "discovery" && <span className="brand-name">{TENANT.appName}</span>}
-          {TENANT.id !== "discovery" && <span className="brand-sub">{loadedQualification}</span>}
+          {headerModule && route?.page === "unit" && route.unitId && <nav className="crumbs header-unit-crumbs" aria-label="Course breadcrumbs">
+            <button onClick={() => navigate?.({ page: "course" })}><Icon name="folder" size={16} />My Course</button>
+            <Icon name="chevronRight" size={13} />
+            <button onClick={() => navigate?.({ page: "module", moduleId: headerModule.id })} title={headerModule.name}><Icon name="folder" size={16} /><span>Module {headerModuleIndex + 1}: {headerModule.name}</span></button>
+            <Icon name="chevronRight" size={13} />
+            <span aria-current="page">{usLabel(route.unitId)}</span>
+          </nav>}
         </div>
         <SessionClock onOpenUnit={onOpenUnit} />
       </>}

@@ -99,8 +99,6 @@ export function LessonVideoEditor({ links, onSave, disabled, quizzes, onSaveQuiz
           </span>
         </label>}
         <VideoLayoutEditor id={videoQuizId(value)} disabled={saving || disabled} />
-        <a className="lesson-video-source-link" href={value} target="_blank" rel="noopener noreferrer"
-          data-app-tooltip={value}>Open video source <Icon name="chevronRight" size={14} /></a>
         {onSaveQuiz && <VideoQuizEditor quiz={quizzes?.[videoQuizId(value)]} disabled={saving || disabled}
           onSave={quiz => onSaveQuiz(value, quiz)} />}
       </div>)}
@@ -386,9 +384,6 @@ function LessonVideo({
           </div>
           {playbackError && <p className="auth-error lesson-video-feedback" role="alert">{playbackError}</p>}
           {viewCountError && <p className="auth-error lesson-video-feedback" role="alert">{viewCountError}</p>}
-          {!quizReady && !isCompleted && <p className="lesson-video-feedback" role="status">
-            Staff must add this video's transcript and five questions before it can be completed.
-          </p>}
           {rewatchRequired && quizReady && (!isCompleted || redoingCompletedQuiz) && <p className="lesson-video-feedback" role="status">
             {quizScore === null
               ? "Watch the full video again to unlock a fresh quiz attempt."
@@ -433,10 +428,7 @@ function LessonVideo({
           </section>}
 
           <div className="lesson-video-description">
-            <span className="lesson-video-kind">VIDEO LESSON · {source.kind === "embed" ? "STREAMING" : "VIDEO FILE"}</span>
             <h2 id={`lesson-video-title-${index}`}>{title}</h2>
-            <p>Part of your course learning materials.</p>
-            <a href={link} target="_blank" rel="noopener noreferrer">Open video source</a>
           </div>
 
           <div className="lesson-video-stats" aria-label="Your activity">
@@ -490,7 +482,7 @@ function LessonVideo({
                   await setVideoLike(source.src, !liked);
                   onLike?.(!liked);
                   await refreshSocial();
-                  setStatus(!liked && onLike ? "Video liked. The first like on this video earns 5 XP; liking again earns no extra XP." : "");
+                  setStatus("");
                 } catch (cause) {
                   setStatus(cause instanceof Error ? cause.message : "Your like could not be saved. Please retry.");
                 } finally {

@@ -4,7 +4,7 @@ import { usesAssessment8968 } from "../lib/assessment8968";
 import { isAdminRole } from "../types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import React from "react";
-import { createPortal, flushSync } from "react-dom";
+import { flushSync } from "react-dom";
 import JSZip from "jszip";
 import { Icon } from "../icons";
 import type { Exercise, ExerciseCheck, LessonFigure, LessonPlan, LessonPlanRow, LessonSection, LogbookSpec, PoeDoc, ProgressState, Profile, QuizQuestion, Role, Route, UnitActivity, UnitContent, UnitStandard } from "../types";
@@ -1848,23 +1848,11 @@ function fmtUnlock(t: Date): string {
   return `${t.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}, ${hh}:${mm}`;
 }
 
-const ACTIVITY_INFO: Record<UnitActivity, { icon: string; desc: string }> = {
-  "Lesson & Training Aids": {
-    icon: "presenter",
-    desc: "Facilitated session with lesson plan and training aids aligned to the QCTO-approved curriculum.",
-  },
-  "Formative Assessment": {
-    icon: "clipboard",
-    desc: "Formative assessment conducted to monitor progress. Records submitted within 5 working days.",
-  },
-  "Summative Assessment": {
-    icon: "certificate",
-    desc: "Summative assessment in line with the Assessment Specifications Document (ASD).",
-  },
-  "POE Evidence": {
-    icon: "folder",
-    desc: "Workplace evidence gathered and filed in the Portfolio of Evidence for competency demonstration.",
-  },
+const ACTIVITY_LABELS: Record<UnitActivity, string> = {
+  "Lesson & Training Aids": "Lesson & training aids",
+  "Formative Assessment": "Formative assessment",
+  "Summative Assessment": "Summative assessment",
+  "POE Evidence": "POE evidence",
 };
 
 export function CoursePage({
@@ -2309,6 +2297,8 @@ export function ModulePage({
 
   return (
     <>
+      <header className="module-summary">
+      <div className="module-summary-top">
       <div className="crumbs">
         <button onClick={() => navigate({ page: "course" })}>My Course</button>
         <Icon name="chevronRight" size={13} />
@@ -2316,10 +2306,14 @@ export function ModulePage({
       </div>
       <div className="eyebrow">
         <Icon name={mod.icon} size={15} />
-        Module {idx + 1} of {MODULES.length}
+        Module {idx + 1} of {inline.course.modules.length}
       </div>
+      </div>
+      <div className="module-summary-heading">
       <h1 className="page-title">{inline.text(mod.name, (d, v) => { d.modules[idx].name = v; }, "Module name")}</h1>
       {inline.controls}
+      </div>
+      <div className="module-summary-stats">
       <div className="meta-row">
         <span className="pill">
           <span className="ico">
@@ -2346,9 +2340,11 @@ export function ModulePage({
           {Math.round(c * 100)}% complete
         </span>
       </div>
-      <div style={{ margin: "16px 0 26px", maxWidth: 560 }}>
+      <div className="module-summary-progress">
         <Bar value={c} green={c === 1} />
       </div>
+      </div>
+      </header>
 
       {inline.editing && <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => {
         setActiveUnit(mod.units.length);
@@ -2538,7 +2534,6 @@ function UnitPageContent({
       return undefined;
     }
   };
-  const [lessonControlsHost, setLessonControlsHost] = useState<HTMLDivElement | null>(null);
   const phone = usePhoneView();
   const builtUnit = useBuiltUnit(unitId);
   const [unitBuilderOpen, setUnitBuilderOpen] = useState(false);
@@ -2563,8 +2558,10 @@ function UnitPageContent({
     inlineDraftOwnerRef.current = inlineDraftOwner;
     setInlineUnit(loadInlineDraft(profile.id, unitId));
   }, [inlineDraftOwner, profile.id, unitId]);
-  // keep the active tab visible inside the horizontally scrollable tab bar
+  // Keep the selected tab's group visible when navigating between sections.
   const tabsRef = useRef<HTMLDivElement>(null);
+  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
+  useEffect(() => setOpenNavGroup(null), [unitId]);
   useEffect(() => {
     tabsRef.current
       ?.querySelector(".tab.active")
@@ -2922,7 +2919,7 @@ function UnitPageContent({
   const planFileRef = useRef<HTMLInputElement>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planUploadPct, setPlanUploadPct] = useState<number | null>(null);
-  const { slides: planSlides, addSlide: addPlanSlide, removeSlide: removePlanSlide, replaceSlide: replacePlanSlide } = usePlanSlides(unitId);
+  const { slides: planSlides, addSlide: addPlanSlide, replaceSlide: replacePlanSlide } = usePlanSlides(unitId);
   const { overrides: deckOverrides, setOverride: setDeckOverride } = useDeckOverrides(unitId);
   const deckReplaceRef = useRef<HTMLInputElement>(null);
   const [deckReplacePct, setDeckReplacePct] = useState<number | null>(null);
@@ -3015,10 +3012,9 @@ function UnitPageContent({
   const [requestedEditMode, setEditMode] = useState(false);
   const editMode = !phone && requestedEditMode;
   const [slideEditOpen, setSlideEditOpen] = useState(false);
+  const [assessmentActionsTarget, setAssessmentActionsTarget] = useState<HTMLSpanElement | null>(null);
   const [inlineActionsTarget, setInlineActionsTarget] = useState<HTMLDivElement | null>(null);
-  const [unitHeaderOpen, setUnitHeaderOpen] = useState(tab !== "lesson");
   useEffect(() => { setSlideEditOpen(false); }, [unitId, tab, lessonStep]);
-  useEffect(() => { setUnitHeaderOpen(tab !== "lesson"); }, [unitId, tab]);
   const [tableConfirm, setTableConfirm] = useState<{
     title: string;
     message: React.ReactNode;
@@ -3067,9 +3063,9 @@ function UnitPageContent({
   const [deckId, setDeckId] = useState<string | null>(null);
   const { module: mod, unit: u } = found;
   const idx = MODULES.indexOf(mod);
-  const uc = unitCompletion(progress, u.us);
   const acts = { ...progress.units[u.us]?.activities };
   if (hasFormativeEvidence(progress.units[u.us])) acts["Formative Assessment"] = true;
+  const completedActivities = UNIT_ACTIVITIES.filter(activity => acts[activity]).length;
   const baseContent: UnitContent = applyActivityOverrides(builtUnit?.content ?? getContent(u.us) ?? { lesson: [], exercises: [], assignments: [], quiz: [] }, lessonEdits.activityOverrides);
   const selectedContent = inlineUnit ?? baseContent;
   const content = COURSE_META.saqaId === "67465" && unitId === "9533" && selectedContent.workbook
@@ -3950,6 +3946,18 @@ function UnitPageContent({
     ...tabLayout.custom.map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
   ];
   const visibleTabs = tabs.filter(item => item.show && !tabLayout.hidden.includes(item.id));
+  const tabGroups = [
+    { label: "Learning", ids: ["overview", "lesson", "material"] },
+    { label: "Resources", ids: ["notes", "guide", "logbook", "plan"] },
+    { label: "Assessment", ids: ["workbook", "quiz", "selfassessment", "evaluation", "memo"] },
+  ];
+  const standardIds = new Set(tabGroups.flatMap(group => group.ids));
+  const isExtraAssessmentTab = (item: typeof visibleTabs[number]) =>
+    !standardIds.has(item.id) && /assessment|summative|formative|practical|quiz|exam|memo|evaluation/i.test(item.label);
+  const groupedTabs = tabGroups.map(group => ({ label: group.label, tabs: visibleTabs.filter(item =>
+    group.ids.includes(item.id)
+    || (group.label === "Assessment" && isExtraAssessmentTab(item))
+    || (group.label === "Resources" && !standardIds.has(item.id) && !isExtraAssessmentTab(item))) }));
   const visibleTabIds = visibleTabs.map(item => item.id).join(",");
   useEffect(() => {
     if (!visibleTabs.some(item => item.id === tab) && visibleTabs.length) setTab(visibleTabs[0].id);
@@ -3975,20 +3983,48 @@ function UnitPageContent({
   return (
     <>
       {lessonSaveNotice && <p className="notes-error" role="alert">{lessonSaveNotice}</p>}
-      <div className="crumbs">
-        <button onClick={() => navigate({ page: "course" })}>My Course</button>
-        <Icon name="chevronRight" size={13} />
-        <button onClick={() => navigate({ page: "module", moduleId: mod.id })}>
-          Module {idx + 1}: {mod.name}
-        </button>
-        <Icon name="chevronRight" size={13} />
-        <span>{usLabel(u.us)}</span>
-      </div>
+
 
       <div className={`unit-header-area${tab === "lesson" ? " is-lesson" : ""}${tab === "lesson" && isPrivileged && !phone ? " has-slide-edit" : ""}`}>
-      {tab === "lesson" && <div className="lesson-header-controls" ref={setLessonControlsHost} />}
+      <details id="unit-header-panel" className="unit-page-dropdown" open>
+        <summary hidden>
+          <span>{usLabel(u.us)} · {tabs.find(item => item.id === tab)?.label ?? "Learning activities"}</span>
+          <Icon name="chevronDown" size={18} />
+        </summary>
+      <div className="tabs unit-section-navigation" role="navigation" aria-label="Unit sections" ref={tabsRef}>
+        <div className="unit-nav-folders">
+          {groupedTabs.map(group => (
+            <button type="button" className="unit-nav-folder" key={group.label}
+              id={`unit-nav-trigger-${group.label}`}
+              aria-expanded={openNavGroup === group.label}
+              aria-controls={`unit-nav-panel-${group.label}`}
+              onClick={() => setOpenNavGroup(current => current === group.label ? null : group.label)}>
+              <Icon name="folder" size={18} />
+              <span>{group.label}</span>
+              <Icon name={openNavGroup === group.label ? "chevronDown" : "chevronRight"} size={14} />
+            </button>
+          ))}
+      {((isAdminRole(profile.role) && !phone) || (isSuperUser && !inlineUnit) || (tab === "lesson" && isPrivileged && !phone)) && <div className="unit-management-toolbar">
+        <div className="unit-management-actions">
+        <span className="assessment-upload-action-host" ref={setAssessmentActionsTarget} />
+        {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
+          aria-label="Manage tabs" title="Manage tabs" aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
+          onClick={() => setTabManagerOpen(open => !open)}>
+          <Icon name="layers" size={16} />Tabs<Icon name="chevronDown" size={14} />
+        </button>}
+        {isSuperUser && !inlineUnit && <>
+          <button type="button" className="btn ghost sm" aria-haspopup="dialog"
+            aria-label="Open Unit Builder" title="Open Unit Builder" aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
+            onClick={() => setUnitBuilderOpen(true)}>
+            <Icon name="editSquare" size={16} />Builder
+          </button>
+          {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
+            <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
+          </div>}
+        </>}
       {tab === "lesson" && isPrivileged && !phone && (
-        <button type="button" className="btn solid sm lesson-header-edit"
+        <button type="button" className="btn ghost sm lesson-header-edit"
+          aria-label="Edit slide text" title="Edit slide text" data-app-tooltip="Edit slide text"
           aria-expanded={slideEditOpen} aria-controls="editing-sidebar-groups"
           onClick={() => {
             if (!visibleLessonIndices.length && isSuperUser) {
@@ -4000,71 +4036,9 @@ function UnitPageContent({
             setLessonSaveStatus("");
             setEditMode(true);
           }}>
-          <Icon name="shield" size={13} />
-          Edit slide text
+          <Icon name="pencil" size={16} />
         </button>
       )}
-      <details className="unit-page-dropdown" key={`unit-header-${unitId}-${tab}`}
-        open={tab !== "lesson" || unitHeaderOpen}
-        onToggle={event => {
-          if (tab === "lesson") setUnitHeaderOpen(event.currentTarget.open);
-        }}>
-        <summary hidden={tab !== "lesson"}>
-          <span>{usLabel(u.us)} · {tabs.find(item => item.id === tab)?.label ?? "Learning activities"}</span>
-          <Icon name="chevronDown" size={18} />
-        </summary>
-      <div className="eyebrow eyebrow-lg">
-        <Icon name="document" size={22} />
-        {isSaqaUnit(u.us) ? `Unit standard ${u.us}` : "Internal lesson"}
-      </div>
-      <h1 className="page-title">{u.title}</h1>
-      <div style={{ margin: "16px 0 6px", maxWidth: 560 }}>
-        <div className="bar-row">
-          <Bar value={uc} green={uc === 1} />
-          <span className="pct">{Math.round(uc * 100)}%</span>
-        </div>
-      </div>
-
-      <div className="tabs" role="tablist" ref={tabsRef}>
-        {visibleTabs
-          .map((t) => (
-            <UnitTabButton
-              key={t.id}
-              label={t.label}
-              icon={t.icon}
-              selected={tab === t.id}
-              editable={isAdminRole(profile.role) && !phone}
-              onRename={label => {
-                if (!isAdminRole(profile.role)) return;
-                updateTabLabels(fresh => ({ ...fresh, [t.id]: label }));
-              }}
-              onSelect={() => {
-                setTab(t.id);
-                if (t.id === "lesson") setUnitHeaderOpen(false);
-              }}
-            />
-          ))}
-      </div>
-      </details>
-      </div>
-
-      {((isAdminRole(profile.role) && !phone) || (isSuperUser && !inlineUnit)) && <div className="unit-management-toolbar">
-        <div className="unit-management-actions">
-        {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
-          aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
-          onClick={() => setTabManagerOpen(open => !open)}>
-          <Icon name="layers" size={16} />Manage tabs<Icon name="chevronDown" size={14} />
-        </button>}
-        {isSuperUser && !inlineUnit && <>
-          <button type="button" className="btn ghost sm" aria-haspopup="dialog"
-            aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
-            onClick={() => setUnitBuilderOpen(true)}>
-            <Icon name="layers" size={16} />Open Unit Builder
-          </button>
-          {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
-            <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
-          </div>}
-        </>}
         </div>
       {isAdminRole(profile.role) && !phone && <div className="unit-tab-manager">
         {tabManagerOpen && <div id="unit-tab-manager-panel" className="unit-tab-manager-panel" role="region" aria-label="Manage unit tabs"
@@ -4074,15 +4048,19 @@ function UnitPageContent({
             document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
           }}>
         <div className="unit-tab-manager-actions">
-          <button type="button" className="btn ghost sm" aria-label="Close Manage tabs" onClick={() => {
+          <div className="unit-tab-manager-heading">
+            <Icon name="layers" size={20} />
+            <div><strong>Tabs</strong><span>Manage unit sections</span></div>
+          </div>
+          <button type="button" className="btn ghost sm unit-tab-manager-close" title="Close" aria-label="Close Manage tabs" onClick={() => {
             setTabManagerOpen(false); setAddingTab(false); setNewTabName("");
             document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
-          }}><Icon name="close" size={15} />Close</button>
+          }}><Icon name="close" size={15} /></button>
           <button type="button" className="btn ghost sm" onClick={() => setAddingTab(true)}><Icon name="plus" size={15} />Add tab</button>
-          <button type="button" className="btn ghost sm" disabled={visibleTabs.length <= 1}
-            onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: [...new Set([...fresh.hidden, tab])] }))}><Icon name="trash" size={15} />Remove current tab</button>
+          <button type="button" className="btn ghost sm" title="Hide the current tab for everyone; saved work is kept" disabled={visibleTabs.length <= 1}
+            onClick={() => updateTabLayout(fresh => ({ ...fresh, hidden: [...new Set([...fresh.hidden, tab])] }))}><Icon name="eyeOff" size={15} />Hide tab</button>
         </div>
-        <p className="mini-note">Removed tabs are hidden for everyone in this unit standard. Their content and learner work are kept, and you can restore them below.</p>
+
         {addingTab && <form className="unit-tab-add-form" onSubmit={async event => {
           event.preventDefault();
           const title = newTabName.replace(/\s+/g, " ").trim();
@@ -4098,7 +4076,7 @@ function UnitPageContent({
           } finally { setSavingTab(false); }
         }}>
           <label>Tab name <input autoFocus aria-label="New tab name" value={newTabName} maxLength={80} required onChange={event => setNewTabName(event.target.value)} /></label>
-          <button type="submit" className="btn solid sm" disabled={!newTabName.trim() || savingTab}>{savingTab ? "Creating tab..." : "Create tab"}</button>
+          <button type="submit" className="btn ghost sm" disabled={!newTabName.trim() || savingTab}>{savingTab ? "Creating tab..." : "Create tab"}</button>
           <button type="button" className="btn ghost sm" onClick={() => { setAddingTab(false); setNewTabName(""); }}>Cancel</button>
         </form>}
         {tabSaveError && <p role="alert" className="auth-error">{tabSaveError}</p>}
@@ -4107,6 +4085,40 @@ function UnitPageContent({
         </div>}
       </div>}
       </div>}
+        </div>
+        {groupedTabs.map(group => (
+          <div className="unit-nav-group" key={group.label}
+            id={`unit-nav-panel-${group.label}`} hidden={openNavGroup !== group.label}
+            onKeyDown={event => {
+              if (event.key !== "Escape") return;
+              setOpenNavGroup(null);
+              document.getElementById(`unit-nav-trigger-${group.label}`)?.focus();
+            }}>
+            <div className="unit-nav-group-tabs" role="tablist" aria-label={group.label}>
+              {group.tabs.map((t) => (
+                <UnitTabButton
+                  key={t.id}
+                  label={t.label}
+                  icon={t.icon}
+                  selected={tab === t.id}
+                  editable={isAdminRole(profile.role) && !phone}
+                  onRename={label => {
+                    if (!isAdminRole(profile.role)) return;
+                    updateTabLabels(fresh => ({ ...fresh, [t.id]: label }));
+                  }}
+                  onSelect={() => {
+                    setTab(t.id);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      </details>
+      </div>
+
+
 
       {isSuperUser && !inlineUnit && <>
         <dialog id="unit-builder-dialog" ref={unitBuilderDialogRef} className="unit-edit-dialog"
@@ -4149,48 +4161,29 @@ function UnitPageContent({
       </section>}
 
       {isSuperUser && !inlineUnit && <AssessmentUploadPanel key={unitId} unit={u} content={content}
-        hasAssessment={!missingTabContent.workbook} hidden={tab !== "workbook"} />}
+        hasAssessment={!missingTabContent.workbook} hidden={tab !== "workbook"} actionsTarget={assessmentActionsTarget} />}
 
       {tab === "overview" && (
-        <section className="unit-activity-checklist">
-          <h2 className="section-title">
-            <span className="ico">
-              <Icon name="checklist" size={20} />
-            </span>
-            Learning activities
-          </h2>
-          <p className="muted">
-            Follow the steps below and mark each stage when complete. Your progress is saved to your profile.
-          </p>
-          <ol className="activity-steps">
-          {UNIT_ACTIVITIES.map((a, index) => {
+        <section className="unit-activity-checklist" aria-labelledby="activity-checklist-title">
+          <div className="activity-checklist-header">
+          <h2 id="activity-checklist-title" className="section-title">Learning activities</h2>
+          <div className="activity-checklist-progress" aria-live="polite">
+            {completedActivities}/{UNIT_ACTIVITIES.length} complete
+          </div>
+          </div>
+          <ul className="activity-steps">
+          {UNIT_ACTIVITIES.map(a => {
             const done = !!acts[a];
-            const info = ACTIVITY_INFO[a];
             return (
               <li key={a} className={`activity-step${done ? " is-complete" : ""}`}>
-              <button
-                type="button"
-                className="activity-step-button"
-                onClick={() => toggleActivity(u.us, a)}
-                aria-pressed={done}
-                aria-label={`${a}: ${done ? "complete, mark incomplete" : "not complete, mark complete"}`}
-              >
-                <span className="activity-step-number" aria-hidden="true">
-                  <Icon name={done ? "checkCircle" : "circle"} size={20} />
-                </span>
-                <span className="activity-step-content">
-                  <span className="activity-step-kicker">Step {index + 1}</span>
-                  <span className="activity-step-title"><Icon name={info.icon} size={18} />{a}</span>
-                  <span className="activity-step-description">
-                    <Gloss text={info.desc} />
-                  </span>
-                </span>
-              </button>
+              <label className="activity-step-label">
+                <input type="checkbox" checked={done} onChange={() => toggleActivity(u.us, a)} />
+                <span>{ACTIVITY_LABELS[a]}</span>
+              </label>
               </li>
             );
           })}
-          </ol>
-
+          </ul>
         </section>
       )}
 
@@ -4234,7 +4227,7 @@ function UnitPageContent({
           {figError && <p className="auth-error" role="alert">{figError}</p>}
           {unresolvedFigureMessage && <p className="auth-error" role="alert">{unresolvedFigureMessage}</p>}
           {deleteSlideError && <p className="auth-error" role="alert">{deleteSlideError}</p>}
-          {!visibleLessonIndices.length && <p role="status">No slides remain in this lesson.{isSuperUser && " Click Edit slide text to create the first slide."}</p>}
+          {!visibleLessonIndices.length && <p role="status">No slides remain in this lesson.{isSuperUser && " Use the slide edit icon to create the first slide."}</p>}
           {inlineUnit && isSuperUser && <EditingTools active title="Save lesson draft" order={5}
             description="Publish the draft, including removed slides, or cancel its changes.">
             <div className="unit-editor-actions" ref={setInlineActionsTarget} />
@@ -5565,7 +5558,7 @@ function UnitPageContent({
             );
             return (
               <div key={sec.heading} className="lesson-screen">
-                {lessonControlsHost ? createPortal(stepper, lessonControlsHost) : stepper}
+                {stepper}
                 <LessonVideos
                   links={lessonEdits.videos?.[si] ?? []}
                   titles={lessonEdits.videoTitles}
@@ -6785,7 +6778,7 @@ function UnitPageContent({
         const assessmentTab = isCustomAssessmentTab(tabLabels[item.id] || item.title, !!content.editableDocuments?.find(document => document.id === item.id)?.workbook);
         return <section className={assessmentTab ? "unit-custom-assessment-tab" : "card"} key={item.id} hidden={item.id !== tab} style={item.id !== tab ? { display: "none" } : undefined}>
         {!assessmentTab && <h2>{tabLabels[item.id] || item.title}</h2>}
-        {isSuperUser && <CustomTabPdfUpload unit={u} tabId={item.id} title={tabLabels[item.id] || item.title} content={content} />}
+        {isSuperUser && <CustomTabPdfUpload unit={u} tabId={item.id} title={tabLabels[item.id] || item.title} content={content} actionsTarget={assessmentActionsTarget} active={tab === item.id} />}
         {!!item.text.trim() && <InlineText as="div" className="unit-custom-tab-content" value={item.text} multiline
           editable={isAdminRole(profile.role) && !phone}
           onSave={text => {
@@ -6913,16 +6906,7 @@ function UnitPageContent({
 
       {tab === "plan" && content?.lessonPlan && planData && (
         <>
-          <h2 className="section-title">
-            <span className="ico">
-              <Icon name="presenter" size={20} />
-            </span>
-            <PlanText value={planData.title} editable={isSuperUser && editMode} placeholder="Lesson plan title" onSave={(t) => updatePlan((d) => { d.title = t || "Facilitator Preparation"; })} />
-          </h2>
-          <p className="muted" style={{ marginTop: -6, marginBottom: 14 }}>
-            Visible to facilitators, assessors, moderators and the super user only — session-by-session facilitation guide
-            for this unit standard.
-          </p>
+          <div className="lesson-plan-actions">
           {isSuperUser && (
             <CourseEditingTools active={editMode} title="Lesson plan editing">
             <div className="plan-edit-bar">
@@ -6963,128 +6947,7 @@ function UnitPageContent({
             </CourseEditingTools>
           )}
           {isSuperUser && <LessonPlanBuilder unit={u} content={content} />}
-          {canDownloadShared && u.us === "8252" && (
-            <a
-              className="btn ghost dl-sample plan-ppt"
-              href="/downloads/US-8252-Compile-and-Produce-Reports-Training.pptx"
-              download
-            >
-              <Icon name="download" size={15} />
-              Download training slides (.pptx)
-            </a>
-          )}
-          {canDownloadShared && u.us === "114055" && (
-            <a
-              className="btn ghost dl-sample plan-ppt"
-              href="/downloads/US-114055-Ethics-Professionalism.pptx"
-              download
-            >
-              <Icon name="download" size={15} />
-              Download training slides (.pptx)
-            </a>
-          )}
-          {canDownloadShared && u.us === "114050" &&
-            (BUILTIN_DECKS["114050"] ?? []).map((d, i) => {
-              const replacement = deckOverrides[d.url];
-              return replacement ? (
-                <button
-                  key={d.url}
-                  className="btn ghost dl-sample plan-ppt"
-                  style={{ marginLeft: i > 0 ? 10 : 0 }}
-                  onClick={() => void downloadDoc(replacement)}
-                  data-app-tooltip={`Latest uploaded version — ${replacement.name}`}
-                >
-                  <Icon name="download" size={15} />
-                  Lesson {i + 1} slides (.pdf)
-                </button>
-              ) : (
-                <a
-                  key={d.url}
-                  className="btn ghost dl-sample plan-ppt"
-                  href={d.url.replace(/\.pdf$/i, ".pptx")}
-                  download
-                  style={{ marginLeft: i > 0 ? 10 : 0 }}
-                >
-                  <Icon name="download" size={15} />
-                  Lesson {i + 1} slides (.pptx)
-                </a>
-              );
-            })}
-          <button
-            className="btn ghost dl-sample plan-ppt"
-            style={{ marginLeft: canDownloadShared && (u.us === "8252" || u.us === "114055" || u.us === "114050") ? 10 : 0 }}
-            onClick={() => planFileRef.current?.click()}
-          >
-            <Icon name="presenter" size={15} />
-            Upload course material (.pdf)
-          </button>
-          {isSuperUser && (
-            <label className="share-dl-toggle">
-              <input
-                type="checkbox"
-                checked={sharedSettings.allowSharedDownloads}
-                onChange={(e) => updateSharedSettings({ allowSharedDownloads: e.target.checked })}
-              />
-              Allow everyone to download shared content
-            </label>
-          )}
-          <input
-            ref={planFileRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            style={{ display: "none" }}
-            onChange={onPickPlanFile}
-          />
-          {planUploadPct !== null && (
-            <div className="upload-progress plan-upload-progress" role="progressbar" aria-valuenow={planUploadPct}>
-              <div className="track">
-                <div className="fill" style={{ width: `${planUploadPct}%` }} />
-              </div>
-              <span className="pct">Uploading… {planUploadPct}%</span>
-            </div>
-          )}
-          {planError && (
-            <div className="callout poe-error">
-              <span className="ico">
-                <Icon name="info" size={19} />
-              </span>
-              <span>{planError}</span>
-            </div>
-          )}
-          {planSlides.length > 0 && (
-            <div className="plan-uploads">
-              {planSlides.map((s, i) => (
-                <div className="plan-upload-row" key={`${s.name}-${s.uploadedAt}`}>
-                  <Icon name="presenter" size={17} />
-                  <span className="fileinfo">
-                    <span className="poe-file" data-app-tooltip={s.name}>
-                      {s.name}
-                    </span>
-                    <span className="meta">
-                      {fmtSize(s.size)} ·{" "}
-                      {new Date(s.uploadedAt).toLocaleDateString(undefined, {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </span>
-                  {canDownloadShared && (
-                    <button className="poe-dl" onClick={() => void downloadDoc(s)} data-app-tooltip="Download">
-                      <Icon name="download" size={17} />
-                    </button>
-                  )}
-                  <button
-                    className="poe-remove"
-                    onClick={() => removePlanSlide(i)}
-                    data-app-tooltip="Remove file"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          </div>
           <div className={`card plan-card${isSuperUser && editMode ? " plan-editing" : ""}`}>
             {(() => {
               const pe = isSuperUser && editMode;

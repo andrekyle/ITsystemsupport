@@ -20,7 +20,9 @@ function tab(label: string) {
   assert(button, `${stage}: Tab exists: ${label}; tabs: ${Array.from(document.querySelectorAll('[role="tab"]')).map(el => el.textContent).join(", ")}`); return button;
 }
 async function click(label: string) {
-  const button = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(el => el.textContent?.trim() === label);
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("button"));
+  const button = buttons.find(el => el.getAttribute("role") === "tab" && el.textContent?.trim() === label)
+    ?? buttons.find(el => (el.getAttribute("aria-label") || el.textContent?.trim()) === label);
   assert(button && !button.disabled, `Enabled button: ${label}`);
   button.click(); await tick(); await tick();
 }
@@ -54,7 +56,7 @@ async function test() {
   assert(!document.querySelector(".unit-tab-manager-panel"), "App dropdown starts closed");
   await click("Manage tabs");
   assert(document.querySelector('.unit-tab-manager-toggle[aria-expanded="true"]'), "App dropdown opens accessibly");
-  await click("Close");
+  await click("Close Manage tabs");
   assert(!document.querySelector('.unit-tab-manager-panel'), "Close dismisses Manage tabs");
   assert(document.activeElement?.classList.contains('unit-tab-manager-toggle'), "Close restores focus to Manage tabs");
   await click("Manage tabs");
@@ -110,7 +112,7 @@ async function test() {
   for(let i=0;i<100&&!readBuiltUnit('114059')?.content.editableDocuments?.length;i++) await tick();
   assert(readBuiltUnit('114059')?.content.editableDocuments?.[0].sourceName==='resources.pdf','A replacement can be uploaded after deletion');
   await click('Manage tabs');
-  await click("Remove current tab");
+  await click("Hide tab");
   assert(!Array.from(document.querySelectorAll('[role="tab"]')).some(el => el.textContent === "Resources"), "Removed tab disappears");
   assert(document.querySelector('[role="tab"][aria-selected="true"]'), "Removal selects a remaining tab");
   await click("Restore Resources"); await click("Resources");

@@ -207,6 +207,7 @@ function Shell({
   return (
     <div className="app">
       <Header
+        route={route}
         profile={profile}
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -321,7 +322,7 @@ function Shell({
           aria-label="Open the AI Assistant"
           onClick={() => navigate({ page: "reports" })}
         >
-          <img src="/images/client-ai-mascot.png" alt="" width={48} height={48} style={{ objectFit: "contain" }} />
+          <img src="/images/client-ai-mascot.png" alt="" width={32} height={32} style={{ objectFit: "contain" }} />
         </button>
       )}
     </div>

@@ -9,8 +9,8 @@ import { ConfirmModal } from "./Modal";
 
 export const isCustomAssessmentTab = (title: string, hasWorkbook = false) => /\bsummative\b/i.test(title) || hasWorkbook;
 
-export function CustomTabPdfUpload({ unit, tabId, title, content }: {
-  unit: UnitStandard; tabId: string; title: string; content: UnitContent;
+export function CustomTabPdfUpload({ unit, tabId, title, content, actionsTarget, active = true }: {
+  unit: UnitStandard; tabId: string; title: string; content: UnitContent; actionsTarget?: HTMLElement | null; active?: boolean;
 }) {
   const unitId = unit.us;
   const [busy, setBusy] = useState("");
@@ -66,7 +66,7 @@ export function CustomTabPdfUpload({ unit, tabId, title, content }: {
     } finally { setBusy(""); }
   }
   if (isCustomAssessmentTab(title, !!existing?.workbook)) return <AssessmentUploadPanel
-    unit={unit} content={content} hasAssessment={!!existing} targetTab={{id: tabId, title}} />;
+    unit={unit} content={content} hasAssessment={!!existing} targetTab={{id: tabId, title}} actionsTarget={actionsTarget} hidden={!active} />;
   return <div className="custom-tab-pdf-upload no-print" aria-busy={!!busy}>
     <label className="unit-import-button"><Icon name="upload" size={16} />
       <span>{existing ? "Replace tab PDF" : "Upload tab PDF"}</span>

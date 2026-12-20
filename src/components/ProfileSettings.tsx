@@ -35,7 +35,7 @@ export function ProfileSettings({ profile, onUpdateProfile }: {
   }, [profile.name, profile.avatar, profile.enrolment?.employer, profile.enrolment?.cellphone, profile.enrolment?.email]);
   const dirty = name !== profile.name || avatar !== profile.avatar || (canEditCohort && cohort !== (profile.cohortId ?? "")) ||
     Object.entries(contact).some(([key, value]) => value !== (profile.enrolment?.[key as keyof typeof contact] ?? ""));
-  const completion = Math.round([name.trim(), avatar, contact.employer.trim(), contact.cellphone.trim(), contact.email.trim()].filter(Boolean).length / 5 * 100);
+
 
   function cancel() {
     photoRequest.current++;
@@ -90,26 +90,26 @@ export function ProfileSettings({ profile, onUpdateProfile }: {
 
   return <form className="profile-settings" onSubmit={save}>
     <header className="profile-settings-heading">
-      <div><h2>Profile Settings</h2><p>Identity and contact details.</p></div>
-      <span className="profile-settings-completion" title="Based on your name, photo, company, phone and email"><Icon name="sparkles" size={15} />{completion}% complete</span>
+      <div><h2>Profile</h2><p>Manage your account identity.</p></div>
+
     </header>
     <fieldset className="profile-settings-fields profile-settings-fieldset" disabled={saving.busy}>
       <div className="profile-settings-row">
-        <span id="profile-photo-label">Photo</span>
+        <div className="profile-settings-label"><span id="profile-photo-label">Profile Photo</span><small>Shown alongside your activity.</small></div>
         <div className="profile-settings-photo" role="group" aria-labelledby="profile-photo-label">
-          <Avatar profile={{ ...profile, name, avatar }} size={44} />
+          <Avatar profile={{ ...profile, name, avatar }} size={64} />
           <input hidden ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={pickPhoto} aria-label="Upload profile photo" />
           <button type="button" onClick={() => photoInput.current?.click()} disabled={loadingPhoto} aria-busy={loadingPhoto}><BusyLabel busy={loadingPhoto} label="Change" busyLabel="Processing…" icon="upload" /></button>
           <button type="button" disabled={!avatar || loadingPhoto} onClick={() => { setAvatar(undefined); setMessage(""); }}><Icon name="close" size={16} />Remove</button>
         </div>
       </div>
-      <div className="profile-settings-row"><label htmlFor="profile-full-name">Full Name</label><input id="profile-full-name" autoComplete="name" required value={name} onChange={event => { setName(event.target.value); setMessage(""); }} /></div>
+      <div className="profile-settings-row"><div className="profile-settings-label"><label htmlFor="profile-full-name">Full Name</label><small>Used across your account.</small></div><input id="profile-full-name" autoComplete="name" required value={name} onChange={event => { setName(event.target.value); setMessage(""); }} /></div>
       {([
         ["employer", "Company", "text", "organization"],
         ["email", "Email Address", "email", "email"],
         ["cellphone", "Phone Number", "tel", "tel"],
       ] as const).map(([key, label, type, autoComplete]) => <div className="profile-settings-row" key={key}>
-        <label htmlFor={`profile-settings-${key}`}>{label}</label>
+        <div className="profile-settings-label"><label htmlFor={`profile-settings-${key}`}>{label}</label><small>{key === "email" ? "Your contact email address." : key === "employer" ? "Your workplace or organisation." : "Where you can be reached."}</small></div>
         <input id={`profile-settings-${key}`} type={type} autoComplete={autoComplete} value={contact[key]} onChange={event => { setContact(current => ({ ...current, [key]: event.target.value })); setMessage(""); }} />
       </div>)}
       <div className="profile-settings-row"><span>Role</span><div className="profile-settings-account-value"><span>{profileRoleLabel(profile)}</span><small>Your account access role.</small></div></div>

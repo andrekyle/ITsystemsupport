@@ -40,20 +40,8 @@ async function test() {
     assert(state.releaseAttendanceRefresh,`${role}: a refresh is held in flight`);
     assert(button('Register date').textContent?.includes('16'), 'Register starts on today rather than the next training session');
     assert(document.querySelector('.att-sig-img'), 'The row has an uploaded signature image');
-    button('Signed user to remove').click();await tick();
-    const option=document.querySelector<HTMLElement>('[role="option"]');
-    assert(option?.textContent?.includes('Test Learner'),'Signed users are selectable above the sheet');
-    option.click();await tick();
-    const remove=button('Remove signed user');
-    assert(!remove.disabled,'Selecting a signed user enables removal');
-    remove.scrollIntoView({block:'center'});await tick();
-    const bounds=remove.getBoundingClientRect();
-    const hit=document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
-    assert(hit===remove||remove.contains(hit),'The removal control can be clicked directly without a signature image intercepting it');
-    remove.click();await tick();
+    button('Remove Test Learner from register').click();await tick();
     assert(document.querySelector('[role="dialog"]')?.textContent?.includes('Test Learner'),'Removal confirms the selected signed user');
-    button('Cancel',document.querySelector('[role="dialog"]')!).click();await tick();
-    button('Remove signed user').click();await tick();
     button('Cancel',document.querySelector('[role="dialog"]')!).click();await tick();
     assert(localStorage.getItem(`${key}.row.${learner.id}`),'Cancel preserves the entry');
     button('Remove Test Learner from register').click();await tick();
@@ -86,9 +74,7 @@ async function test() {
     state.setAttendanceCloud(cloud,ignored);
     await render('Admin');
     await waitFor(()=>!button('Refresh register').disabled);
-    button('Signed user to remove').click();await tick();
-    document.querySelector<HTMLElement>('[role="option"]')!.click();await tick();
-    button('Remove signed user').click();await tick();
+    button('Remove Test Learner from register').click();await tick();
     button('Remove learner',document.querySelector('[role="dialog"]')!).click();
     await waitFor(()=>document.body.textContent!.includes(ignored?'has not been confirmed in the cloud':'Learner removed from this register.'));
     assert(cloud.has(`${key}.row.${learner.id}`)===ignored,'Cloud verification distinguishes removal from a silently refused deletion');
@@ -100,6 +86,35 @@ async function test() {
     }
     root.render(<div/>);await tick();state.setAttendanceCloud(null);
   }
+  // Saved dates include actual typed or drawn signatures, including row-only
+  // and cloud-only records; blank/header-only registers are excluded.
+  const aggregate = (signedRow:typeof row|null) => JSON.stringify({header:{venue:'Test'},rows:signedRow?{[learner.id]:signedRow}:{},order:signedRow?[learner.id]:[]});
+  localStorage.setItem('itss.attendance.2027-01-18',aggregate(null));
+  localStorage.setItem('itss.attendance.2027-01-15',aggregate({...row,signature:' ',signatureImage:''}));
+  localStorage.setItem('itss.attendance.2026-12-11',aggregate({...row,signatureImage:''}));
+  localStorage.setItem('itss.attendance.2026-12-04',aggregate({...row,signature:''}));
+  localStorage.setItem(`itss.attendance.2026-11-27.row.${learner.id}`,JSON.stringify(row));
+  state.setAttendanceCloud(new Map([
+    ['itss.attendance.2026-11-20',aggregate(row)],
+    ['itss.attendance.2027-01-11',aggregate(null)],
+  ]));
+  await render('Admin');
+  await waitFor(()=>!!document.querySelector('#att-saved-register'));
+  button('Open a saved register').click();await tick();
+  const savedLabels=()=>[...document.querySelectorAll('[role="option"]')].map(option=>option.textContent?.trim()).join('|');
+  await waitFor(()=>savedLabels().includes('20 November 2026'));
+  assert(!savedLabels().includes('January 2027'),'Empty and unsigned local/cloud dates are excluded');
+  for(const expected of ['16 December 2026','11 December 2026','4 December 2026','27 November 2026','20 November 2026']) {
+    assert(savedLabels().includes(expected),`Signed date is listed: ${expected}`);
+  }
+  button('Open a saved register').click();await tick();
+  button('Clear register').click();await tick();
+  button('Clear register',document.querySelector('[role="dialog"]')!).click();
+  await waitFor(()=>!button('Clear register').disabled);
+  button('Open a saved register').click();await tick();
+  await waitFor(()=>!savedLabels().includes('16 December 2026'));
+  assert(savedLabels().includes('11 December 2026'),'Clearing the current date preserves other signed dates');
+  root.render(<div/>);await tick();state.setAttendanceCloud(null);
   let changed='';
   root.render(<DateTimePicker value="1999-01-02" withTime={false} ariaLabel="Test date" onChange={value=>{changed=value;}}/>);await tick();
   button('Test date').click();await tick();
@@ -110,6 +125,6 @@ async function test() {
   button('Test date').click();await tick();button('Test date').click();await tick();
   assert(document.querySelector('.dtp-month')?.textContent?.includes('December 2026'),'Reopening resets the calendar to today');
   button('Today').click();await tick();assert(changed===day,'Today selects the current local date');
-  document.body.dataset.result='passed';document.getElementById('result')!.textContent='PASS: Admin, Super User and assigned facilitator deletion; cancellation; stale refresh protection; other roles restricted; register and date picker start on today.';
+  document.body.dataset.result='passed';document.getElementById('result')!.textContent='PASS: Admin, Super User and assigned facilitator deletion; cancellation; stale refresh protection; other roles restricted; signed-date list excludes empty registers and updates after clearing; register and date picker start on today.';
 }
 test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result')!.textContent=String(error);});

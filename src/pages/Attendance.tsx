@@ -538,7 +538,6 @@ export function AttendancePage({
   const registerRevision = useRef(0);
   const deletingRegister = useRef(false);
   const [deleting, setDeleting] = useState(false);
-  const [removeProfileId, setRemoveProfileId] = useState("");
   const [reg, setReg] = useState<AttData>(() => readReg(attKey(dateIso)));
   const [askSig, setAskSig] = useState(false);
   const [sigPreview, setSigPreview] = useState<string | null>(null);
@@ -578,13 +577,24 @@ export function AttendancePage({
   useEffect(() => {
     if (!staff) return;
     let active = true;
-    void allRegisterKeys(true).then((keys) => {
-      if (active) setSavedDates(keys.map((key) => key.slice(ATTENDANCE_PREFIX.length)).sort().reverse());
+    void allRegisterKeys(true).then(async (keys) => {
+      const signedDates: string[] = [];
+      // Check contents: opening or editing a blank register also creates a key.
+      for (let offset = 0; active && offset < keys.length; offset += 4) {
+        await Promise.all(keys.slice(offset, offset + 4).map(async key => {
+          const data = key === storageKey ? reg : (await pullLatest(key)) ?? readReg(key);
+          const rows = visibleRegister(data).rows;
+          if (Object.values(rows).some(row => row.signature?.trim() || row.signatureImage?.trim())) {
+            signedDates.push(key.slice(ATTENDANCE_PREFIX.length));
+          }
+        }));
+      }
+      if (active) setSavedDates(signedDates.sort().reverse());
     }).catch(() => {
       if (active) setAttendanceNote("Saved register dates could not be loaded. Check your connection and try again.");
     });
     return () => { active = false; };
-  }, [staff, dateIso]);
+  }, [staff, dateIso, reg, assignments, directoryProfiles, profile]);
 
   useEffect(() => {
     let active = true;
@@ -663,8 +673,7 @@ export function AttendancePage({
           setAttendanceNote("Signature saved. Cloud sync is pending — tap Refresh to retry.");
         }
       } else if (supabase) {
-        const count = Object.keys((latest ?? local).rows).length;
-        setAttendanceNote(`Register refreshed — ${count} learner${count === 1 ? "" : "s"} signed.`);
+        setAttendanceNote("");
       }
     } catch (error) {
       if (!isCurrent()) return;
@@ -885,7 +894,6 @@ export function AttendancePage({
           throw new Error("The cloud register still contains this signed user. The database did not apply the removal.");
         }
       }
-      setRemoveProfileId("");
       setAttendanceNote("Learner removed from this register.");
     } catch (error) {
       console.error("Attendance row deletion is waiting to sync:", error);
@@ -1081,7 +1089,6 @@ export function AttendancePage({
     return !!learner && staffRolesForCohort(profile, learner.cohortId, assignments, knownProfiles).has("Facilitator");
   };
   const canDeleteRow = (pid: string) => isSuper || (isAssignedStaff(profile) && canEditRow(pid));
-  const removableProfiles = visibleOrder.filter(canDeleteRow);
 
   const cell = (pid: string, field: keyof AttRow, cls?: string) => {
     const row = reg.rows[pid];
@@ -1106,17 +1113,6 @@ export function AttendancePage({
 
   return (
     <div className="attendance-page">
-      <header className="attendance-register-banner no-print">
-        <div>
-          <span>LEARNING &amp; DEVELOPMENT</span>
-          <h1>Attendance Register</h1>
-          <p>
-            Select any session date and sign its register — your details fill in from your enrolment
-            form. {staff ? "Staff can edit any field, view past registers and download the PDF." : ""}
-          </p>
-        </div>
-      </header>
-
       <div className="att-controls no-print">
         <div className="att-control-row">
           <div className="att-menu-cluster">
@@ -1182,22 +1178,10 @@ export function AttendancePage({
             </div>
           </div>
           {downloadProgress && <div className="att-download-progress" role="status" aria-live="polite"><span>{downloadProgress.label} — <strong>{downloadProgress.percent}%</strong></span><progress max={100} value={downloadProgress.percent} aria-label="Register download progress" /></div>}
-          {removableProfiles.length > 0 && <div className="att-remove-user" role="group" aria-label="Remove a signed user">
-            <Select ariaLabel="Signed user to remove" placeholder="Select a signed user" disabled={deleting}
-              value={removableProfiles.includes(removeProfileId) ? removeProfileId : ""}
-              onChange={setRemoveProfileId} options={removableProfiles.map(pid => ({value: pid, label: `${reg.rows[pid].name} ${reg.rows[pid].surname}`}))} />
-            <button type="button" className="btn ghost sm danger" disabled={deleting || !removableProfiles.includes(removeProfileId)}
-              onClick={() => setConfirming({kind: "row", pid: removeProfileId})}>
-              <Icon name="trash" size={16} />Remove signed user
-            </button>
-          </div>}
-          {(fixNote || attendanceNote || (staff && !Object.keys(reg.rows).length && savedDates.length > 0) || signed) && (
+          {(fixNote || attendanceNote || signed) && (
             <div className="att-control-status" role="status" aria-live="polite">
               {fixNote && <span className="att-note">{fixNote}</span>}
               {attendanceNote && <span className="att-note">{attendanceNote}</span>}
-              {staff && !Object.keys(reg.rows).length && savedDates.length > 0 && (
-                <span className="att-note">No signatures on this date. Open a saved register to view earlier entries.</span>
-              )}
               {signed && (
                 <span className="att-note">
                   {staff ? "You have signed — you can still edit your row." : "You have signed the register."}
@@ -1404,7 +1388,7 @@ export function AttendancePage({
                           data-app-tooltip="Remove this learner from the register"
                           onClick={() => setConfirming({ kind: "row", pid })}
                         >
-                          <Icon name="trash" size={16} />
+                          <Icon name="close" size={12} />
                         </button>
                       )}
                     </td>

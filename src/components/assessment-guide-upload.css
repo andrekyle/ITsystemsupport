@@ -5,6 +5,20 @@ section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min
 .assessment-upload-heading h2 { margin: 0 0 5px; font-size: 18px; font-weight: 500; line-height: 1.3; }
 .assessment-upload-heading p, .learner-workbook-upload > p { margin: 0; color: var(--ink-3); font-size: 13px; line-height: 1.6; }
 .learner-workbook-upload { min-width: 0; }
+.assessment-live-progress { max-width: 640px; margin: 0 0 12px; }
+.assessment-live-progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; color: var(--ink-2); font-size: 13px; }
+.assessment-live-progress-heading strong { flex-shrink: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.assessment-live-progress-track { height: 4px; overflow: hidden; border-radius: 4px; background: var(--border); }
+.assessment-live-progress-track > span { display: block; height: 100%; background: var(--ink); transition: width .2s ease; }
+.assessment-live-stages { display: flex; align-items: center; padding: 0; margin: 12px 0 0; list-style: none; gap: 10px; }
+.assessment-live-stages li { display: flex; flex: 1; align-items: center; gap: 7px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.assessment-live-stages li:not(:last-child)::after { content: ""; height: 1px; flex: 1; margin-left: 3px; background: var(--border); }
+.assessment-stage-number { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; border: 1px solid var(--border-2); border-radius: 50%; }
+.assessment-live-stages .active { color: var(--ink); }
+.assessment-live-stages .active .assessment-stage-number { border: 1px dashed currentColor; background: var(--surface-2); }
+.assessment-live-stages .complete .assessment-stage-number { color: var(--app-canvas); background: var(--ink); border-color: var(--ink); }
+.assessment-live-stages .complete::after { background: var(--ink) !important; }
+@media (prefers-reduced-motion: reduce) { .assessment-live-progress-track > span { transition: none; } }
 .assessment-upload-steps { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 8px 0; list-style: none; }
 .assessment-upload-steps li { padding: 6px 10px; border: 0; border-radius: 6px; font-size: 13px; color: var(--ink-3); }
 .assessment-upload-steps .active { color: var(--azure, #0078d4); border-color: currentColor; background: var(--surface-2, #f6f8fb); }
@@ -45,3 +59,12 @@ section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min
 .assessment-upload-table td:first-child input { min-width: 64px; }
 .assessment-upload-table td:last-child input { min-width: 76px; }
 .assessment-upload-table td:nth-child(2) { width: 100%; min-width: 280px; }
+
+.assessment-upload-action-host { display: inline-flex; align-items: center; }
+.assessment-upload-action-host:empty { display: none; }
+.assessment-upload-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; color: var(--ink-3); background: transparent; cursor: pointer; }
+.assessment-upload-icon:hover:not(:disabled) { color: var(--ink); background: var(--surface-2); }
+.assessment-upload-icon:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+.assessment-upload-icon:disabled { opacity: .5; cursor: wait; }
+.learner-workbook-upload > input[hidden] { display: none; }
+section.unit-workbook-publish.card:has(.learner-workbook-upload > input[hidden]):not(:has(.assessment-live-progress, .assessment-upload-review, .auth-error, .assessment-upload-icon)) { padding: 0; margin: 0; }
