@@ -147,6 +147,21 @@ html[data-theme="dark"] {
   html[data-theme] .profile-settings-page .profile-settings-footer { padding: 16px 24px; }
   html[data-theme] .profile-settings-footer p { font-size: 12px; }
   html[data-theme] .profile-settings button { border-radius: 8px; font-size: 13px; }
+  /* Poll creation uses compact controls and one focus indicator. */
+  html[data-theme] .vote-form { width: 100%; max-width: 880px; box-sizing: border-box; padding: 20px; }
+  html[data-theme] .vote-form .field { margin-bottom: 16px; min-width: 0; }
+  html[data-theme] .vote-form .field > label { margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+  html[data-theme] .vote-form .field :is(input:not([type="radio"]):not([type="checkbox"]), textarea) {
+    box-sizing: border-box; min-width: 0; padding: 8px 11px; font-size: 14px; font-weight: 400;
+    line-height: 1.5; border: 1px solid var(--border-2); border-radius: 8px; background: var(--app-canvas);
+  }
+  html[data-theme] .vote-form .field textarea { min-height: 72px; resize: vertical; }
+  html[data-theme] .vote-form .field :is(input, textarea)::placeholder { color: var(--ink-3); opacity: 1; }
+  html[data-theme] .vote-form .field :is(input:not([type="radio"]):not([type="checkbox"]), textarea):focus {
+    border-color: transparent; outline: 2px solid var(--azure); outline-offset: 0; box-shadow: none;
+  }
+  html[data-theme] .vote-form .vote-restrict-choice { min-height: 32px; font-size: 14px; font-weight: 400; gap: 8px; }
+  html[data-theme] .vote-form :is(input[type="radio"], input[type="checkbox"]) { width: 18px; height: 18px; }
   @media (min-width: 861px) { html[data-theme] { --sidebar-w: 240px; } }
   @media (max-width: 860px) {
     html[data-theme] .content-inner { padding: 20px 16px 40px; }
