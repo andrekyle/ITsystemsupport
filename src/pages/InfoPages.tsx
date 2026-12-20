@@ -1,4 +1,5 @@
 import { isAdminRole } from "../types";
+import "./training-calendar.css";
 import { useState } from "react";
 import { InfoSectionTabs } from "../components/InfoSectionTabs";
 import { usePhoneView } from "../components/usePhoneView";
@@ -423,12 +424,12 @@ export function CalendarPage({
       </div>
       <h1 className="page-title">Training dates</h1>
       <p className="page-sub">
-        {customCourse ? "Add modules, unit standards and training dates for this course." : "All sessions run 09h00 – 14h00 as per the QCTO-approved training schedule (Jul 2026 – Jul 2027)."}
+        {customCourse ? "Add modules, unit standards and training dates for this course." : "View training dates and session times by module. Download the schedule to add it to your calendar."}
       </p>
 
       <p className="cal-toolbar">
         <button className="btn ghost sm" onClick={exportIcs} data-app-tooltip="Import into Outlook, Teams or Google Calendar">
-          <Icon name="download" size={15} /> Add all sessions to my calendar (.ics)
+          <Icon name="download" size={15} /> Download calendar (.ics)
         </button>
         {canEdit && !editing && (
           <button className="btn ghost sm" onClick={() => startEditing()} data-app-tooltip="Edit the training calendar in place, then save">

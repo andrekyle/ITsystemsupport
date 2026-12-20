@@ -84,6 +84,7 @@ export function logAudit(
     };
     const next = [entry, ...readLog()].slice(0, MAX_EVENTS);
     localStorage.setItem(AUDIT_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("itss-audit-updated"));
   } catch {
     // auditing must never break the action being audited
   }
@@ -101,8 +102,13 @@ export function useAudit(): AuditEvent[] {
     const onStorage = (e: StorageEvent) => {
       if (!e.key || e.key === AUDIT_KEY) setEvents(readLog());
     };
+    const onUpdated = () => setEvents(readLog());
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("itss-audit-updated", onUpdated);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("itss-audit-updated", onUpdated);
+    };
   }, []);
   return events;
 }

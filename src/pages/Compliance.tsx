@@ -1,4 +1,4 @@
-import { canSeeProfile, isAssignedStaff, useAssignments } from "../lib/assignments";
+import { canSeeProfile, useAssignments } from "../lib/assignments";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
 import type { Profile, ProgressState, Route } from "../types";
@@ -247,7 +247,7 @@ export function CompliancePage({
   const complianceTabs = [
     { id: "deadlines", label: "Deadlines & key dates", icon: "calendar" },
     { id: "records", label: staff ? "Learner records" : "My compliance record", icon: "checklist" },
-    ...(staff && !isAssignedStaff(profile) ? [{ id: "audit", label: "Audit trail", icon: "eye" }] : []),
+    ...(profile.role === "Super User" ? [{ id: "audit", label: "Audit trail", icon: "eye" }] : []),
   ];
   const activeTab = complianceTabs.some(item => item.id === selectedTab) ? selectedTab : "deadlines";
   const visibleDeadlines = showAllDeadlines
@@ -559,7 +559,7 @@ export function CompliancePage({
 
       </section>
 
-      {staff && !isAssignedStaff(profile) && <section role="tabpanel" id="compliance-panel-audit"
+      {profile.role === "Super User" && <section role="tabpanel" id="compliance-panel-audit"
         aria-labelledby="compliance-tab-audit" hidden={activeTab !== "audit"}>
         <AuditTrail />
       </section>}

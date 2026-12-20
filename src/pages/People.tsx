@@ -49,6 +49,7 @@ import { Avatar, fileToAvatar } from "../components/Avatar";
 import { DocumentSignature } from "../components/DocumentSignature";
 import { ProfilePortfolio } from "../components/ProfilePortfolio";
 import { ProfileSettings } from "../components/ProfileSettings";
+import { ProfileAuditLog } from "../components/ProfileAuditLog";
 import { BusyLabel, useBusyAction } from "../components/BusyAction";
 import { ManagementSetting } from "../components/ManagementSetting";
 import { EMPTY_ENROLMENT, EnrolmentDetails, EnrolmentForm } from "../components/EnrolmentForm";
@@ -248,7 +249,9 @@ export function ProfilePage({
     ...(profile.role === "Learner" ? [{ id: "content", label: "Learning & achievements", icon: "certificate" }] : []),
     { id: "signature", label: "Signature", icon: "pencil" },
     { id: "security", label: "Security", icon: "shield" },
+    ...(profile.role === "Super User" ? [{ id: "audit", label: "Audit Log", icon: "eye" }] : []),
   ];
+  const activeProfileTab = profileTabs.some(tab => tab.id === profileTab) ? profileTab : "details";
   const [sharedSettings] = useSharedSettings();
   const [draft, setDraft] = useState<EnrolmentInfo>(() => enrolmentDraftFor(profile));
   const [enrolmentMessage, setEnrolmentMessage] = useState("");
@@ -283,9 +286,9 @@ export function ProfilePage({
             role="tab"
             id={`profile-tab-${tab.id}`}
             aria-controls={`profile-panel-${tab.id}`}
-            aria-selected={profileTab === tab.id}
-            tabIndex={profileTab === tab.id ? 0 : -1}
-            className={`tab${profileTab === tab.id ? " active" : ""}`}
+            aria-selected={activeProfileTab === tab.id}
+            tabIndex={activeProfileTab === tab.id ? 0 : -1}
+            className={`tab${activeProfileTab === tab.id ? " active" : ""}`}
             onClick={() => setProfileTab(tab.id)}
             onKeyDown={(event) => {
               let nextIndex = index;
@@ -305,7 +308,7 @@ export function ProfilePage({
       </div>
 
       <section role="tabpanel" id="profile-panel-details" aria-labelledby="profile-tab-details"
-        hidden={profileTab !== "details"}>
+        hidden={activeProfileTab !== "details"}>
       <ProfileSettings key={profile.id} profile={profile} onUpdateProfile={onUpdateProfile} />
       <div className="profile-settings profile-enrolment-settings">
       <header className="profile-settings-heading"><div>
@@ -387,13 +390,13 @@ export function ProfilePage({
 
       {profile.role === "Learner" && (
         <section role="tabpanel" id="profile-panel-content" aria-labelledby="profile-tab-content"
-          hidden={profileTab !== "content"}>
+          hidden={activeProfileTab !== "content"}>
           <ProfilePortfolio profile={profile} onUpdateProfile={onUpdateProfile} />
         </section>
       )}
 
       <section role="tabpanel" id="profile-panel-signature" aria-labelledby="profile-tab-signature"
-        hidden={profileTab !== "signature"}>
+        hidden={activeProfileTab !== "signature"}>
       {(staffRoles.has("Assessor") || staffRoles.has("Moderator")) && (
         <StaffRegistrationEditor profile={profile} onUpdateProfile={onUpdateProfile} />
       )}
@@ -401,13 +404,16 @@ export function ProfilePage({
       </section>
 
       <section role="tabpanel" id="profile-panel-security" aria-labelledby="profile-tab-security"
-        hidden={profileTab !== "security"}>
+        hidden={activeProfileTab !== "security"}>
       <PasswordEditor
         hasPassword={!!profile.passwordHash}
         onSet={(hash) => onUpdateProfile({ passwordHash: hash })}
         onClear={() => onUpdateProfile({ passwordHash: undefined })}
       />
       </section>
+      {profile.role === "Super User" && <section role="tabpanel" id="profile-panel-audit" aria-labelledby="profile-tab-audit" hidden={activeProfileTab !== "audit"}>
+        {activeProfileTab === "audit" && <ProfileAuditLog profile={profile} />}
+      </section>}
     </div>
   );
 }
