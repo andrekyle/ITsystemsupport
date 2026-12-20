@@ -129,6 +129,65 @@ html[data-theme="dark"] {
   html[data-theme] .cohort-table-shell { border-color: var(--border); background: var(--app-canvas); }
   html[data-theme] .cohort-table-shell .cohort-learners-table :is(th, td) { border-color: var(--border); }
   html[data-theme] .cohort-table-shell .cohort-learners-table th { font-size: 12px; font-weight: 400; }
+  /* People directories: quiet metadata and a clear identity column. */
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-learners-table td {
+    height: 56px; padding-block: 10px; border-color: var(--border);
+  }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-learner-identity { gap: 12px; min-height: 36px; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-learner-identity strong { font-size: 13px; font-weight: 500; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-avatar :is(.avatar, .avatar-img) {
+    width: 32px !important; height: 32px !important; border-radius: 50%; font-size: 11px !important; font-weight: 500;
+  }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-avatar .avatar { background: var(--azure); color: #fff; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-presence { display: none; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-cell-main { font-size: 12px; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) td small { color: var(--ink-3); font-size: 11px; line-height: 1.4; margin-top: 3px; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-status {
+    padding: 0; border: 0; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 400; gap: 7px;
+  }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-status.progress i { background: var(--azure); }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-status.done i { background: var(--green); }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-open { width: 32px; height: 32px; border-radius: 6px; }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-open:hover { color: var(--azure); }
+  html[data-theme] #people-panel-directory :is(.directory-admins, .directory-learners) .cohort-learner-identity:hover strong { color: var(--azure); }
+  html[data-theme] #people-panel-directory .directory-learners .cohort-progress { gap: 8px; margin-top: 5px; }
+  html[data-theme] #people-panel-directory .directory-learners .cohort-progress progress { height: 5px; }
+  html[data-theme] #people-panel-directory .directory-learners .cohort-progress small { margin: 0; font-size: 11px; }
+  /* The remaining People tabs follow the same compact directory styling. */
+  html[data-theme] .user-management-settings { --management-line: var(--border); --management-panel: var(--app-canvas); }
+  html[data-theme] :is(.people-tabs-page > .tabs, .student-detail-tabs) .tab {
+    font-size: 12px; font-weight: 400; padding: 8px 12px; gap: 8px; border-radius: 8px;
+  }
+  html[data-theme] :is(.people-tabs-page > .tabs, .student-detail-tabs) .tab.active { font-weight: 500; }
+  html[data-theme] .people-tabs-page .section-title { font-size: 17px; font-weight: 500; }
+  html[data-theme] .people-tabs-page .management-section-description { font-size: 12px; color: var(--ink-3); }
+  html[data-theme] #people-panel-online .online-now-head { padding: 14px 16px; font-size: 13px; font-weight: 500; }
+  html[data-theme] #people-panel-online .online-person { min-height: 56px; padding: 10px 16px; gap: 12px; }
+  html[data-theme] #people-panel-online .online-person :is(.avatar, .avatar-img) {
+    width: 32px !important; height: 32px !important; font-size: 11px !important;
+  }
+  html[data-theme] #people-panel-online .online-person .avatar { color: #fff; background: var(--azure); }
+  html[data-theme] #people-panel-online .online-person-copy strong { font-size: 13px; font-weight: 500; }
+  html[data-theme] #people-panel-online .online-person-copy small { font-size: 11px; }
+  html[data-theme] #people-panel-online :is(.online-person-status, .online-count) { font-size: 12px; font-weight: 400; }
+  html[data-theme] #people-panel-online .online-dot { width: 5px; height: 5px; }
+  html[data-theme] #people-panel-online .online-now-foot { padding: 12px 16px; font-size: 11px; }
+  html[data-theme] #people-panel-management .management-setting-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; min-height: 68px; padding: 14px 16px; }
+  html[data-theme] #people-panel-management .management-setting-icon { width: 24px; height: 24px; color: var(--ink-3); }
+  html[data-theme] #people-panel-management .management-setting-icon svg { width: 18px; height: 18px; }
+  html[data-theme] #people-panel-management .management-setting-copy h3 { font-size: 13px; font-weight: 500; }
+  html[data-theme] #people-panel-management .management-setting-copy p { font-size: 12px; line-height: 1.45; }
+  html[data-theme] #people-panel-management .management-setting-action { font-size: 12px; min-height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--azure); }
+  html[data-theme] #people-panel-management .management-setting-body { padding: 4px 16px 18px 52px; }
+  html[data-theme] #people-panel-directory .people-directory-row .nm { font-size: 13px; font-weight: 500; }
+  html[data-theme] #people-panel-directory .people-directory-row :is(.rl, .directory-caption) { font-size: 11px; color: var(--ink-3); }
+  html[data-theme] #people-panel-directory .people-directory-row .chip { border: 0; background: transparent; font-size: 12px; font-weight: 400; }
+  html[data-theme] #people-panel-directory .people-directory-row :is(.avatar, .avatar-img) { width: 32px !important; height: 32px !important; font-size: 11px !important; }
+  @media (max-width: 600px) {
+    html[data-theme] #people-panel-management .management-setting-body { padding-inline: 16px; }
+    html[data-theme] #people-panel-online .online-person { flex-wrap: wrap; }
+    html[data-theme] #people-panel-online .online-person-status { white-space: normal; }
+  }
   html[data-theme] .gate-card { border: 1px solid var(--border); border-radius: 20px; background: var(--app-canvas); box-shadow: 0 12px 48px #00000008; }
   html[data-theme] .profile-settings {
     --settings-bg: var(--app-canvas); --settings-line: var(--border); --settings-field-line: var(--border-2);
@@ -148,20 +207,26 @@ html[data-theme="dark"] {
   html[data-theme] .profile-settings-footer p { font-size: 12px; }
   html[data-theme] .profile-settings button { border-radius: 8px; font-size: 13px; }
   /* Poll creation uses compact controls and one focus indicator. */
-  html[data-theme] .vote-form { width: 100%; max-width: 880px; box-sizing: border-box; padding: 20px; }
+  html[data-theme] .vote-form { width: 100%; max-width: 760px; box-sizing: border-box; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--app-canvas); box-shadow: none; }
+  html[data-theme] .vote-form > .section-title { font-size: 17px; font-weight: 500; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  html[data-theme] .vote-form > .section-title .ico { color: var(--ink-3); background: transparent; border: 0; }
   html[data-theme] .vote-form .field { margin-bottom: 16px; min-width: 0; }
   html[data-theme] .vote-form .field > label { margin-bottom: 6px; font-size: 13px; font-weight: 500; }
   html[data-theme] .vote-form .field :is(input:not([type="radio"]):not([type="checkbox"]), textarea) {
-    box-sizing: border-box; min-width: 0; padding: 8px 11px; font-size: 14px; font-weight: 400;
+    box-sizing: border-box; min-width: 0; padding: 7px 10px; font-size: 13px; font-weight: 400;
     line-height: 1.5; border: 1px solid var(--border-2); border-radius: 8px; background: var(--app-canvas);
   }
   html[data-theme] .vote-form .field textarea { min-height: 72px; resize: vertical; }
   html[data-theme] .vote-form .field :is(input, textarea)::placeholder { color: var(--ink-3); opacity: 1; }
   html[data-theme] .vote-form .field :is(input:not([type="radio"]):not([type="checkbox"]), textarea):focus {
-    border-color: transparent; outline: 2px solid var(--azure); outline-offset: 0; box-shadow: none;
+    border-color: var(--ink-3); outline: 1px solid var(--ink-3); outline-offset: 0; box-shadow: none;
   }
-  html[data-theme] .vote-form .vote-restrict-choice { min-height: 32px; font-size: 14px; font-weight: 400; gap: 8px; }
-  html[data-theme] .vote-form :is(input[type="radio"], input[type="checkbox"]) { width: 18px; height: 18px; }
+  html[data-theme] .vote-form .vote-restrict-choice { min-height: 32px; font-size: 13px; font-weight: 400; gap: 8px; }
+  html[data-theme] .vote-form :is(input[type="radio"], input[type="checkbox"]) { width: 16px; height: 16px; accent-color: var(--ink-2); }
+  html[data-theme] .vote-form :is(button, input, textarea):focus-visible { outline-color: var(--ink-3); box-shadow: none; }
+  html[data-theme] .vote-form :is(.vote-hint, .page-sub, .vote-schedule-label) { font-size: 12px; line-height: 1.5; }
+  html[data-theme] .vote-form .btn { min-height: 32px; padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  html[data-theme] .vote-form .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--app-canvas); }
   @media (min-width: 861px) { html[data-theme] { --sidebar-w: 240px; } }
   @media (max-width: 860px) {
     html[data-theme] .content-inner { padding: 20px 16px 40px; }

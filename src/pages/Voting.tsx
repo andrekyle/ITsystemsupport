@@ -207,7 +207,6 @@ function CreatePollForm({
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="e.g. Who should be class representative?"
           maxLength={200}
-          autoFocus
         />
       </div>
       <div className="field">

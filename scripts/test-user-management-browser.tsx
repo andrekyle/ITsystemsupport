@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import { StudentsPage } from "../src/pages/People";
 import { enrolCourseLearners } from "../src/lib/courseEnrolment";
 import "../src/styles.css";
+import "../src/design-system.css";
+
+document.documentElement.dataset.theme = "light";
 
 localStorage.setItem('itss.profiles', JSON.stringify([
   { id: 'management-admin', name: 'Administrator', role: 'Super User', createdAt: '2026-01-01' },
