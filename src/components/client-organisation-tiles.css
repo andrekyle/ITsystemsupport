@@ -20,7 +20,7 @@
 .client-organisation-tile .client-organisation-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 0; min-height: 32px; box-sizing: border-box; padding: 5px 6px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ink-2); font: inherit; font-size: 11px; font-weight: 400; line-height: 18px; text-align: left; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .client-organisation-actions .btn > svg { flex-shrink: 0; width: 16px; height: 16px; color: #66768a; }
 .client-organisation-tile .client-organisation-actions .btn:hover:not(:disabled) { color: #184785; background: #f0f4f8; text-decoration: none; }
-.client-organisation-tile .client-organisation-actions .btn:focus-visible { outline: 2px solid #0078eb; outline-offset: 3px; }
+.client-organisation-tile .client-organisation-actions .btn:focus-visible { outline: 2px solid var(--ui-blue, #0285ff); outline-offset: 3px; }
 .client-organisation-tile .client-organisation-actions .btn:disabled { opacity: .5; cursor: wait; }
 .client-organisation-tile .client-organisation-actions button.btn { background: #f3f5f8; color: #263b56; }
 .client-organisation-tile .client-organisation-actions button.btn:hover:not(:disabled) { background: #e9eef5; }

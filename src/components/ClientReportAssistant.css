@@ -40,7 +40,7 @@
 .client-chat-progress-copy { width: 220px; max-width: calc(100% - 66px); }
 .client-chat-progress-copy small { display: block; margin-top: 5px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .client-chat-progress-track { height: 4px; margin-top: 8px; background: #e2e4ea; border-radius: 4px; overflow: hidden; }
-.client-chat-progress-track > div { height: 100%; background: #0078eb; border-radius: inherit; transition: width .5s ease; }
+.client-chat-progress-track > div { height: 100%; background: var(--ui-blue, #0285ff); border-radius: inherit; transition: width .5s ease; }
 @keyframes client-mascot-float {
   0%, 100% { transform: translate(0, 2px) rotate(-5deg) skewX(-3deg) scale(1.04, .96); }
   25% { transform: translate(3px, -5px) rotate(3deg) skewX(4deg) scale(.96, 1.04); }
@@ -76,7 +76,7 @@
 .client-portal .client-chat-composer textarea { flex: 1; min-width: 0; font-size: 15px; }
 .client-chat-composer-tools { margin: 0; gap: 12px; }
 .client-chat-composer-tools > span { font-size: 13px; color: #777; }
-.client-portal .client-chat-composer-tools button { width: 36px; height: 36px; min-height: 36px; background: #0078eb; }
+.client-portal .client-chat-composer-tools button { width: 36px; height: 36px; min-height: 36px; background: var(--ui-blue, #0285ff); }
 .client-report-assistant .client-chat-suggestions { display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 1100px); box-sizing: border-box; padding: 8px 28px; gap: 0; margin: 4px auto 0; }
 .client-portal .client-chat-suggestions button { flex-direction: row; align-items: center; gap: 12px; padding: 9px 12px; font-weight: 400; border: 0; border-radius: 8px; width: 100%; background: transparent; }
 .client-chat-suggestions svg { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }

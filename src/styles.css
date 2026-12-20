@@ -1104,7 +1104,7 @@ a:hover {
 }
 [data-theme="light"] .sidebar .side-item.active::before {
   display: block;
-  background: #0071e3;
+  background: var(--ui-blue, #0285ff);
 }
 [data-theme="light"] .sidebar .side-item[data-page="course"].active,
 [data-theme="light"] .sidebar .side-item[data-page="course"].active:hover {
@@ -1114,7 +1114,7 @@ a:hover {
 }
 [data-theme="light"] .sidebar .side-item[data-page="course"].active .ico { color:#075ea8; }
 [data-theme="light"] .sidebar .side-item[data-page="course"].active::before {
-  background:#0071e3;
+  background:var(--ui-blue, #0285ff);
 }
 [data-theme="dark"] .sidebar .side-item[data-page="course"].active,
 [data-theme="dark"] .sidebar .side-item[data-page="course"].active:hover { background:rgba(71,158,245,.16); color:#8ac2ff; font-weight:600; }
@@ -9878,12 +9878,12 @@ a.plan-ppt:hover {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: #0071e3;
+  color: var(--ui-blue, #0285ff);
   background: transparent;
 }
 
 .built-material-actions .save-only-icon:hover:not(:disabled) {
-  color: #0077ed;
+  color: var(--ui-blue-hover, #0069d9);
   background: #f5f5f7;
 }
 
@@ -21632,8 +21632,8 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 
 [data-theme="light"] {
   --app-canvas: #ffffff;
-  --azure: #0071e3;
-  --azure-dark: #0077ed;
+  --azure: var(--ui-blue, #0285ff);
+  --azure-dark: var(--ui-blue-hover, #0069d9);
   --azure-darker: #0066cc;
   --admin-action-text: #0066cc;
   --azure-light: #e8f2ff;
@@ -21970,7 +21970,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 .attendance-page .att-download-progress progress {
   width: 100%;
   height: 8px;
-  accent-color: #0078eb;
+  accent-color: var(--ui-blue, #0285ff);
 }
 .attendance-page .att-control-status .att-note {
   display: block;
@@ -22085,7 +22085,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 
 [data-theme="light"] .sidebar .side-item.active::before {
   display: block;
-  background: #0071e3;
+  background: var(--ui-blue, #0285ff);
 }
 
 [data-theme="light"] .sidebar .sidebar-footer {
@@ -22139,7 +22139,7 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
 
 [data-theme="light"] .admin-columns .admin-bar-track div,
 [data-theme="light"] .admin-bar-track div {
-  background: #0071e3;
+  background: var(--ui-blue, #0285ff);
 }
 
 .module-image-live { position: relative; display: block; cursor: pointer; }

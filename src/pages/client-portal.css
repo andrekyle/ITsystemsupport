@@ -577,8 +577,8 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
 .client-portal.client-login-discovery-demo input:focus-visible { outline-color: #e51b35; }
 .client-portal.client-login-discovery-demo .client-discovery-login-card input:focus-visible {
   outline: none;
-  border-color: #0078d4;
-  box-shadow: 0 0 0 1px #0078d4;
+  border-color: var(--ui-blue, #0285ff);
+  box-shadow: 0 0 0 1px var(--ui-blue, #0285ff);
 }
 @media(max-width:760px) {
   .client-portal.client-login-discovery-demo { min-height: 100dvh; background-position: 58% center; }

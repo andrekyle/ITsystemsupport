@@ -1,9 +1,41 @@
 /* ITSS product system. Loaded after page styles; print documents retain their layout. */
+/* Important rules in this layer outrank legacy component focus overrides. */
+@layer field-focus-reset {
+  @media screen {
+    :is(input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], .nice-select-btn):is(:focus, :focus-visible) {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, .nice-select-btn, [role="combobox"]) {
+      border-color: var(--border) !important;
+    }
+    :is(.field, .nice-select, .profile-audit-search):focus-within {
+      outline: none !important;
+      box-shadow: none !important;
+      border-color: var(--border) !important;
+    }
+    :is(input, textarea, select, [role="combobox"])[aria-invalid="true"] {
+      border-color: var(--red, #d13438) !important;
+    }
+  }
+}
 :root {
   --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --ui-radius: 12px;
   --ui-control-radius: 8px;
   --ui-space: 8px;
+  --ui-blue: #0285ff;
+  --ui-blue-hover: #0069d9;
+  --ui-charcoal: #303030;
+  --ui-charcoal-hover: #424242;
+}
+html[data-theme] {
+  --azure: var(--ui-blue);
+  --azure-dark: var(--ui-blue-hover);
+  --azure-darker: var(--ui-blue-hover);
+  --admin-action-text: var(--ui-blue-hover);
+  --azure-light: #e6f3ff;
+  --azure-lighter: #f2f8ff;
 }
 html[data-theme="light"] {
   --surface-2: #fafafa;
@@ -21,6 +53,27 @@ html[data-theme="dark"] {
   --ui-active: #20354b;
 }
 @media screen {
+  html[data-theme] .btn.solid,
+  html[data-theme="light"] .btn.primary {
+    background: var(--ui-charcoal); border-color: var(--ui-charcoal); color: #fff;
+  }
+  html[data-theme] .btn.solid:hover:not(:disabled),
+  html[data-theme="light"] .btn.primary:hover:not(:disabled) {
+    background: var(--ui-charcoal-hover); border-color: var(--ui-charcoal-hover); color: #fff;
+  }
+  html[data-theme] :is(.profile-settings button.profile-settings-save, .profile-edit-actions .profile-save-action,
+    .attendance-page .att-sign-button, .vote-form .btn.primary, .qualification-packs .ob-toolbar .btn.solid,
+    .ob-pack-modal .modal-actions .btn.solid, .pack-browser .ob-explorer-toolbar .btn.solid,
+    .client-honor .client-login-form .client-primary, .lesson-video-complete, .lesson-video-comments form button) {
+    background: var(--ui-charcoal); border-color: var(--ui-charcoal); color: #fff;
+  }
+  html[data-theme] :is(.profile-settings button.profile-settings-save, .profile-edit-actions .profile-save-action,
+    .attendance-page .att-sign-button, .vote-form .btn.primary, .qualification-packs .ob-toolbar .btn.solid,
+    .ob-pack-modal .modal-actions .btn.solid, .pack-browser .ob-explorer-toolbar .btn.solid,
+    .client-honor .client-login-form .client-primary, .lesson-video-complete, .lesson-video-comments form button,
+    .deliv-due, .res-action):hover:not(:disabled) {
+    background: var(--ui-charcoal-hover); border-color: var(--ui-charcoal-hover); color: #fff;
+  }
   html[data-theme] :is(body, button, input, select, textarea) { font-family: var(--ui-font); }
   html[data-theme] body { -webkit-font-smoothing: antialiased; }
   html[data-theme] .header {
@@ -119,7 +172,7 @@ html[data-theme="dark"] {
   html[data-theme] :is(.deliv-name, .res-card .t) { font-size: 21px; font-weight: 500; color: var(--ink); }
   html[data-theme] :is(.deliv-standard, .res-card .d) { font-size: 13px; color: var(--ink-3); }
   html[data-theme] :is(.deliv-ico, .res-icon) { background: transparent !important; color: var(--ink-3); border: 0; }
-  html[data-theme] :is(.deliv-due, .res-action) { border-radius: 8px; background: var(--ink); color: var(--app-canvas); padding: 8px 12px; }
+  html[data-theme] :is(.deliv-due, .res-action) { border-radius: 8px; background: var(--ui-charcoal); color: #fff; padding: 8px 12px; }
   html[data-theme] .activity-step-label { background: var(--app-canvas); border-color: var(--border-2); }
   html[data-theme] .activity-step-label:hover { border-color: var(--azure); }
   /* Directories stay white and retain the combined, sortable cohort headers. */
@@ -226,7 +279,7 @@ html[data-theme="dark"] {
   html[data-theme] .vote-form :is(button, input, textarea):focus-visible { outline-color: var(--ink-3); box-shadow: none; }
   html[data-theme] .vote-form :is(.vote-hint, .page-sub, .vote-schedule-label) { font-size: 12px; line-height: 1.5; }
   html[data-theme] .vote-form .btn { min-height: 32px; padding: 6px 12px; font-size: 12px; border-radius: 8px; }
-  html[data-theme] .vote-form .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--app-canvas); }
+  html[data-theme] .vote-form .btn.primary { background: var(--ui-charcoal); border-color: var(--ui-charcoal); color: #fff; }
   @media (min-width: 861px) { html[data-theme] { --sidebar-w: 240px; } }
   @media (max-width: 860px) {
     html[data-theme] .content-inner { padding: 20px 16px 40px; }
