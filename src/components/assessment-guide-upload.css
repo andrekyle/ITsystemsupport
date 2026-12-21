@@ -1,5 +1,40 @@
 section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min-width: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .unit-workbook-publish[hidden] { display: none; }
+section.unit-workbook-publish.card.assessment-empty-state:not([hidden]),
+section.unit-guide-publish.card.assessment-empty-state:not([hidden]) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: max(300px, calc(100dvh - 260px)); box-sizing: border-box; padding: 24px 16px;
+}
+.workbook-memo.memo-settings.memo-empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 100%; min-height: max(300px, calc(100dvh - 260px)); box-sizing: border-box;
+  margin: 0; padding: 24px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.memo-empty-content { width: 100%; max-width: 540px; }
+.notes-layout.notes-empty-state { display: flex; align-items: center; justify-content: center; min-height: max(300px, calc(100dvh - 260px)); padding: 24px 16px; box-sizing: border-box; }
+.notes-layout.notes-empty-state > .notes-list { flex: 0 1 540px; min-width: 0; padding: 0; border: 0; background: transparent; }
+.notes-empty-content { width: 100%; }
+.notes-empty-content .assessment-empty-message { text-align: center; margin: 0 0 16px; }
+.memo-empty-content .assessment-empty-message { text-align: center; margin: 0 0 16px; }
+.assessment-empty-state > .assessment-empty-message { width: 100%; max-width: 540px; text-align: center; margin: 0 0 16px; }
+.assessment-empty-state > .learner-workbook-upload { width: 100%; max-width: 540px; }
+.assessment-empty-state > .learner-guide-upload { width: 100%; max-width: 540px; }
+.assessment-empty-state .learner-guide-upload-actions { width: 100%; margin: 0; padding: 0; border: 0; }
+.assessment-empty-message { margin: 12px 0; }
+.assessment-empty-message h2 { margin: 0 0 6px; font-size: 17px; font-weight: 500; }
+.assessment-empty-message p { margin: 0; color: var(--ink-3); font-size: 13px; }
+.learner-workbook-upload > .assessment-upload-area,
+.learner-guide-upload-actions > .assessment-upload-area,
+.notes-empty-content > .assessment-upload-area,
+.memo-empty-content > .assessment-upload-area {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  box-sizing: border-box; width: 100%; max-width: 540px; min-height: 128px; padding: 20px;
+  border: 1px dashed var(--border-2); border-radius: 8px; background: var(--surface-2); color: var(--ink); cursor: pointer;
+}
+.assessment-upload-area strong { font-size: 13px; font-weight: 500; }
+.assessment-upload-area span { color: var(--ink-3); font-size: 12px; }
+.assessment-upload-area:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 3px; }
+.assessment-upload-area:disabled { opacity: .5; cursor: wait; }
 .assessment-upload-heading { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; margin-bottom: 16px; }
 .assessment-upload-heading-icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: var(--surface-2, #f6f8fb); color: var(--azure, #0078d4); }
 .assessment-upload-heading h2 { margin: 0 0 5px; font-size: 18px; font-weight: 500; line-height: 1.3; }
@@ -67,4 +102,4 @@ section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min
 .assessment-upload-icon:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
 .assessment-upload-icon:disabled { opacity: .5; cursor: wait; }
 .learner-workbook-upload > input[hidden] { display: none; }
-section.unit-workbook-publish.card:has(.learner-workbook-upload > input[hidden]):not(:has(.assessment-live-progress, .assessment-upload-review, .auth-error, .assessment-upload-icon)) { padding: 0; margin: 0; }
+section.unit-workbook-publish.card:has(.learner-workbook-upload > input[hidden]):not(:has(.assessment-live-progress, .assessment-upload-review, .auth-error, .assessment-upload-icon, .assessment-upload-area)) { padding: 0; margin: 0; }

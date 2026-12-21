@@ -56,11 +56,11 @@ async function open(actor: Profile) {
   await until(() => document.querySelector(".poe-pdf-draw-layer"), "PDF rendered");
   document.querySelector(".poe-pdf-draw-layer")!.scrollIntoView();
 }
-async function place(x: number, y: number) {
+async function place(x: number, y: number, rightClick = false) {
   await until(()=>document.querySelector(".poe-pdf-draw-layer"),"annotation layer ready");
   const layer = document.querySelector(".poe-pdf-draw-layer")!;
   const r = layer.getBoundingClientRect();
-  layer.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + r.width*x, clientY:r.top+r.height*y }));
+  layer.dispatchEvent(new MouseEvent(rightClick ? "contextmenu" : "click", { bubbles: true, cancelable: true, button: rightClick ? 2 : 0, clientX: r.left + r.width*x, clientY:r.top+r.height*y }));
   await tick();
 }
 async function save(label: string, role: "Assessor" | "Moderator") {
@@ -94,14 +94,14 @@ async function test() {
   await reviews.saveEvidenceVersion(facilitator,learner.id,item,original);
   await workflow.transition(facilitator,learner.id,"awaiting-assessment", undefined, [], "Assessment ready", "Ready"); await tick();
   await open(assessor);
-  await aria("Place Assessor (Red) checkmarks"); await place(.3,.2);
-  await aria("Switch to crosses for wrong answers"); await place(.6,.4);
+  await aria("Place Assessor (Red) checkmarks and crosses"); await place(.3,.2);
+  await place(.6,.4,true);
   assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Check and cross placed");
   await aria("Undo last mark");
   assert(document.querySelectorAll(".poe-pdf-mark").length===1,"Undo removes the latest cross only");
   await aria("Redo last mark");
   assert(document.querySelectorAll(".poe-pdf-mark").length===2,"Redo restores undone cross");
-  await aria("Undo last mark"); await place(.6,.4);
+  await aria("Undo last mark"); await place(.6,.4,true);
   assert(document.querySelector<HTMLButtonElement>('button[aria-label="Redo last mark"]')!.disabled,"New mark clears redo history");
   async function gradeInput(label: string, value: string) {
     const input=document.querySelector<HTMLInputElement>('input[aria-label="'+label+'"]')!;
@@ -125,6 +125,7 @@ async function test() {
   const first=current().assessmentStamp!;
   assert(first.grade?.earned===16 && first.annotations?.marks.length===2,"Updating grade preserves existing marks");
   assert(first.annotations?.marks.length===2,"Saved both editable marks");
+  assert(first.annotations?.marks[0].kind === "check" && first.annotations?.marks[1].kind === "cross", "Left-click saves a check and right-click saves a cross without switching tools");
   const before=await pixels(first,"red"); assert(before>100,"Exported PDF contains real red marks");
   await render(facilitator); await open(assessor);
   await aria("Remove marks");
@@ -148,7 +149,7 @@ async function test() {
   await aria("Remove marks");
   assert(document.querySelectorAll(".poe-pdf-mark").length===0,"Moderator cannot edit assessor saved annotations");
   assert(!document.querySelector('button[aria-label="Save mark corrections"]'),"Assessor source is not opened for moderator editing");
-  await aria("Place Moderator (Green) checkmarks"); await place(.5,.25);
+  await aria("Place Moderator (Green) checkmarks and crosses"); await place(.5,.25);
   await gradeInput("Marks earned","12");
   assert(document.querySelector('output[aria-label="Grade percentage"]')?.textContent==="60%","Moderator can revise assessor grade");
   await save("Add moderator stamp","Moderator");
@@ -222,7 +223,7 @@ async function test() {
   await aria("Add handwritten note");
   await save("Add moderator stamp","Moderator");
   assert(current().moderationStamp!.annotations!.comments.some(c=>c.text==="Internal moderation note" && c.colorId==="qmsModerator"),"Internal moderation notes default to green");
-  await aria("Place External moderator (Purple) checkmarks");
+  await aria("Place External moderator (Purple) checkmarks and crosses");
   await aria("Handwritten note"); await place(.6,.4);
   if (!document.querySelector('textarea[aria-label="Handwritten note"]')) { await tick(); await place(.6,.4); }
   await until(()=>document.querySelector('textarea[aria-label="Handwritten note"]'),"external note editor");

@@ -38,6 +38,7 @@ import { logAudit } from "../lib/audit";
 import { Avatar } from "../components/Avatar";
 import { FitSheet } from "../components/FitSheet";
 import { Ring } from "../components/Ring";
+import { LoadingCircle } from "../components/LoadingCircle";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
 import { ConfirmModal, Modal, PromptModal } from "../components/Modal";
@@ -103,11 +104,25 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
   // other accounts' storage, so the browse dropdown must merge them in —
   // along with their POE document indexes — exactly like the People page.
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
+  const [directoryLoading, setDirectoryLoading] = useState(canBrowse && !!supabase);
+  const [directoryProgress, setDirectoryProgress] = useState(0);
+  const [directoryError, setDirectoryError] = useState(false);
   useEffect(() => {
-    if (!canBrowse) return;
+    if (!canBrowse || !supabase) { setDirectoryLoading(false); return; }
     let alive = true;
-    void fetchCloudLearnerData().then((d) => {
-      if (alive && d) setCloud(d);
+    setDirectoryLoading(true);
+    setDirectoryProgress(0);
+    setDirectoryError(false);
+    void fetchCloudLearnerData(percent => {
+      if (alive) setDirectoryProgress(percent);
+    }).then((d) => {
+      if (!alive) return;
+      if (d) setCloud(d);
+      else setDirectoryError(true);
+    }).catch(() => {
+      if (alive) setDirectoryError(true);
+    }).finally(() => {
+      if (alive) setDirectoryLoading(false);
     });
     return () => {
       alive = false;
@@ -259,8 +274,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
     setSelectedMarkColor(effectiveRole === "Moderator" ? "qmsModerator" : "qmsAssessor");
   }, [effectiveRole]);
   const [markActionFeedback, setMarkActionFeedback] = useState("");
-  const [markKind, setMarkKind] = useState<"check" | "cross">("check");
-  const markLabel = markKind === "cross" ? "crosses" : "checkmarks";
+  const markLabel = "checkmarks and crosses";
   const [pdfMarks, setPdfMarks] = useState<PoePdfMark[]>([]);
   const [markUndo, setMarkUndo] = useState<{ marks: PoePdfMark[]; comments: PoePdfComment[] }[]>([]);
   const [markRedo, setMarkRedo] = useState<{ marks: PoePdfMark[]; comments: PoePdfComment[] }[]>([]);
@@ -917,6 +931,8 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
   );
 
   if (canBrowse && profiles.length === 0) {
+    if (directoryLoading) return <div className="card" aria-busy="true"><LoadingCircle value={directoryProgress} label="Loading learner profiles" /></div>;
+    if (directoryError) return <div className="card"><p role="alert">Learner profiles could not be loaded. Refresh the page to try again.</p></div>;
     const emptyMessage = isSuper
       ? "No learner profiles are available for this course."
       : courseRoles.has("Moderator") && !courseRoles.has("Assessor")
@@ -1414,15 +1430,14 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                       setMarkActionFeedback("Click a checkmark or cross to remove it. Saved marks update automatically. Marks flattened into older PDFs cannot be selected.");
                     }}><Icon name="eraser" size={16} /></button>
                     {annotationSource && error && <button type="button" className="poe-toolbar-icon" aria-label="Retry saving mark corrections" data-tooltip="Retry saving mark corrections" disabled={stampBusy} onClick={() => void stampPreviewPdf(pdfMarks, pdfComments, false, true)}><Icon name="check" size={16} /></button>}
-                    <button type="button" className="poe-mark-kind" aria-label={markKind === "check" ? "Switch to crosses for wrong answers" : "Switch to checkmarks"} data-tooltip={markKind === "check" ? "Use crosses" : "Use checkmarks"} disabled={stampBusy} onClick={() => {
+                    <button type="button" className="poe-mark-kind" aria-label="Mark answers: left-click for a check, right-click for an X" data-tooltip="Left-click: check. Right-click: X" disabled={stampBusy} onClick={() => {
                       setRemovingMarks(false);
-                      setMarkKind(markKind === "check" ? "cross" : "check");
                       setPlacingCheckmark(true);
                       setPlacingComment(false);
                       setHandwritingEnabled(false);
                       setCommentComposerOpen(false);
                       setMarkActionFeedback("");
-                    }}><Icon name={markKind === "cross" ? "close" : "check"} size={16} /></button>
+                    }}><Icon name="check" size={16} /></button>
                     <div className="poe-mark-colors" role="group" aria-label="Annotation colour">
                       {POE_MARK_PALETTE.map((color) => (
                         <button
@@ -1444,11 +1459,11 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                             if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
                               void stampPreviewPdf(pdfMarks, pdfComments, true);
                             } else {
-                              setMarkActionFeedback(enabled ? `Click the PDF to place ${color.label.toLowerCase()} ${markLabel}. Click the selected colour again to finish.` : "Placement mode finished.");
+                              setMarkActionFeedback(enabled ? `Left-click the PDF for a check mark; right-click for an X (${color.label.toLowerCase()}). Click the selected colour again to finish.` : "Placement mode finished.");
                             }
                           }}
                         >
-                          {placingCheckmark && selectedMarkColor === color.id && <Icon name={markKind === "cross" ? "close" : "check"} size={12} style={{ color: color.checkColor }} />}
+                          {placingCheckmark && selectedMarkColor === color.id && <Icon name="check" size={12} style={{ color: color.checkColor }} />}
                         </button>
                       ))}
                     </div>
@@ -1580,7 +1595,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                 <button type="button" className="poe-remove-stamp poe-toolbar-icon" aria-label="Cancel comment" data-tooltip="Cancel comment" onClick={() => { setCommentComposerOpen(false); setCommentDraft(""); }}><Icon name="close" size={15} /></button>
               </div>
             </div>}
-            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Place as many {markLabel} as needed, then click the selected colour again to finish{previewHasCurrentStamp ? " and save them to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
+            {placingCheckmark && <p className="mini-note poe-mark-instructions" role="status">Left-click for a check mark; right-click for an X. Click the selected colour again to finish{previewHasCurrentStamp ? " and save them to the stamped PDF." : "; add the stamp to include them in the PDF."}</p>}
             {placingComment && <p className="mini-note poe-mark-instructions" role="status">Click the PDF where the {POE_MARK_COLORS.find((color) => color.id === selectedMarkColor)?.label.toLowerCase()} comment should appear.</p>}
             {markActionFeedback && <p className="mini-note poe-mark-feedback" role="status">{markActionFeedback}</p>}
             {/\.pdf$/i.test(preview.doc.name)
@@ -1593,7 +1608,6 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
                 marks={pdfMarks}
                 comments={pdfComments}
                 selectedColor={selectedMarkColor}
-                markKind={markKind}
                 onRemoveMark={!preview.historical && (canReview || moderationEditable) && removingMarks && !stampBusy ? mark => {
                   const next = pdfMarks.filter(item => item !== mark);
                   editMarks(next);

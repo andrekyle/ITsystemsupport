@@ -273,7 +273,7 @@ function PoePdfPage({
     };
   }, [document, pageNumber, visible, width]);
 
-  function placeAnnotation(event: ReactMouseEvent<SVGSVGElement>) {
+  function placeAnnotation(event: ReactMouseEvent<SVGSVGElement>, kind = markKind ?? "check") {
     if ((!placementEnabled && !commentPlacementEnabled && !handwritingEnabled) || !viewport) return;
     event.preventDefault();
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -285,12 +285,12 @@ function PoePdfPage({
       return;
     }
     if (placementEnabled) {
-      const markWidth = markKind === "cross" ? viewport.height * 0.0675 : viewport.width * 0.195;
+      const markWidth = kind === "cross" ? viewport.height * 0.0675 : viewport.width * 0.195;
       // Preserve the original width, but keep the tick's shape independent of page proportions.
-      const markHeight = markKind === "cross" ? markWidth : markWidth * 0.75;
+      const markHeight = kind === "cross" ? markWidth : markWidth * 0.75;
       const left = Math.max(0, Math.min(viewport.width - markWidth, x - markWidth / 2));
       const top = Math.max(0, Math.min(viewport.height - markHeight, y - markHeight / 2));
-      const screenPoints: [number, number][] = markKind === "cross" ? [
+      const screenPoints: [number, number][] = kind === "cross" ? [
         [left, top], [left + markWidth, top + markHeight],
         [left + markWidth, top], [left, top + markHeight],
       ] : [
@@ -303,7 +303,7 @@ function PoePdfPage({
         return { x: pdfX, y: pdfY };
       });
       onPlaceMark({
-        kind: markKind ?? "check",
+        kind,
         pageNumber,
         points,
         thickness: Math.max(1, (viewport.width / viewport.scale) * 0.0025),
@@ -341,7 +341,11 @@ function PoePdfPage({
             cursor: placementEnabled || commentPlacementEnabled || handwritingEnabled ? "crosshair" : "default",
             pointerEvents: placementEnabled || commentPlacementEnabled || handwritingEnabled || onRemoveMark ? "auto" : "none",
           }}
-          onClick={placeAnnotation}
+          onClick={event => placeAnnotation(event, "check")}
+          onContextMenu={event => {
+            if (!placementEnabled || commentPlacementEnabled || handwritingEnabled) return;
+            placeAnnotation(event, "cross");
+          }}
         >
           {marks.map((mark, index) => {
             const points = mark.points.map((point) => viewport.convertToViewportPoint(point.x, point.y));

@@ -1,3 +1,4 @@
+import "./assessment-guide-upload.css";
 import { formatWorkbookModelAnswer } from "../lib/workbookMarking";
 import { isAdminRole } from "../types";
 import { useRef, useState } from "react";
@@ -133,16 +134,24 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
 
   if (!isStaff(profile.role)) return null;
 
-  return <section className="workbook-memo memo-settings">
-    <header className="workbook-memo-head">
+  const empty = !memo.file && !memo.items.length;
+  return <section className={`workbook-memo memo-settings${empty ? " memo-empty-state" : ""}`}>
+    {canManage && <input ref={input} hidden type="file" accept="application/pdf,.pdf" aria-label="Upload memo PDF" disabled={busy} onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void pick(file); }}/>}
+    {empty && <div className="memo-empty-content">
+      <div className="assessment-empty-message"><h2>No memo has been uploaded</h2><p>{canManage ? "Upload a PDF to add the marking memo for this unit." : "The marking memo will appear here once it has been uploaded."}</p></div>
+      {canManage && <button type="button" className="assessment-upload-area" disabled={busy} onClick={()=>input.current?.click()}
+        onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(!busy)void pick(event.dataTransfer.files?.[0]);}}>
+        <Icon name="upload" size={22}/><strong>Upload memo</strong><span>Choose a PDF or drop it here. Up to 10 MB.</span>
+      </button>}
+    </div>}
+    {!empty && <header className="workbook-memo-head">
       <h2>Marking memo</h2>
       {memo.file?.name && <span className="memo-toolbar-file" title={memo.file.name}>{memo.file.name}</span>}
       <div className="memo-settings-actions">
-      {canManage && <><input ref={input} hidden type="file" accept="application/pdf,.pdf" onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void pick(file); }}/>
-      <button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace PDF" : "Upload PDF"}</button></>}
+      {canManage && <><button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace PDF" : "Upload PDF"}</button></>}
       {memo.file && (memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download</button>}
       </div>
-    </header>
+    </header>}
     {error && <p className="auth-error" role="alert">{error}</p>}
     {error && retryFile && <button type="button" className="btn" disabled={busy} onClick={() => void pick(retryFile)}>Retry memo upload</button>}
     {busy && <p role="status">{stage}</p>}

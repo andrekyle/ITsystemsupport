@@ -3011,8 +3011,6 @@ function UnitPageContent({
   const [proofreadError, setProofreadError] = useState("");
   const [proofreadNotice, setProofreadNotice] = useState("");
   const [addingSlide, setAddingSlide] = useState(false);
-  const [firstSlideDraft, setFirstSlideDraft] = useState<{ heading: string; text: string } | null>(null);
-  const [firstSlideError, setFirstSlideError] = useState("");
   const [deletingSlide, setDeletingSlide] = useState(false);
   const [deleteSlideError, setDeleteSlideError] = useState("");
   useEffect(() => { setDeleteSlideError(""); }, [unitId]);
@@ -3324,38 +3322,17 @@ function UnitPageContent({
       setProofreadingSlide(null);
     }
   };
-  const createFirstLessonSlide = async () => {
-    if (!firstSlideDraft || !isSuperUser || addingSlide) return;
-    setFirstSlideError("");
-    if (!firstSlideDraft.heading.trim() || !firstSlideDraft.text.trim()) {
-      setFirstSlideError("Enter a slide heading and slide text.");
-      return;
-    }
-    setAddingSlide(true);
-    try {
-      const next = structuredClone(content) as UnitContent;
-      const si = next.lesson.length;
-      const parsed = parsePastedLessonText(firstSlideDraft.text);
-      next.lesson.push({ heading: firstSlideDraft.heading.trim(), icon: "book", paragraphs: parsed.paragraphs, ...(parsed.bullets.length ? { bullets: parsed.bullets } : {}) });
-      if (inlineUnit) {
-        setInlineUnit(next);
-      } else {
-        const { makeUnitExports } = await import("../lib/unitExports");
-        const files = await makeUnitExports(u, { ...next, lesson: next.lesson.filter((_, index) => !lessonEdits.deletedSections?.includes(index)) });
-        const prefix = `shared/unitbuilder/${courseScopedUnit(unitId)}`;
-        const [pdf, pptx, answers] = await Promise.all([uploadFile(prefix, files.pdf), uploadFile(prefix, files.pptx), uploadFile(prefix, files.answers)]);
-        const revision = crypto.randomUUID();
-        const oldEditId = builtUnit ? `${unitId}.built-${builtUnit.revision}` : unitId;
-        await flushLessonEdits(`itss.lessonedits.${courseScopedUnit(`${unitId}.built-${revision}`)}`, cachedLessonEdits(`itss.lessonedits.${courseScopedUnit(oldEditId)}`, lessonEdits));
-        await saveBuiltUnit(unitId, { ...builtUnit, revision, source: builtUnit?.source ?? "", content: next, files: { ...builtUnit?.files, pdf, pptx, answers }, aiUsed: builtUnit?.aiUsed ?? false, createdAt: new Date().toISOString() });
-      }
-      setLessonStep(si);
-      setEditMode(true);
-      setSlideEditOpen(true);
-      setFirstSlideDraft(null);
-    } catch (error) {
-      setFirstSlideError(error instanceof Error ? error.message : "The slide could not be saved. Your text is kept; please retry.");
-    } finally { setAddingSlide(false); }
+  const startFirstLessonSlide = () => {
+    if (!content || !isSuperUser || addingSlide || visibleLessonIndices.length) return;
+    const next = effectiveBuiltContent(content, lessonEdits);
+    const si = next.lesson.length;
+    next.lesson.push({ heading: u.title, icon: "book", paragraphs: [""] });
+    // Use the existing recoverable draft and sidebar save/cancel flow.
+    setInlineUnit(next);
+    setLessonStep(si);
+    setLessonSaveStatus("");
+    setEditMode(true);
+    setSlideEditOpen(true);
   };
   const addBuiltLessonSlide = async (si: number) => {
     setLessonSplitError(null);
@@ -4037,8 +4014,7 @@ function UnitPageContent({
           aria-expanded={slideEditOpen} aria-controls="editing-sidebar-groups"
           onClick={() => {
             if (!visibleLessonIndices.length && isSuperUser) {
-              setFirstSlideError("");
-              setFirstSlideDraft({ heading: u.title, text: "" });
+              startFirstLessonSlide();
               return;
             }
             setSlideEditOpen(open => !open);
@@ -4159,18 +4135,20 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
-      {missingTabContent[tab] && !(tab === "workbook" && isSuperUser && !inlineUnit) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
+      {missingTabContent[tab] && !((tab === "workbook" || tab === "guide") && isSuperUser) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
-        <p>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</p>
+        <p>{tab === "workbook" ? "No assessment instrument has been uploaded." : <>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</>}</p>
       </section>}
 
-      {isSuperUser && !inlineUnit && <section className="card unit-guide-publish" hidden={tab !== "guide"}>
-        <h2>{missingTabContent.guide ? "Upload Learner Guide" : "Replace Learner Guide"}</h2>
-        <LearnerGuideUpload key={unitId} unit={u} content={content} />
+      {isSuperUser && <section className={`card unit-guide-publish${missingTabContent.guide ? " assessment-empty-state" : ""}`} hidden={tab !== "guide"}>
+        {missingTabContent.guide ? <div className="assessment-empty-message"><h2>No learner guide has been uploaded</h2><p>Upload a PDF or HTML file to add the learner guide for this unit.</p></div> : <h2>Replace Learner Guide</h2>}
+        <LearnerGuideUpload key={unitId} unit={u} content={content} uploadArea={!!missingTabContent.guide}
+          onPublished={published => setInlineUnit(current => current ? { ...current, learnerGuide: published.learnerGuide } : current)} />
       </section>}
 
-      {isSuperUser && !inlineUnit && <AssessmentUploadPanel key={unitId} unit={u} content={content}
-        hasAssessment={!missingTabContent.workbook} hidden={tab !== "workbook"} actionsTarget={assessmentActionsTarget} />}
+      {isSuperUser && <AssessmentUploadPanel key={unitId} unit={u} content={content}
+        hasAssessment={!missingTabContent.workbook} hidden={tab !== "workbook"} actionsTarget={assessmentActionsTarget}
+        onPublished={published => setInlineUnit(current => current ? { ...current, learnerWorkbook: published.learnerWorkbook, workbook: published.workbook, assessmentInstrumentDeleted: published.assessmentInstrumentDeleted } : current)} />}
 
       {tab === "overview" && (
         <section className="unit-activity-checklist" aria-labelledby="activity-checklist-title">
@@ -4202,15 +4180,6 @@ function UnitPageContent({
         </section>
       )}
 
-      {firstSlideDraft && <Modal title="Create first lesson slide" onClose={() => { if (!addingSlide) setFirstSlideDraft(null); }} actions={<>
-        <button type="button" className="btn ghost" disabled={addingSlide} onClick={() => setFirstSlideDraft(null)}>Cancel</button>
-        <button type="button" className="btn solid" disabled={addingSlide} onClick={() => void createFirstLessonSlide()}>{addingSlide ? "Saving slide and course files..." : "Create slide"}</button>
-      </>}>
-        <p>This unit has no lesson slides yet. Add the first slide to start editing.</p>
-        <label className="field"><span>Slide heading</span><input autoFocus disabled={addingSlide} value={firstSlideDraft.heading} onChange={event => setFirstSlideDraft(current => current ? { ...current, heading: event.target.value } : current)} /></label>
-        <label className="field"><span>Slide text</span><textarea rows={8} disabled={addingSlide} value={firstSlideDraft.text} onChange={event => setFirstSlideDraft(current => current ? { ...current, text: event.target.value } : current)} /></label>
-        {firstSlideError && <p role="alert" className="auth-error">{firstSlideError}</p>}
-      </Modal>}
       {tab === "lesson" && content && (
         <>
           <div style={{ marginTop: 18 }} />
@@ -5798,10 +5767,11 @@ function UnitPageContent({
               ids.splice(to, 0, ids.splice(from, 1)[0]);
               setNoteOrder(u.us, ids);
             };
+            const emptyNotes = all.length === 0 && !content?.studyNotes?.length;
             return (
-              <div className="notes-layout">
+              <div className={`notes-layout${emptyNotes ? " notes-empty-state" : ""}`}>
                 <div className="notes-list">
-                  <div className="notes-tools">
+                  {!emptyNotes && <div className="notes-tools">
                     <button className="btn ghost sm" onClick={() => noteFileRef.current?.click()}>
                       <Icon name="download" size={15} style={{ transform: "rotate(180deg)" }} />
                       Upload note
@@ -5824,11 +5794,12 @@ function UnitPageContent({
                         {zipping ? "Preparing ZIP…" : `Download all (${all.length})`}
                       </button>
                     )}
-                  </div>
+                  </div>}
                   <input
                     ref={noteFileRef}
                     type="file"
                     accept="image/*"
+                    aria-label="Upload note image"
                     style={{ display: "none" }}
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
@@ -5857,11 +5828,13 @@ function UnitPageContent({
                     }}
                   />
                   {noteError && <div className="notes-error">{noteError}</div>}
-                  {all.length === 0 && !content?.studyNotes?.length && (
-                    <div className="muted" style={{ padding: "8px 4px" }}>
-                      No notes yet — upload an image to get started.
-                    </div>
-                  )}
+                  {emptyNotes && <div className="notes-empty-content">
+                    <div className="assessment-empty-message"><h2>No notes have been uploaded</h2><p>Upload an image to add a note for this unit.</p></div>
+                    <button type="button" className="assessment-upload-area" onClick={()=>noteFileRef.current?.click()}
+                      onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(noteFileRef.current){noteFileRef.current.files=event.dataTransfer.files;noteFileRef.current.dispatchEvent(new Event("change",{bubbles:true}));}}}>
+                      <Icon name="upload" size={22}/><strong>Upload note</strong><span>Choose an image or drop it here.</span>
+                    </button>
+                  </div>}
                   {all.map((n) => (
                     <div
                       key={n.id}

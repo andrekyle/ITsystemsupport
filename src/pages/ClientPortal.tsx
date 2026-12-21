@@ -35,6 +35,7 @@ export function ClientPortal() {
     };
   }, []);
   const [session, setSession] = useState<Session | null>(null);
+  const [authResolved, setAuthResolved] = useState(!supabase);
   const [account, setAccount] = useState<ClientAccount | null>(null);
   const [providerPreview, setProviderPreview] = useState(false);
   const [learners, setLearners] = useState<ClientLearner[]>([]);
@@ -70,9 +71,11 @@ export function ClientPortal() {
     const { data } = sb.auth.onAuthStateChange((event, value) => {
       if (!active) return;
       if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' && new URLSearchParams(window.location.hash.slice(1)).get('type') === 'invite') setRecovery(true);
-      setSession(value); setLoading(false);
+      setSession(value); setAuthResolved(true); setLoading(false);
     });
-    void sb.auth.getSession().then(({ data }) => { if (active) { setSession(data.session); setLoading(false); } });
+    void sb.auth.getSession().then(({ data }) => { if (active) { setSession(data.session); setAuthResolved(true); setLoading(false); } }).catch(() => {
+      if (active) { setAuthResolved(true); setLoading(false); setError('Could not restore your session. Please sign in again.'); }
+    });
     return () => { active = false; request.current++; data.subscription.unsubscribe(); };
   }, []);
   async function load() {
@@ -260,6 +263,11 @@ export function ClientPortal() {
   const discoveryBrand = TENANT_ID === 'discovery' || discoveryDemo;
   const portalClass = `client-portal${investec ? ' client-investec' : ''}${mpact ? ' client-mpact' : ''}${honor ? ' client-honor' : ''}${discoveryBrand ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
   const brand = <div className="client-brand">{discoveryBrand ? <img className="client-logo-discovery" src="/discovery/FullLighmode.svg" alt="Discovery" width="300" height="82" /> : investec ? <img className="client-logo-standard" src="/logos/investec.svg" alt="Investec" width="300" height="60" /> : TENANT.logo ? <img src={TENANT.logo} alt={TENANT.name} /> : <strong>{TENANT.name}</strong>}<span>Client portal</span></div>;
+  // Reveal the authenticated header and sidebar together once initial records
+  // are ready; session restoration must not flash the login or a partial shell.
+  if (mpact && !recovery && (!authResolved || (!!session && !account && !error))) {
+    return <main className={`${portalClass} client-portal-startup`} aria-busy="true"><div role="status"><span className="client-portal-startup-spinner" aria-hidden="true" /><span>Loading {TENANT.name} portal...</span></div></main>;
+  }
   if ((!session || recovery) && discoveryBrand) {
     const showLogin = recovery || loginOpen;
     return <main className={`${portalClass} client-login-discovery-demo`}>

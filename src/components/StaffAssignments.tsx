@@ -6,7 +6,6 @@ import { Icon } from "../icons";
 import { getCourses, activeCourseId } from "../data/courses";
 import {
   assignmentFor,
-  isAssignedStaff,
   saveStaffAssignment,
   staffRolesAreCompatible,
   STAFF_ASSIGNMENT_ROLES,
@@ -23,14 +22,14 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
   const assignments = useAssignments();
   const [selected, setSelected] = useState("");
   const staffByAccount = new Map<string, Profile>();
-  for (const profile of people.filter(person => isAssignedStaff(person) || isAdminRole(person.role))) {
+  for (const profile of people.filter(person => availableStaffRoles(person).length > 0)) {
     if (viewer.role === "Super User" &&
       (profile.id === viewer.id || (!!viewer.cloudUserId && profile.cloudUserId === viewer.cloudUserId))) continue;
     const accountId = profile.cloudUserId ?? profile.id;
     if (!staffByAccount.has(accountId)) staffByAccount.set(accountId, profile);
   }
   const staff = [...staffByAccount.values()];
-  if (viewer.role === "Super User") staff.unshift(viewer);
+  if (viewer.role === "Super User" && availableStaffRoles(viewer).length > 0) staff.unshift(viewer);
   const person = staff.find(p => p.id === selected) ?? staff[0];
   const staffOptions = staff.map(profile => ({
     value: profile.id,
@@ -55,9 +54,9 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
       />
       </div>} />}
       {viewer.role === "Super User" && !hasOtherStaff && <p className="mini-note" style={{ marginTop: 8 }}>
-        No other staff accounts are registered yet. Add a delivery staff or Admin account to include them here.
+        No other accounts have delivery roles enabled. Enable a facilitator, assessor or moderator role in their account settings to include them here.
       </p>}
-    </> : <p>No staff or administrator accounts are available yet.</p>}
+    </> : <p>No accounts have facilitator, assessor or moderator roles enabled.</p>}
   </section>;
 }
 

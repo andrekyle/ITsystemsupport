@@ -727,7 +727,8 @@ async function publishUnitPart(unit:UnitStandard,built:BuiltUnitVersion,next:Uni
 }
 
 /** Upload and publish only a learner guide PDF or page-based HTML guide. */
-export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:UnitContent}) {
+export function LearnerGuideUpload({unit,content,uploadArea=false,onPublished}:{unit:UnitStandard;content?:UnitContent;uploadArea?:boolean;onPublished?:(content:UnitContent)=>void}) {
+  const guideInput=useRef<HTMLInputElement>(null);
   const built=useBuiltUnit(unit.us);
   const currentGuide=built?.content.learnerGuide??content?.learnerGuide;
   const [pendingGuide,setPendingGuide]=useState<UnitContent["learnerGuide"]>();
@@ -788,6 +789,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
         aiUsed:guide.replica?.display==="digital"||(latestBeforePublish?.aiUsed??false),
         planSource:latestBeforePublish?.planSource,
       });
+      onPublished?.(publishedContent);
       setPendingGuide(undefined);setPendingFile(undefined);
       setMessage(/\.html?$/i.test(sourceFile.name)
         ?"Learner Guide uploaded and published. It is now available in the Learner Guide tab."
@@ -796,10 +798,14 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
     finally{setBusy("");}
   };
   return <div className="learner-guide-upload">
-    <p>{currentGuide ? "Uploaded the wrong guide? Choose the correct PDF or page-based HTML file to replace it automatically. The current guide stays available until the replacement is published." : "Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied."}</p>
+    {!uploadArea && <p>{currentGuide ? "Uploaded the wrong guide? Choose the correct PDF or page-based HTML file to replace it automatically. The current guide stays available until the replacement is published." : "Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied."}</p>}
     {currentGuide&&<p>Current guide: {built?.files.sourceDocuments?.learnerGuide?.name??currentGuide.sourceName??currentGuide.title}</p>}
     <div className="learner-guide-upload-actions">
-      <label className="unit-import-button"><span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span><input aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/></label>
+      <input ref={guideInput} hidden aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/>
+      <button type="button" className={uploadArea?"assessment-upload-area":"btn unit-import-button"} disabled={!!busy} onClick={()=>guideInput.current?.click()}
+        onDragOver={event=>{if(uploadArea)event.preventDefault();}} onDrop={event=>{event.preventDefault();if(uploadArea&&!busy)void convert(event.dataTransfer.files?.[0]);}}>
+        <Icon name="upload" size={uploadArea?22:16}/>{uploadArea?<><strong>Upload learner guide</strong><span>Choose a PDF or HTML file, or drop it here.</span></>:<span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span>}
+      </button>
       {processingProgress!==null&&<div className="learner-guide-progress" role="progressbar" aria-label="Learner Guide file processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={processingProgress}>
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle className="learner-guide-progress-track" cx="22" cy="22" r="18"/><circle className="learner-guide-progress-value" cx="22" cy="22" r="18" pathLength={100} strokeDasharray={`${processingProgress} 100`}/></svg>
         <span>{processingProgress}%</span>
@@ -817,7 +823,7 @@ export function LearnerGuideUpload({unit,content}:{unit:UnitStandard;content?:Un
 }
 
 /** Extract assessed activities once, review, then publish the editable workbook. */
-export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,active=true}:{unit:UnitStandard;content?:UnitContent;targetTab?:{id:string;title:string};actionsTarget?:HTMLElement|null;active?:boolean}) {
+export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,active=true,uploadArea=false,onPublished}:{unit:UnitStandard;content?:UnitContent;targetTab?:{id:string;title:string};actionsTarget?:HTMLElement|null;active?:boolean;uploadArea?:boolean;onPublished?:(content:UnitContent)=>void}) {
   const uploadInput = useRef<HTMLInputElement>(null);
   const built=useBuiltUnit(unit.us);
   const [pendingDocument,setPendingDocument]=useState<UnitContent["learnerWorkbook"]>();
@@ -871,6 +877,7 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
       }
       const files=targetTab?{...current?.files}:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}};
       await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files,aiUsed:true,planSource:current?.planSource});
+      onPublished?.(next);
       setProgress(100);setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage(`${targetTab?.title??"Assessment Instrument"} published. It is now available and editable in this tab.`);
     }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Instrument could not be published. The current unit is unchanged.")}`);}
     finally{setBusy("");}
@@ -896,7 +903,12 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
       </ol>
     </div>}
     <input hidden ref={uploadInput} aria-label={`Upload ${targetTab?.title??"Assessment Instrument"} PDF`} type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/>
-    {active && (() => {
+    {active && uploadArea && <button type="button" className="assessment-upload-area" disabled={!!busy}
+      onClick={()=>uploadInput.current?.click()} onDragOver={event=>event.preventDefault()}
+      onDrop={event=>{event.preventDefault();if(!busy)void convert(event.dataTransfer.files?.[0]);}}>
+      <Icon name="upload" size={22}/><strong>Upload assessment instrument</strong><span>Choose a PDF or drop it here. Up to 20 MB.</span>
+    </button>}
+    {active && !uploadArea && (() => {
       const action = <button type="button" className="assessment-upload-icon" disabled={!!busy} aria-busy={!!busy}
         aria-label={`Upload ${targetTab?.title??"Assessment Instrument"} PDF`} title={`Upload ${targetTab?.title??"Assessment Instrument"} PDF (up to 20 MB)`}
         onClick={()=>uploadInput.current?.click()}><Icon name="upload" size={17}/></button>;

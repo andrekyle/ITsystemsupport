@@ -90,10 +90,12 @@ async function test() {
     react, '../types': types, 'react/jsx-runtime': { jsx, jsxs: jsx }, './Select': { Select },
     '../lib/assignments': { ...access, useAssignments: () => assignments }, '../data/courses': { activeCourseId: () => 'itss' },
   });
-  tree = render(panel.StaffAssignmentsPanel, { viewer: { id: 'super', name: 'Super', role: 'Super User' }, people: [{ ...admin, staffRoles: [] }, { id: 'learner', role: 'Learner' }] });
+  tree = render(panel.StaffAssignmentsPanel, { viewer: { id: 'super', name: 'Super', role: 'Super User', staffRoles: [] }, people: [{ ...admin, id: 'admin-only', staffRoles: [] }, admin, { id: 'learner', role: 'Learner' }] });
   const form = all(tree, node => node.props?.staffPicker)[0];
   const picker = all(form.props.staffPicker, node => node.type === Select)[0];
-  assert(picker.props.options.some(option => option.value === admin.id), 'Staff assignment picker includes admins with no delivery roles');
+  assert(picker.props.options.some(option => option.value === admin.id), 'Staff assignment picker includes admins with delivery roles');
+  assert(!picker.props.options.some(option => option.value === 'admin-only'), 'Administration-only admins are excluded');
+  assert(!picker.props.options.some(option => option.value === 'super'), 'Administration-only Super Users are excluded');
   assert(!picker.props.options.some(option => option.value === 'learner'));
   console.log('PASS: Admin/Super User role switches, zero-role persistence, admin creation defaults, cohort duties and admin staff picker');
 }
