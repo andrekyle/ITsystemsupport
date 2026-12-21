@@ -36,7 +36,8 @@
 .pack-browser .ob-real-folder-icon { width: 17px; height: 17px; filter: brightness(1.18) saturate(1.55) hue-rotate(350deg); }
 .pack-browser .ob-details .ob-real-file-icon { color: #e5ad18; }
 .pack-browser .ob-details img.ob-real-file-icon { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(5deg); }
-.pack-browser .ob-details img.ob-real-file-pdf-image { filter: none; }
+.pack-browser .ob-details img.ob-real-file-pdf-image,
+.pack-browser .ob-details img.ob-real-file-word-image { filter: none; }
 .pack-browser .ob-details .ob-real-file-pdf { color: #e14848; }
 .pack-browser .ob-details .ob-icon-btn { border-radius: 5px; color: var(--ink-3); }
 .pack-browser .ob-details .ob-icon-btn:hover { color: var(--ink); background: var(--surface-3); }
