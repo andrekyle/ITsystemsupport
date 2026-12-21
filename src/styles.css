@@ -22639,6 +22639,8 @@ body:has(.workbook-preview) .workbook-preview { visibility:visible; }
 }
 
 /* The hidden date label must not occupy space in the icon-only calendar. */
+.attendance-page .att-menu-items { --ui-control-compact: 44px; }
+.attendance-page .att-menu-items > .btn.ghost.sm { width: 44px; min-width: 44px; height: 44px; }
 .attendance-page .att-menu-items .att-date-control .dtp { width: 36px; min-width: 0; }
 .attendance-page .att-menu-items .att-date-control .dtp-value { display: none; }
 .attendance-page .att-menu-items .att-date-control .dtp-ico { display: flex; align-items: center; justify-content: center; margin: 0; color: var(--ink-2); }

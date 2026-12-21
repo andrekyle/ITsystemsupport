@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {mkdtempSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {runBrowserTest} from './browser-test-runner.mjs';
@@ -8,10 +8,15 @@ const honor=process.argv.includes('--honor');
 const discovery=process.argv.includes('--discovery');
 const mpact=honor||process.argv.includes('--mpact');
 const emptyCohort=process.argv.includes('--empty-cohort');
+const snapshots=process.argv.includes('--screenshots');
+const screenshotDir=resolve('tmp-media/mpact-tabs');
+if(snapshots)mkdirSync(screenshotDir,{recursive:true});
 const dir=mkdtempSync(join(tmpdir(),'client-portal-'));
 const entry=`
 import {clientActivityRows} from './src/components/ClientReportView';
 import React from 'react';import{createRoot}from'react-dom/client';import{ClientPortal}from'./src/pages/ClientPortal';
+import './src/styles.css';
+import './src/design-system.css';
 const browserErrors=[];window.addEventListener('error',event=>browserErrors.push(event.message));
 const tick=()=>new Promise(r=>setTimeout(r,50));
 const until=async f=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('Timed out: '+document.body.textContent+' Errors: '+browserErrors.join('; '))};
@@ -42,12 +47,26 @@ input('input[type=email]','client@example.test');input('#client-password','clien
 await until(()=>document.body.textContent.includes('${emptyCohort ? 'Published report' : 'Alice Example'}'));
 assert(!document.body.textContent.includes('Bob Other Tenant'),'No other client cohort');
 assert(document.body.textContent.includes('Published report'),'Published document');
+${mpact ? `
+for(const label of ['Dashboard','My account','Your cohort','B-BBEE compliance','Evidence and reports','Regional learner documents'${preview ? ",'AI Assistant'" : ''}]) {
+ const tab=[...document.querySelectorAll('.client-side-tabs button')].find(button=>button.textContent.trim()===label);
+ assert(tab,'Missing tab '+label);tab.click();await tick();await tick();
+ const portal=document.querySelector('.client-portal');
+ assert(getComputedStyle(portal).getPropertyValue('--bg-sidebar').trim()==='#f5f0ed','Shared shell tokens on '+label);
+ assert(getComputedStyle(document.querySelector('.client-header')).minHeight==='52px','Consistent header on '+label);
+ assert(getComputedStyle(document.querySelector('.client-side-tabs')).backgroundColor==='rgb(245, 240, 237)','Consistent sidebar on '+label);
+ assert(document.documentElement.scrollWidth<=innerWidth,'No page overflow on '+label);
+ if(label==='Your cohort')assert(getComputedStyle(document.querySelector('.client-collapsible')).position==='static','Cohort is a normal page');
+ ${snapshots ? 'window.snapshotRequested=label;await until(()=>window.snapshotRequested===null);' : ''}
+}
+[...document.querySelectorAll('.client-side-tabs button')].find(button=>button.textContent.trim()==='Dashboard').click();await tick();
+` : ''}
 ${preview ? "assert(document.body.textContent.includes('Provider preview'),'Provider preview label'); assert(document.body.textContent.includes('Manage client access'),'Provider management link');" : ''}
 ${preview ? `document.querySelector('.client-ai-tab').click();await until(()=>document.querySelector('.client-report-assistant'));
 assert(!document.body.textContent.includes('Foreign cached learner'),'Client AI never displays staff browser profiles or chat history');
 ${emptyCohort ? `assert(document.querySelector('.client-report-assistant').textContent.includes('No learners have been published'),'Empty client cohort is explicit');assert(!document.querySelector('.client-report-assistant textarea'),'Empty cohort cannot request a report');assert(!aiRequest,'Empty cohort never sends AI requests');` : `const prompt=document.querySelector('.client-report-assistant textarea');assert(document.querySelectorAll('.client-chat-suggestions button').length===6,'Six client-specific report suggestions');document.querySelector('.client-chat-suggestions button').click();await tick();assert(prompt.value.includes('published learner cohort'),'Suggestion fills composer');assert(document.querySelector('.client-report-assistant').scrollWidth<=document.querySelector('.client-report-assistant').clientWidth,'Chat fits viewport');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(prompt,'Summarise this cohort');prompt.dispatchEvent(new Event('input',{bubbles:true}));await tick();prompt.closest('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await until(()=>aiRequest);await tick();assert(document.querySelector('.client-chat-thinking.is-busy img'),'Busy mascot visible');assert(Number(document.querySelector('[role=progressbar]').getAttribute('aria-valuenow'))<100,'Pending progress stays below completion');assert(aiRequest.data.totalLearners===1,'Published cohort count sent to AI');assert(aiRequest.data.learners[0].name==='Alice Example','Only published learners sent to AI');assert(!JSON.stringify(aiRequest).includes('Foreign cached learner'),'Cached staff records absent from AI payload and history');await until(()=>document.querySelector('.client-report-message.assistant'));assert(document.querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='100','Successful answer completes progress');assert(aiRequest.mode==='report' && aiRequest.kind==='client-portal','Client requests structured report');assert(document.querySelector('.client-formatted-report table'),'Report includes data table');assert(document.querySelector('.client-report-bar svg'),'Report includes chart');assert(document.querySelector('.client-formatted-report').textContent.includes('Recorded findings'),'Section headings rendered');assert(document.querySelector('.client-formatted-report').textContent.includes('Recommended actions'),'Actions rendered');const originalOpen=window.open;const printed=document.implementation.createHTMLDocument('Report');let printCalled=false;window.open=()=>({document:printed,focus(){},print(){printCalled=true}});document.querySelector('.client-chat-print').click();assert(printCalled && printed.querySelector('table') && printed.querySelector('svg') && printed.querySelector('style'),'Print preserves table, chart and report styles');window.open=originalOpen;document.querySelector('[aria-label="Start a new chat"]').click();await tick();assert(!document.querySelector('.client-report-message'),'New chat clears conversation');assert(!document.querySelector('[role=progressbar]'),'New chat clears progress');assert(document.querySelector('.client-chat-welcome'),'New chat restores welcome');`}
 ` : ''}
-assert(document.querySelectorAll('.client-brand img').length===1,'Exactly one client logo');
+assert([...document.querySelectorAll('.client-brand img')].filter(image=>image.getClientRects().length).length===1,'Exactly one visible client logo');
 assert(document.querySelector('.client-compliance'),'B-BBEE compliance section');
 assert(!document.querySelector('input[type=file]'),'Client cannot upload');
 assert(!document.body.textContent.includes('Edit learner'),'No edit controls');
@@ -73,7 +92,14 @@ if(discovery) {
 }
 if(emptyCohort) mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replace(/table==='client_portal_learners'\?\[\{.*?\}\]:/,"table==='client_portal_learners'?[]:");
 mocks['src/lib/supabase.ts']+="export const cloudEnabled=true;export const SUPABASE_URL='';export const SUPABASE_ANON_KEY='';";
-await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'client-portal-test.tsx',loader:'tsx'},bundle:true,outfile:join(dir,'test.js'),jsx:'automatic',define:{'import.meta.env':'{}'},plugins:[{name:'mocks',setup(b){b.onResolve({filter:/\?url$/},args=>({path:args.path,namespace:'mock-url'}));b.onLoad({filter:/.*/,namespace:'mock-url'},()=>({contents:'export default \"unused-test-worker\";',loader:'js'}));b.onResolve({filter:/^\//},args=>args.kind==='url-token'?{path:args.path,external:true}:undefined);b.onLoad({filter:/\.[tj]sx?$/},args=>{const key=args.path.replaceAll('\\','/').slice(resolve('.').replaceAll('\\','/').length+1);return mocks[key]?{contents:mocks[key],loader:'tsx'}:undefined})}}]});
+await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'client-portal-test.tsx',loader:'tsx'},bundle:true,loader:{'.png':'dataurl'},outfile:join(dir,'test.js'),jsx:'automatic',define:{'import.meta.env':'{}'},plugins:[{name:'mocks',setup(b){b.onResolve({filter:/\?url$/},args=>({path:args.path,namespace:'mock-url'}));b.onLoad({filter:/.*/,namespace:'mock-url'},()=>({contents:'export default \"unused-test-worker\";',loader:'js'}));b.onResolve({filter:/^\//},args=>args.kind==='url-token'?{path:args.path,external:true}:undefined);b.onLoad({filter:/\.[tj]sx?$/},args=>{const key=args.path.replaceAll('\\','/').slice(resolve('.').replaceAll('\\','/').length+1);return mocks[key]?{contents:mocks[key],loader:'tsx'}:undefined})}}]});
 writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
-await runBrowserTest(dir,{width:1400,height:1000});
-await runBrowserTest(dir,{width:390,height:1000});
+for(const width of [1400,390])await runBrowserTest(dir,{width,height:1000},snapshots?{beforeCheck:async(page,command)=>{
+ for(let i=0;i<400;i++){
+  const result=await command(page,'Runtime.evaluate',{expression:'({request:window.snapshotRequested,result:document.body.dataset.result})',returnByValue:true});
+  const state=result.result.value;
+  if(state.result)break;
+  if(state.request){const shot=await command(page,'Page.captureScreenshot',{format:'png'});writeFileSync(join(screenshotDir,width+'-'+state.request.replaceAll(/[^a-z0-9]+/gi,'-')+'.png'),Buffer.from(shot.data,'base64'));await command(page,'Runtime.evaluate',{expression:'window.snapshotRequested=null'});}
+  else await new Promise(r=>setTimeout(r,50));
+ }
+}}:{});

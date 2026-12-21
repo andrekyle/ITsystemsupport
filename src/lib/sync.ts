@@ -435,9 +435,10 @@ export function installSync() {
  * Cloud values win unless this account has an unsynced local write. Progress
  * reconciles saved evidence in either direction instead of replacing a record.
  */
-export async function startSync(authUserId: string): Promise<void> {
+export async function startSync(authUserId: string, onProgress?: (percent: number) => void): Promise<void> {
   userId = authUserId;
   if (!supabase) return;
+  onProgress?.(0);
   const cachedTenant = localStorage.getItem(TENANT_CACHE_KEY);
   if (cachedTenant && cachedTenant !== TENANT_ID) {
     // A browser may be reused after the same deployment is reconfigured for a
@@ -454,10 +455,12 @@ export async function startSync(authUserId: string): Promise<void> {
     return;
   }
   const dirtyAtStart = new Set(pendingWrites().filter(write => write.userId === authUserId && write.tenantId === TENANT_ID).map(write => write.key));
+  onProgress?.(10);
 
   // Load access records separately before the much larger content download.
   // A failed content request must not make an enrolled learner look unassigned.
   await refreshCourseCatalogue().catch(error => console.error("Could not refresh course assignments:", error));
+  onProgress?.(25);
   const [own, shared] = await Promise.all([
     // app_state is readable across accounts (staff directory) — hydrate
     // strictly from THIS user's own rows
@@ -465,6 +468,10 @@ export async function startSync(authUserId: string): Promise<void> {
     supabase.from("shared_state").select("key,value").eq("tenant_id", TENANT_ID),
   ]);
   if (own.error || userId !== authUserId) return; // stay on local data rather than blocking the app
+  onProgress?.(50);
+  const recordCount = (own.data?.length ?? 0) + (shared.error ? 0 : shared.data?.length ?? 0);
+  let cachedRecords = 0;
+  const recordCached = () => onProgress?.(50 + Math.round(++cachedRecords / Math.max(1, recordCount) * 35));
 
   const cloudKeys = new Set<string>();
   for (const row of own.data ?? []) {
@@ -473,6 +480,7 @@ export async function startSync(authUserId: string): Promise<void> {
       await writeFromCloud(row.key, row.value);
       if (userId !== authUserId) return;
     }
+    recordCached();
   }
   for (const row of shared.error ? [] : shared.data ?? []) {
     cloudKeys.add(row.key);
@@ -482,7 +490,9 @@ export async function startSync(authUserId: string): Promise<void> {
         console.error("Could not cache shared record:", row.key, error);
       }
     }
+    recordCached();
   }
+  onProgress?.(85);
   // When this account already has an authoritative cloud profile list, only
   // upload per-profile state for ids still present in that list. Without this
   // guard, a browser that once held another learner's seeded progress can
@@ -521,6 +531,7 @@ export async function startSync(authUserId: string): Promise<void> {
       if (value !== null) void pushKey(key, value);
     }
   }
+  onProgress?.(100);
 }
 
 export function stopSync() {

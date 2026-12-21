@@ -57,7 +57,7 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
     ...(isAdminRole(profile.role) ? [{ page: "adminDashboard" as const, icon: "chart", label: "Admin Overview" }] : []),
     ...(isAdminRole(profile.role) ? [{ page: "evidenceRegister" as const, icon: "checklist", label: "Client Portal" }] : []),
     { page: "course" as const, icon: "book", label: "My Course" },
-    { page: "progress" as const, icon: "trend", label: "Progress" },
+    { page: "progress" as const, icon: "trend", label: isPrivileged ? "Cohort Progress" : "Progress" },
       { page: "community" as const, icon: "people", label: "Community & Support" },
       { page: "chat" as const, icon: "message", label: "Chat" },
       { page: "memories" as const, icon: "image", label: "Gallery" },
@@ -93,10 +93,12 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
       { page: "voting" as const, icon: "chart", label: "Voting Station" },
   ];
   const assessorNav = [
+    { page: "progress" as const, icon: "trend", label: "Cohort Progress" },
     { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
     { page: "trackerReport" as const, icon: "chart", label: "Programme Delivery Tracker" },
   ];
   const moderatorNav = [
+    { page: "progress" as const, icon: "trend", label: "Cohort Progress" },
     { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
     { page: "trackerReport" as const, icon: "chart", label: "Moderation Queue" },
   ];

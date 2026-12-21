@@ -9,6 +9,7 @@ await build({stdin:{resolveDir:resolve('.'),sourcefile:'attendance-pointer.tsx',
   import {createRoot} from 'react-dom/client';
   import {AttendancePage} from './src/pages/Attendance';
   import './src/styles.css';
+  import './src/design-system.css';
   const now=new Date();
   const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   const key='itss.attendance.'+day;
@@ -43,6 +44,21 @@ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
       await command(page,'Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
     }
     await waitFor(`document.querySelector('.att-clear')`);
+    const toolbarFits=await evaluate(`(()=>{
+      const buttons=[...document.querySelectorAll('.att-menu-items > button')];
+      return buttons.length>0 && buttons.every(button=>
+        button.textContent.trim()==='' && !!button.getAttribute('aria-label') &&
+        !!button.querySelector('svg') && (()=>{const b=button.getBoundingClientRect(),s=button.querySelector('svg').getBoundingClientRect();return s.left>=b.left&&s.right<=b.right;})()
+      ) && buttons.every((button,index)=>buttons.slice(index+1).every(other=>{
+        const a=button.getBoundingClientRect(),b=other.getBoundingClientRect();
+        return a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
+      }));
+    })()`);
+    if(!toolbarFits)throw new Error('Attendance toolbar: '+JSON.stringify(await evaluate(`[...document.querySelectorAll('.att-menu-items > button')].map(b=>({text:b.textContent,label:b.getAttribute('aria-label'),scroll:b.scrollWidth,client:b.clientWidth,rect:b.getBoundingClientRect().toJSON()}))`)));
+    if(process.argv.includes('--layout-only')){
+      await evaluate(`document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: attendance toolbar icons fit, actions do not overlap and accessible names are present (${viewport.width}px).';`);
+      return;
+    }
     await click(`document.querySelector('.att-clear')`);
     await waitFor(`document.querySelector('[role="dialog"]')`);
     await click(`[...document.querySelectorAll('[role="dialog"] button')].find(button=>button.textContent==='Remove learner')`);

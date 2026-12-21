@@ -872,7 +872,7 @@ export function ReportsPage({
       {busy && (busy === "kind" || wantReport) && (
         <div className="reports-genwrap" role="status" aria-live="polite">
           <div className="reports-gen">
-            <img className="reports-mascot is-busy" src="/images/client-ai-mascot.png" alt="" width={96} height={96} />
+
             <div className="reports-gen-title">{`On it, ${firstName} — writing your ${(genKind ?? REPORT_KINDS[0]).name.toLowerCase()}`}</div>
             <div className="reports-gen-sub">{phases[phase % phases.length]}</div>
             <div className="reports-generation-progress" role="progressbar" aria-label="Estimated report preparation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={generationProgress}>
@@ -884,9 +884,6 @@ export function ReportsPage({
       )}
       {!portalPresentation && (
         <h2 className="section-title reports-assistant-heading">
-          <span className="ico">
-            <img className="reports-mascot-icon" src="/images/client-ai-mascot.png" alt="" width={28} height={28} />
-          </span>
           AI Assistant
         </h2>
       )}
@@ -944,7 +941,7 @@ export function ReportsPage({
                 </div>
               )
             )}
-            {busy === "ask" && !wantReport && <div className="reports-mascot-thinking" role="status"><img className="reports-mascot is-busy" src="/images/client-ai-mascot.png" alt="" width={56} height={56} /><span>Preparing your answer?</span></div>}
+            {busy === "ask" && !wantReport && <div className="reports-mascot-thinking" role="status"><span>Preparing your answer?</span></div>}
             {status}
             <div ref={endRef} className="chat-end" />
           </div>

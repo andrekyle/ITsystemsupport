@@ -112,17 +112,17 @@ export function ClientReportAssistant({ client, learners, dashboard, displayName
   }
 
   return <section className={`client-panel client-report-assistant${messages.length ? ' has-messages' : ''}`} aria-label={`${client} AI reports`}>
-    <header className="client-chat-header"><span className="client-chat-identity"><img className="client-ai-avatar" src="/images/client-ai-mascot.png" alt="" width={32} height={32} />{client} <strong>AI assistant</strong></span>{!actionsTarget && <button type="button" onClick={newChat} aria-label="Start a new chat">New chat</button>}</header>
+    <header className="client-chat-header"><span className="client-chat-identity">{client} <strong>AI assistant</strong></span>{!actionsTarget && <button type="button" onClick={newChat} aria-label="Start a new chat">New chat</button>}</header>
     {actionsTarget && createPortal(<button type="button" onClick={newChat} aria-label="Start a new chat">New chat</button>, actionsTarget)}
-    {!data.totalLearners ? <div className="client-chat-welcome"><img className="client-ai-mascot" src="/images/client-ai-mascot.png" alt="AI assistant cloud mascot" width={96} height={96} /><h2>Your programme assistant</h2><p role="status">No learners have been published for {client}. AI learner reports will be available after its cohort is loaded.</p></div> : <>
-      {!messages.length && <div className="client-chat-welcome"><img className="client-ai-mascot" src="/images/client-ai-mascot.png" alt="AI assistant cloud mascot" width={96} height={96} /><h2>How can I help{displayName?.trim() ? `, ${displayName.trim().split(/\s+/)[0]}` : ''}?</h2></div>}
+    {!data.totalLearners ? <div className="client-chat-welcome"><h2>Your programme assistant</h2><p role="status">No learners have been published for {client}. AI learner reports will be available after its cohort is loaded.</p></div> : <>
+      {!messages.length && <div className="client-chat-welcome"><h2>How can I help{displayName?.trim() ? `, ${displayName.trim().split(/\s+/)[0]}` : ''}?</h2></div>}
       <div className="client-chat-conversation" ref={conversation} role="log" aria-label="Conversation" aria-live="polite">
         {messages.map((message, index) => <article key={index} className={`client-report-message ${message.role}`} aria-label={message.role === 'user' ? 'You' : 'Programme assistant'}>
           {message.role === 'assistant' ? <ClientReportView text={message.text} report={message.report} topic={message.topic} data={message.topic ? data : undefined} /> : <p>{message.text}</p>}
           {message.role === 'assistant' && <button className="client-chat-print" type="button" onClick={event => printReport(event.currentTarget.parentElement?.querySelector<HTMLElement>('.client-formatted-report') ?? null)}>Print / save report</button>}
         </article>)}
         {progress !== null && <div className={`client-chat-thinking${busy ? ' is-busy' : ''}`}>
-          <img src="/images/client-ai-mascot.png" alt="" width={56} height={56} />
+
           <div className="client-chat-progress-copy">
             <div role="status">{busy ? 'Preparing your answer…' : 'Answer ready'}</div>
             <div className="client-chat-progress-track" role="progressbar" aria-label={busy ? 'Estimated answer progress' : 'Answer complete'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-valuetext={`${progress}%${busy ? ' estimated' : ' complete'}`}><div style={{ width: `${progress}%` }} /></div>

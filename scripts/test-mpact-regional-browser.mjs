@@ -23,8 +23,19 @@ async function test(){
  root.render(<MpactRegionalDocuments/>);await tick();await tick();
  assert(document.querySelectorAll('.mpact-folder-tile').length===2,'Two employment groups');
  await click('Employed learners');
- assert(document.querySelectorAll('.mpact-folder-tile').length===9,'Nine operations');
- await click('Atlantis');await click('Trainees Data');await click('Lucky Nkuna');
+ for(let i=0;i<30&&!document.querySelector('.regional-map-canvas');i++)await tick();
+ assert(document.querySelectorAll('.regional-map-locations button').length===9,'Nine operations on the map');
+ assert(document.querySelector('.leaflet-control-attribution').textContent.includes('OpenStreetMap'),'Map attribution visible');
+ const search=document.querySelector('input[placeholder="Find a learner or operation"]');
+ async function searchFor(value){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,value);search.dispatchEvent(new Event('input',{bubbles:true}));await tick();}
+ await searchFor('Lucky');assert(document.querySelectorAll('.regional-map-locations button').length===1&&document.querySelector('.regional-map-locations').textContent.includes('Atlantis'),'Learner search finds its operation');
+ await searchFor('no-such-operation');assert(document.querySelector('.regional-map-empty'),'Empty search state');await searchFor('');
+ await click('Regions');assert(document.querySelectorAll('.regional-pin').length===5,'Five province groupings');
+ await click('Learner density');assert(document.querySelector('.leaflet-overlay-pane path'),'Density circles rendered');
+ await click('Operations');await click('Folder view');
+ assert(document.querySelectorAll('.mpact-folder-tile').length===9,'Folder view retains nine operations');
+ await click('Map view');for(let i=0;i<30&&!document.querySelector('.regional-map-canvas');i++)await tick();
+ await click('Atlantis');assert(document.querySelector('[aria-label="Selected operation"]'),'Map operation detail opens');await click('Open folders');await click('Trainees Data');await click('Lucky Nkuna');
  assert(!document.querySelector('dialog:modal'),'Learner table remains interactive');await click('Zizipho Magalela');assert(document.querySelector('#mpact-learner-title').textContent==='Zizipho Magalela','Switch learners without closing panel');await click('Lucky Nkuna');
  assert(!document.querySelector('.mpact-regional-upload'),'Upload form collapsed initially');
  assert(!document.querySelector('.mpact-induction-checklist input[type=checkbox]'),'Checkboxes removed');
@@ -72,7 +83,7 @@ async function test(){
  assert(window.regionalTest.records.some(file=>file.storage_path.includes('/checklist-0/')),'Checklist upload linked to item in storage');assert(document.querySelector('[aria-label="Information Sharing Consent uploaded"] svg'),'Uploaded item shows checkmark');
  document.querySelector('[aria-label="View Information Sharing Consent"]').click();await tick();assert(document.querySelector('iframe[title="Preview consent.pdf"]'),'Checklist eye previews its file');await click('Close preview');
  document.querySelector('[aria-label="Clear Information Sharing Consent"]').click();await tick();await click('Clear files');assert(!window.regionalTest.records.some(file=>file.storage_path.includes('/checklist-0/')),'Clear removes only item files');assert(!document.querySelector('[aria-label="Information Sharing Consent not uploaded"] svg'),'Clearing removes checkmark');assert(window.regionalTest.records.length===3,'Other uploads preserved');
- await click('Close');assert(getComputedStyle(document.querySelector('.client-page-heading')).display!=='none','Heading restored on close');assert(getComputedStyle(document.querySelector('.client-tab-label')).display!=='none','Sidebar restored on close');await click('Regional groups');await click('Unemployed learners');
+ await click('Close');assert(getComputedStyle(document.querySelector('.client-page-heading')).display==='none','Regional page heading stays removed on close');assert(getComputedStyle(document.querySelector('.client-tab-label')).display!=='none','Sidebar restored on close');await click('Regional groups');await click('Unemployed learners');
  assert(document.querySelectorAll('.mpact-learner-open').length===15,'Unemployed learners preserved');
  await click('Fina Nkuna');assert(document.querySelector('[aria-label="View Information Sharing Consent"]').disabled,'Other learner has no leaked document');
  assert(document.documentElement.scrollWidth<=innerWidth,'Layout fits viewport');
@@ -81,7 +92,7 @@ async function test(){
  document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: regional hierarchy, learner uploads, draft publication, folder isolation, permissions and responsive layout';
 }
 test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result').textContent=String(error)});
-`},bundle:true,jsx:'automatic',outfile:join(dir,'test.js'),define:{'import.meta.env':'{}'},plugins:[{name:'mock-regional',setup(builder){builder.onLoad({filter:/MpactRegionalDocuments\.tsx$/},args=>({loader:'tsx',contents:readFileSync(args.path,'utf8').replace("import { supabase } from '../lib/supabase';",mock)}));}}]});
-writeFileSync(join(dir,'app.css'),['src/styles.css','src/pages/client-portal.css','src/pages/client-mpact.css'].map(path=>readFileSync(path,'utf8')).join('\n'));
+`},bundle:true,loader:{'.png':'dataurl'},jsx:'automatic',outfile:join(dir,'test.js'),define:{'import.meta.env':'{}'},plugins:[{name:'mock-regional',setup(builder){builder.onLoad({filter:/MpactRegionalDocuments\.tsx$/},args=>({loader:'tsx',contents:readFileSync(args.path,'utf8').replace("import { supabase } from '../lib/supabase';",mock)}));}}]});
+writeFileSync(join(dir,'app.css'),['src/styles.css','src/pages/client-portal.css','src/pages/client-mpact.css','src/components/mpact-apple-workspace.css'].map(path=>readFileSync(path,'utf8')).join('\n'));
 writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body><main class="client-portal client-mpact client-tab-regional"><div class="client-page-heading">Evidence hub</div><aside class="client-preview-notice">Provider preview</aside><nav class="client-side-tabs"><button><svg class="client-tab-icon"></svg><span class="client-tab-label">Regional learner documents</span></button></nav><div class="client-main-panels" id="fixture"></div></main><pre id="result"></pre><script src="test.js"></script></body></html>');
 await runBrowserTest(dir,{width:1400,height:900});await runBrowserTest(dir,{width:390,height:844});

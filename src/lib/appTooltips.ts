@@ -10,9 +10,11 @@ document.body.append(tooltip);
 
 let active: Element | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let warmUntil = 0;
 
 function hide() {
   clearTimeout(timer);
+  if (!tooltip.hidden) warmUntil = performance.now() + 500;
   if (active) {
     const ids = (active.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== tooltip.id);
     if (ids.length) active.setAttribute('aria-describedby', ids.join(' '));
@@ -39,7 +41,7 @@ function show(target: Element | null, immediate = false) {
     tooltip.style.top = `${Math.max(8, top)}px`;
     const ids = (target.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
     target.setAttribute('aria-describedby', [...new Set([...ids, tooltip.id])].join(' '));
-  }, immediate ? 0 : 350);
+  }, immediate || performance.now() < warmUntil ? 0 : 350);
 }
 
 function owner(target: EventTarget | null) {

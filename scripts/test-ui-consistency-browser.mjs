@@ -1,0 +1,10 @@
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { runBrowserTest } from './browser-test-runner.mjs';
+const dir = mkdtempSync(join(tmpdir(), 'ui-consistency-'));
+await build({entryPoints:[resolve('scripts/test-ui-consistency-browser.tsx')],bundle:true,outfile:join(dir,'test.js'),jsx:'automatic',external:['/fonts/*', '/logos/*', '/discovery/*', '/images/*', '/chat-wallpaper-*.svg']});
+writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="test.css"></head><body><div id="fixture"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
+await runBrowserTest(dir,{width:1280,height:900});
+await runBrowserTest(dir,{width:375,height:812});

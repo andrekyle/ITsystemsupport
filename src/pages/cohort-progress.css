@@ -1,0 +1,33 @@
+.cohort-progress-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-bottom: 24px; }
+.cohort-progress-filters .field { flex: 1 1 220px; min-width: 0; margin: 0; }
+.cohort-progress-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; }
+.cohort-progress-summary > div { flex: 1 1 260px; min-width: 0; }
+.cohort-progress-summary .meta-row { margin: 0; }
+.cohort-progress-summary .pill .app-icon { width: var(--ui-icon-control); height: var(--ui-icon-control); }
+.cohort-progress-page > section { margin-top: 24px; }
+.cohort-progress-table { max-width: 100%; overflow-x: auto; }
+.cohort-progress-table table { min-width: 640px; }
+.cohort-unit-title { display: block; max-width: min(440px, 40vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cohort-progress-table tbody th { font-weight: var(--ui-weight-body); text-align: left; }
+.cohort-progress-table:focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; }
+html[data-theme] .cohort-progress-page .cohort-progress-table table.data :is(th, td) {
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+  vertical-align: middle;
+}
+html[data-theme] .cohort-progress-page .cohort-progress-table table.data thead th { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+html[data-theme] .cohort-progress-page .cohort-progress-table table.data tbody th { color: var(--ink-2); background: transparent; }
+html[data-theme] .cohort-progress-page .cohort-progress-table table.data.training-table tbody :is(th, td) { padding-block: 3px; line-height: 18px; }
+html[data-theme] .cohort-progress-page section[aria-label="Learner progress"] .cohort-progress-table table.data tbody :is(th, td) { padding-block: 3px; line-height: 20px; }
+html[data-theme] .cohort-progress-page .cohort-progress-table table.data.training-table :is(th, td):first-child { width: 76px; white-space: nowrap; }
+@layer ui-consistency {
+  @media screen {
+    .cohort-progress-page .cohort-progress-table .btn { min-height: 26px !important; padding: 2px 6px !important; font-size: 13px !important; line-height: 20px !important; }
+    .cohort-progress-page .cohort-progress-table .training-table .btn { min-height: 24px !important; padding-block: 2px !important; line-height: 18px !important; }
+    .cohort-progress-page section[aria-label="Learner progress"] .cohort-progress-table .btn { min-height: 24px !important; padding-block: 1px !important; }
+  }
+}

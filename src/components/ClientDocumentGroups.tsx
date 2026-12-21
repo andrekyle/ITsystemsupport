@@ -29,7 +29,7 @@ export function ClientDocumentGroups({ documents, busy, onTogglePublished }: {
           <span>{items.filter(item => item.published).length} published{items.some(item => !item.published) && <> · {items.filter(item => !item.published).length} {items.filter(item => !item.published).length === 1 ? 'draft' : 'drafts'}</>}</span>
         </span>
         <span className="client-document-group-count" aria-label={`${items.length} documents`}>{items.length}</span>
-        <svg className="client-document-group-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        <Icon name="chevronDown" className="client-document-group-chevron" />
       </summary>
       <ul className="client-document-list">
         {items.map(document => <li key={document.id}>

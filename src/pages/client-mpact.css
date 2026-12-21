@@ -44,6 +44,9 @@
 .client-mpact .client-login-form .client-primary:hover { background: #8db42a; }
 .client-mpact .client-link { color: #526d12; }
 .client-mpact .client-header .client-brand img { width: 145px; }
+.client-mpact .client-sidebar-brand { background: var(--surface); border: 0; }
+.client-portal.client-mpact .client-header { border: 0; }
+.client-mpact .client-side-tabs { border-right: 0; }
 .client-mpact .client-side-tabs button.active { background: #eaf1d9; color: #435b13; border-color: #9dc434; }
 @media (max-width: 760px) {
   .client-mpact.client-login { grid-template-columns: 1fr; }
@@ -65,7 +68,7 @@ main.client-mpact.client-tab-regional .client-main-panels > .mpact-regional-pane
 @media (max-width: 760px) { .client-mpact .client-side-tabs button { max-width: 210px; } }
 
 .client-mpact .client-side-tabs .client-tab-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-.client-mpact .client-side-tabs button:has(.client-tab-label) { gap: 8px; padding-inline: 10px; }
+.client-mpact .client-side-tabs button { gap: 0; padding-inline: 14px; }
 @media(max-width: 760px) { .client-mpact .client-side-tabs button:has(.client-tab-label) { max-width: none; } }
 
 /* Focus the portal on the selected learner while their document panel is open. */

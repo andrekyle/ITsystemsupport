@@ -411,12 +411,19 @@ export interface CloudLearnerData extends CloudDirectory {
  * cross-account reporting (compliance records). Progress evidence is retained
  * across saved copies of the same profile; checklists prefer the owning account.
  */
-export async function fetchCloudLearnerData(): Promise<CloudLearnerData | null> {
+export async function fetchCloudLearnerData(onProgress?: (percent: number) => void): Promise<CloudLearnerData | null> {
   if (!supabase) return null;
+  let completed = 0;
+  onProgress?.(0);
+  async function tracked<T>(request: PromiseLike<T>): Promise<T> {
+    const result = await request;
+    onProgress?.(++completed * 25);
+    return result;
+  }
   const [dir, progRes, checkRes] = await Promise.all([
-    fetchCloudDirectory(),
-    supabase.from("app_state").select("user_id,key,value").eq("tenant_id", TENANT_ID).like("key", courseScopedKey("itss.progress.%")),
-    supabase.from("app_state").select("user_id,key,value").eq("tenant_id", TENANT_ID).like("key", courseScopedKey("itss.checklist.%")),
+    tracked(fetchCloudDirectory()),
+    tracked(supabase.from("app_state").select("user_id,key,value").eq("tenant_id", TENANT_ID).like("key", courseScopedKey("itss.progress.%"))),
+    tracked(supabase.from("app_state").select("user_id,key,value").eq("tenant_id", TENANT_ID).like("key", courseScopedKey("itss.checklist.%"))),
   ]);
   if (!dir) return null;
   if (progRes.error) {
@@ -482,6 +489,7 @@ export async function fetchCloudLearnerData(): Promise<CloudLearnerData | null> 
     }
   }
 
+  onProgress?.(100);
   return {
     ...dir,
     progress,

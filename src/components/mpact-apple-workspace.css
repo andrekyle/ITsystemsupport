@@ -1,0 +1,353 @@
+/* Shared Mpact portal shell: sidebar / toolbar / content / inspector. */
+.client-portal.client-mpact:not(.client-login) {
+  --client-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --ui-page-heading-size: .9375rem;
+  --label: #1d1d1f;
+  --label-2: #626266;
+  --bg-cell: #ffffff;
+  --bg-grouped: #f7f3f0;
+  --bg-sidebar: #f5f0ed;
+  --separator: #e4ddd8;
+  --accent: #007aff;
+  --accent-text: #0062ce;
+  --accent-fill: #0071ec;
+  --selection: #e5efff;
+  --placeholder: #626266;
+  --fill-2: #eee8e4;
+  --danger: #b42318;
+  --success: #217437;
+  --surface: var(--bg-cell);
+  --surface-2: var(--bg-grouped);
+  --ink: var(--label);
+  --ink-2: var(--label-2);
+  --ink-3: var(--label-2);
+  --border: var(--separator);
+  --client-accent: var(--accent-text);
+  color-scheme: light;
+  font: 400 .8125rem/1.45 var(--client-font);
+  color: var(--label);
+  background: var(--bg-cell);
+}
+/* Keep the work at the top of the window, rather than inside a dashboard hero. */
+.client-portal.client-mpact:not(.client-login) .client-header {
+  min-height: 52px; padding: 10px 24px; box-sizing: border-box;
+  background: var(--bg-grouped); border-bottom: 0;
+}
+.client-portal.client-mpact:not(.client-login) .client-user-menu { gap: 12px; font-size: .75rem; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .client-header .client-user-menu > button { box-sizing: border-box; height: 28px; min-height: 28px; padding: 3px 10px; line-height: 20px; box-shadow: none; }
+.client-portal.client-mpact:not(.client-login) .client-content { max-width: none; margin: 0; padding-top: 0; }
+.client-portal.client-mpact:not(.client-login) .client-page-heading { min-height: 52px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--separator); box-sizing: border-box; }
+.client-portal.client-mpact:not(.client-login) .client-page-heading h1 { margin: 0; font: 600 .9375rem/1.4 var(--client-font); letter-spacing: -.015em; color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-page-heading .client-eyebrow,
+.client-portal.client-mpact:not(.client-login) .client-page-heading p { display: none; }
+.client-portal.client-mpact:not(.client-login) .client-preview-notice { min-height: 0; margin: 0; padding: 9px 0; display: flex; gap: 12px; align-items: center; background: transparent; border: 0; border-bottom: 1px solid var(--separator); border-radius: 0; }
+.client-portal.client-mpact:not(.client-login) .client-preview-notice > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.client-portal.client-mpact:not(.client-login) .client-preview-notice strong { font-size: .6875rem; font-weight: 600; color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-preview-notice p { margin: 0; font-size: .6875rem; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .client-preview-notice a { font-size: .6875rem; font-weight: 400; color: var(--accent-text); text-decoration: none; }
+.client-portal.client-mpact:not(.client-login) .client-page-heading,
+.client-portal.client-mpact:not(.client-login) .client-preview-notice,
+.client-portal.client-mpact:not(.client-login) .mpact-regional-panel:not(.learner-open) > .mpact-regional-heading { display: none; }
+/* Navigation is a continuous sidebar, not another card. */
+.client-portal.client-mpact:not(.client-login) .client-side-tabs { background: var(--bg-sidebar); border-right: 1px solid var(--separator); }
+.client-portal.client-mpact:not(.client-login) .client-side-tabs button { min-height: 34px; padding: 7px 10px; gap: 8px; border: 0; border-radius: 6px; background: transparent; color: var(--label); font: 400 .8125rem/1.4 var(--client-font); }
+.client-portal.client-mpact:not(.client-login) .client-side-tabs button.active { background: var(--fill-2); color: var(--label); font-weight: 500; }
+.client-portal.client-mpact:not(.client-login) .client-side-tabs button:hover:not(.active) { background: var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .client-side-tabs .client-tab-icon { color: var(--label); width: 17px; height: 17px; flex-basis: 17px; margin: 0; }
+.client-portal.client-mpact:not(.client-login) .client-side-tabs .client-tab-label { font-size: .75rem; }
+.client-portal.client-mpact:not(.client-login):has(.learner-open, .client-document-viewer, .client-checklist-editor) .client-side-tabs button { font-size: 0; justify-content: center; padding: 7px 0; gap: 0; }
+.client-portal.client-mpact:not(.client-login):has(.learner-open, .client-document-viewer, .client-checklist-editor) .client-side-tabs .client-tab-label { display: none; }
+.client-portal.client-mpact:not(.client-login) .client-sidebar-brand { height: 96px; justify-content: flex-start; padding: 14px 22px; background: transparent; border: 0; }
+.client-portal.client-mpact:not(.client-login) .client-sidebar-brand .client-brand img { height: 64px; width: 176px; margin: 0; object-position: left center; }
+/* Content uses one uninterrupted surface and a restrained heading. */
+.client-portal.client-mpact:not(.client-login) .mpact-regional-panel,
+.client-portal.client-mpact:not(.client-login) .mpact-regional-panel.learner-open { margin: 0; padding: 22px 0; background: var(--bg-cell); border: 0; border-radius: 0; box-shadow: none; color: var(--label); font-family: var(--client-font); }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-heading,
+.client-portal.client-mpact:not(.client-login) .learner-open > .mpact-regional-heading { align-items: center; gap: 12px; margin: 0; padding: 0 0 16px; border: 0; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-heading h2 { margin: 0; color: var(--label); font: 600 1.125rem/1.35 var(--client-font); letter-spacing: -.025em; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-heading p { margin: 4px 0 0; color: var(--label-2); font-size: .75rem; }
+.client-portal.client-mpact:not(.client-login) button { font-family: var(--client-font); }
+.client-portal.client-mpact:not(.client-login) .client-header button,
+.client-portal.client-mpact:not(.client-login) .client-page-heading > button,
+.client-portal.client-mpact:not(.client-login) .mpact-regional-heading > button,
+.client-portal.client-mpact:not(.client-login) .mpact-drawer-header > button,
+.client-portal.client-mpact:not(.client-login) .mpact-map-toggle {
+  min-height: 28px; padding: 4px 10px; border: 1px solid var(--separator); border-radius: 6px;
+  background: var(--bg-cell); color: var(--label); font-size: .75rem; font-weight: 400; box-shadow: 0 1px 2px #00000008;
+}
+.client-portal.client-mpact:not(.client-login) button:hover:not(:disabled):not(.active):not(.mpact-folder-tile) { filter: brightness(.97); }
+.client-portal.client-mpact:not(.client-login) button:focus-visible,
+.client-portal.client-mpact:not(.client-login) input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-trail { margin: 0 0 12px; padding: 8px 0; border: 0; gap: 4px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-trail button { color: var(--label-2); font-size: .75rem; padding: 2px 4px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-trail button[aria-current] { color: var(--label); font-weight: 500; text-decoration: none; }
+.client-portal.client-mpact:not(.client-login) input.mpact-folder-search { width: min(320px, 100%); min-height: 30px; padding: 5px 10px; margin-bottom: 16px; background: var(--bg-grouped); color: var(--label); border: 1px solid var(--separator); border-radius: 6px; font-size: .75rem; }
+.client-portal.client-mpact:not(.client-login) input::placeholder { color: var(--placeholder); opacity: 1; }
+.client-portal.client-mpact:not(.client-login) .client-header { gap: 16px; flex-wrap: wrap; }
+.client-portal.client-mpact:not(.client-login) #client-regional-search { flex: 1 1 360px; max-width: 760px; min-width: 0; margin-right: auto; }
+.client-portal.client-mpact:not(.client-login) .mpact-header-search { position: relative; width: 100%; }
+.client-portal.client-mpact:not(.client-login) .mpact-header-search-icon { position: absolute; top: 50%; left: 18px; transform: translateY(-50%); display: flex; color: var(--label-2); pointer-events: none; }
+.client-portal.client-mpact:not(.client-login) .mpact-header-search-icon svg { width: 20px; height: 20px; }
+.client-portal.client-mpact:not(.client-login) #client-regional-search .mpact-folder-search { box-sizing: border-box; width: 100%; max-width: none; margin: 0; min-height: 54px; background: transparent; border: 1px solid var(--separator); border-radius: 12px; box-shadow: none; padding: 14px 18px 14px 52px; font-size: 1.125rem; line-height: 24px; }
+.client-portal.client-mpact:not(.client-login) .client-user-menu { margin-left: auto; }
+@media (max-width: 760px) {
+  .client-portal.client-mpact:not(.client-login) #client-regional-search { order: 2; flex-basis: 100%; max-width: none; }
+}
+.client-portal.client-mpact:not(.client-login) .mpact-folder-grid { gap: 12px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-tile { min-height: 92px; padding: 14px; border: 1px solid var(--separator); border-radius: 8px; background: var(--bg-cell); color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-tile svg { color: var(--accent-text); }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-tile:hover:not(:disabled) { background: var(--bg-grouped); border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-tile small { color: var(--label-2); font-size: .6875rem; }
+/* Compact learner rows with neutral selection styling. */
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table-wrap { border-inline: 1px solid var(--separator); background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table { table-layout: fixed; width: 100%; margin: 0; font-size: 13px; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table th { box-sizing: border-box; height: 28px; padding: 5px 12px; line-height: 18px; text-transform: none; color: var(--label-2); background: var(--bg-grouped); font-size: 12px; font-weight: 400; border: 0; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table th:first-child { width: 32%; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table td { box-sizing: border-box; height: 34px; padding: 5px 12px; line-height: 20px; color: var(--label-2); border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr,
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr:nth-child(even),
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr.selected,
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr:hover,
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr td { background: var(--bg-cell); box-shadow: none; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table .mpact-learner-open { display: block; max-width: 100%; min-height: 24px; padding: 0; line-height: 20px; color: var(--label); font-size: 13px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Inspector stays attached to its list, with a single thin divider. */
+.client-portal.client-mpact:not(.client-login) .mpact-learner-drawer { color: var(--label); background: var(--bg-cell); border-left: 1px solid var(--separator); box-shadow: none; font: 400 .8125rem/1.45 var(--client-font); }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-drawer .mpact-document-sidebar { padding: 0 22px 24px; background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .mpact-drawer-header { position: sticky; z-index: 2; top: 0; min-height: 56px; box-sizing: border-box; padding: 12px 0; background: var(--bg-cell); border-bottom: 1px solid var(--separator); gap: 8px; }
+.client-portal.client-mpact:not(.client-login) .mpact-drawer-header h2 { margin: 0; font-size: .9375rem; font-weight: 600; letter-spacing: -.015em; color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .mpact-drawer-header .mpact-download-all-icon { width: 28px; padding: 4px; background: transparent; border: 0; box-shadow: none; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .mpact-candidate-name { margin: 0; padding: 22px 0 14px; }
+.client-portal.client-mpact:not(.client-login) .mpact-candidate-name > span { color: var(--label-2); font-size: .6875rem; }
+.client-portal.client-mpact:not(.client-login) .mpact-candidate-name h3 { margin: 4px 0 0; font-size: 1.375rem; line-height: 1.3; font-weight: 600; letter-spacing: -.025em; color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar { margin: 0 0 18px; color: var(--label-2); font-size: .75rem; gap: 12px; }
+.client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar button { min-height: 30px; padding: 5px 10px; border: 0; border-radius: 6px; background: var(--accent-fill); color: #fff; font-size: .75rem; font-weight: 500; }
+.client-portal.client-mpact:not(.client-login) .mpact-document-sidebar > p { font-size: .75rem; line-height: 1.5; color: var(--label-2); margin: 12px 0 18px; }
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist > p { margin: 18px 0 10px; font-size: .6875rem; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist table { border: 0; border-collapse: collapse; background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist th { padding: 9px 8px; background: var(--bg-grouped); color: var(--label-2); font-size: .625rem; font-weight: 500; text-transform: none; border-bottom: 1px solid var(--separator); }
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist td { height: 44px; padding: 6px 8px; border-bottom: 1px solid var(--separator); }
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist th:not(:first-child),
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist td:not(:first-child) { width: max(38px, 2.5rem); padding-inline: 4px; }
+.client-portal.client-mpact:not(.client-login) .mpact-induction-checklist td:first-child { white-space: normal; }
+.client-portal.client-mpact:not(.client-login) .mpact-checklist-upload { font-size: .8125rem; line-height: 1.4; white-space: normal; color: var(--label); padding: 2px 0; min-height: 28px; text-align: left; overflow-wrap: anywhere; }
+.client-portal.client-mpact:not(.client-login) .mpact-checklist-icon { width: 28px; min-height: 28px; padding: 5px; border: 0; border-radius: 5px; color: var(--label-2); background: transparent; }
+.client-portal.client-mpact:not(.client-login) .mpact-checklist-icon:hover:not(:disabled) { background: var(--fill-2); color: var(--accent-text); }
+.client-portal.client-mpact:not(.client-login) .mpact-item-uploaded { color: var(--success); }
+.client-portal.client-mpact:not(.client-login) .mpact-item-clear { padding: 8px; background: var(--bg-grouped); color: var(--danger); font-size: .75rem; border-radius: 6px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload fieldset { background: var(--bg-grouped); border-color: var(--separator); border-radius: 8px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload h4 { color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload input { color: var(--label); background: var(--bg-cell); border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-upload-submit { background: var(--accent-fill); color: #fff; }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview { background: var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview header { min-width: 0; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; background: var(--bg-cell); color: var(--label); border-bottom: 1px solid var(--separator); }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview header strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 400; line-height: 20px; }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview header button { box-sizing: border-box; flex-shrink: 0; height: 28px; min-height: 28px; margin: 0; padding: 3px 9px; line-height: 20px; background: var(--bg-cell); color: var(--label); border: 1px solid var(--separator); border-radius: 6px; font-size: 12px; font-weight: 400; box-shadow: none; }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview header button[aria-label="Download document"] { display: grid; place-items: center; width: 28px; padding: 0; border: 0; background: transparent; }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview header button[aria-label="Download document"] svg { width: 14px; height: 14px; }
+.client-portal.client-mpact:not(.client-login) .mpact-document-preview > p { color: var(--label-2); }
+/* The map remains the one colorful content surface; surrounding chrome stays quiet. */
+.client-portal.client-mpact:not(.client-login) .regional-map-shell { margin: 0; padding: 0; border-radius: 0; background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .regional-map-card { padding: 0; background: var(--bg-cell); border-radius: 0; }
+.client-portal.client-mpact:not(.client-login) .regional-map-tabs { max-width: 420px; border-radius: 7px; background: var(--fill-2); }
+.client-portal.client-mpact:not(.client-login) .regional-map-tabs button { min-height: 30px; padding: 4px 8px; font-size: .75rem; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .regional-map-tabs button.active { background: var(--bg-cell); color: var(--label); border-radius: 5px; }
+.client-portal.client-mpact:not(.client-login) .mpact-map-view > .mpact-results-toolbar { padding: 0; margin-bottom: 12px; border: 0; border-radius: 0; }
+.client-portal.client-mpact:not(.client-login) .mpact-map-view .regional-map-tabs { width: max-content; max-width: 100%; grid-template-columns: repeat(3, auto); padding: 3px; gap: 3px; margin: 0 0 12px; }
+.client-portal.client-mpact:not(.client-login) .mpact-map-view .regional-map-tabs button { box-sizing: border-box; height: 28px; min-height: 28px; padding: 3px 10px; line-height: 20px; border-radius: 5px; }
+.client-portal.client-mpact:not(.client-login) .regional-map-toolbar strong { color: var(--label); font-size: .875rem; }
+.client-portal.client-mpact:not(.client-login) .regional-map-toolbar span,
+.client-portal.client-mpact:not(.client-login) .regional-map-caption,
+.client-portal.client-mpact:not(.client-login) .regional-map-locations-heading > span { color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .regional-map-canvas { border-radius: 8px; }
+.client-portal.client-mpact:not(.client-login) .regional-location-name { color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .regional-map-locations button { gap: 0; padding: 0; overflow: hidden; background: var(--bg-grouped); border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .regional-map-locations button:hover:not(:disabled),
+.client-portal.client-mpact:not(.client-login) .regional-map-locations button[aria-pressed="true"] { background: var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .regional-location-header { padding: 3px 5px; background: var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .regional-location-copy { padding: 4px 5px; border: 0; border-radius: 0; background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .regional-location-name,
+.client-portal.client-mpact:not(.client-login) .regional-location-province,
+.client-portal.client-mpact:not(.client-login) .regional-location-count > span { font-size: .625rem; line-height: 1.3; }
+.client-portal.client-mpact:not(.client-login) .regional-location-province,
+.client-portal.client-mpact:not(.client-login) .regional-location-count { color: var(--label-2); }
+@media (min-width: 761px) {
+  .client-portal.client-mpact:not(.client-login):not(:has(.learner-open, .client-document-viewer, .client-checklist-editor)) .client-side-tabs { width: 220px; padding: 18px 12px; }
+  .client-portal.client-mpact:not(.client-login):not(:has(.learner-open, .client-document-viewer, .client-checklist-editor)) .client-header { margin-left: 220px; }
+  .client-portal.client-mpact:not(.client-login):not(:has(.learner-open, .client-document-viewer, .client-checklist-editor)) .client-content { padding: 0 28px 36px 248px; }
+  .client-portal.client-mpact:not(.client-login) .client-side-tabs > button:nth-of-type(2) { position: static; width: 100%; }
+}
+@media (min-width: 1000px) {
+  .client-portal.client-mpact:not(.client-login):has(.learner-open) .client-content { width: calc(100% - 500px); padding: 20px 24px 36px 80px; }
+}
+@media (max-width: 760px) {
+  .client-portal.client-mpact:not(.client-login) .client-content { padding: 0 16px 28px; }
+  .client-portal.client-mpact:not(.client-login) .client-header { padding: 8px 16px; }
+  .client-portal.client-mpact:not(.client-login) .client-preview-notice { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .client-portal.client-mpact:not(.client-login) .client-side-tabs button { min-height: 44px; }
+  .client-portal.client-mpact:not(.client-login) .mpact-regional-panel { padding-top: 18px; }
+  .client-portal.client-mpact:not(.client-login) .mpact-learner-drawer .mpact-document-sidebar { padding-inline: 16px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .client-portal.client-mpact:not(.client-login) .mpact-induction-checklist th:not(:first-child),
+  .client-portal.client-mpact:not(.client-login) .mpact-induction-checklist td:not(:first-child) { width: 44px; padding-inline: 0; }
+  .client-portal.client-mpact:not(.client-login) .mpact-checklist-icon { min-width: 44px; min-height: 44px; }
+  .client-portal.client-mpact:not(.client-login) .mpact-checklist-upload { min-height: 44px; }
+  .client-portal.client-mpact:not(.client-login) .mpact-regional-heading > button,
+  .client-portal.client-mpact:not(.client-login) .mpact-drawer-header > button,
+  .client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar button { min-height: 44px; }
+  .client-portal.client-mpact:not(.client-login) .mpact-drawer-header { flex-wrap: wrap; }
+}
+/* System appearance, without a separate appearance switch. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .client-portal.client-mpact:not(.client-login) {
+    --label: #f5f5f7; --label-2: #b6b6bf; --bg-cell: #1c1c1e; --bg-grouped: #242426;
+    --bg-sidebar: #28282a; --separator: #454549; --fill-2: #3a3a3e; --selection: #193b61;
+    --accent-text: #69afff; --accent-fill: #0974df; --placeholder: #b6b6bf;
+    --danger: #ffb4aa; --success: #82d995; color-scheme: dark;
+  }
+}
+html[data-theme='dark'] .client-portal.client-mpact:not(.client-login) {
+  --label: #f5f5f7; --label-2: #b6b6bf; --bg-cell: #1c1c1e; --bg-grouped: #242426;
+  --bg-sidebar: #28282a; --separator: #454549; --fill-2: #3a3a3e; --selection: #193b61;
+  --accent-text: #69afff; --accent-fill: #0974df; --placeholder: #b6b6bf;
+  --danger: #ffb4aa; --success: #82d995; color-scheme: dark;
+}
+html[data-theme='dark'] .client-portal.client-mpact:not(.client-login) .client-brand img { background: #fff; border-radius: 6px; padding: 5px; box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) {
+  .client-portal.client-mpact:not(.client-login) button { transition: none; animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .client-portal.client-mpact:not(.client-login) .mpact-drawer-header { backdrop-filter: none; background: var(--bg-cell); }
+}
+@media (prefers-contrast: more) {
+  .client-portal.client-mpact:not(.client-login) { --separator: currentColor; }
+}
+
+/* All portal tabs share the regional workspace's content and control language. */
+.client-portal.client-mpact:not(.client-login) .client-main-panels > .client-panel,
+.client-portal.client-mpact:not(.client-login) .client-account-page,
+.client-portal.client-mpact:not(.client-login) .client-ai-panel { margin: 0; padding: 24px 0; border: 0; border-radius: 0; box-shadow: none; background: var(--bg-cell); color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-main-panels > .client-panel h2,
+.client-portal.client-mpact:not(.client-login) .client-account-content > h2,
+.client-portal.client-mpact:not(.client-login) .client-dashboard-card h2 { color: var(--label); font-family: var(--client-font); font-size: 1.125rem; font-weight: 600; line-height: 1.35; letter-spacing: -.025em; }
+.client-portal.client-mpact:not(.client-login) .client-stats { margin: 24px 0 20px; gap: 12px; }
+.client-portal.client-mpact:not(.client-login) .client-stats > div,
+.client-portal.client-mpact:not(.client-login) .client-dashboard-card,
+.client-portal.client-mpact:not(.client-login) .client-account-overview-grid > div,
+.client-portal.client-mpact:not(.client-login) .client-account-list-panel { background: var(--bg-cell); color: var(--label); border: 1px solid var(--separator); border-radius: 8px; box-shadow: none; }
+.client-portal.client-mpact:not(.client-login) .client-stats > div { min-height: 88px; padding: 16px; }
+.client-portal.client-mpact:not(.client-login) .client-stats strong { color: var(--label); font-size: 1.75rem; border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .client-stats span,
+.client-portal.client-mpact:not(.client-login) .client-card-kicker,
+.client-portal.client-mpact:not(.client-login) .client-account-identity p,
+.client-portal.client-mpact:not(.client-login) .client-account-overview-grid small,
+.client-portal.client-mpact:not(.client-login) .client-account-list-panel article span { color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .client-dashboard-card { padding: 20px; }
+.client-portal.client-mpact:not(.client-login) .client-dashboard { color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-dashboard-card button { color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-account-identity { gap: 16px; padding: 0 0 24px; }
+.client-portal.client-mpact:not(.client-login) .client-account-avatar { width: 64px; height: 64px; flex-basis: 64px; border: 1px solid var(--separator); border-radius: 14px; background: var(--bg-grouped); color: var(--label); font-size: 1.375rem; }
+.client-portal.client-mpact:not(.client-login) .client-account-identity h1 { margin: 0 0 4px; color: var(--label); font-size: 1.375rem; font-weight: 600; letter-spacing: -.025em; }
+.client-portal.client-mpact:not(.client-login) .client-account-identity p { font-size: .8125rem; }
+.client-portal.client-mpact:not(.client-login) .client-account-nav-row { gap: 16px; border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .client-account-nav-row nav { gap: 20px; }
+.client-portal.client-mpact:not(.client-login) .client-account-nav-row nav button { font-size: .75rem; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .client-account-nav-row nav button.active { color: var(--label); border-bottom-color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-account-content { padding-top: 24px; color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-account-overview-grid strong { color: var(--label); font-size: 1.75rem; }
+.client-portal.client-mpact:not(.client-login) .client-account-list-icon,
+.client-portal.client-mpact:not(.client-login) .client-account-support { color: var(--accent-text); }
+.client-portal.client-mpact:not(.client-login) .client-account-settings input,
+.client-portal.client-mpact:not(.client-login) .client-support-form input,
+.client-portal.client-mpact:not(.client-login) .client-support-form textarea { border: 1px solid var(--separator); border-radius: 7px; background: var(--bg-cell); color: var(--label); font-family: var(--client-font); font-size: .8125rem; }
+.client-portal.client-mpact:not(.client-login) .client-account-save-row > button,
+.client-portal.client-mpact:not(.client-login) .client-support-send { border-radius: 6px; background: var(--accent-fill); color: #fff; }
+/* Cohort is a page in this navigation, rather than a floating drawer. */
+.client-portal.client-mpact.client-tab-cohort .client-collapsible[open] { position: static; width: 100%; max-width: none; height: auto; margin: 0; padding: 24px 0; overflow: visible; border: 0; border-radius: 0; background: var(--bg-cell); box-shadow: none; }
+.client-portal.client-mpact.client-tab-cohort .client-collapsible[open] > summary { position: static; margin: 0 0 20px; padding: 0; background: transparent; color: var(--label); font-size: 1.125rem; font-weight: 600; letter-spacing: -.025em; }
+.client-portal.client-mpact:not(.client-login) .client-table-wrap { overflow-x: auto; }
+.client-portal.client-mpact:not(.client-login) .client-table-wrap th { padding: 10px 12px; background: var(--bg-grouped); color: var(--label-2); font-size: .6875rem; font-weight: 500; text-transform: none; border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .client-table-wrap td { padding: 12px; color: var(--label); font-size: .8125rem; border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .client-table-wrap tbody tr:nth-child(even) { background: var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .client-table-wrap td strong { font-weight: 500; }
+.client-portal.client-mpact:not(.client-login) .client-compliance > p { color: var(--label-2); font-size: .8125rem; }
+.client-portal.client-mpact:not(.client-login) .client-compliance-status { color: var(--label-2); border-color: var(--separator); background: var(--bg-grouped); font-size: .6875rem; }
+.client-portal.client-mpact:not(.client-login) .client-compliance .client-documents li { border-color: var(--separator); }
+.client-portal.client-mpact:not(.client-login) .client-compliance .client-documents strong { color: var(--label); font-size: .8125rem; font-weight: 500; }
+.client-portal.client-mpact:not(.client-login) .client-compliance .client-documents small { color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login) .client-ai-panel .reports-list-btn,
+.client-portal.client-mpact:not(.client-login) .client-chat-suggestions button { border: 1px solid var(--separator); border-radius: 8px; background: var(--bg-cell); color: var(--label); box-shadow: none; }
+.client-portal.client-mpact:not(.client-login) .client-ai-panel .reports-list-btn:hover:not(:disabled),
+.client-portal.client-mpact:not(.client-login) .client-chat-suggestions button:hover:not(:disabled) { background: var(--bg-grouped); border-color: var(--separator); transform: none; }
+.client-portal.client-mpact:not(.client-login) .client-report-assistant { color: var(--label); }
+.client-portal.client-mpact:not(.client-login) .client-chat-composer { border: 1px solid var(--separator); border-radius: 10px; background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .client-footer { color: var(--label-2); font-size: .6875rem; }
+@media (max-width: 760px) {
+  .client-portal.client-mpact:not(.client-login) .client-main-panels > .client-panel,
+  .client-portal.client-mpact:not(.client-login) .client-account-page,
+  .client-portal.client-mpact:not(.client-login) .client-ai-panel { padding-block: 18px; }
+  .client-portal.client-mpact:not(.client-login) .client-account-nav-row { align-items: stretch; flex-direction: column; }
+  .client-portal.client-mpact:not(.client-login) .client-account-nav-row nav { gap: 16px; }
+  .client-portal.client-mpact:not(.client-login) .client-account-nav-row nav button,
+  .client-portal.client-mpact:not(.client-login) .client-account-save-row > button { min-height: 44px; }
+}
+/* Regional browser: compact toolbar and rows. */
+.client-portal.client-mpact .mpact-regional-panel { min-width:0; max-width:100%; box-sizing:border-box; }
+.client-portal.client-mpact .mpact-regional-loading { display:grid; place-items:center; min-height:220px; }
+.mpact-regional-loading [role="status"] { display:flex; align-items:center; gap:10px; color:var(--label-2); font-size:13px; }
+.mpact-regional-spinner { width:20px; height:20px; box-sizing:border-box; border:2px solid var(--separator); border-top-color:var(--label); border-radius:50%; animation:mpact-regional-spin .8s linear infinite; }
+@keyframes mpact-regional-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .mpact-regional-spinner { animation:none; } }
+.client-mpact :is(.mpact-results-toolbar,.mpact-results-table-wrap,.mpact-learner-table-wrap,.mpact-results-pagination) { min-width:0; max-width:100%; box-sizing:border-box; }
+.client-mpact .mpact-results-toolbar { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--separator); border-radius:12px 12px 0 0; background:var(--bg-cell); }
+.client-mpact .mpact-results-search { position:relative; display:flex; align-items:center; width:min(100%,270px); min-width:0; }
+.client-mpact .mpact-results-search > svg { position:absolute; left:11px; color:var(--label-2); pointer-events:none; }
+.client-portal.client-mpact:not(.client-login) .mpact-results-search input.mpact-folder-search { box-sizing:border-box; width:100%; height:28px; min-height:28px; margin:0; padding:3px 10px 3px 30px; line-height:20px; border-radius:6px; font-size:13px; background:var(--bg-cell); }
+.client-mpact .mpact-results-filter { display:flex; align-items:center; gap:8px; color:var(--label-2); font-size:13px; }
+.client-mpact .mpact-results-filter select,.client-mpact .mpact-results-pagination select { min-height:36px; padding:6px 10px; border:1px solid var(--separator); border-radius:8px; background:var(--bg-cell); color:var(--label); font:inherit; }
+.client-mpact .mpact-results-count { margin-left:auto; color:var(--label-2); font-size:12px; white-space:nowrap; }
+.client-mpact .mpact-results-table-wrap { overflow-x:auto; border-inline:1px solid var(--separator); }
+.client-mpact .mpact-results-table { width:100%; border-collapse:collapse; text-align:left; background:var(--bg-cell); font-size:13px; }
+.client-mpact .mpact-results-table th { padding:7px 12px; color:var(--label-2); font-weight:400; border:0; border-bottom:1px solid color-mix(in srgb, var(--separator) 55%, transparent); white-space:nowrap; }
+.client-mpact .mpact-results-table td { box-sizing:border-box; height:48px; padding:6px 12px; border:0; color:var(--label-2); white-space:nowrap; }
+.client-mpact .mpact-results-table tr:hover td { background:var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .mpact-result-name { display:flex; align-items:center; gap:8px; padding:0; border:0; background:transparent; color:var(--label); text-align:left; }
+.client-mpact .mpact-result-name strong { font-size:13px; font-weight:500; }
+.client-mpact .mpact-result-icon { display:grid; place-items:center; flex-shrink:0; width:26px; height:26px; color:var(--label-2); }
+.client-mpact .mpact-result-location { display:block; max-width:340px; overflow:hidden; text-overflow:ellipsis; }
+.client-mpact .mpact-result-type { display:inline-block; padding:1px 6px; border:1px solid var(--separator); border-radius:5px; font-size:11px; color:var(--label); }
+.client-portal.client-mpact:not(.client-login) .mpact-result-open { display:inline-grid; place-items:center; box-sizing:border-box; width:28px; height:28px; min-width:28px; min-height:28px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--accent-text); font-size:13px; }
+.client-mpact .mpact-results-pagination { display:flex; align-items:center; gap:14px; padding:10px 16px; border:1px solid var(--separator); border-top:0; border-radius:0 0 12px 12px; background:var(--bg-cell); color:var(--label-2); font-size:13px; }
+.client-mpact .mpact-results-pagination label { display:flex; align-items:center; gap:10px; margin-right:auto; }
+.client-mpact .mpact-results-pagination button { min-width:32px; min-height:32px; }
+@media(max-width:600px) { .client-mpact .mpact-results-toolbar { flex-wrap:wrap; } .client-mpact .mpact-results-search { width:100%; } .client-mpact .mpact-results-pagination { flex-wrap:wrap; gap:10px; } .client-mpact .mpact-results-pagination label { width:100%; } }
+/* Match toolbar dropdowns and keep page-size options above the footer. */
+.client-mpact .mpact-results-filter .nice-select { width:auto; min-width:90px; }
+.client-mpact .mpact-results-pagination .nice-select { width:64px; min-width:64px; }
+.client-mpact :is(.mpact-results-filter,.mpact-results-pagination) .nice-select { position:relative; flex-shrink:0; font-size:13px; }
+.client-portal.client-mpact:not(.client-login) :is(.mpact-results-filter,.mpact-results-pagination) .nice-select-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; box-sizing:border-box; width:100%; height:32px; min-height:32px; padding:5px 10px; border:1px solid var(--separator); border-radius:8px; background:var(--bg-cell); color:var(--label); font-size:13px; font-weight:400; box-shadow:none; }
+.client-mpact :is(.mpact-results-filter,.mpact-results-pagination) .nice-select-panel { position:absolute; top:calc(100% + 6px); left:0; right:auto; z-index:100; box-sizing:border-box; width:max-content; min-width:100%; max-width:calc(100vw - 48px); max-height:220px; padding:4px; border:1px solid var(--separator); border-radius:9px; background:var(--bg-cell); color:var(--label); box-shadow:0 6px 20px #00000014; }
+.client-mpact .mpact-results-pagination .nice-select-panel { top:auto; bottom:calc(100% + 6px); }
+.client-mpact :is(.mpact-results-filter,.mpact-results-pagination) .nice-select-opt { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:32px; padding:6px 9px; border-radius:5px; font-size:13px; color:var(--label); cursor:pointer; }
+.client-mpact :is(.mpact-results-filter,.mpact-results-pagination) .nice-select-opt:is(.active,.selected) { background:var(--bg-grouped); color:var(--label); }
+.client-mpact .mpact-results-pagination { padding:5px 12px; gap:8px; font-size:12px; line-height:20px; }
+.client-mpact .mpact-page-numbers { display:flex; align-items:center; gap:4px; }
+.client-portal.client-mpact .mpact-page-numbers button { display:grid; place-items:center; box-sizing:border-box; min-width:28px; height:28px; min-height:28px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--label-2); font-size:12px; font-weight:400; }
+.client-portal.client-mpact .mpact-page-numbers button[aria-current="page"] { background:color-mix(in srgb, var(--label) 5%, var(--bg-cell)); color:var(--label); }
+.client-portal.client-mpact .mpact-results-pagination > button { display:grid; place-items:center; }
+.client-mpact .mpact-results-table th { text-transform:none; }
+.client-portal.client-mpact:not(.client-login) .mpact-results-pagination > button { min-width:30px; min-height:30px; padding:4px 8px; border:0; background:transparent; }
+.client-mpact .mpact-results-filter .nice-select-value { display:flex; align-items:center; gap:6px; }
+.client-portal.client-mpact:not(.client-login) .mpact-results-filter .nice-select-btn { box-sizing:border-box; height:28px !important; min-height:28px !important; max-height:28px; margin:0; padding:3px 10px; line-height:20px; border-radius:6px !important; }
+.client-mpact .mpact-results-filter .nice-select-chev { display:none; }
+.client-mpact .mpact-results-table { table-layout:fixed; }
+.client-mpact .mpact-results-table th:nth-child(1) { width:30%; }
+.client-mpact .mpact-results-table th:nth-child(2) { width:28%; }
+.client-mpact .mpact-results-table th:nth-child(3) { width:12%; }
+.client-mpact .mpact-results-table th:nth-child(4) { width:18%; }
+.client-mpact .mpact-results-table th:last-child { width:12%; }
+.client-mpact .mpact-results-table th + th { border-left:0; }
+.client-mpact .mpact-results-table td { overflow:hidden; text-overflow:ellipsis; }
+.client-mpact .mpact-result-name { max-width:100%; }
+.client-mpact .mpact-result-name strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.client-mpact .mpact-result-location { max-width:100%; }
+.client-mpact .mpact-results-pagination > span[aria-label="Current page"] { display:grid; place-items:center; min-width:28px; height:28px; border-radius:7px; background:var(--bg-cell); color:var(--label); }
+@media(max-width:760px) { .client-mpact .mpact-results-table { min-width:680px; } .client-portal.client-mpact:not(.client-login) .mpact-learner-table { min-width:560px; } }

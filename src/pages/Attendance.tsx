@@ -1153,26 +1153,26 @@ export function AttendancePage({
               </div>
             )}
             <button className="btn ghost sm" aria-label="Refresh register" data-tooltip="Refresh register" disabled={refreshing || signing || deleting} onClick={() => void refresh()}>
-              <Icon name="refresh" size={15} /> {refreshing ? "Refreshing…" : "Refresh"}
+              <Icon name="refresh" size={15} />
             </button>
             {staff && (
               <button className="btn ghost sm" aria-label="Download register as PDF" data-tooltip="Download as PDF" onClick={() => void printLandscape()}>
-                <Icon name="document" size={15} /> Download as PDF
+                <Icon name="document" size={15} />
               </button>
             )}
             {staff && (
               <button className="btn ghost sm" aria-label="Download registers" data-tooltip="Download registers" disabled={loadingAll} onClick={() => void downloadAll()}>
-                <Icon name="cloudDownload" size={15} /> {loadingAll ? "Gathering registers…" : "Download registers…"}
+                <Icon name="cloudDownload" size={15} />
               </button>
             )}
             {staff && (
               <button className="btn ghost sm" aria-label="Fix signatures" data-tooltip="Fix signatures" disabled={fixingSig} onClick={() => void fixSignatures()}>
-                <Icon name="wrench" size={15} /> {fixingSig ? "Cleaning…" : "Fix signatures"}
+                <Icon name="wrench" size={15} />
               </button>
             )}
             {isAdminRole(profile.role) && (
               <button className="btn ghost sm danger" aria-label="Clear register" data-tooltip="Clear register" disabled={deleting} onClick={() => setConfirming({ kind: "register" })}>
-                <Icon name="trash" size={15} /> Clear register
+                <Icon name="trash" size={15} />
               </button>
             )}
             </div>

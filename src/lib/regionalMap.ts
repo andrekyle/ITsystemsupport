@@ -1,0 +1,35 @@
+import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from './mpactRegionalFolders';
+import type { ClientDocument } from './clientPortal';
+
+// Approximate town centres, not plant addresses or learner locations.
+// Geographic references: https://www.geonames.org/ and https://www.statssa.gov.za/?page_id=4286
+export const OPERATION_LOCATIONS: Record<string, { lat: number; lng: number; province: string }> = {
+  Atlantis: { lat: -33.57, lng: 18.49, province: 'Western Cape' },
+  Brakpan: { lat: -26.24, lng: 28.37, province: 'Gauteng' },
+  'East London': { lat: -33.02, lng: 27.91, province: 'Eastern Cape' },
+  Felixton: { lat: -28.83, lng: 31.89, province: 'KwaZulu-Natal' },
+  Mkhondo: { lat: -27.01, lng: 30.81, province: 'Mpumalanga' },
+  Pinetown: { lat: -29.84, lng: 30.85, province: 'KwaZulu-Natal' },
+  'Port Elizabeth': { lat: -33.96, lng: 25.60, province: 'Eastern Cape' },
+  Springs: { lat: -26.25, lng: 28.44, province: 'Gauteng' },
+  Wadeville: { lat: -26.27, lng: 28.18, province: 'Gauteng' },
+};
+export const EMPLOYED_GROUP = MPACT_REGIONAL_FOLDERS.find(folder => folder.name === 'Employed learners')!;
+
+export function regionalMapOperations(documents: ClientDocument[], search = '', folders: RegionalFolder[] = MPACT_REGIONAL_FOLDERS) {
+  const query = search.trim().toLowerCase();
+  return folders.filter(folder => folder.parent === EMPLOYED_GROUP.id).flatMap(folder => {
+    const location = OPERATION_LOCATIONS[folder.name];
+    if (!location) return [];
+    const descendants = folders.filter(candidate => candidate.path.startsWith(`${folder.path}/`));
+    if (query && !folder.name.toLowerCase().includes(query) && !location.province.toLowerCase().includes(query)
+      && !descendants.some(candidate => candidate.name.toLowerCase().includes(query))) return [];
+    const ids = new Set([folder.id, ...descendants.map(candidate => candidate.id)]);
+    const learners = descendants.filter(candidate => !/register/i.test(candidate.name) && !folders.some(child => child.parent === candidate.id));
+    return [{ ...folder, ...location, learners: learners.length,
+      documents: documents.filter(document => {
+        const match = /^mpact\/regional\/([^/]+)\//.exec(document.storage_path);
+        return !!match && ids.has(match[1]);
+      }).length }];
+  });
+}

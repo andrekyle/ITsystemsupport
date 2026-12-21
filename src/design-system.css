@@ -1,7 +1,82 @@
 /* ITSS product system. Loaded after page styles; print documents retain their layout. */
+@media screen {
+  .dashboard-loading-circle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: inherit; }
+  .dashboard-loading-ring { position: relative; display: grid; place-items: center; width: 56px; height: 56px; flex-shrink: 0; }
+  .dashboard-loading-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+  .loading-ring-track { stroke: currentColor; opacity: .18; }
+  .loading-ring-value { stroke: currentColor; stroke-linecap: round; transition: stroke-dashoffset 200ms ease; }
+  .dashboard-loading-ring > span { font-size: 12px; font-weight: 400; line-height: 1; letter-spacing: normal; }
+  .dashboard-loading-circle > small { font-size: 11px; font-weight: 400; line-height: 1.4; letter-spacing: normal; }
+  .dashboard-stats .num .dashboard-loading-ring { width: 34px; height: 34px; }
+  .dashboard-stats .num .dashboard-loading-circle > small { display: none; }
+  .dashboard-stats .num .dashboard-loading-ring > span { font-size: 9px; }
+  @media (prefers-reduced-motion: reduce) { .loading-ring-value { transition: none; } }
+}
 /* Solid blue controls always carry white text and currentColor icons. */
 @layer blue-foreground {
   @media screen {
+    .training-table tr:not(.done-row) .us-link,
+    .training-table tr:not(.done-row) .us-link:is(:hover, :focus, :visited) {
+      color: var(--ink-2) !important;
+      -webkit-text-fill-color: var(--ink-2) !important;
+    }
+    .training-table tr.done-row .us-link,
+    .training-table tr.done-row .us-link:is(:hover, :focus, :visited) { color: var(--green) !important; -webkit-text-fill-color: var(--green) !important; }
+    .client-portal.client-mpact .mpact-doc-toolbar > button {
+      box-sizing: border-box;
+      height: 28px !important;
+      min-height: 28px !important;
+      padding: 3px 9px !important;
+      gap: 5px;
+      border: 0 !important;
+      border-radius: 6px;
+      background: var(--ui-charcoal, #292929) !important;
+      color: #fff !important;
+      -webkit-text-fill-color: #fff !important;
+      font-size: 12px !important;
+      font-weight: 400 !important;
+      line-height: 20px !important;
+    }
+    .client-portal.client-mpact .mpact-doc-toolbar > button:hover:not(:disabled) { background: var(--ui-charcoal-hover, #424242) !important; }
+    .client-portal.client-mpact .mpact-doc-toolbar > button svg { width: 14px !important; height: 14px !important; color: #fff !important; }
+    .client-portal .client-account-support,
+    .client-portal .client-account-support:is(:hover, :focus, :active) {
+      color: var(--ink, #292929) !important;
+      -webkit-text-fill-color: var(--ink, #292929) !important;
+    }
+    .client-portal .client-account-support svg { color: inherit !important; stroke: currentColor !important; }
+    .client-portal .client-account-support svg circle { fill: currentColor !important; stroke: none !important; }
+    .client-portal :is(.client-download-icon, .mpact-checklist-icon[aria-label^="View"]),
+    .client-portal :is(.client-download-icon, .mpact-checklist-icon[aria-label^="View"]):hover:not(:disabled) {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      color: var(--label, var(--ink, #292929)) !important;
+      -webkit-text-fill-color: var(--label, var(--ink, #292929)) !important;
+    }
+    .client-portal :is(.client-download-icon, .mpact-checklist-icon[aria-label^="View"]) :is(svg, .app-icon) {
+      width: 14px !important;
+      height: 14px !important;
+      color: var(--label, var(--ink, #292929)) !important;
+      -webkit-text-fill-color: var(--label, var(--ink, #292929)) !important;
+    }
+    .client-portal.client-mpact :is(.mpact-result-open, .mpact-results-pagination > button),
+    .client-portal.client-mpact :is(.mpact-result-open, .mpact-results-pagination > button):hover:not(:disabled) {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      color: var(--label, #292929) !important;
+      -webkit-text-fill-color: var(--label, #292929) !important;
+    }
+    .client-portal.client-mpact :is(.mpact-result-open, .mpact-results-pagination > button) :is(span, svg, .app-icon) {
+      color: var(--label, #292929) !important;
+      -webkit-text-fill-color: var(--label, #292929) !important;
+    }
+    .client-portal.client-mpact .mpact-results-pagination > span[aria-label="Current page"] {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
     .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2),
     .dashboard-surface.learner-dashboard .dashboard-stats .stat-card:nth-child(2) *,
     .dashboard-surface.admin-overview .dashboard-workspace .admin-tile:nth-child(2),
@@ -57,6 +132,122 @@
   --ui-blue-hover: #0069d9;
   --ui-charcoal: #303030;
   --ui-charcoal-hover: #424242;
+  --ui-text-body: 14px;
+  --ui-text-control: 13px;
+  --ui-text-caption: 12px;
+  --ui-weight-body: 400;
+  --ui-weight-label: 500;
+  --ui-weight-heading: 600;
+  --ui-control-height: 36px;
+  --ui-control-compact: 32px;
+  --ui-icon-size: 18px;
+  --ui-icon-control: 16px;
+  --ui-icon-stroke: 1.1;
+}
+/* These shared control contracts outrank legacy page overrides. Colour safety
+   and field-focus layers above retain priority. Document content is separate. */
+@layer ui-consistency {
+  @media screen {
+    .client-portal.client-mpact .mpact-results-toolbar :is(input.mpact-folder-search, .mpact-type-select .nice-select-btn),
+    .client-portal.client-mpact .mpact-results-pagination .mpact-page-size .nice-select-btn {
+      box-sizing: border-box;
+      height: 28px !important;
+      min-height: 28px !important;
+      max-height: 28px !important;
+      border-radius: 6px !important;
+    }
+    .client-portal.client-mpact .mpact-results-pagination .mpact-page-size .nice-select-btn { padding: 3px 8px !important; font-size: 12px !important; }
+  }
+  @media screen {
+    :is(body, button, select, .app-tooltip, .nice-select, .unit-builder,
+      .page-title, .page-sub, .section-title, .modal-title, .client-page-heading,
+      .client-page-heading h1, .client-login-form h2, .client-intro h1, .slide-text-toolbar) {
+      font-family: var(--ui-font) !important;
+    }
+    body { font-size: var(--ui-text-body); font-weight: var(--ui-weight-body); line-height: 1.5; }
+    .client-portal { --client-font: var(--ui-font); }
+    :is(.page-title, .client-page-heading h1, .client-intro h1) {
+      font-size: var(--ui-page-heading-size, clamp(24px, 2.3vw, 30px)) !important;
+      font-weight: var(--ui-weight-heading) !important;
+      line-height: 1.2 !important;
+      letter-spacing: -.025em !important;
+    }
+    :is(.section-title, .modal-title, .profile-settings-heading h2) {
+      font-size: 18px !important; font-weight: var(--ui-weight-heading) !important;
+      line-height: 1.4 !important; letter-spacing: -.015em !important;
+    }
+    .page-sub { font-size: var(--ui-text-body) !important; font-weight: 400 !important; line-height: 1.5 !important; letter-spacing: normal !important; }
+    /* App fields share typography; document signatures and source editors keep
+       their authored typefaces. */
+    :is(.field, .profile-settings, .client-account-form, .client-login-form, .unit-builder-panel) :is(input, textarea):not(.paper-signature):not(.fb-signature) {
+      font-family: var(--ui-font) !important;
+      font-size: var(--ui-text-body) !important;
+      font-weight: var(--ui-weight-body) !important;
+      line-height: 1.5 !important;
+    }
+    :is(.btn, .profile-settings-save, .profile-save-action, .att-sign-button,
+      .client-primary, .lesson-video-complete, .management-setting-action) {
+      box-sizing: border-box !important;
+      min-height: var(--ui-control-height) !important;
+      height: auto !important;
+      padding: 7px 12px !important;
+      gap: 8px !important;
+      border-radius: var(--ui-control-radius) !important;
+      font-size: var(--ui-text-control) !important;
+      font-weight: var(--ui-weight-label) !important;
+      line-height: 20px !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      text-decoration: none !important;
+      transition: background-color 160ms, border-color 160ms, transform 160ms cubic-bezier(.23, 1, .32, 1) !important;
+    }
+    .btn.sm { min-height: var(--ui-control-compact) !important; padding: 5px 10px !important; }
+    .btn:not(.primary):not(.solid):not(.danger):not(.ghost) {
+      background: var(--surface) !important; border: 1px solid var(--border) !important; color: var(--ink) !important;
+    }
+    .btn:not(.primary):not(.solid):not(.danger):not(.ghost):hover:not(:disabled) { background: var(--ui-hover) !important; }
+    .btn.ghost:not(.proofread-action):not(.chat-compose .btn) {
+      background: transparent !important; border-color: transparent !important; color: var(--ink-2) !important;
+    }
+    .btn.ghost:not(.proofread-action):not(.chat-compose .btn):hover:not(:disabled) { background: var(--ui-hover) !important; color: var(--ink) !important; }
+    :is(.btn.primary, .btn.solid, .profile-settings-save, .profile-save-action,
+      .att-sign-button, .client-primary, .lesson-video-complete, .management-setting-action) {
+      background: var(--ui-charcoal) !important; border-color: var(--ui-charcoal) !important; color: #fff !important;
+    }
+    :is(.btn.primary, .btn.solid, .profile-settings-save, .profile-save-action,
+      .att-sign-button, .client-primary, .lesson-video-complete, .management-setting-action):hover:not(:disabled) {
+      background: var(--ui-charcoal-hover) !important; border-color: var(--ui-charcoal-hover) !important; color: #fff !important; filter: none !important;
+    }
+    :is(.btn.primary, .btn.solid) :is(span, svg) { color: inherit !important; }
+    :is(.btn, .icon-btn, .profile-settings-save, .profile-save-action, .att-sign-button,
+      .client-primary, .lesson-video-complete, .management-setting-action):disabled { opacity: .45 !important; cursor: not-allowed !important; transform: none !important; }
+    :is(button, a[href], [role="button"]):focus-visible {
+      outline: 2px solid var(--azure) !important; outline-offset: 3px !important;
+    }
+    :is(.tab, .nice-select-btn, .nice-select-opt, .pm-item, .side-item) {
+      font-size: var(--ui-text-control) !important; line-height: 20px !important; letter-spacing: normal !important;
+    }
+    :is(.tab, .nice-select-btn, .pm-item) { font-weight: var(--ui-weight-label) !important; }
+    .nice-select { font-size: var(--ui-text-control) !important; line-height: 20px !important; }
+    .nice-select-btn { min-height: var(--ui-control-height) !important; border-radius: var(--ui-control-radius) !important; }
+    .app-icon { flex-shrink: 0; vertical-align: middle; stroke-width: var(--ui-icon-stroke) !important; }
+    :is(.btn, .icon-btn, .tab, .nice-select-btn, .pm-item, .profile-settings-save, .profile-save-action, .att-sign-button, .management-setting-action, .client-primary, .lesson-video-complete) .app-icon,
+    :is(.btn, .icon-btn, .tab) svg[viewBox="0 0 24 24"][stroke="currentColor"] {
+      width: var(--ui-icon-control) !important; height: var(--ui-icon-control) !important;
+      flex-shrink: 0 !important; stroke-width: var(--ui-icon-stroke) !important;
+    }
+    :is(.side-item, .section-title, .dashboard-metric-icon) .app-icon {
+      width: var(--ui-icon-size) !important; height: var(--ui-icon-size) !important;
+    }
+    .icon-btn { width: var(--ui-control-height) !important; height: var(--ui-control-height) !important; border-radius: var(--ui-control-radius) !important; }
+    @media (pointer: coarse) {
+      :is(.btn, .btn.sm, .icon-btn, .nice-select-btn, .nice-select-opt, .profile-settings-save, .profile-save-action, .att-sign-button, .client-primary, .lesson-video-complete, .management-setting-action) { min-height: 44px !important; }
+      .icon-btn { min-width: 44px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :is(.btn, .profile-settings-save, .profile-save-action, .att-sign-button, .client-primary, .lesson-video-complete, .management-setting-action) { transition: none !important; }
+    }
+  }
 }
 html[data-theme] {
   --azure: var(--ui-blue);
@@ -75,6 +266,16 @@ html[data-theme="light"] {
   --ui-page: #fcfcfc;
   --ui-hover: #f5f5f7;
   --ui-active: #eeeeee;
+}
+html[data-theme="light"] .client-portal {
+  --surface: #f7f3f0;
+  --surface-2: #f5f0ed;
+  --surface-3: #fbf8f5;
+  --border: #eee8e4;
+  --border-2: #e4ddd8;
+  --ui-page: #fbf8f5;
+  --ui-hover: #f5f0ed;
+  --ui-active: #eee8e4;
 }
 html[data-theme="dark"] {
   --ui-page: var(--app-canvas);
@@ -114,25 +315,31 @@ html[data-theme="dark"] {
   html[data-theme] .header .profile-chip { border: 0; background: transparent; gap: 9px; }
   html[data-theme] .header .profile-chip .nm { font-size: 12px; font-weight: 500; }
   html[data-theme] .header .profile-chip .rl { font-size: 11px; color: var(--ink-3); }
-  html[data-theme] .sidebar { background: var(--app-canvas); border-color: var(--border); }
-  html[data-theme] .sidebar-scroll { padding: 8px; }
-  html[data-theme] .sidebar .side-section { margin: 0 0 14px; }
+  html[data-theme] .sidebar { --side-bg: #fff; --side-ink: #47576b; --side-muted: #687383; --side-hover: #f5f5f7; --side-active: #eeeeee; --side-active-ink: #292929; background: var(--side-bg); border-color: var(--border); }
+  html[data-theme="dark"] .sidebar { --side-bg: #181a1d; --side-ink: #d4dae2; --side-muted: #9aa5b3; --side-hover: #24282b; --side-active: #2c2f33; --side-active-ink: #f2f2f2; }
+  html[data-theme] .sidebar-scroll { padding: 16px 12px; }
+  html[data-theme] .sidebar .side-section { margin: 0 0 12px; }
   html[data-theme] .sidebar .side-label {
-    padding: 12px 12px 7px; font-size: 10px; font-weight: 600; letter-spacing: .09em; color: var(--ink-3);
+    padding: 10px 14px 8px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--side-muted);
   }
   html[data-theme] .sidebar .side-item {
-    min-height: 36px; padding: 8px 12px; gap: 10px; border-radius: 8px; color: var(--ink-2);
-    font-size: 12px; background: transparent; transition: background-color 160ms, color 160ms;
+    box-sizing: border-box; min-height: 32px; padding: 6px 14px; gap: 10px; margin: 2px 0; border-radius: 8px; color: var(--side-ink);
+    font-size: 14px; background: transparent; border: 0; box-shadow: none; transition: background-color 160ms, color 160ms;
   }
   html[data-theme] .sidebar .side-item .txt { font-weight: 400; }
-  html[data-theme] .sidebar .side-item:hover { background: var(--ui-hover); color: var(--ink); }
-  html[data-theme] .sidebar .side-item.active { background: var(--ui-active); color: var(--azure); }
+  html[data-theme] .sidebar .side-item:hover { background: var(--side-hover); color: var(--side-ink); }
+  html[data-theme] .sidebar .side-item.active { background: var(--side-active); color: var(--side-active-ink); }
+  html[data-theme] .sidebar .side-item[data-page="course"].active,
+  html[data-theme] .sidebar .side-item[data-page="course"].active:hover { background: var(--side-active); color: var(--side-active-ink); font-weight: 400; }
+  html[data-theme] .sidebar .side-item[data-page="course"].active .ico { color: var(--side-active-ink); }
   html[data-theme] .sidebar .side-item.active .txt { font-weight: 500; }
   html[data-theme] .sidebar .side-item.active::before { display: none; }
-  html[data-theme] .sidebar .side-item .ico svg { width: 17px; height: 17px; }
-  html[data-theme] .sidebar-footer { border-top: 1px solid var(--border); padding: 8px; }
+  html[data-theme] .sidebar .side-item .ico svg { width: 20px; height: 20px; }
+  html[data-theme] .sidebar-footer { border-top: 1px solid var(--border); padding: 10px 12px; }
   html[data-theme] .sidebar-footer .badge { background: transparent; border: 0; font-size: 10px; padding: 0; }
   html[data-theme] .sidebar.collapsed .side-item { justify-content: center; padding-inline: 8px; }
+  html[data-theme] .sidebar.collapsed .sidebar-scroll,
+  html[data-theme] .sidebar.collapsed .sidebar-footer { padding-inline: 4px; }
   html[data-theme] .sidebar.collapsed .side-section + .side-section { border-top: 1px solid var(--border); padding-top: 10px; }
   html[data-theme] .content { background: var(--ui-page); }
   html[data-theme] .content-inner { padding: 28px 32px 56px; }
@@ -171,11 +378,42 @@ html[data-theme="dark"] {
     background: var(--ui-hover) !important; color: var(--ink); font-weight: 500;
   }
   html[data-theme] .dashboard-surface .dashboard-workspace { gap: 16px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace { gap: 10px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-stats,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tiles { gap: 10px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-stats .stat-card,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tiles .admin-tile { box-sizing: border-box; min-height: 132px; padding: 12px; border-radius: 10px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-metric-icon,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-metric-icon { width: 20px; height: 20px; margin-bottom: 6px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-stats .lbl,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tiles .admin-tile-label { font-size: 13px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .learner-stat-copy small,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tile-copy small { font-size: 10px; line-height: 1.4; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-stats .num { font-size: 26px; padding-top: 8px; }
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .admin-tiles .admin-tile-value { font-size: 40px; padding-top: 8px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-plot,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-plot { padding: 10px; border-radius: 10px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-plot-head,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-plot-head { min-height: 28px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-plot-head h2,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-plot-head h2 { font-size: 14px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-plot-subtitle,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-plot-subtitle { font-size: 11px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-dot-chart,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-dot-chart { min-height: 180px; padding: 12px 8px; gap: 6px; }
+  html[data-theme] .dashboard-surface.learner-dashboard .dashboard-workspace .dashboard-dot-stack,
+  html[data-theme] .dashboard-surface.admin-overview .dashboard-workspace .dashboard-dot-stack { gap: 3px; }
   html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card,
   html[data-theme] .dashboard-surface.admin-overview .admin-tile {
     min-height: 174px; padding: 18px; border-radius: 16px; border-color: var(--border);
   }
-  html[data-theme] .dashboard-surface.admin-overview .dashboard-secondary-metrics .admin-tile { min-height: 150px; }
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles.dashboard-secondary-metrics { gap: 10px; margin-top: 10px; }
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles.dashboard-secondary-metrics .admin-tile { box-sizing: border-box; min-height: 132px; padding: 12px; border-radius: 10px; }
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles.dashboard-secondary-metrics .admin-tile-value { font-size: 40px; padding-top: 8px; }
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles.dashboard-secondary-metrics .admin-tile-label { font-size: 13px; }
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles.dashboard-secondary-metrics .admin-tile-copy small { font-size: 10px; line-height: 1.4; }
+  html[data-theme] .dashboard-surface.admin-overview .admin-tiles.dashboard-secondary-metrics .dashboard-metric-icon { width: 20px; height: 20px; margin-bottom: 6px; }
   html[data-theme] .dashboard-surface .dashboard-metric-icon {
     justify-content: start; width: 28px; height: 28px; margin-bottom: 12px; border: 0; background: transparent;
   }
@@ -231,12 +469,55 @@ html[data-theme="dark"] {
     border-color: #ffffff20;
     box-shadow: inset 0 1px 0 #ffffff26, 0 6px 20px #0285ff26;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     html[data-theme] .dashboard-surface.admin-overview .admin-tile:hover,
     html[data-theme] .dashboard-surface.learner-dashboard .dashboard-stats .stat-card.clickable:hover {
       box-shadow: var(--dash-hover-shadow);
       border-color: var(--border-2);
     }
+  }
+  /* Frequent controls respond immediately; elevation carries the hierarchy. */
+  html[data-theme] .nice-select-panel {
+    animation: none;
+    background: var(--surface);
+    backdrop-filter: none;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: 0 2px 4px #00000008, 0 12px 32px #00000018;
+  }
+  html[data-theme="dark"] .nice-select-panel {
+    background: #292b2e;
+    border-color: #3b3e42;
+    box-shadow: inset 0 1px 0 #ffffff08, 0 4px 8px #00000026, 0 16px 40px #00000040;
+  }
+  html[data-theme] .nice-select-opt {
+    min-height: 34px;
+    box-sizing: border-box;
+    border-radius: 7px;
+    transition: none;
+  }
+  html[data-theme] .nice-select-opt-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  html[data-theme] .nice-select-tick { flex-shrink: 0; }
+  html[data-theme] .nice-select-chev { transition: none; }
+  html[data-theme] .dashboard-surface :is(.num, .admin-tile-value, .dashboard-module-percent) {
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-theme] .dashboard-surface :is(.stat-card, .admin-tile) {
+    transition: transform 160ms cubic-bezier(.23, 1, .32, 1);
+  }
+  html[data-theme] .dashboard-surface :is(.stat-card, .admin-tile):hover { transform: none; }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-theme] .dashboard-surface .stat-card.clickable:hover,
+    html[data-theme] .dashboard-surface .admin-tile:hover { transform: translateY(-2px); }
+    html[data-theme] .btn:not(:disabled):active:not(:focus-visible) { transform: scale(.97); }
+  }
+  @media (pointer: coarse) {
+    html[data-theme] :is(.nice-select-btn, .nice-select-opt) { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-theme] .dashboard-surface :is(.stat-card, .admin-tile):hover,
+    html[data-theme] .btn:not(:disabled):active { transform: none; }
   }
   /* Shared course and resource cards use the same product vocabulary. */
   html[data-theme] :is(.deliv-board, .res-board) { border: 0; background: transparent; }
@@ -359,7 +640,7 @@ html[data-theme="dark"] {
   @media (min-width: 861px) { html[data-theme] { --sidebar-w: 240px; } }
   @media (max-width: 860px) {
     html[data-theme] .content-inner { padding: 20px 16px 40px; }
-    html[data-theme] .sidebar .side-item { min-height: 44px; }
+    html[data-theme] .sidebar .side-item { min-height: 32px; }
     html[data-theme] .header { gap: 6px; }
   }
   @media (max-width: 480px) {
@@ -378,5 +659,35 @@ html[data-theme="dark"] {
       animation-duration: .01ms !important; animation-iteration-count: 1 !important;
       transition-duration: .01ms !important; scroll-behavior: auto !important;
     }
+  }
+}
+/* Account details: compact, labelled fields with a distinct action footer. */
+@media screen {
+  .client-personal-settings { width: min(100%, 760px); color: var(--ink, #101828); }
+  .client-personal-heading { margin-bottom: 24px; }
+  .client-personal-heading h2 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; }
+  .client-personal-heading p { margin: 0; color: var(--ink-3, #64646c); font-size: 14px; line-height: 1.5; }
+  .client-personal-settings .client-account-settings { width: 100%; padding: 0; gap: 0; border: 1px solid var(--border, #e9e9ec); border-radius: 14px; background: var(--surface, #fff); overflow: hidden; }
+  .client-personal-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; padding: 28px; }
+  .client-personal-settings .client-account-settings label { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; color: var(--ink, #101828); font-size: 13px; font-weight: 500; }
+  .client-personal-settings label small { color: var(--ink-3, #64646c); font-size: 12px; font-weight: 400; }
+  .client-personal-settings label span small { margin-left: 4px; }
+  .client-personal-settings .client-account-settings input { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-2, #dedee3); border-radius: 8px; background: var(--surface, #fff); color: var(--ink, #101828); font-size: 14px; box-shadow: none; }
+  .client-personal-settings .client-account-settings input:hover { border-color: var(--ink-3, #64646c); }
+  .client-personal-settings .client-account-settings input:focus { border-color: #0071e3; outline: 2px solid #0071e3; outline-offset: 2px; box-shadow: none; }
+  .client-personal-phone { grid-column: 1 / -1; }
+  .client-personal-phone input { max-width: 340px; }
+  .client-personal-settings .client-account-save-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0; padding: 18px 28px; border-top: 1px solid var(--border, #e9e9ec); background: var(--surface-2, #fafafa); }
+  .client-personal-settings .client-account-save-row p { color: var(--ink-3, #64646c); line-height: 1.5; }
+  .client-personal-settings .client-account-save-row button { flex-shrink: 0; min-height: 44px; padding: 10px 18px; border: 1px solid transparent; border-radius: 8px; background: #0071e3; color: #fff; font-size: 13px; font-weight: 600; box-shadow: none; cursor: pointer; }
+  .client-personal-settings .client-account-save-row button:hover { background: #005bb9; }
+  .client-personal-settings .client-account-save-row button:focus-visible { outline: 2px solid #0071e3; outline-offset: 3px; }
+  .client-personal-settings .client-account-save-row button:disabled { opacity: .65; cursor: wait; }
+  @media (max-width: 540px) {
+    .client-personal-fields { grid-template-columns: 1fr; gap: 20px; padding: 20px; }
+    .client-personal-phone input { max-width: none; }
+    .client-personal-settings .client-account-save-row { flex-wrap: wrap; padding: 16px 20px; }
+    .client-personal-settings .client-account-save-row p:empty { display: none; }
+    .client-personal-settings .client-account-save-row button { width: 100%; }
   }
 }

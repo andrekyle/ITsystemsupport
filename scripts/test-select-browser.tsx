@@ -1,8 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import { Select } from '../src/components/Select';
+import '../src/design-system.css';
+import '../src/lib/appTooltips';
 const tick=()=>new Promise(r=>setTimeout(r,40));
 function assert(value:unknown,message:string):asserts value {if(!value)throw Error(message)}
 async function test(){
+ document.documentElement.dataset.theme='light';
  const options=Array.from({length:80},(_,i)=>({value:String(i),label:`Qualification ${i+1}`,hint:'Module and unit standards'}));
  createRoot(document.getElementById('fixture')!).render(<Select value="65" options={options} onChange={value=>document.body.dataset.selected=value} ariaLabel="Qualification"/>);
  await tick();
@@ -11,6 +14,8 @@ async function test(){
  const panel=document.querySelector<HTMLElement>('[role=listbox]')!;
  assert(panel.scrollHeight>panel.clientHeight,'Long list is scrollable');
  assert(panel.scrollTop>0,'Selected option is visible when opening');
+ assert(document.getElementById(button.getAttribute('aria-activedescendant')!)?.getAttribute('data-idx')==='65','Combobox announces the active option');
+ assert(getComputedStyle(panel).animationName==='none','Frequent dropdown interaction has no entrance animation');
  panel.scrollTop=250;await tick();
  // Moving the pointer as items pass beneath it must not reveal an offscreen item.
  panel.querySelector('[data-idx="65"]')!.dispatchEvent(new PointerEvent('pointermove',{bubbles:true}));await tick();
@@ -31,9 +36,31 @@ async function test(){
  assert(panel.scrollTop>250,'Keyboard End scrolls to the last item');
  button.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));await tick();
  assert(panel.scrollTop<10,'Keyboard Home scrolls back to the first item');
+ assert(document.getElementById(button.getAttribute('aria-activedescendant')!)?.getAttribute('data-idx')==='0','Keyboard navigation updates the announced option');
  button.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await tick();
  assert(document.body.dataset.selected==='0','Keyboard selection still works');
  assert(!document.querySelector('[role=listbox]'),'Selection closes the dropdown');
+ const first=document.createElement('button');
+ const second=document.createElement('button');
+ first.dataset.appTooltip='First action';second.dataset.appTooltip='Second action';
+ first.setAttribute('aria-describedby','existing-description');
+ document.body.append(first,second);
+ const tooltip=document.getElementById('app-tooltip')!;
+ first.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));await tick();
+ assert(tooltip.hidden,'Initial tooltip waits before appearing');
+ await new Promise(r=>setTimeout(r,380));
+ assert(!tooltip.hidden && tooltip.textContent==='First action','Initial tooltip appears after delay');
+ first.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,relatedTarget:second}));
+ second.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));await tick();
+ assert(!tooltip.hidden && tooltip.textContent==='Second action','Adjacent tooltip appears immediately');
+ assert(first.getAttribute('aria-describedby')==='existing-description','Tooltip preserves existing accessible descriptions');
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ assert(tooltip.hidden,'Escape dismisses tooltip');
+ await new Promise(r=>setTimeout(r,550));
+ first.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'touch'}));await tick();
+ assert(tooltip.hidden,'Touch does not show hover tooltips');
+ first.dispatchEvent(new FocusEvent('focusin',{bubbles:true}));await tick();
+ assert(!tooltip.hidden,'Keyboard focus shows tooltip immediately');
  document.body.dataset.result='passed';document.getElementById('result')!.textContent='PASS: upward scrolling, pointer hover, keyboard navigation, page scroll stability, and matching dropdown typography in light/dark themes.';
 }
 test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result')!.textContent=String(error)});

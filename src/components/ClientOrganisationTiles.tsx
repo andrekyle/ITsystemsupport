@@ -2,26 +2,26 @@ import { HONOR_BRAND, TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
 import { Icon } from '../icons';
 import './client-organisation-tiles.css';
 
-export function ClientOrganisationTiles({ value, disabled, onChange }: {
-  value: TenantId; disabled: boolean; onChange: (id: TenantId) => void;
+export type ClientTileStats = { learners: number | null; accounts: number | null; documents: number | null; loading?: boolean };
+
+export function ClientOrganisationTiles({ value, selectedPortal = value, disabled, onChange }: {
+  value: TenantId; selectedPortal?: string; disabled: boolean; onChange: (id: TenantId, portal: string) => void;
+  statistics?: Partial<Record<TenantId, ClientTileStats>>;
 }) {
   const organisations = [...new Set<TenantId>([TENANT_ID, 'mpact', 'discovery'])].map(id => ({ route: id as string, id, brand: TENANTS[id] }));
   organisations.push({ route: 'honor', id: 'mpact', brand: HONOR_BRAND });
   return <div className="client-organisation-tiles" aria-label="Client organisations">
     {organisations.map(({ route, id, brand }) => {
-      const selected = value === id;
+      const selected = value === id && selectedPortal === route;
       const manageable = id === TENANT_ID || TENANT_ID === 'investec';
       return <article key={route} data-brand={route} className={`client-organisation-tile${selected ? ' is-selected' : ''}`}>
-        <div className="client-organisation-brand"><img src={route === 'mpact' ? '/logos/mpact-recycling-transparent.svg' : brand.logo!} alt={`${brand.name} logo`} /></div>
-        {selected && <header className="client-organisation-header">
-          <span className="client-organisation-status"><span aria-hidden="true" />Selected</span>
-        </header>}
+        <div className="client-organisation-brand"><img src={route === 'mpact' ? '/logos/mpact-recycling-transparent.svg' : brand.logo!} alt={`${brand.name} logo`} />{selected && <span className="client-organisation-selected">● Selected</span>}</div>
         <div className="client-organisation-copy">
           <div className="client-organisation-actions">
-            {manageable && <button type="button" className="btn" disabled={disabled} aria-pressed={selected} onClick={() => onChange(id)}>
-              <Icon name={selected ? 'check' : 'folder'} size={17} /><span>Manage client</span>
+            {manageable && <button type="button" className="btn" disabled={disabled} aria-pressed={selected} aria-label={`Select ${brand.name} client`} onClick={() => onChange(id, route)}>
+              <Icon name={selected ? 'check' : 'folder'} size={16} />Manage client
             </button>}
-            <a className="btn" href={`/clients/${route}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${brand.name} portal in a new tab`}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6" /></svg><span>Open portal</span></a>
+            <a className="btn ghost" href={`/clients/${route}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${brand.name} portal in a new tab`}><Icon name="externalLink" />Open portal</a>
           </div>
         </div>
       </article>;

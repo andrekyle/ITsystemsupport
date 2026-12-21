@@ -1,3 +1,4 @@
+import { LoadingCircle } from '../components/LoadingCircle';
 import { CohortLearnerTable } from "../components/CohortLearnerTable";
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
 import "./users-directory.css";
@@ -179,35 +180,56 @@ function ProfileHead({
   profile: Profile;
   hasOwnCloudAccount?: boolean;
   passwordSet?: boolean;
-  onAvatarChange?: (avatar: string | undefined) => void;
+  onAvatarChange?: (avatar: string | undefined) => void | Promise<void>;
 }) {
   const avatarInput = useRef<HTMLInputElement>(null);
   const [avatarError, setAvatarError] = useState("");
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarMessage, setAvatarMessage] = useState("");
+  const avatarSaving = useRef(false);
+
+  async function saveAvatar(file?: File) {
+    if (!onAvatarChange || avatarSaving.current) return;
+    avatarSaving.current = true;
+    setAvatarBusy(true);
+    setAvatarError("");
+    setAvatarMessage("");
+    try {
+      if (file && !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+        throw new Error("Choose a JPG, PNG, WebP or GIF image.");
+      }
+      if (file && file.size > 10 * 1024 * 1024) {
+        throw new Error("Choose an image smaller than 10 MB.");
+      }
+      await onAvatarChange(file ? await fileToAvatar(file) : undefined);
+      setAvatarMessage(file ? "Profile picture saved." : "Profile picture removed.");
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : "Could not save this picture. Please try again.");
+    } finally {
+      avatarSaving.current = false;
+      setAvatarBusy(false);
+    }
+  }
 
   async function pickAvatar(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !onAvatarChange) return;
-    setAvatarError("");
-    try {
-      onAvatarChange(await fileToAvatar(file));
-    } catch (error) {
-      console.error("Could not save profile picture:", error);
-      setAvatarError("Could not save this picture. Choose a JPG, PNG or WebP image and try again.");
-    }
+    await saveAvatar(file);
   }
 
   return (
     <div className="card profile-head">
       {onAvatarChange ? (
-        <div className="profile-avatar-editor">
-          <button type="button" onClick={() => avatarInput.current?.click()} aria-label={profile.avatar ? "Change profile picture" : "Add profile picture"}>
+        <div className="profile-avatar-editor" aria-busy={avatarBusy}>
+          <button type="button" disabled={avatarBusy} onClick={() => avatarInput.current?.click()} aria-label={profile.avatar ? "Change profile picture" : "Add profile picture"}>
             <Avatar profile={profile} size={96} />
-            <span>{profile.avatar ? "Change" : "Add picture"}</span>
+            <span>{avatarBusy ? "Saving…" : profile.avatar ? "Change" : "Add picture"}</span>
           </button>
-          <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={pickAvatar} />
-          {profile.avatar && <button type="button" className="profile-avatar-remove" onClick={() => onAvatarChange(undefined)}>Remove</button>}
+          <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={avatarBusy} aria-label="Upload profile picture" onChange={pickAvatar} />
+          {profile.avatar && <button type="button" className="profile-avatar-remove btn ghost sm" disabled={avatarBusy} onClick={() => void saveAvatar()}>Remove</button>}
           {avatarError && <small role="alert">{avatarError}</small>}
+          {avatarMessage && <small role="status">{avatarMessage}</small>}
         </div>
       ) : <Avatar profile={profile} size={96} />}
       <div>
@@ -639,20 +661,26 @@ export function StudentsPage({
   const refresh = () => setRev((r) => r + 1);
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [directoryLoaded, setDirectoryLoaded] = useState(!cloudEnabled);
+  const [directoryLoadPercent, setDirectoryLoadPercent] = useState(0);
+  const [directoryViewer, setDirectoryViewer] = useState(cloudEnabled ? '' : profile.id);
   const [directoryError, setDirectoryError] = useState(false);
   const [presence, setPresence] = useState<PresenceEntry[]>([]);
   useEffect(() => {
     let alive = true;
     let timer: number | undefined;
+    let latestRequest = 0;
     const load = () => {
-      void fetchCloudLearnerData().then((d) => {
-        if (!alive) return;
+      const request = ++latestRequest;
+      void fetchCloudLearnerData(percent => {
+        if (alive && request === latestRequest) setDirectoryLoadPercent(percent);
+      }).then((d) => {
+        if (!alive || request !== latestRequest) return;
         if (d) setCloud(d);
         setDirectoryError(cloudEnabled && !d);
       }).catch(() => {
-        if (alive) setDirectoryError(true);
+        if (alive && request === latestRequest) setDirectoryError(true);
       }).finally(() => {
-        if (alive) setDirectoryLoaded(true);
+        if (alive && request === latestRequest) { setDirectoryLoaded(true); setDirectoryViewer(profile.id); }
       });
       void fetchPresence().then((live) => {
         if (alive && live) setPresence(live);
@@ -670,7 +698,7 @@ export function StudentsPage({
       if (timer !== undefined) window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [rev]);
+  }, [rev, profile.id]);
   const localRaw = loadProfiles();
   const cloudProfiles = cloud?.profiles ?? [];
   // Build a cloud-side lookup for cross-account status. A learner's own
@@ -831,6 +859,8 @@ export function StudentsPage({
     );
   };
   const student = route.studentId ? people.find((p) => p.id === route.studentId) : undefined;
+
+  if (!directoryLoaded || directoryViewer !== profile.id) return <div className="people-page" aria-busy="true"><div className="card" style={{ display: 'grid', placeItems: 'center', minHeight: 220 }}><LoadingCircle value={directoryLoadPercent} label="Loading current user directory…" /></div></div>;
 
   if (route.studentId && !student && !directoryLoaded) return <div className="card" role="status" aria-live="polite"><p>Loading student profile…</p></div>;
   if (route.studentId && !student && directoryError) return <div className="card"><h1>Unable to load student profile</h1><p>Please try loading the student profile again.</p><button className="btn" onClick={refresh}>Try again</button></div>;
@@ -3052,7 +3082,10 @@ function StudentDetail({
         {student.role} profile · System Support NQF Level 5 Learnership
       </p>
 
-      <ProfileHead profile={student} hasOwnCloudAccount={!!owner || remote} passwordSet={passwordSet} />
+      <ProfileHead key={student.id} profile={student} hasOwnCloudAccount={!!owner || remote} passwordSet={passwordSet}
+        onAvatarChange={viewer.role === "Super User" ? async avatar => {
+          if (!await patchStudent({ avatar })) throw new Error("The profile picture could not be saved. Please retry.");
+        } : undefined} />
 
       {staffViewer && student.role === "Learner" && (
         <div className="contact-row">

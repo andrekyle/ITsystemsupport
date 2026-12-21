@@ -23,7 +23,7 @@ export function CohortLearnerTable({ rows, cohort, evidenceTotal, showEvidence, 
   compactHeader?: boolean;
 }) {
   const [sort, setSort] = useState<{column: SortColumn; descending: boolean}>({column:"name", descending:false});
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(20);
   const [requestedPage, setPage] = useState(0);
   const sorted = [...rows].sort((a, b) => {
     let result = 0;

@@ -12,15 +12,16 @@ const base = {
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
 
-function Svg({ size = 20, children, ...rest }: P & { children: React.ReactNode }) {
+function Svg({ size = 20, children, className, ...rest }: P & { children: React.ReactNode }) {
   return (
-    <svg width={size} height={size} {...base} {...rest} aria-hidden="true">
+    <svg width={size} height={size} {...base} {...rest} className={`app-icon${className ? ` ${className}` : ""}`} aria-hidden="true" focusable="false">
       {children}
     </svg>
   );
 }
 
 export const PATHS: Record<string, React.ReactNode> = {
+  externalLink: <path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6" />,
   sparkles: (
     <>
       <path d="m12 3 1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2z" />

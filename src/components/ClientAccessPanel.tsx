@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
-import { TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
+import { HONOR_BRAND, TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
 import { latestIsoDate } from '../lib/learnerDates';
 import { attendanceSignedDates } from '../lib/gamification';
 import { CLIENT_CATEGORIES, portalError, type ClientAccount, type ClientDocument } from '../lib/clientPortal';
@@ -10,7 +10,7 @@ import { Select } from './Select';
 import { Icon } from '../icons';
 import { getCourses } from '../data/courses';
 import { ClientDocumentGroups } from './ClientDocumentGroups';
-import { ClientOrganisationTiles } from './ClientOrganisationTiles';
+import { ClientOrganisationTiles, type ClientTileStats } from './ClientOrganisationTiles';
 import '../pages/client-portal.css';
 
 export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cloud: CloudLearnerData | null }) {
@@ -51,6 +51,28 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
   const [setup, setSetup] = useState<{ invitationsReady: boolean; serviceKeyReady: boolean; portalUrlReady: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [clientTenant, setClientTenant] = useState<TenantId>(TENANT_ID);
+  const [selectedPortal, setSelectedPortal] = useState<string>(TENANT_ID);
+  const [tileStats, setTileStats] = useState<Partial<Record<TenantId, ClientTileStats>>>({});
+  const statsRevision = useRef(0);
+  useEffect(() => () => { statsRevision.current++; }, []);
+  async function refreshTileStats() {
+    if (!supabase) return;
+    const revision = ++statsRevision.current;
+    const tenants = [...new Set<TenantId>([TENANT_ID, 'mpact', 'discovery'])].filter(id => id === TENANT_ID || TENANT_ID === 'investec');
+    setTileStats(Object.fromEntries(tenants.map(id => [id, { learners: null, accounts: null, documents: null, loading: true }])));
+    const results = await Promise.all(tenants.map(async id => {
+      const counts = await Promise.allSettled([
+        supabase!.from('client_portal_learners').select('*', { count: 'exact', head: true }).eq('tenant_id', id),
+        supabase!.from('client_portal_accounts').select('*', { count: 'exact', head: true }).eq('tenant_id', id),
+        supabase!.from('client_portal_documents').select('*', { count: 'exact', head: true }).eq('tenant_id', id).eq('published', true),
+      ]);
+      const [learners, accounts, documents] = counts.map(result => result.status === 'fulfilled' && !result.value.error ? result.value.count : null);
+      return [id, { learners, accounts, documents }] as const;
+    }));
+    if (revision === statsRevision.current) setTileStats(Object.fromEntries(results));
+  }
+  const selectedBrand = selectedPortal === 'honor' ? HONOR_BRAND : TENANTS[clientTenant];
+  function selectClient(id: TenantId, portal: string) { setClientTenant(id); setSelectedPortal(portal); }
   useEffect(() => { setAccounts([]); setDocuments([]); setReady(false); setQualificationId(''); setQualificationError(''); if (supabase) void run(refresh); }, [clientTenant]);
   async function refresh() {
     if (!supabase) return;
@@ -58,6 +80,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       supabase.from('client_portal_accounts').select('*').eq('tenant_id', clientTenant).order('display_name'),
       supabase.from('client_portal_documents').select('*').eq('tenant_id', clientTenant).order('created_at', { ascending: false }),
       supabase.from('client_portal_qualifications').select('course_id').eq('tenant_id', clientTenant).maybeSingle(),
+      refreshTileStats(),
     ]);
     if (users.error || files.error) throw new Error(portalError(users.error || files.error));
     setQualificationId(assignment.data?.course_id ?? '');
@@ -115,6 +138,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
       });
       const { error } = await supabase!.from('client_portal_learners').upsert(cohort, { onConflict: 'tenant_id,learner_ref' });
       if (error) throw new Error(portalError(error));
+      await refreshTileStats();
       setMessage(`${qualifiedLearners.length} learners published with linked progress profiles and their first qualifying signed register where available.`);
     });
   }
@@ -137,16 +161,20 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
   ] as const;
   const filteredPortalActions = portalActions.filter(action => `${action.title} ${action.description}`.toLowerCase().includes(managementSearch.trim().toLowerCase()));
   return <section className="client-admin-panel" aria-label="Client portal management">
-    <p>Choose a client to manage their portal. Clients can view published cohorts and view all uploaded portal documents.</p>
-    {!supabase ? <><ClientOrganisationTiles value={clientTenant} disabled={busy} onChange={setClientTenant} /><p>Enable cloud access to invite clients and publish evidence.</p></> : <>
+    <header className="client-selector-heading"><p>Choose a client to manage their portal. Clients can view published cohorts and view all uploaded portal documents.</p></header>
+      {!supabase ? <><ClientOrganisationTiles value={clientTenant} selectedPortal={selectedPortal} disabled={busy} onChange={selectClient} /><p>Enable cloud access to invite clients and publish evidence.</p></> : <>
     <div className="client-management-layout">
       <div className="client-management-overview">
-        <ClientOrganisationTiles value={clientTenant} disabled={busy} onChange={setClientTenant} />
+          <ClientOrganisationTiles value={clientTenant} selectedPortal={selectedPortal} disabled={busy} onChange={selectClient} statistics={tileStats} />
     </div>
     </div>
-    <footer className="client-management-footer"><div className="client-admin-status"><strong>{ready ? 'Portal database connected' : 'Checking portal setup...'}</strong><span>{accounts.length} client accounts / {documents.filter(document => document.published).length} published documents</span><button type="button" className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh</button></div><button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('management')}>Portal management</button></footer>
+    <footer className="client-management-footer client-selector-footer">
+      <div className="client-selector-context"><strong>{selectedBrand.name}</strong><span className={`client-selector-connection${ready ? ' is-connected' : ''}`} role="status"><Icon name={ready ? 'checkCircle' : 'clock'} size={15} />{ready ? 'Portal connected' : 'Checking connection…'}</span></div>
+      <div className="client-selector-counts"><span><Icon name="people" size={16} /><strong>{accounts.length}</strong> client accounts</span><span><Icon name="document" size={16} /><strong>{documents.filter(document => document.published).length}</strong> published documents</span></div>
+      <div className="client-selector-footer-actions"><button type="button" className="btn ghost" disabled={busy} aria-label="Refresh client portal" onClick={() => void run(refresh)}><Icon name="refresh" />Refresh</button><button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('management')}><Icon name="settings" />Manage portal</button></div>
+    </footer>
     {activeDialog && <dialog ref={dialog} className="client-management-dialog" aria-labelledby="client-dialog-title" onCancel={event => { event.preventDefault(); closeDialog(); }} onClose={() => setActiveDialog(null)}>
-      <header className="client-dialog-header"><div><small>{TENANTS[clientTenant].name}</small><h2 id="client-dialog-title">{activeDialog === 'management' ? 'Portal management' : activeDialog === 'accounts' ? 'Client accounts' : activeDialog === 'cohort' ? 'Qualification and cohort' : 'Evidence and compliance documents'}</h2></div><button type="button" className="btn client-dialog-close" disabled={busy} onClick={closeDialog} aria-label="Close dialog"><Icon name="close" size={20} /></button></header>
+      <header className="client-dialog-header"><div><small>{selectedBrand.name}</small><h2 id="client-dialog-title">{activeDialog === 'management' ? 'Portal management' : activeDialog === 'accounts' ? 'Client accounts' : activeDialog === 'cohort' ? 'Qualification and cohort' : 'Evidence and compliance documents'}</h2></div><button type="button" className="btn client-dialog-close" disabled={busy} onClick={closeDialog} aria-label="Close dialog"><Icon name="close" size={20} /></button></header>
       <div className="client-dialog-body">
       {activeDialog === 'management' ? <>
         <label className="client-management-search">

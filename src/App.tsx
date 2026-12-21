@@ -1,3 +1,5 @@
+import { Icon } from "./icons";
+import { LoadingCircle } from "./components/LoadingCircle";
 import { canSeeCourse, isAssignedStaff, staffRolesForProfile, useAssignments } from "./lib/assignments";
 import { activeCourseId, getCourses, setActiveCourse } from "./data/courses";
 import { isAdminRole, isAssessmentRole } from "./types";
@@ -116,7 +118,7 @@ function loadRoute(): Route {
 }
 
 function restrictRouteForRole(role: Profile["role"], route: Route): Route {
-  if (isAssessmentRole(role) && !["poe", "trackerReport", "profile"].includes(route.page)) {
+  if (isAssessmentRole(role) && !["poe", "trackerReport", "profile", "progress"].includes(route.page)) {
     return { page: "poe" };
   }
   return route;
@@ -162,7 +164,7 @@ function Shell({
   const courseAllowed = courseIndependentPages.has(route.page) || canSeeCourse(profile, activeCourseId(), assignments, knownProfiles);
   const allowedCourses = getCourses().filter(course => canSeeCourse(profile, course.id, assignments, knownProfiles));
   useEffect(() => {
-    if (!courseAllowed && allowedCourses.length) setActiveCourse(allowedCourses[0].id);
+    if (!courseAllowed && allowedCourses.length) setActiveCourse(allowedCourses[0].id, route.page === "progress" ? "progress" : "course");
   }, [courseAllowed, allowedCourses.map(course => course.id).join(",")]);
 
   // in-app navigation pushes a browser history entry so back/forward work;
@@ -322,7 +324,7 @@ function Shell({
           aria-label="Open the AI Assistant"
           onClick={() => navigate({ page: "reports" })}
         >
-          <img src="/images/client-ai-mascot.png" alt="" width={32} height={32} style={{ objectFit: "contain" }} />
+          <Icon name="robot" size={24} />
         </button>
       )}
     </div>
@@ -348,6 +350,7 @@ function StaffApp() {
     cloudEnabled ? isRecoveryRedirect() ? "recovery" : "loading" : "ready"
   );
   const syncedUser = useRef<string | null>(null);
+  const [cloudLoadPercent, setCloudLoadPercent] = useState(0);
   const syncedEmail = useRef<string | null>(null);
   const recovering = useRef(isRecoveryRedirect());
   const syncReady = useRef(false);
@@ -416,6 +419,7 @@ function StaffApp() {
         setAccountEmail(session.user.email);
         syncedEmail.current = session.user.email?.trim().toLowerCase() ?? null;
         if (syncedUser.current !== session.user.id) {
+          setCloudLoadPercent(5);
           syncReady.current = false;
           setAccountAdmin(false);
           if (!recovering.current) setCloudState("loading");
@@ -449,12 +453,15 @@ function StaffApp() {
               if (finished || syncedUser.current !== authUserId) return;
               finished = true;
               syncReady.current = true;
+              setCloudLoadPercent(100);
               if (!recovering.current) setCloudState("ready");
             };
             // Course access depends on the synced profiles, assignments and
             // catalogue. Keep the loading screen until initialization settles
             // instead of presenting an empty cache as "No courses assigned".
-            void Promise.allSettled([startSync(authUserId), adminCheck]).then(() => {
+            void Promise.allSettled([startSync(authUserId, percent => {
+              if (syncedUser.current === authUserId) setCloudLoadPercent(10 + Math.round(percent * .85));
+            }), adminCheck]).then(() => {
               if (syncedUser.current !== authUserId) return;
               if (
                 selectedCourseKey &&
@@ -494,7 +501,7 @@ function StaffApp() {
     return (
       <div className="gate">
         <div className="gate-card" style={{ textAlign: "center" }}>
-          Loading your data…
+          <LoadingCircle value={cloudLoadPercent} label="Loading your data…" />
         </div>
       </div>
     );

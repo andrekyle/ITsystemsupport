@@ -154,12 +154,12 @@ export function activeCourse(): CourseData {
 }
 
 /** Course data is read once at module init across the app, so switching reloads. */
-export function setActiveCourse(id: string) {
+export function setActiveCourse(id: string, landingPage: "course" | "progress" = "course") {
   if (id === activeCourseId()) return;
   try {
     // Unit/module IDs belong to the previous qualification. Reset both route
     // sources because App prefers the URL over the saved route after reload.
-    const route = { page: "course" };
+    const route = { page: landingPage };
     const url = new URL(window.location.href);
     url.searchParams.set("itssRoute", JSON.stringify(route));
     window.history.replaceState(route, "", `${url.pathname}${url.search}${url.hash}`);

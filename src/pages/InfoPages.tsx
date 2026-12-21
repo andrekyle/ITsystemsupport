@@ -544,6 +544,7 @@ export function CalendarPage({
             </thead>
             <tbody>
               {m.units.map((u, j) => {
+                if (u.us === 'HWSW' || u.us === 'HWSW2') return null;
                 if (editing) {
                   return (
                     <tr key={j}>

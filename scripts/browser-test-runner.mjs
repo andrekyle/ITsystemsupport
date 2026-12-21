@@ -59,7 +59,7 @@ export async function runBrowserTest(dir, viewport, options = {}) {
     try {
       if (viewport) {
         await command(page, "Emulation.setDeviceMetricsOverride", {
-          ...viewport, deviceScaleFactor: 1, mobile: viewport.width < 600,
+          ...viewport, deviceScaleFactor: viewport.deviceScaleFactor ?? 1, mobile: viewport.width < 600,
         });
       }
       if (options.media) await command(page, "Emulation.setEmulatedMedia", { media: options.media });

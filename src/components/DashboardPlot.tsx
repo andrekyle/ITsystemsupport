@@ -1,6 +1,7 @@
 import { Icon } from "../icons";
+import { LoadingCircle } from './LoadingCircle';
 
-export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", action, onAction, unavailable }: {
+export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", action, onAction, unavailable, loadingProgress }: {
   title: string;
   subtitle: string;
   rows: { label: string; value: number; detail?: string }[];
@@ -9,6 +10,7 @@ export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", act
   action: string;
   onAction: () => void;
   unavailable?: string;
+  loadingProgress?: number;
 }) {
   return <section className="dashboard-plot" aria-label={title}>
     <header className="dashboard-plot-head">
@@ -16,7 +18,7 @@ export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", act
       <span><span className="dashboard-live-dot" />Current</span>
     </header>
     <p className="dashboard-plot-subtitle">{subtitle}</p>
-    {unavailable ? <p className="dashboard-plot-empty" role="status">{unavailable}</p> : <div className="dashboard-dot-chart">
+    {loadingProgress !== undefined ? <div className="dashboard-plot-empty"><LoadingCircle value={loadingProgress} label="Loading learner module progress" /></div> : unavailable ? <p className="dashboard-plot-empty" role="status">{unavailable}</p> : <div className="dashboard-dot-chart">
       {rows.map((row, index) => {
         const filled = Math.round(Math.max(0, Math.min(1, row.value / Math.max(1, maximum))) * 20);
         return <div className="dashboard-dot-column" key={row.label} title={row.detail ?? row.label}

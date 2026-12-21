@@ -120,9 +120,11 @@ export function Select({
         type="button"
         disabled={disabled}
         className={`nice-select-btn${open ? " open" : ""}`}
+        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && options[active] ? `${listId}-option-${active}` : undefined}
         aria-label={ariaLabel}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
@@ -153,10 +155,11 @@ export function Select({
       )}
       {invalid && <span id={`${listId}-error`} role="alert">Please select an option.</span>}
       {open && !disabled && (
-        <div className="nice-select-panel" role="listbox" id={listId} ref={panelRef}>
+        <div className="nice-select-panel" role="listbox" aria-label={ariaLabel} id={listId} ref={panelRef}>
           {options.map((o, i) => (
             <div
               key={o.value}
+              id={`${listId}-option-${i}`}
               data-idx={i}
               role="option"
               aria-selected={o.value === value}
