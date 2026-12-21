@@ -36,11 +36,6 @@
   .client-portal.client-tab-documents .client-evidence-panel .client-filters button { flex: 1 0 auto; min-height: 44px; padding-inline: 8px; }
   .client-portal.client-tab-documents .client-evidence-panel .client-download-icon { flex-basis: 44px; width: 44px; height: 44px; }
 }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme='light']) .client-portal.client-tab-documents { --documents-surface: #1c1c1e; --documents-fill: #28282a; --documents-ink: #f5f5f7; --documents-secondary: #b6b6bf; --documents-line: #414145; }
-}
-html[data-theme='dark'] .client-portal.client-tab-documents { --documents-surface: #1c1c1e; --documents-fill: #28282a; --documents-ink: #f5f5f7; --documents-secondary: #b6b6bf; --documents-line: #414145; }
-
 /* Keep the library and viewer in a consistent split, with matching toolbars. */
 .client-portal:has(.client-document-viewer) { --client-viewer-width: min(960px, 60vw); --client-viewer-toolbar-height: 56px; }
 .client-portal .client-document-viewer,

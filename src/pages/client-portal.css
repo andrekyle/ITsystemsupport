@@ -1,3 +1,30 @@
+/* Client portals always use light appearance, independent of provider preferences. */
+.client-portal {
+  color-scheme: light;
+  --app-canvas: #fff;
+  --azure: #479ef5;
+  --azure-dark: #002147;
+  --azure-darker: #002147;
+  --admin-action-text: #202124;
+  --azure-light: #eaf3fc;
+  --azure-lighter: #f4f8fc;
+  --ink: #202124;
+  --ink-2: #3c4043;
+  --ink-3: #6b6b6b;
+  --border: #eee8e4;
+  --border-2: #e4ddd8;
+  --table-border: rgba(50, 40, 35, .05);
+  --table-line: rgba(50, 40, 35, .08);
+  --surface: #f7f3f0;
+  --surface-2: #f5f0ed;
+  --surface-3: #fbf8f5;
+  --green: #107c10;
+  --green-bg: #e6f2e6;
+  --amber: #986f0b;
+  --red: #d13438;
+  --red-bg: #fdf3f4;
+  --typed-ink: #202124;
+}
 .client-portal { --client-accent: #278c6d; --client-hero: #183d32; --client-font: "Segoe UI", Arial, sans-serif; min-height: 100dvh; background: var(--app-canvas, #f6f7f8); color: var(--ink); font: 14px/1.5 var(--client-font); }
 .client-portal { caret-color: transparent; }
 .client-portal input, .client-portal textarea, .client-portal [contenteditable="true"] { caret-color: auto; }

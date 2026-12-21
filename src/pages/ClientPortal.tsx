@@ -1,5 +1,5 @@
 import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -25,6 +25,15 @@ type ChecklistAnswer = 'yes' | 'no';
 type ChecklistMarks = Record<string, Record<string, Record<ChecklistAnswer, boolean>>>;
 
 export function ClientPortal() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const previousTheme = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', 'light');
+    return () => {
+      if (previousTheme === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', previousTheme);
+    };
+  }, []);
   const [session, setSession] = useState<Session | null>(null);
   const [account, setAccount] = useState<ClientAccount | null>(null);
   const [providerPreview, setProviderPreview] = useState(false);

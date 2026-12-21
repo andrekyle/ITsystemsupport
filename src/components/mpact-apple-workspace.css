@@ -196,22 +196,6 @@
   .client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar button { min-height: 44px; }
   .client-portal.client-mpact:not(.client-login) .mpact-drawer-header { flex-wrap: wrap; }
 }
-/* System appearance, without a separate appearance switch. */
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme='light']) .client-portal.client-mpact:not(.client-login) {
-    --label: #f5f5f7; --label-2: #b6b6bf; --bg-cell: #1c1c1e; --bg-grouped: #242426;
-    --bg-sidebar: #28282a; --separator: #454549; --fill-2: #3a3a3e; --selection: #193b61;
-    --accent-text: #69afff; --accent-fill: #0974df; --placeholder: #b6b6bf;
-    --danger: #ffb4aa; --success: #82d995; color-scheme: dark;
-  }
-}
-html[data-theme='dark'] .client-portal.client-mpact:not(.client-login) {
-  --label: #f5f5f7; --label-2: #b6b6bf; --bg-cell: #1c1c1e; --bg-grouped: #242426;
-  --bg-sidebar: #28282a; --separator: #454549; --fill-2: #3a3a3e; --selection: #193b61;
-  --accent-text: #69afff; --accent-fill: #0974df; --placeholder: #b6b6bf;
-  --danger: #ffb4aa; --success: #82d995; color-scheme: dark;
-}
-html[data-theme='dark'] .client-portal.client-mpact:not(.client-login) .client-brand img { background: #fff; border-radius: 6px; padding: 5px; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) {
   .client-portal.client-mpact:not(.client-login) button { transition: none; animation: none; }
 }
