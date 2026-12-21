@@ -130,7 +130,6 @@
   .client-portal:has(.mpact-regional-panel.learner-open) .client-sidebar-brand { display: none; }
 }
 @media (max-width: 760px) { .client-sidebar-brand { display: none; } }
-.client-discovery-demo .client-sidebar-brand img { filter: brightness(0) invert(1); }
 .client-side-tabs button { display: flex; align-items: center; width: 100%; min-height: 40px; margin: 2px 0; padding: 9px 12px; border: 0; background: transparent; border-radius: 5px; color: #475467; font-family: var(--client-font); font-size: 13px; font-weight: 500; text-align: left; }
 .client-side-tabs button:hover { background: #f9fafb; color: #101828; }
 .client-side-tabs button.active { background: rgba(0,0,0,.06); box-shadow: none; color: #101828; font-weight: 600; }
@@ -714,11 +713,6 @@ body:has(.client-document-viewer) .client-portal .client-content { padding-left:
 }
 .client-portal.client-discovery-demo .client-side-tabs button:focus-visible {
   outline-color: rgba(255,255,255,.9);
-}
-.client-portal.client-discovery-demo .client-page-heading h1 { font-size: 0; }
-.client-portal.client-discovery-demo .client-page-heading h1::after {
-  content: "Discovery evidence hub";
-  font-size: 30px;
 }
 .client-portal .client-user-menu { flex: 0 0 auto; gap: 16px; }
 .client-user-menu > span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

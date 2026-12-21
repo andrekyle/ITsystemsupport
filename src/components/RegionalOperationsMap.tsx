@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as L from 'leaflet';
+import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
+import { setWorkerUrl } from 'maplibre-gl';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Icon } from '../icons';
 import type { ClientDocument } from '../lib/clientPortal';
 import { regionalMapOperations } from '../lib/regionalMap';
-import { PaletteTileLayer } from '../lib/mapTilePalette';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './regional-operations-map.css';
+
+setWorkerUrl(mapWorkerUrl);
 
 type Mode = 'operations' | 'regions' | 'density';
 type Operation = ReturnType<typeof regionalMapOperations>[number];
@@ -38,18 +43,54 @@ export default function RegionalOperationsMap({ documents, documentsReady, searc
     instance.setView([-29.5, 25.5], 5);
     L.control.zoom({ position: 'bottomright' }).addTo(instance);
     instance.attributionControl.setPrefix(false);
-    // Browser HTTP caching and referrers are preserved; no tile prefetch/offline download.
-    const tiles = new PaletteTileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      // Render native 256px tiles at 128 CSS pixels on high-density displays.
-      // This loads the next detail level rather than enlarging low-res pixels.
-      detectRetina: true,
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
-      className: 'regional-map-tiles',
-    }).addTo(instance);
-    tiles.on('tileerror', () => setTileError(true));
+    let disposed = false;
+    let fallback: L.TileLayer | undefined;
+    let vector: L.MaplibreGL | undefined;
+    let vectorReady = false;
+    const useFallback = () => {
+      if (disposed || fallback) return;
+      vector?.remove();
+      fallback = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        detectRetina: false, maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+      }).addTo(instance);
+      fallback.on('tileerror', () => setTileError(true));
+    };
+    try {
+      vector = maplibreGL({
+        style: 'https://tiles.openfreemap.org/styles/liberty',
+        attributionControl: false,
+      }).addTo(instance);
+      vector.getMaplibreMap().once('load', () => {
+        vectorReady = true;
+        const basemap = vector!.getMaplibreMap();
+        for (const layer of basemap.getStyle().layers) {
+          if (layer.type === 'fill' && layer['source-layer'] === 'water') {
+            basemap.setPaintProperty(layer.id, 'fill-color', '#8bd6e5');
+          } else if (layer.type === 'fill' && layer['source-layer'] === 'landcover') {
+            basemap.setPaintProperty(layer.id, 'fill-color', ['match', ['get', 'class'], 'wood', '#b4eacf', 'grass', '#d1f2dd', '#e5ebd6']);
+          } else if (layer.type === 'symbol' && layer.layout?.['text-field']) {
+            basemap.setPaintProperty(layer.id, 'text-halo-color', '#ffffff');
+            basemap.setPaintProperty(layer.id, 'text-halo-width', 1.3);
+            basemap.setPaintProperty(layer.id, 'text-halo-blur', .3);
+          }
+        }
+      });
+      instance.attributionControl.addAttribution('<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>');
+      // Vector labels stay sharp at every display density. Retain a standard
+      // raster fallback for browsers without WebGL or an unavailable service.
+      vector.getMaplibreMap().once('error', event => {
+        if (vectorReady) return;
+        console.warn('Vector basemap unavailable; using standard map:', event.error);
+        window.setTimeout(useFallback, 0);
+      });
+    } catch (error) {
+      console.warn('Vector basemap could not start; using standard map:', error);
+      useFallback();
+    }
     const observer = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
     observer.observe(container.current);
-    return () => { observer.disconnect(); instance.remove(); map.current = null; };
+    return () => { disposed = true; observer.disconnect(); instance.remove(); map.current = null; };
   }, []);
 
   useEffect(() => { fit(); }, [search]);

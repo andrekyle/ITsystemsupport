@@ -17,10 +17,16 @@
 .regional-map-stage { position: relative; isolation: isolate; }
 .regional-map-canvas { height: clamp(420px, 60vh, 640px); width: 100%; background: #dceaf4; border: 1px solid var(--map-line); border-radius: 18px; box-sizing: border-box; font-family: var(--ui-font, 'Segoe UI', sans-serif); z-index: 0; }
 .regional-map-tiles { filter: none; }
+.regional-map-canvas.leaflet-container { background: #89d5e5; }
 .regional-map-canvas .leaflet-control-attribution { font-size: 10px; background: #fffffff2; color: #253449; }
 .regional-map-canvas .leaflet-control-attribution a { color: #4c4656; }
-.regional-map-canvas .leaflet-bar { border: 1px solid var(--map-line); border-radius: 10px; overflow: hidden; box-shadow: 0 3px 14px #554d6012; }
-.regional-map-canvas .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; color: var(--map-ink); background: #fff; }
+.regional-map-canvas .leaflet-control-zoom { margin: 0 14px 24px 0; }
+.regional-map-canvas .leaflet-bar { padding: 0; border: 1px solid #dedbd6; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 1px 5px #00000012; }
+.regional-map-canvas .leaflet-bar a { display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box; border: 0; border-radius: 0; color: #292929; background: #fff; font: 700 24px/1 Arial, sans-serif; text-decoration: none; }
+.regional-map-canvas .leaflet-bar a:first-child { border-bottom: 1px solid #dedede; }
+.regional-map-canvas .leaflet-bar a:hover { background: #f2eeea; color: #292929; }
+.regional-map-canvas .leaflet-bar a:focus-visible { outline: 2px solid #a58d73; outline-offset: -2px; }
+.regional-map-canvas .leaflet-bar a.leaflet-disabled { color: #b9b5af; background: transparent; cursor: default; }
 .regional-pin { background: none; border: 0; }
 .regional-pin > div { display: flex; align-items: center; flex-direction: column; width: 44px; }
 .regional-pin-count { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: var(--map-accent); color: #fff; box-shadow: 0 3px 10px #554d6030; font-size: 13px; font-weight: 600; }

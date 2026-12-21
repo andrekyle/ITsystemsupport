@@ -51,7 +51,7 @@ await build({
     setTimeout(()=>{document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: Apple regional workspace';},500);
   ` },
   bundle: true, jsx: 'automatic', outfile: join(dir, 'test.js'), loader: { '.png': 'dataurl' }, define: { 'import.meta.env': '{}' },
-  plugins: [{ name: 'mock', setup(b) { b.onLoad({ filter: /MpactRegionalDocuments\.tsx$/ }, args => ({ loader: 'tsx', contents: readFileSync(args.path, 'utf8').replace("import { supabase } from '../lib/supabase';", mock) })); } }],
+  plugins: [{ name: 'mock', setup(b) { b.onResolve({ filter: /maplibre-gl-worker\.mjs\?worker&url$/ }, () => ({ path: resolve('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'), namespace: 'worker-file' })); b.onLoad({ filter: /.*/, namespace: 'worker-file' }, args => ({ contents: readFileSync(args.path), loader: 'file' })); b.onLoad({ filter: /MpactRegionalDocuments\.tsx$/ }, args => ({ loader: 'tsx', contents: readFileSync(args.path, 'utf8').replace("import { supabase } from '../lib/supabase';", mock) })); } }],
 });
 writeFileSync(join(dir, 'app.css'), ['src/styles.css', 'src/pages/client-portal.css', 'src/pages/client-mpact.css','src/components/mpact-apple-workspace.css', 'src/design-system.css'].map(p => readFileSync(p, 'utf8')).join('\n'));
 writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body style="margin:0"><div id="app"></div><pre id="result" style="display:none"></pre><script src="test.js"></script></body></html>');

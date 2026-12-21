@@ -21,10 +21,12 @@
   "dependencies": {
     "@fluentui/react-components": "^9.74.9",
     "@fluentui/react-icons": "^2.0.343",
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@supabase/supabase-js": "^2.110.6",
     "html2canvas": "^1.4.1",
     "jszip": "^3.10.1",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "^6.23.0",
     "nodemailer": "^10.6.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.1.200",

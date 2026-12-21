@@ -20,12 +20,12 @@ export class PaletteTileLayer extends L.TileLayer {
         for (let i = 0; i < data.length; i += 4) {
           const r = data[i], g = data[i + 1], b = data[i + 2];
           let target: number[] | undefined;
-          if (b > r + 18 && g > r + 12 && r > 100) target = [163, 204, 239];
-          else if (g > r + 8 && g > b + 5 && g > 145) target = [198, 224, 183];
-          else if (r > 225 && g > 220 && b > 205 && r >= g && g >= b && r - b < 42) target = [245, 244, 239];
-          else if (r > 225 && g > 160 && g < 225 && b < g - 18) target = [248, 207, 122];
+          let strength = .75;
+          if (b > r + 18 && g > r + 12 && r > 100) { target = [117, 211, 230]; strength = .95; }
+          else if (g > r + 8 && g > b + 5 && g > 145) { target = [145, 231, 181]; strength = .6; }
+          else if (r > 225 && g > 220 && b > 205 && r >= g && g >= b && r - b < 42) target = [245, 242, 233];
           if (target) {
-            for (let channel = 0; channel < 3; channel++) data[i + channel] = Math.round(data[i + channel] * .25 + target[channel] * .75);
+            for (let channel = 0; channel < 3; channel++) data[i + channel] = Math.round(data[i + channel] * (1 - strength) + target[channel] * strength);
           }
         }
         context.putImageData(pixels, 0, 0);

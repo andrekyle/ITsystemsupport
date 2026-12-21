@@ -36,7 +36,7 @@ export async function runBrowserTest(dir, viewport, options = {}) {
   const browser = [process.env.CHROME_PATH, "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"].find(path => path && existsSync(path));
   if (!browser) throw new Error("Set CHROME_PATH to a Chromium browser executable.");
-  const browserProcess = spawn(browser, ["--headless", "--disable-gpu", "--no-first-run",
+  const browserProcess = spawn(browser, ["--headless", ...(options.webgl ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : ["--disable-gpu"]), "--no-first-run",
     "--no-default-browser-check", "--allow-file-access-from-files",
     `--user-data-dir=${join(dir, "profile")}`, "--remote-debugging-port=0", "about:blank"],
   { windowsHide: true });

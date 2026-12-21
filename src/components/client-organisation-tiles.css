@@ -43,7 +43,7 @@
 .client-admin-panel .client-selector-heading h2 { margin: 0; color: var(--ink); font-size: 20px; font-weight: var(--ui-weight-heading, 600); line-height: 1.4; letter-spacing: -.015em; }
 .client-admin-panel .client-selector-heading p { margin: 6px 0 0; color: var(--ink-3); font-size: var(--ui-text-body, 14px); line-height: 1.5; }
 .client-selector-label { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink-3); font-size: var(--ui-text-caption, 12px); }
-.client-admin-panel .client-selector-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 0; padding: 14px 0 0; border-top: 1px solid var(--border); }
+.client-admin-panel .client-selector-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 0; padding: 16px 22px; border-top: 1px solid var(--border); }
 .client-selector-context { display: grid; gap: 4px; }
 .client-selector-context > strong { font-size: var(--ui-text-body, 14px); font-weight: var(--ui-weight-heading, 600); }
 .client-selector-connection { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: var(--ui-text-caption, 12px); }
