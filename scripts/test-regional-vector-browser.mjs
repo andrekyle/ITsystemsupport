@@ -19,7 +19,7 @@ await build({
   bundle: true, jsx: 'automatic', outfile: join(dir, 'test.js'),
   loader: { '.png': 'dataurl' }, define: { 'import.meta.env': '{}' },
   plugins: [{ name: 'map-worker', setup(b) {
-    b.onResolve({ filter: /maplibre-gl-worker\.mjs\?worker&url$/ }, () => ({ path: resolve('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'), namespace: 'worker-file' }));
+    b.onResolve({ filter: /maplibre-gl-worker\.mjs\?url$/ }, () => ({ path: resolve('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'), namespace: 'worker-file' }));
     b.onLoad({ filter: /.*/, namespace: 'worker-file' }, args => ({ contents: readFileSync(args.path), loader: 'file' }));
   } }],
 });

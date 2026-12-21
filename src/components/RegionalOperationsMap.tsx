@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as L from 'leaflet';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { setWorkerUrl } from 'maplibre-gl';
-import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Icon } from '../icons';
 import type { ClientDocument } from '../lib/clientPortal';
 import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegionalFolders';
@@ -11,6 +11,8 @@ import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './regional-operations-map.css';
 
+// MapLibre ships a ready-to-run module worker. Preserve it verbatim: running
+// it through Vite's worker bundler breaks production vector-source messages.
 setWorkerUrl(mapWorkerUrl);
 
 type Mode = 'operations' | 'regions' | 'density';
