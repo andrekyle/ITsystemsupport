@@ -127,6 +127,8 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
       ids.some(id => staffAssignment.learnerIds.includes(id));
   };
   const profiles = [...localProfiles, ...remoteProfiles].filter(p => {
+    // POEs belong to learners; administrator visibility must not add staff.
+    if (p.role !== "Learner") return false;
     const ids = [...new Set([p.id, p.cloudUserId, ...profileAliasesFor(p)].filter((id): id is string => !!id))];
     const workflow = ids.map(id => deliveryRecords[id]).filter(Boolean)
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
@@ -170,7 +172,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
       ? "Moderator"
       : viewingRoles.has("Assessor")
         ? "Assessor"
-        : staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles) ?? "Facilitator"
+        : staffRoleForCohort(profile, viewing.cohortId, assignments, knownProfiles) ?? profile.role
     : profile.role;
   // Assigned assessors and moderators must be able to inspect the source evidence.
   const canDownload = safeViewId === profile.id || isSuper || assignedToViewing;
@@ -914,8 +916,10 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
     gradePossible !== (preview?.doc.grade ? String(preview.doc.grade.possible) : "")
   );
 
-  if (isAssignedStaff(profile) && !isSuper && profiles.length === 0) {
-    const emptyMessage = courseRoles.has("Moderator") && !courseRoles.has("Assessor")
+  if (canBrowse && profiles.length === 0) {
+    const emptyMessage = isSuper
+      ? "No learner profiles are available for this course."
+      : courseRoles.has("Moderator") && !courseRoles.has("Assessor")
       ? "No learners have been sent for moderation."
       : assessmentOnly
         ? "No learners have been sent for assessment or returned for correction."

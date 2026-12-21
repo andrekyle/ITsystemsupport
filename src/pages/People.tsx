@@ -1175,7 +1175,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
       // immediately even before they sign in for the first time
       updateProfile(created.id, {
         ...(cloudUserId ? { cloudUserId } : {}),
-        ...(DELIVERY_ROLES.some(item => item === role) ? { role: staffRoles[0], staffRoles } : {}),
+        ...(DELIVERY_ROLES.some(item => item === role) ? { role: staffRoles[0], staffRoles } : isAdminRole(role) ? { staffRoles } : {}),
       });
       logAudit(viewer, "account.create", `Added ${role} account via People → Add User`, {
         id: created.id,
@@ -1228,7 +1228,11 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
           <label htmlFor="au-rl">Account type</label>
           <Select
             value={DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
-            onChange={(v) => setRole(v as Role)}
+            onChange={v => {
+              setRole(v as Role);
+              if (isAdminRole(v as Role)) setStaffRoles([]);
+              else if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
+            }}
             ariaLabel="Account type"
             options={[
               { value: "Learner", label: "Learner" },
@@ -1279,7 +1283,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
         </button>
         </div>
       </div>
-      {DELIVERY_ROLES.some(item => item === role) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} />}
+      {(DELIVERY_ROLES.some(item => item === role) || isAdminRole(role)) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} allowEmpty={isAdminRole(role)} />}
       <p className="muted" style={{ margin: "8px 0 0" }}>
         {cloudEnabled
           ? "A sign-in account is created with this email and initial password. Give the password to the account holder; email confirmation may be required."
@@ -1353,7 +1357,7 @@ function AdminPanel({
           if (busy || !name.trim() || (deliveryStaff && !staffRoles.length)) return;
           void detailsAction.run(async () => {
             setMsg("");
-            if (await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff ? staffRoles : undefined })) setMsg("Account changes saved.");
+            if (await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff || isAdminRole(role) ? staffRoles : undefined })) setMsg("Account changes saved.");
           });
         }}>
           {row("person", "Full name", "The name displayed on this user's profile.",
@@ -1367,17 +1371,19 @@ function AdminPanel({
               { value: "Learner", label: "Learner" },
               { value: "Facilitator", label: "Delivery staff" },
               { value: "Admin", label: "Admin" },
+              ...(student.role === "Super User" ? [{ value: "Super User", label: "Super User" }] : []),
             ]} />)}
-          {deliveryStaff && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
+          {(deliveryStaff || isAdminRole(role)) && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
             {row("shield", staffRole, {
               Facilitator: "Enable facilitation duties for assigned qualifications and cohorts.",
               Assessor: "Enable assessment duties for assigned qualifications and cohorts.",
               Moderator: "Enable moderation duties for assigned qualifications and cohorts.",
             }[staffRole], <input className="account-role-switch" type="checkbox" role="switch"
               aria-label={staffRole} checked={staffRoles.includes(staffRole)}
-              disabled={busy || (staffRoles.length === 1 && staffRoles.includes(staffRole))}
+              disabled={busy || (!isAdminRole(role) && staffRoles.length === 1 && staffRoles.includes(staffRole))}
               onChange={e => setStaffRoles(e.target.checked ? [...staffRoles, staffRole] : staffRoles.filter(item => item !== staffRole))} />)}
           </div>)}
+          {isAdminRole(role) && <p className="mini-note">Admin access stays enabled. Turn off all delivery roles for administration only; assign enabled duties by qualification and cohort in Staff assignments.</p>}
         </form>
         {cloudEnabled && <form onSubmit={e => {
           e.preventDefault();

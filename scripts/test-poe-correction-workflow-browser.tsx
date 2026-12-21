@@ -40,7 +40,7 @@ async function assess(name: string) {
 let original = doc("original.txt");
 async function test() {
   localStorage.clear();
-  localStorage.setItem("itss.profiles", JSON.stringify([facilitator, assessor, moderator, learner]));
+  localStorage.setItem("itss.profiles", JSON.stringify([facilitator, assessor, moderator, makePerson("Super User"), learner]));
   saveCourse({ ...activeCourse(), learnerIds: [learner.id] });
   localStorage.setItem("itss.staff-assignments.shared", JSON.stringify(Object.fromEntries([facilitator, assessor, moderator].map(person => [person.id, { courseIds: [activeCourse().id], learnerIds: [learner.id], courseAssignments: { [activeCourse().id]: { learnerIds: [learner.id], cohortRoles: { A: [person.role] } } } }]))));
 
@@ -130,7 +130,10 @@ async function test() {
   assert(workflow.records[learner.id].status === "moderated", "Rejected reopen leaves final status intact");
   assert(![...document.querySelectorAll("button")].some(b => b.textContent === "Reopen moderation"), "Moderator has no reopen action");
   await render(makePerson("Super User"), true);
+  assert(document.querySelector('button[aria-label="Choose whose POE to view"]')?.textContent?.includes("Learner"), "Super user defaults to a learner POE");
   document.querySelector<HTMLButtonElement>('button[aria-label="Choose whose POE to view"]')!.click(); await tick();
+  const poeOptions = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  assert(poeOptions.length === 1 && poeOptions[0].textContent?.startsWith("Learner"), "POE selector excludes facilitators, assessors, moderators and super users");
   [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(option => option.textContent?.trim() === "Learner Learner" || option.textContent?.startsWith("Learner"))!.click(); await tick();
   await click("Reopen moderation");
   assert(workflow.records[learner.id].status === "awaiting-moderation", "Super user reopens final moderation");
@@ -139,6 +142,10 @@ async function test() {
   await render(moderator, true);
   assert(document.querySelector(".poe-moderation-bar"), "Assigned moderator can resume moderation");
   assert(!button("Refer for corrective action").disabled, "Reopened decisions are editable");
+  localStorage.setItem("itss.profiles", JSON.stringify([facilitator, assessor, moderator, makePerson("Super User")]));
+  await render(makePerson("Super User"), true);
+  assert(document.getElementById("fixture")?.textContent?.includes("No learner profiles"), "Staff-only directories show an empty state");
+  assert(!document.querySelector('.poe-viewer'), "Empty directories do not fall back to a staff POE");
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: facilitator → assessor → facilitator corrections → assessor → moderator → assessor corrections → moderator completion; stamps invalidated, all versions preserved, history switcher read-only.";
 }

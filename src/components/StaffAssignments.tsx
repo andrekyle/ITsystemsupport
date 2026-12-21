@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type SetStateAction } from "react";
-import { availableStaffRoles, type Profile } from "../types";
+import { availableStaffRoles, isAdminRole, type Profile } from "../types";
 import { Avatar } from "./Avatar";
 import { Select } from "./Select";
 import { Icon } from "../icons";
@@ -23,7 +23,7 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
   const assignments = useAssignments();
   const [selected, setSelected] = useState("");
   const staffByAccount = new Map<string, Profile>();
-  for (const profile of people.filter(isAssignedStaff)) {
+  for (const profile of people.filter(person => isAssignedStaff(person) || isAdminRole(person.role))) {
     if (viewer.role === "Super User" &&
       (profile.id === viewer.id || (!!viewer.cloudUserId && profile.cloudUserId === viewer.cloudUserId))) continue;
     const accountId = profile.cloudUserId ?? profile.id;
@@ -55,16 +55,16 @@ export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; peo
       />
       </div>} />}
       {viewer.role === "Super User" && !hasOtherStaff && <p className="mini-note" style={{ marginTop: 8 }}>
-        No other facilitator accounts are registered yet. Add them above with the Facilitator, Assessor, or Moderator role to include them here.
+        No other staff accounts are registered yet. Add a delivery staff or Admin account to include them here.
       </p>}
-    </> : <p>No facilitators, assessors, or moderators are available yet.</p>}
+    </> : <p>No staff or administrator accounts are available yet.</p>}
   </section>;
 }
 
 function StaffOption({ profile }: { profile: Profile }) {
   return <span className="assignment-staff-option">
     <Avatar profile={profile} size={22} />
-    <span>{profile.name} <small>({isAssignedStaff(profile) ? availableStaffRoles(profile).join(", ") : profile.role})</small></span>
+    <span>{profile.name} <small>({isAdminRole(profile.role) ? `${profile.role}${availableStaffRoles(profile).length ? `; ${availableStaffRoles(profile).join(", ")}` : '; administration only'}` : availableStaffRoles(profile).join(", ")})</small></span>
   </span>;
 }
 
@@ -149,6 +149,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId: initialCours
     <h3 className="assignment-details-title">{courses.find(course => course.id === courseId)?.label}</h3>
     {!courseAssigned && <p className="mini-note">Select this qualification above to assign cohort duties and learners.</p>}
     <fieldset className="assignment-section" disabled={busy || !courseAssigned}><legend>Roles by cohort <span>select all that apply</span></legend>
+      {!availableRoles.length && <p className="mini-note">No delivery roles enabled. Enable roles under this person's Manage account settings to assign delivery duties.</p>}
       {cohorts.length > 0 ? <div className="assignment-cohort-roles">{cohorts.map(cohort => {
         const selected = (cohortRoles[cohort] ?? []).filter(role => availableRoles.includes(role));
         return <div className="assignment-cohort-role" key={cohort}>
