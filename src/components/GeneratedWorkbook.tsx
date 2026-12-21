@@ -191,10 +191,6 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
       <DocumentToolbar className="lw-workbook-actions-controls">
         <DocumentActions name={workbook.title} onSave={onSave} />
         {isAdminRole(profile.role) && <button type="button" className="btn ghost sm" aria-pressed={editMode} onClick={() => setEditMode(value => !value)}>{editMode ? "Done editing" : "Edit page"}</button>}
-        {memoItems.length > 0 && <button type="button" className="btn lw-mark-workbook" disabled={marking} onClick={() => void mark()}>
-          <Icon name="robot" size={17} />
-          {marking ? "Marking answers…" : "Mark assessment instrument"}
-        </button>}
       </DocumentToolbar>
       {error && <span className="auth-error" role="alert">{error}</span>}
     </div>

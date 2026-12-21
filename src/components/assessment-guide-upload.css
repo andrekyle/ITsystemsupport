@@ -10,7 +10,7 @@ section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min
 .assessment-upload-action-host .learner-guide-replace-icon:hover:not(:disabled) { background: var(--surface-2); }
 .assessment-upload-action-host .document-actions { position: static; display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; }
 .assessment-upload-action-host .lw-workbook-actions-controls { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
-.assessment-upload-action-host .lw-mark-workbook { margin: 0; }
+.assessment-upload-action-host .lw-mark-workbook { display: none; }
 .lw-workbook-actions:not(:has(.lw-workbook-actions-controls)):not(:has([role="alert"])) { display: none; }
 section.unit-workbook-publish.card.assessment-empty-state:not([hidden]),
 section.unit-guide-publish.card.assessment-empty-state:not([hidden]) {
