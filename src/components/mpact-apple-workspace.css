@@ -68,6 +68,9 @@
 .client-portal.client-mpact:not(.client-login) .mpact-regional-heading p { margin: 4px 0 0; color: var(--label-2); font-size: .75rem; }
 .client-portal.client-mpact:not(.client-login) button { font-family: var(--client-font); }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button,
+.client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar > button,
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload button.mpact-choose-files,
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload button.mpact-upload-submit,
 .client-portal.client-mpact:not(.client-login) .mpact-folder-create > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   box-sizing: border-box; width: auto; min-width: 0; min-height: 26px; margin: 0; padding: 4px 8px;
@@ -167,10 +170,31 @@
 .client-portal.client-mpact:not(.client-login) .mpact-checklist-icon:hover:not(:disabled) { background: var(--fill-2); color: var(--accent-text); }
 .client-portal.client-mpact:not(.client-login) .mpact-item-uploaded { color: var(--success); }
 .client-portal.client-mpact:not(.client-login) .mpact-item-clear { padding: 8px; background: var(--bg-grouped); color: var(--danger); font-size: .75rem; border-radius: 6px; }
-.client-portal.client-mpact:not(.client-login) .mpact-regional-upload fieldset { background: var(--bg-grouped); border-color: var(--separator); border-radius: 8px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-management { gap: 6px; margin: 8px 0; }
+.client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar { min-height: 26px; gap: 8px; margin: 8px 0; }
+.client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar > span { font-size: 11px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload fieldset {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 8px; margin: 0 0 10px; padding: 10px; background: var(--bg-grouped); border-color: var(--separator); border-radius: 6px;
+}
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-upload-fields {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(100px, 130px) minmax(0, 1fr); align-items: end; gap: 10px;
+}
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-upload-field { gap: 4px; font-size: 11px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .nice-select-btn { box-sizing: border-box; min-height: 28px; height: 28px; padding: 4px 8px; font: 400 12px/18px var(--client-font); }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-file-control { min-height: 28px; gap: 6px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-file-count,
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload small { font-size: 10px; line-height: 15px; margin: 0; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-selected-files { grid-column: 1 / -1; gap: 4px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-selected-files li { padding: 3px 6px; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload button.mpact-upload-submit { justify-self: end; background: #343434; border-color: #343434; color: #fff; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload button:disabled { opacity: .5; cursor: not-allowed; }
+.client-portal.client-mpact:not(.client-login) .mpact-regional-upload button > svg { width: 12px; height: 12px; }
+@media (max-width: 380px) {
+  .client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-upload-fields { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
 .client-portal.client-mpact:not(.client-login) .mpact-regional-upload h4 { color: var(--label); }
 .client-portal.client-mpact:not(.client-login) .mpact-regional-upload input { color: var(--label); background: var(--bg-cell); border-color: var(--separator); }
-.client-portal.client-mpact:not(.client-login) .mpact-regional-upload .mpact-upload-submit { background: var(--accent-fill); color: #fff; }
 .client-portal.client-mpact:not(.client-login) .mpact-document-preview { background: var(--bg-grouped); }
 .client-portal.client-mpact:not(.client-login) .mpact-document-preview header { min-width: 0; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; background: var(--bg-cell); color: var(--label); border-bottom: 1px solid var(--separator); }
 .client-portal.client-mpact:not(.client-login) .mpact-document-preview header strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 400; line-height: 20px; }
