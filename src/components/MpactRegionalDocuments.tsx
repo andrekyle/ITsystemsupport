@@ -10,7 +10,7 @@ import { isTemporaryUploadError, retryUpload } from '../lib/uploadRetry';
 import './mpact-regional-documents.css';
 const RegionalOperationsMap = lazy(() => import('./RegionalOperationsMap'));
 
-export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner[] }) {
+export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { cohort?: ClientLearner[]; initialMap?: boolean }) {
   const pickerOpen = useRef(false);
   const ignoreEscapeUntil = useRef(0);
   function finishFilePicker() { pickerOpen.current = false; ignoreEscapeUntil.current = Date.now() + 300; }
@@ -18,7 +18,7 @@ export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner
   const uploadItem = useRef('');
   const [expandedItem, setExpandedItem] = useState('');
   const [clearItem, setClearItem] = useState('');
-  const [folderId, setFolderId] = useState('');
+  const [folderId, setFolderId] = useState(initialMap ? EMPLOYED_GROUP.id : '');
   const [selectedFolder, setSelectedFolder] = useState('');
   const drawer = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<{ url: string; name: string; kind: 'pdf' | 'image' | 'other'; document: ClientDocument } | null>(null);
@@ -28,7 +28,7 @@ export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
   const [search, setSearch] = useState('');
   const [resultPage, setResultPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(50);
   const [resultType, setResultType] = useState('all');
   useEffect(() => { setResultPage(0); }, [search, folderId, pageSize, resultType]);
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
@@ -216,10 +216,10 @@ export function MpactRegionalDocuments({ cohort = [] }: { cohort?: ClientLearner
     <div className="mpact-results-toolbar"><label className="mpact-results-search"><Icon name="search" size={18} />{searchField}</label><div className="mpact-results-filter"><Select buttonLabel={<><Icon name="filter" size={15} /><span>{resultType === "all" ? "Type" : resultType === "groups" ? "Groups" : "Learners"}</span></>} className="mpact-type-select" ariaLabel="Filter result type" value={resultType} onChange={setResultType} options={[{value: "all", label: "All types"}, {value: "groups", label: "Groups & operations"}, {value: "learners", label: "Learners"}]} /></div><span className="mpact-results-count">{visibleFolders.length} results</span></div>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <p role="status">Loading documents...</p>}
     {folderId === EMPLOYED_GROUP.id && operationView === 'folders' && <button type="button" className="btn mpact-map-toggle" disabled={busy} onClick={() => setOperationView('map')}><Icon name="globe" />Map view</button>}
-    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<p role="status">Loading regional map…</p>}><RegionalOperationsMap documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th>Learner</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map(item => {
+    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<p role="status">Loading regional map…</p>}><RegionalOperationsMap documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
-      return <tr key={item.id} className={selectedFolder === item.id ? 'selected' : ''}><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+      return <tr key={item.id} className={selectedFolder === item.id ? 'selected' : ''}><td>{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
     })}</tbody></table></div> : <div className="mpact-results-table-wrap"><table className="mpact-results-table"><thead><tr><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Contents</th><th scope="col"><span className="mpact-sr-only">Open</span></th></tr></thead><tbody>{pageFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
       const count = documents.filter(doc => doc.storage_path.startsWith(`mpact/regional/${item.id}/`)).length;

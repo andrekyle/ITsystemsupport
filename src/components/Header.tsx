@@ -463,6 +463,7 @@ export function Header({
                 <span className="pm-qualification-label">Qualification</span>
                 <Select
                   ariaLabel="Selected qualification"
+                  fitViewport
                   value={activeCourseId()}
                   options={getCourses().filter(course => canSeeCourse(profile, course.id, assignments)).map((course) => ({ value: course.id, label: course.label }))}
                   disabled={profile.role === "Learner"}

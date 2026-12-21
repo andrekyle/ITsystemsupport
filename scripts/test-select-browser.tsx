@@ -61,6 +61,20 @@ async function test(){
  assert(tooltip.hidden,'Touch does not show hover tooltips');
  first.dispatchEvent(new FocusEvent('focusin',{bubbles:true}));await tick();
  assert(!tooltip.hidden,'Keyboard focus shows tooltip immediately');
+ const constrained=document.createElement('div');
+ constrained.style.cssText='position:fixed;right:16px;bottom:32px;width:260px;z-index:1000';
+ document.body.append(constrained);
+ createRoot(constrained).render(<Select value="0" options={options} onChange={value=>document.body.dataset.viewportSelected=value} ariaLabel="Viewport qualification" fitViewport/>);
+ await tick();constrained.querySelector<HTMLButtonElement>('button')!.click();await tick();
+ const fitted=constrained.querySelector<HTMLElement>('[role=listbox]')!;
+ const fittedBounds=fitted.getBoundingClientRect();
+ assert(fittedBounds.top>=0 && fittedBounds.bottom<=innerHeight,'Qualification popup fits the viewport');
+ assert(fittedBounds.bottom<=constrained.getBoundingClientRect().top,'Qualification popup opens upward near screen bottom');
+ fitted.scrollTop=fitted.scrollHeight;await tick();
+ const last=fitted.querySelector<HTMLElement>('[data-idx="79"]')!;
+ assert(last.getBoundingClientRect().bottom<=fitted.getBoundingClientRect().bottom,'Last qualification is reachable');
+ last.click();await tick();
+ assert(document.body.dataset.viewportSelected==='79','Last qualification can be selected');
  document.body.dataset.result='passed';document.getElementById('result')!.textContent='PASS: upward scrolling, pointer hover, keyboard navigation, page scroll stability, and matching dropdown typography in light/dark themes.';
 }
 test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result')!.textContent=String(error)});

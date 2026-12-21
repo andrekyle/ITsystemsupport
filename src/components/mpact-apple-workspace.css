@@ -102,7 +102,8 @@
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table-wrap { border-inline: 1px solid var(--separator); background: var(--bg-cell); }
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table { table-layout: fixed; width: 100%; margin: 0; font-size: 13px; }
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table th { box-sizing: border-box; height: 28px; padding: 5px 12px; line-height: 18px; text-transform: none; color: var(--label-2); background: var(--bg-grouped); font-size: 12px; font-weight: 400; border: 0; }
-.client-portal.client-mpact:not(.client-login) .mpact-learner-table th:first-child { width: 32%; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table th:first-child { width: 44px; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table th:nth-child(2) { width: 32%; }
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table td { box-sizing: border-box; height: 34px; padding: 5px 12px; line-height: 20px; color: var(--label-2); border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr,
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table tbody tr:nth-child(even),

@@ -1094,8 +1094,11 @@ button.client-dashboard-card, .client-chart-card { display: flex; flex-direction
 .client-tab-dashboard .client-preview-notice a { color: #0047bb; font-size: 11px; font-weight: 600; text-decoration: none; }
 .client-tab-dashboard .client-preview-notice a:hover { text-decoration: underline; }
 .client-tab-dashboard .client-preview-notice > a { display: none; }
-.client-team-dashboard { margin-bottom: 52px; color: #101828; }
-.client-team-dashboard > header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 12px; }
+.client-team-dashboard { margin-bottom: 24px; color: #101828; }
+.client-team-dashboard > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.client-team-search-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+.client-team-search-row .client-team-search { margin: 0; }
+.client-team-search-row .client-team-empty { padding: 0; border: 0; }
 .client-team-dashboard > header > div { display: flex; align-items: center; gap: 14px; }
 .client-team-dashboard > header h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .client-team-dashboard > header button { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: transparent; color: #0047bb; font-family: inherit; font-size: 13px; font-weight: 500; }
@@ -1109,7 +1112,7 @@ button.client-dashboard-card, .client-chart-card { display: flex; flex-direction
 .client-team-summary span { color: #101828; font-size: 14px; white-space: nowrap; }
 .client-team-summary b { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 4px; border: 1.5px solid #667085; border-radius: 50%; color: #667085; font-size: 10px; font-weight: 600; }
 .client-team-summary strong { color: #101828; font-size: 30px; font-weight: 600; line-height: 1; }
-.client-team-search { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: min(100%, 330px); min-height: 34px; margin: 36px 0 20px; padding: 7px 11px; border: 1px solid #d0d5dd; border-radius: 6px; background: #fff; }
+.client-team-search { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: min(100%, 330px); min-height: 34px; margin: 0 0 10px; padding: 7px 11px; border: 1px solid #d0d5dd; border-radius: 6px; background: #fff; }
 .client-team-search:focus-within { border-color: #98a2b3; }
 .client-team-search svg { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: #667085; stroke-width: 1.7; stroke-linecap: round; }
 .client-team-search input { width: 100%; min-height: 0 !important; height: auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; background: transparent !important; box-shadow: none !important; color: #101828; font: inherit; font-size: 13px; }
@@ -1126,7 +1129,7 @@ button.client-dashboard-card, .client-chart-card { display: flex; flex-direction
 .client-team-qualifications > details > summary svg { width: 16px; height: 16px; fill: none; stroke: #667085; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
 .client-team-qualifications > details[open] > summary { border-bottom: 0; }
 .client-team-qualifications > details[open] > summary svg { transform: rotate(180deg); }
-.client-team-empty { margin: 0; padding: 20px 12px; border-bottom: 1px solid #eaecf0; color: #667085; font-size: 13px; }
+.client-team-empty { margin: 0; padding: 8px 0; border-bottom: 1px solid #eaecf0; color: #667085; font-size: 13px; }
 .client-team-table-wrap { overflow-x: auto; }
 .client-team-table-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .client-team-table-wrap th { padding: 9px 12px 11px; border-bottom: 1px solid #d0d5dd; color: #667085; font-weight: 500; text-align: left; white-space: nowrap; }

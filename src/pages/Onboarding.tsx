@@ -196,7 +196,10 @@ function FileTypeIcon({ name }: { name: string }) {
   return <IconComponent className={`ob-real-file-icon ob-real-file-${ext || "generic"}`} aria-hidden="true" />;
 }
 
-function ExplorerFolderIcon({ open = false }: { open?: boolean }) {
+function ExplorerFolderIcon({ open = false, name = '' }: { open?: boolean; name?: string }) {
+  const label = name.split('/').pop()?.trim().toLowerCase() ?? '';
+  if (/\.(docx?|rtf|odt)$/.test(label) || /^(?:microsoft\s+)?word(?:\s+(?:files|documents))?$/.test(label)) return <FileTypeIcon name="document.docx" />;
+  if (/\.pdf$/.test(label) || /^pdfs?(?:\s+(?:files|documents))?$/.test(label)) return <FileTypeIcon name="document.pdf" />;
   return <img className={`ob-real-folder-icon${open ? " is-open" : ""}`} src={windowsFolderUrl} alt="" aria-hidden="true" />;
 }
 
@@ -717,7 +720,7 @@ export function PackExplorer({
               {hasChildren
                 ? <Icon name="chevronRight" size={13} className={`ob-folder-disclosure${isExpanded ? " open" : ""}`} />
                 : <span className="ob-folder-disclosure-placeholder" />}
-              <ExplorerFolderIcon open={isExpanded} /><span className="ob-folder-label">{path.split("/").pop()}</span>
+              <ExplorerFolderIcon open={isExpanded} name={path} /><span className="ob-folder-label">{path.split("/").pop()}</span>
             </Button>;
           })}
         </nav>
@@ -758,7 +761,7 @@ export function PackExplorer({
               {childFolders.map(path => (
                 <tr key={path} className="ob-folder-row">
                   <td><button className="ob-entry-name" onClick={() => navigateFolder(path)}>
-                    <ExplorerFolderIcon open /><span>{path.split("/").pop()}</span>
+                    <ExplorerFolderIcon open name={path} /><span>{path.split("/").pop()}</span>
                   </button></td>
                   <td>{new Date(Math.max(...pack.files
                     .filter(file => onboardingFilePath(file).startsWith(`${path}/`))

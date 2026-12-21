@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "../icons";
 import "./Select.css";
@@ -21,6 +21,7 @@ export function Select({
   buttonLabel,
   id,
   required = false,
+  fitViewport = false,
 }: {
   value: string;
   options: SelectOption[];
@@ -32,6 +33,7 @@ export function Select({
   buttonLabel?: ReactNode;
   id?: string;
   required?: boolean;
+  fitViewport?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -42,6 +44,35 @@ export function Select({
   const listId = useId();
 
   const selected = options.find((o) => o.value === value);
+
+  useLayoutEffect(() => {
+    if (!open || !fitViewport || !panelRef.current) return;
+    const panel = panelRef.current;
+    const cap = parseFloat(getComputedStyle(panel).maxHeight) || 316;
+    const fit = () => {
+      const trigger = rootRef.current?.querySelector('button')?.getBoundingClientRect();
+      if (!trigger) return;
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      const below = Math.max(0, bottom - trigger.bottom - 18);
+      const above = Math.max(0, trigger.top - top - 18);
+      const upward = below < Math.min(cap, panel.scrollHeight) && above > below;
+      panel.style.boxSizing = 'border-box';
+      panel.style.maxHeight = `${Math.min(cap, upward ? above : below)}px`;
+      panel.style.top = upward ? 'auto' : 'calc(100% + 6px)';
+      panel.style.bottom = upward ? 'calc(100% + 6px)' : 'auto';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('scroll', fit, true);
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('scroll', fit, true);
+      window.visualViewport?.removeEventListener('resize', fit);
+    };
+  }, [open, fitViewport, options.length]);
 
   useEffect(() => {
     if (!open) return;

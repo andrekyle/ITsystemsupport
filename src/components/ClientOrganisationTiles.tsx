@@ -18,8 +18,8 @@ export function ClientOrganisationTiles({ value, selectedPortal = value, disable
         <div className="client-organisation-brand"><img src={route === 'mpact' ? '/logos/mpact-recycling-transparent.svg' : brand.logo!} alt={`${brand.name} logo`} />{selected && <span className="client-organisation-selected">● Selected</span>}</div>
         <div className="client-organisation-copy">
           <div className="client-organisation-actions">
-            {manageable && <button type="button" className="btn" disabled={disabled} aria-pressed={selected} aria-label={`Select ${brand.name} client`} onClick={() => onChange(id, route)}>
-              <Icon name={selected ? 'check' : 'folder'} size={16} />Manage client
+            {manageable && <button type="button" className="btn client-manage-icon" disabled={disabled} aria-pressed={selected} aria-label={`Select ${brand.name} client`} data-app-tooltip={`Manage ${brand.name} client`} onClick={() => onChange(id, route)}>
+              <Icon name={selected ? 'check' : 'folder'} size={16} />
             </button>}
             <a className="btn ghost" href={`/clients/${route}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${brand.name} portal in a new tab`}><Icon name="externalLink" />Open portal</a>
           </div>

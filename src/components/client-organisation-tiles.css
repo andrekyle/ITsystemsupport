@@ -6,7 +6,7 @@
 .client-organisation-brand img { display: block; width: 100%; max-width: 210px; height: 52px; object-fit: contain; }
 .client-organisation-tile[data-brand="mpact"] .client-organisation-brand img { max-width: 135px; height: 52px; }
 .client-organisation-tile.is-selected { border-color: var(--border); }
-.client-organisation-selected { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 5px; background: #ffffff16; color: #fff; font-size: 10px; line-height: 18px; }
+.client-organisation-selected { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 5px; background: #ffffffd9; color: #555; font-size: 10px; font-weight: 400; line-height: 18px; }
 .client-organisation-tile[data-brand="discovery"] { --tile-background: #184785; }
 .client-organisation-tile[data-brand="honor"] { --tile-background: #111; }
 .client-organisation-tile[data-brand="mpact"] { --tile-background: #eeeae5; }
@@ -20,7 +20,15 @@
 .client-organisation-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 16px; }
 .client-admin-panel .client-organisation-heading h3 { margin: 0; padding: 0; border: 0; color: var(--ink); font-size: 15px; font-weight: var(--ui-weight-heading, 600); line-height: 1.4; }
 .client-admin-panel .client-organisation-heading p { margin: 3px 0 0; color: var(--ink-3); font-size: var(--ui-text-caption, 12px); line-height: 1.5; }
-.client-organisation-actions { --ui-control-height: 32px; --ui-text-control: 12px; --ui-weight-label: 400; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; }
+.client-organisation-tile { container-type: inline-size; container-name: client-tile; }
+.client-organisation-actions { --ui-control-height: 32px; --ui-text-control: 12px; --ui-weight-label: 400; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 10px; }
+.client-organisation-actions .app-icon { flex-shrink: 0; }
+.client-organisation-actions:has(.client-manage-icon) { grid-template-columns: 32px minmax(0, 1fr); }
+.client-admin-panel .client-organisation-actions .client-manage-icon { width: 32px; justify-content: center; padding: 0; }
+@container client-tile (max-width: 290px) {
+  .client-organisation-actions { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .client-organisation-actions .btn { justify-content: flex-start; }
+}
 .client-organisation-actions button.btn { --surface: var(--surface-2); --border: transparent; }
 .client-organisation-actions .btn { display: inline-flex; justify-content: center; align-items: center; width: 100%; min-width: 0; box-sizing: border-box; white-space: nowrap; box-shadow: none; }
 .client-organisation-actions .btn:only-child { grid-column: 1 / -1; }
