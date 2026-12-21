@@ -17,5 +17,5 @@ const folders = paths.sort().map(path => {
   const name = parts.pop().replace('Unemplyed Learners_Mpact Operations', 'Unemployed learners').replace('Employed Learners_Mpact Operations', 'Employed learners');
   return { id: id(path), parent: parts.length ? id(parts.join('/')) : '', name, path };
 });
-writeFileSync('src/lib/mpactRegionalFolders.ts', 'export interface RegionalFolder { id: string; parent: string; name: string; path: string }\nexport const MPACT_REGIONAL_FOLDERS: RegionalFolder[] = ' + JSON.stringify(folders, null, 2) + ';\n');
+writeFileSync('src/lib/mpactRegionalFolders.ts', 'export interface RegionalFolder { id: string; parent: string; name: string; path: string; kind?: \'region\' | \'folder\' }\nexport const MPACT_REGIONAL_FOLDERS: RegionalFolder[] = ' + JSON.stringify(folders, null, 2) + ';\n');
 console.log(`Generated ${folders.length} regional folders.`);

@@ -5,6 +5,7 @@ import { setWorkerUrl } from 'maplibre-gl';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Icon } from '../icons';
 import type { ClientDocument } from '../lib/clientPortal';
+import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegionalFolders';
 import { regionalMapOperations } from '../lib/regionalMap';
 import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -20,8 +21,8 @@ const modes: { id: Mode; label: string; icon: string }[] = [
   { id: 'density', label: 'Learner density', icon: 'people' },
 ];
 
-export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView }: {
-  documents: ClientDocument[]; documentsReady: boolean; search: string; disabled: boolean;
+export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView, folders = MPACT_REGIONAL_FOLDERS }: {
+  folders?: RegionalFolder[]; documents: ClientDocument[]; documentsReady: boolean; search: string; disabled: boolean;
   onOpen: (id: string) => void; onFolderView: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -29,7 +30,7 @@ export default function RegionalOperationsMap({ documents, documentsReady, searc
   const [mode, setMode] = useState<Mode>('operations');
   const [selected, setSelected] = useState('');
   const [tileError, setTileError] = useState(false);
-  const operations = useMemo(() => regionalMapOperations(documents, search), [documents, search]);
+  const operations = useMemo(() => regionalMapOperations(documents, search, folders), [documents, search, folders]);
   const active = operations.find(operation => operation.id === selected);
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fit = (items = operations) => {

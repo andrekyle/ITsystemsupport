@@ -1,5 +1,12 @@
 .mpact-regional-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .mpact-regional-heading h2 { margin: 0; }
+.mpact-folder-management { display: grid; gap: 10px; margin: 16px 0; min-width: 0; }
+.mpact-folder-actions, .mpact-folder-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.client-portal .mpact-folder-management button { min-height: 44px; }
+.mpact-folder-destination { margin: 0; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.mpact-folder-create label { flex-basis: 100%; font-size: 13px; }
+.mpact-folder-create input { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+.mpact-folder-management button:focus-visible, .mpact-folder-create input:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 .mpact-regional-heading p { color: var(--ink-3); font-size: 13px; }
 .mpact-folder-trail { display: flex; flex-wrap: wrap; gap: 4px; margin: 18px 0; }
 .client-portal .mpact-folder-trail button { border: 0; background: transparent; padding: 4px; min-height: 28px; font-size: 12px; color: var(--ink-2); }
