@@ -457,15 +457,17 @@ export async function startSync(authUserId: string, onProgress?: (percent: numbe
   const dirtyAtStart = new Set(pendingWrites().filter(write => write.userId === authUserId && write.tenantId === TENANT_ID).map(write => write.key));
   onProgress?.(10);
 
-  // Load access records separately before the much larger content download.
-  // A failed content request must not make an enrolled learner look unassigned.
-  await refreshCourseCatalogue().catch(error => console.error("Could not refresh course assignments:", error));
-  onProgress?.(25);
+  // Fetch independent access and content records together, while still waiting
+  // for access records before exposing the hydrated app.
+  const catalogueReady = refreshCourseCatalogue()
+    .catch(error => console.error("Could not refresh course assignments:", error))
+    .then(() => onProgress?.(25));
   const [own, shared] = await Promise.all([
     // app_state is readable across accounts (staff directory) — hydrate
     // strictly from THIS user's own rows
     supabase.from("app_state").select("key,value").eq("user_id", authUserId).eq("tenant_id", TENANT_ID),
     supabase.from("shared_state").select("key,value").eq("tenant_id", TENANT_ID),
+    catalogueReady,
   ]);
   if (own.error || userId !== authUserId) return; // stay on local data rather than blocking the app
   onProgress?.(50);
