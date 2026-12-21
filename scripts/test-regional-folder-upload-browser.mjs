@@ -29,7 +29,7 @@ await build({
     const root=createRoot(document.getElementById('fixture'));
     const tick=()=>new Promise(r=>setTimeout(r,80));
     const assert=(condition,message)=>{if(!condition)throw Error(message)};
-    async function click(text){ const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(b,'Missing '+text);assert(!b.disabled,'Disabled '+text);b.click();await tick(); }
+    async function click(text){ const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(b,'Missing '+text);const menu=b.closest('details');if(menu&&!menu.open){menu.querySelector('summary').click();await tick();}assert(!b.disabled,'Disabled '+text);b.click();await tick(); }
     function value(input,text){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,text);input.dispatchEvent(new Event('input',{bubbles:true}));}
     async function test(){
       root.render(<MpactRegionalDocuments/>);await tick();await tick();
@@ -50,12 +50,12 @@ await build({
       window.folderTest.failName=null;await click('Retry folder upload');await tick();
       assert(window.folderTest.records.length===3,'Retry completes without duplicate records');
       const retryPaths=window.folderTest.paths.filter(p=>p.endsWith('/B.pdf'));assert(new Set(retryPaths).size===1,'Retry reuses stable storage path');
-      await click('Pack');await click('Open documents in this folder');assert(document.querySelector('.mpact-regional-files').textContent.includes('Root.pdf'),'Files in parent folders accessible');await click('Close');
+      await click('Pack');await click('Documents');assert(document.querySelector('.mpact-regional-files').textContent.includes('Root.pdf'),'Files in parent folders accessible');await click('Close');
       await click('Sub');assert(document.querySelector('.mpact-regional-files').textContent.includes('A.pdf'),'Nested files visible');
       assert(document.documentElement.scrollWidth<=innerWidth,'Responsive layout fits viewport');
       root.render(null);await tick();window.folderTest.canUpload=false;root.render(<MpactRegionalDocuments/>);await tick();await tick();
       assert(!document.querySelector('.mpact-folder-management'),'Readers cannot manage folders');
-      await click('Test Region');await click('Pack');await click('Open documents in this folder');assert(document.querySelector('.mpact-regional-files').textContent.includes('Root.pdf'),'Reader sees parent-folder files after reload');
+      await click('Test Region');await click('Pack');await click('Documents');assert(document.querySelector('.mpact-regional-files').textContent.includes('Root.pdf'),'Reader sees parent-folder files after reload');
       document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: region creation, folder creation, hierarchy upload, interruption retry, reload, reader access and responsive layout';
     }
     test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result').textContent=String(error)});

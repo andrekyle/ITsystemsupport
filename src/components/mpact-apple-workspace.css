@@ -68,6 +68,7 @@
 .client-portal.client-mpact:not(.client-login) .mpact-regional-heading p { margin: 4px 0 0; color: var(--label-2); font-size: .75rem; }
 .client-portal.client-mpact:not(.client-login) button { font-family: var(--client-font); }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button,
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu > summary,
 .client-portal.client-mpact:not(.client-login) .mpact-doc-toolbar > button,
 .client-portal.client-mpact:not(.client-login) .mpact-regional-upload button.mpact-choose-files,
 .client-portal.client-mpact:not(.client-login) .mpact-regional-upload button.mpact-upload-submit,
@@ -79,10 +80,26 @@
   cursor: pointer;
 }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions > .mpact-folder-upload-action,
+.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > .mpact-document-upload-action,
 .client-portal.client-mpact:not(.client-login) .mpact-folder-create > button[type="submit"] {
   background: #343434; border-color: #343434; color: #fff;
 }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions { gap: 6px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu { position: relative; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu > summary { list-style: none; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu > summary::-webkit-details-marker { display: none; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu > summary[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; display: grid; min-width: 140px;
+  padding: 4px; border: 1px solid var(--separator); border-radius: 6px; background: var(--bg-cell); box-shadow: 0 4px 16px #00000014;
+}
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu-panel > button {
+  display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 0; padding: 5px 8px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--label); font: 400 11px/16px var(--client-font); text-align: left; white-space: nowrap;
+}
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu-panel > button:hover:not(:disabled) { background: var(--bg-grouped); }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-menu summary:focus-visible { outline: 2px solid var(--label-2); outline-offset: 2px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > .mpact-toolbar-count { margin-left: auto; font: 400 11px/16px var(--client-font); color: var(--label-2); white-space: nowrap; }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button svg { width: 12px; height: 12px; flex: 0 0 12px; }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button:disabled,
 .client-portal.client-mpact:not(.client-login) .mpact-folder-create > button:disabled { opacity: .5; cursor: not-allowed; }
@@ -148,7 +165,14 @@
 .client-portal.client-mpact:not(.client-login) .mpact-learner-table .mpact-learner-open { display: block; max-width: 100%; min-height: 24px; padding: 0; line-height: 20px; color: var(--label); font-size: 13px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Inspector stays attached to its list, with a single thin divider. */
 .client-portal.client-mpact:not(.client-login) .mpact-learner-drawer { color: var(--label); background: var(--bg-cell); border-left: 1px solid var(--separator); box-shadow: none; font: 400 .8125rem/1.45 var(--client-font); }
-.client-portal.client-mpact:not(.client-login) .mpact-learner-drawer .mpact-document-sidebar { padding: 0 22px 24px; background: var(--bg-cell); }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-drawer:not(.has-preview) { width: min(360px, 100vw); }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-drawer .mpact-document-sidebar { padding: 0 16px 20px; background: var(--bg-cell); }
+@media (min-width: 761px) {
+  .client-portal.client-mpact:not(.client-login) .mpact-learner-drawer.has-preview .mpact-document-sidebar { flex: 0 0 360px; }
+}
+@media (max-width: 520px) {
+  .client-portal.client-mpact:not(.client-login) .mpact-learner-drawer:not(.has-preview) { width: 100vw; }
+}
 .client-portal.client-mpact:not(.client-login) .mpact-drawer-header { position: sticky; z-index: 2; top: 0; min-height: 56px; box-sizing: border-box; padding: 12px 0; background: var(--bg-cell); border-bottom: 1px solid var(--separator); gap: 8px; }
 .client-portal.client-mpact:not(.client-login) .mpact-drawer-header h2 { margin: 0; font-size: .9375rem; font-weight: 600; letter-spacing: -.015em; color: var(--label); }
 .client-portal.client-mpact:not(.client-login) .mpact-drawer-header .mpact-download-all-icon { width: 28px; padding: 4px; background: transparent; border: 0; box-shadow: none; color: var(--label-2); }
