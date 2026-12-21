@@ -23,8 +23,8 @@ const modes: { id: Mode; label: string; icon: string }[] = [
   { id: 'density', label: 'Learner density', icon: 'people' },
 ];
 
-export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView, folders = MPACT_REGIONAL_FOLDERS }: {
-  folders?: RegionalFolder[]; documents: ClientDocument[]; documentsReady: boolean; search: string; disabled: boolean;
+export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView, folders = MPACT_REGIONAL_FOLDERS, initialOperationId = '' }: {
+  initialOperationId?: string; folders?: RegionalFolder[]; documents: ClientDocument[]; documentsReady: boolean; search: string; disabled: boolean;
   onOpen: (id: string) => void; onFolderView: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -160,6 +160,11 @@ export default function RegionalOperationsMap({ documents, documentsReady, searc
     draw(); instance.on('zoomend', draw);
     return () => { instance.off('zoomend', draw); layer.remove(); };
   }, [operations, mode, documentsReady, selected, disabled]);
+
+  useEffect(() => {
+    const operation = operations.find(item => item.id === initialOperationId);
+    if (operation) selectOperation(operation);
+  }, [initialOperationId]);
 
   function selectOperation(operation: Operation) {
     setSelected(operation.id);

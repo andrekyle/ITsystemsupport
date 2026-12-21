@@ -56,13 +56,17 @@ await build({
       root.render(null);await tick();window.folderTest.canUpload=false;root.render(<MpactRegionalDocuments/>);await tick();await tick();
       assert(!document.querySelector('.mpact-folder-management'),'Readers cannot manage folders');
       await click('Test Region');await click('Pack');await click('Documents');assert(document.querySelector('.mpact-regional-files').textContent.includes('Root.pdf'),'Reader sees parent-folder files after reload');
+      await click('Close');await click('Regional groups');await click('Employed learners');await click('Browse Brakpan');await click('Trainees Data');
+      const location=document.querySelector('.mpact-learner-location');assert(location?.textContent==='Brakpan','Learner location resolves through folder hierarchy');
+      assert(getComputedStyle(location).textDecorationLine==='none','Location is not underlined');location.click();await tick();await tick();
+      assert(document.querySelector('[data-map-operation]')?.getAttribute('data-map-operation')===window.folderTest.savedFolders.find(f=>f.name==='Brakpan').id,'Location returns to map with operation selected');
       document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: region creation, folder creation, hierarchy upload, interruption retry, reload, reader access and responsive layout';
     }
     test().catch(error=>{document.body.dataset.result='failed';document.getElementById('result').textContent=String(error)});
   ` }, bundle:true, jsx:'automatic', outfile:join(dir,'test.js'), define:{'import.meta.env':'{}'},
   plugins:[{name:'mock',setup(b){
     b.onLoad({filter:/MpactRegionalDocuments\.tsx$/},args=>({loader:'tsx',contents:readFileSync(args.path,'utf8').replace("import { supabase } from '../lib/supabase';",mock)}));
-    b.onLoad({filter:/RegionalOperationsMap\.tsx$/},()=>({loader:'tsx',contents:'export default function Map(){return null}'}));
+    b.onLoad({filter:/RegionalOperationsMap\.tsx$/},()=>({loader:'tsx',contents:"export default function Map({initialOperationId,folders,onOpen}){return <div data-map-operation={initialOperationId}><button onClick={()=>onOpen(folders.find(f=>f.name==='Brakpan').id)}>Browse Brakpan</button></div>}"}));
   }}]
 });
 writeFileSync(join(dir,'app.css'),['src/styles.css','src/pages/client-portal.css','src/pages/client-mpact.css','src/components/mpact-apple-workspace.css'].map(p=>readFileSync(p,'utf8')).join('\n'));

@@ -1,6 +1,6 @@
 import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
-import { EMPLOYED_GROUP } from '../lib/regionalMap';
+import { EMPLOYED_GROUP, OPERATION_LOCATIONS } from '../lib/regionalMap';
 import { supabase } from '../lib/supabase';
 import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegionalFolders';
 import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument, type ClientLearner } from '../lib/clientPortal';
@@ -41,6 +41,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   useEffect(() => { setResultPage(0); }, [search, folderId, pageSize, resultType]);
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [documentsReady, setDocumentsReady] = useState(false);
+  const [mapOperationId, setMapOperationId] = useState('');
   const [operationView, setOperationView] = useState<'map' | 'folders'>('map');
   const [canUpload, setCanUpload] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -127,6 +128,20 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     setSearch(''); setSelectedFiles([]); setPendingChecklist(null); setNotice(''); setError('');
     if (input.current) input.current.value = '';
     setCategory(/register/i.test(folders.find(item => item.id === id)?.name ?? '') ? 'Registers' : 'Evidence');
+  }
+  function learnerOperation(item: RegionalFolder) {
+    const visited = new Set<string>();
+    let ancestor: RegionalFolder | undefined = item;
+    while (ancestor && !visited.has(ancestor.id)) {
+      visited.add(ancestor.id);
+      if (ancestor.parent === EMPLOYED_GROUP.id && OPERATION_LOCATIONS[ancestor.name]) return ancestor;
+      ancestor = folders.find(candidate => candidate.id === ancestor?.parent);
+    }
+    return undefined;
+  }
+  function showOperationOnMap(operation: RegionalFolder) {
+    navigate(EMPLOYED_GROUP.id);
+    setResultType('all'); setOperationView('map'); setMapOperationId(operation.id);
   }
   async function createFolder(event: FormEvent) {
     event.preventDefault();
@@ -319,10 +334,11 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     {!canUpload && openFolderDocuments && <div className="mpact-folder-documents-toolbar">{openFolderDocuments}</div>}
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <p role="status">Loading documents...</p>}
     {folderId === EMPLOYED_GROUP.id && operationView === 'folders' && <button type="button" className="btn mpact-map-toggle" disabled={busy} onClick={() => setOperationView('map')}><Icon name="globe" />Map view</button>}
-    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<p role="status">Loading regional map…</p>}><RegionalOperationsMap folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
+    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<p role="status">Loading regional map…</p>}><RegionalOperationsMap initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
-      return <tr key={item.id} className={selectedFolder === item.id ? 'selected' : ''}><td>{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+      const operation = learnerOperation(item);
+      return <tr key={item.id} className={selectedFolder === item.id ? 'selected' : ''}><td>{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
     })}</tbody></table></div> : <div className="mpact-results-table-wrap"><table className="mpact-results-table"><thead><tr><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Contents</th><th scope="col"><span className="mpact-sr-only">Open</span></th></tr></thead><tbody>{pageFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
       const count = documents.filter(doc => doc.storage_path.startsWith(`mpact/regional/${item.id}/`)).length;

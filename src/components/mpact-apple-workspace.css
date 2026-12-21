@@ -85,6 +85,12 @@
   background: #343434; border-color: #343434; color: #fff;
 }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions { gap: 6px; }
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table .mpact-learner-location {
+  display: inline-flex; align-items: center; min-height: 24px; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--label); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.client-portal.client-mpact:not(.client-login) .mpact-learner-table .mpact-learner-location:hover { text-decoration: none; color: var(--label); }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-menu { position: relative; }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-menu > summary { list-style: none; }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-menu > summary::-webkit-details-marker { display: none; }
