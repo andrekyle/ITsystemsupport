@@ -7,7 +7,7 @@ import type { Profile, UnitStandard, WorkbookSpec } from "../types";
 import { isStaff } from "../types";
 import type { WorkbookMemoItem } from "../store";
 import { Icon } from "../icons";
-import { DocumentActions } from "./DocumentActions";
+import { DocumentActions, DocumentToolbar } from "./DocumentActions";
 import { WorkbookTaskAnswer } from "./WorkbookTaskAnswer";
 import { learnerWorkbookFeedback, workbookMarkFingerprint } from "../lib/workbookMarking";
 import { WorkbookCover } from "./WorkbookCover";
@@ -188,14 +188,14 @@ export function GeneratedWorkbook({ workbook, unit, profile, memoItems, values, 
   return <section className={`generated-workbook generated-workbook-${unit.us}`}>
     <div className="lw-workbook-actions no-print">
       <div className="lw-workbook-actions-copy"><strong>Assessment instrument tools</strong><span>Answers save automatically. Save verifies the latest content on this device and in the cloud before you leave.</span></div>
-      <div className="lw-workbook-actions-controls">
+      <DocumentToolbar className="lw-workbook-actions-controls">
         <DocumentActions name={workbook.title} onSave={onSave} />
         {isAdminRole(profile.role) && <button type="button" className="btn ghost sm" aria-pressed={editMode} onClick={() => setEditMode(value => !value)}>{editMode ? "Done editing" : "Edit page"}</button>}
-        <button type="button" className="btn lw-mark-workbook" disabled={marking || !memoItems.length} onClick={() => void mark()}>
+        {memoItems.length > 0 && <button type="button" className="btn lw-mark-workbook" disabled={marking} onClick={() => void mark()}>
           <Icon name="robot" size={17} />
-          {marking ? "Marking answers…" : memoItems.length ? "Mark assessment instrument" : "Upload memo to mark"}
-        </button>
-      </div>
+          {marking ? "Marking answers…" : "Mark assessment instrument"}
+        </button>}
+      </DocumentToolbar>
       {error && <span className="auth-error" role="alert">{error}</span>}
     </div>
     <div ref={workbookRef} className={`lw-document document-print-target${editMode ? " workbook-editing" : ""}`} contentEditable={editMode} suppressContentEditableWarning>

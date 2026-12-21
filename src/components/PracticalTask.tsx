@@ -2,7 +2,7 @@ import type { PracticalTaskDocument, PracticalTaskField, Profile, SourceDocument
 import { Icon } from "../icons";
 import { useRef } from "react";
 import { DocumentSignature } from "./DocumentSignature";
-import { DocumentActions } from "./DocumentActions";
+import { DocumentActions, DocumentToolbar } from "./DocumentActions";
 import { canSignDocumentField } from "../lib/documentSignatures";
 import { WorkbookCover } from "./WorkbookCover";
 import { WorkbookTaskAnswer } from "./WorkbookTaskAnswer";
@@ -232,7 +232,7 @@ function SourceDocument({ document, unitId, profile, values, onChange, onSave, p
   return <>
     {workbook ? <div className="lw-workbook-actions source-workbook-actions no-print">
       <div className="lw-workbook-actions-copy"><strong>Assessment instrument tools</strong><span>Uploaded assessment instrument converted to editable HTML. Answers save automatically; Save verifies your latest changes.</span></div>
-      <div className="lw-workbook-actions-controls"><DocumentActions name={document.title} onSave={onSave} /></div>
+      <DocumentToolbar className="lw-workbook-actions-controls"><DocumentActions name={document.title} onSave={onSave} /></DocumentToolbar>
     </div> : <DocumentActions name={document.title} onSave={onSave} />}
     <article className={`source-document document-print-target${workbook ? " source-workbook lw-document" : ""}`}>
       {workbook ? <>

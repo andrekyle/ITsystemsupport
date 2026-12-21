@@ -16,6 +16,7 @@ import './client-mpact.css';
 import './client-honor.css';
 import './client-documents.css';
 import '../components/mpact-apple-workspace.css';
+import './client-discovery.css';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -265,8 +266,8 @@ export function ClientPortal() {
   const brand = <div className="client-brand">{discoveryBrand ? <img className="client-logo-discovery" src="/discovery/FullLighmode.svg" alt="Discovery" width="300" height="82" /> : investec ? <img className="client-logo-standard" src="/logos/investec.svg" alt="Investec" width="300" height="60" /> : TENANT.logo ? <img src={TENANT.logo} alt={TENANT.name} /> : <strong>{TENANT.name}</strong>}<span>Client portal</span></div>;
   // Reveal the authenticated header and sidebar together once initial records
   // are ready; session restoration must not flash the login or a partial shell.
-  if (mpact && !recovery && (!authResolved || (!!session && !account && !error))) {
-    return <main className={`${portalClass} client-portal-startup`} aria-busy="true"><div role="status"><span className="client-portal-startup-spinner" aria-hidden="true" /><span>Loading {TENANT.name} portal...</span></div></main>;
+  if ((mpact || discoveryBrand) && !recovery && (!authResolved || (!!session && !account && !error))) {
+    return <main className={`${portalClass} client-portal-startup`} aria-busy="true"><div role="status"><span className="client-portal-startup-spinner" aria-hidden="true" /><span>Loading {discoveryBrand ? 'Discovery' : TENANT.name} portal...</span></div></main>;
   }
   if ((!session || recovery) && discoveryBrand) {
     const showLogin = recovery || loginOpen;

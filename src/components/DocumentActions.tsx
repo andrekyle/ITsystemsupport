@@ -1,7 +1,18 @@
+import { createContext, useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../icons";
 import { EditingTools } from "./EditingSidebar";
 
+export const DocumentActionsTargetContext = createContext<HTMLElement | null>(null);
+
+export function DocumentToolbar({ children, className }: { children: ReactNode; className?: string }) {
+  const target = useContext(DocumentActionsTargetContext);
+  const controls = <DocumentActionsTargetContext.Provider value={null}><div className={className}>{children}</div></DocumentActionsTargetContext.Provider>;
+  return target ? createPortal(controls, target) : controls;
+}
+
 export function DocumentActions({ name, labelled = false, editing = false, originalPages }: { name: string; labelled?: boolean; onSave?: () => Promise<void>; editing?: boolean; originalPages?: string[] }) {
+  const actionsTarget = useContext(DocumentActionsTargetContext);
   const downloadHtml = () => {
     const source = document.querySelector<HTMLElement>(".document-print-target");
     if (!source) return;
@@ -118,5 +129,5 @@ export function DocumentActions({ name, labelled = false, editing = false, origi
       </button>
     </div>
   );
-  return editing ? <EditingTools active title={`${name} actions`}>{tools}</EditingTools> : tools;
+  return editing ? <EditingTools active title={`${name} actions`}>{tools}</EditingTools> : actionsTarget ? createPortal(tools, actionsTarget) : tools;
 }

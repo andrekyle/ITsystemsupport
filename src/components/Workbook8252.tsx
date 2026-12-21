@@ -6,7 +6,7 @@ import { Icon } from "../icons";
 import { learnerWorkbookFeedback, workbookMarkFingerprint } from "../lib/workbookMarking";
 import { WorkbookCover } from "./WorkbookCover";
 import { WorkbookTaskAnswer } from "./WorkbookTaskAnswer";
-import { DocumentActions } from "./DocumentActions";
+import { DocumentActions, DocumentToolbar } from "./DocumentActions";
 import { DocumentSignature } from "./DocumentSignature";
 import { canSignDocumentField } from "../lib/documentSignatures";
 import { WORKBOOK_8252 } from "../data/workbook8252";
@@ -116,7 +116,7 @@ export function Workbook8252({ values, onChange, onSave, profile, memoItems }: {
     </section>;
   };
   return <section className="generated-workbook workbook-114074 workbook-8252">
-    <div className="lw-workbook-actions no-print"><div className="lw-workbook-actions-copy"><strong>Assessment instrument tools</strong><span>Answers save automatically. AI marking uses the unit's marking memo.</span></div><div className="lw-workbook-actions-controls"><DocumentActions name="Assessment Instrument" onSave={onSave} /></div>{markError && <span className="auth-error" role="alert">{markError}</span>}</div>
+    <div className="lw-workbook-actions no-print"><div className="lw-workbook-actions-copy"><strong>Assessment instrument tools</strong><span>Answers save automatically. AI marking uses the unit's marking memo.</span></div><DocumentToolbar className="lw-workbook-actions-controls"><DocumentActions name="Assessment Instrument" onSave={onSave} /></DocumentToolbar>{markError && <span className="auth-error" role="alert">{markError}</span>}</div>
     <div className="lw-document document-print-target">
       <WorkbookCover number={1} title={WORKBOOK_8252.title.toUpperCase()} metadata={["UNIT STANDARD 8252", "NQF LEVEL: 5", "CREDITS: 6", "NOTIONAL HOURS: 60"]}><table className="lw-table lw-cover-table"><thead><tr><th colSpan={2}>LEARNER INFORMATION</th></tr></thead><tbody>{[["cover-name", "Name"], ["cover-surname", "Surname"], ["cover-id", "ID Number"], ["cover-contact", "Contact"]].map(([id, label]) => <tr key={id}><th>{label}</th><td>{field(id, label)}</td></tr>)}</tbody></table></WorkbookCover>
       <section className="lw-page workbook-114074-page" data-page={2}><h2 className="lw-centre">Learner Information:</h2><table className="lw-table lw-details"><thead><tr><th>Details</th><th>Please Complete this Section</th></tr></thead><tbody>{[["full-name", "Name & Surname"], ["organisation", "Organisation"], ["unit-dept", "Unit/Dept"], ["facilitator", "Facilitator Name"], ["date-started", "Date Started"], ["date-completed", "Date of Completion"]].map(([id, label]) => <tr key={id}><th>{label}</th><td>{field(id, label)}</td></tr>)}</tbody></table><div className="lw-copy"><h3>Copyright</h3><p>All rights reserved. The copyright of this document, its previous editions and any annexures thereto, is protected and expressly reserved. No part of this document may be reproduced, stored in a retrievable system, or transmitted, in any form or by any means, electronic, mechanical, photocopying, recording or otherwise without the prior permission.</p></div></section>

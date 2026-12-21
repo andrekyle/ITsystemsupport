@@ -1,5 +1,5 @@
 /* Brand source: Mpact's official corporate wordmark and its #9dc434 green. */
-.client-portal.client-mpact.client-portal-startup { display: grid; min-height: 100dvh; place-items: center; padding: 24px; box-sizing: border-box; background: #fff; }
+.client-portal:is(.client-mpact, .client-discovery-demo).client-portal-startup { display: grid; min-height: 100dvh; place-items: center; padding: 24px; box-sizing: border-box; background: #fff; }
 .client-portal-startup > [role="status"] { display: flex; align-items: center; gap: 10px; color: #626266; font-size: 13px; }
 .client-portal-startup-spinner { width: 18px; height: 18px; border: 2px solid #e4ddd8; border-top-color: #343434; border-radius: 50%; animation: client-portal-startup-spin .8s linear infinite; }
 @keyframes client-portal-startup-spin { to { transform: rotate(360deg); } }

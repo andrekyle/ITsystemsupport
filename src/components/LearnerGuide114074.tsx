@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DocumentActions } from "./DocumentActions";
+import { DocumentActions, DocumentToolbar } from "./DocumentActions";
 import "./learner-guide-114074-source.css";
 
 type Values = Record<string, string | boolean>;
@@ -70,5 +70,5 @@ export function LearnerGuide114074({ onSave }: { values: Values; onChange: (key:
     }).catch(reason => { if (reason?.name !== "AbortError") setError("The supplied 114074 Learner Guide could not be opened."); });
     return () => controller.abort();
   }, []);
-  return <section className="recreated-learner-guide"><div className="lw-workbook-actions no-print"><div className="lw-workbook-actions-copy"><strong>Learner Guide</strong><span>Answers and guide pages are displayed from the supplied workbook HTML.</span></div><div className="lw-workbook-actions-controls"><DocumentActions name="Unit 114074 Learner Guide" onSave={onSave} /><a className="btn ghost sm" href="/SAQA-114074-Learner-Guide.html" download>Download learner guide</a></div></div>{error ? <div className="callout" role="alert">{error}</div> : !pages ? <div className="learner-guide-loading">Opening the supplied Learner Guide…</div> : <div className="recreated-learner-guide-pages" dangerouslySetInnerHTML={{ __html: pages }} />}</section>;
+  return <section className="recreated-learner-guide"><div className="lw-workbook-actions no-print"><div className="lw-workbook-actions-copy"><strong>Learner Guide</strong><span>Answers and guide pages are displayed from the supplied workbook HTML.</span></div><DocumentToolbar className="lw-workbook-actions-controls"><DocumentActions name="Unit 114074 Learner Guide" onSave={onSave} /><a className="btn ghost sm" href="/SAQA-114074-Learner-Guide.html" download>Download learner guide</a></DocumentToolbar></div>{error ? <div className="callout" role="alert">{error}</div> : !pages ? <div className="learner-guide-loading">Opening the supplied Learner Guide…</div> : <div className="recreated-learner-guide-pages" dangerouslySetInnerHTML={{ __html: pages }} />}</section>;
 }

@@ -1,0 +1,92 @@
+/* Discovery's existing wordmark supplies its blue (#184785) and bronze (#ba8c60). */
+/* Preserve the client sign-in button above the shared charcoal control rules. */
+@layer ui-consistency {
+  @media screen {
+    .client-portal.client-login-discovery-demo .client-discovery-login-card .client-primary {
+      min-height: 48px !important;
+      padding: 12px 18px !important;
+      border-color: #ed1736 !important;
+      border-radius: 999px !important;
+      background: #ed1736 !important;
+      color: #fff !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      box-shadow: 0 10px 24px rgba(237, 23, 54, .18);
+    }
+    .client-portal.client-login-discovery-demo .client-discovery-login-card .client-primary:hover:not(:disabled) {
+      border-color: #ce102b !important;
+      background: #ce102b !important;
+    }
+  }
+}
+
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) {
+  --discovery-blue: #184785;
+  --discovery-bronze: #ba8c60;
+  --bg-grouped: #f7f5f2;
+  --bg-sidebar: #f7f5f2;
+  --separator: #e5dfd8;
+  --accent: var(--discovery-blue);
+  --accent-text: var(--discovery-blue);
+  --accent-fill: var(--discovery-blue);
+  --selection: #e8eff8;
+  --fill-2: var(--selection);
+  --client-hero: var(--discovery-blue);
+  border: 0;
+  box-shadow: none;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-header,
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-sidebar-brand {
+  border: 0;
+  box-shadow: none;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs {
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button.active,
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button.active .client-tab-icon {
+  color: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button.active {
+  box-shadow: none;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button:focus-visible {
+  outline: 2px solid var(--discovery-blue);
+  outline-offset: 2px;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-team-dashboard > header a,
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-filters [aria-pressed="true"] {
+  background: var(--discovery-blue);
+  color: #fff;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-team-summary svg {
+  stroke: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-team-dashboard > header button,
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-link {
+  color: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-donut-value {
+  stroke: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-tile-legend :is(.is-complete, .is-behind) {
+  background: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-team-table-wrap td button {
+  color: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-tile-link {
+  color: var(--discovery-blue) !important;
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-module-list progress {
+  accent-color: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-module-list progress::-webkit-progress-value {
+  background: var(--discovery-blue);
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-module-list progress::-moz-progress-bar {
+  background: var(--discovery-blue);
+}

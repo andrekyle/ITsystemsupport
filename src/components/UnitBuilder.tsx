@@ -727,7 +727,7 @@ async function publishUnitPart(unit:UnitStandard,built:BuiltUnitVersion,next:Uni
 }
 
 /** Upload and publish only a learner guide PDF or page-based HTML guide. */
-export function LearnerGuideUpload({unit,content,uploadArea=false,onPublished}:{unit:UnitStandard;content?:UnitContent;uploadArea?:boolean;onPublished?:(content:UnitContent)=>void}) {
+export function LearnerGuideUpload({unit,content,uploadArea=false,iconOnly=false,actionsTarget,onPublished}:{unit:UnitStandard;content?:UnitContent;uploadArea?:boolean;iconOnly?:boolean;actionsTarget?:HTMLElement|null;onPublished?:(content:UnitContent)=>void}) {
   const guideInput=useRef<HTMLInputElement>(null);
   const built=useBuiltUnit(unit.us);
   const currentGuide=built?.content.learnerGuide??content?.learnerGuide;
@@ -797,20 +797,22 @@ export function LearnerGuideUpload({unit,content,uploadArea=false,onPublished}:{
     }catch(reason){setError(unitBuilderError(reason,"The Learner Guide could not be saved. The current unit is unchanged."));}
     finally{setBusy("");}
   };
+  const replaceAction = (<button type="button" className={uploadArea?"assessment-upload-area":iconOnly?"icon-btn learner-guide-replace-icon":"btn unit-import-button"} aria-label={iconOnly?"Replace learner guide PDF or HTML":undefined} title={iconOnly?"Replace learner guide PDF or HTML":undefined} disabled={!!busy} aria-busy={!!busy} onClick={()=>guideInput.current?.click()}
+        onDragOver={event=>{if(uploadArea)event.preventDefault();}} onDrop={event=>{event.preventDefault();if(uploadArea&&!busy)void convert(event.dataTransfer.files?.[0]);}}>
+        <Icon name="upload" size={uploadArea?22:16}/>{uploadArea?<><strong>Upload learner guide</strong><span>Choose a PDF or HTML file, or drop it here.</span></>:!iconOnly&&<span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span>}
+      </button>);
   return <div className="learner-guide-upload">
-    {!uploadArea && <p>{currentGuide ? "Uploaded the wrong guide? Choose the correct PDF or page-based HTML file to replace it automatically. The current guide stays available until the replacement is published." : "Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied."}</p>}
-    {currentGuide&&<p>Current guide: {built?.files.sourceDocuments?.learnerGuide?.name??currentGuide.sourceName??currentGuide.title}</p>}
+    {!uploadArea && !iconOnly && <p>{currentGuide ? "Uploaded the wrong guide? Choose the correct PDF or page-based HTML file to replace it automatically. The current guide stays available until the replacement is published." : "Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied."}</p>}
+    {currentGuide&&!iconOnly&&<p>Current guide: {built?.files.sourceDocuments?.learnerGuide?.name??currentGuide.sourceName??currentGuide.title}</p>}
     <div className="learner-guide-upload-actions">
       <input ref={guideInput} hidden aria-label="Upload Learner Guide PDF or HTML" type="file" accept="application/pdf,text/html,application/xhtml+xml,.pdf,.html,.htm" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/>
-      <button type="button" className={uploadArea?"assessment-upload-area":"btn unit-import-button"} disabled={!!busy} onClick={()=>guideInput.current?.click()}
-        onDragOver={event=>{if(uploadArea)event.preventDefault();}} onDrop={event=>{event.preventDefault();if(uploadArea&&!busy)void convert(event.dataTransfer.files?.[0]);}}>
-        <Icon name="upload" size={uploadArea?22:16}/>{uploadArea?<><strong>Upload learner guide</strong><span>Choose a PDF or HTML file, or drop it here.</span></>:<span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span>}
-      </button>
+      {iconOnly && actionsTarget ? createPortal(replaceAction, actionsTarget) : replaceAction}
       {processingProgress!==null&&<div className="learner-guide-progress" role="progressbar" aria-label="Learner Guide file processing" aria-valuemin={0} aria-valuemax={100} aria-valuenow={processingProgress}>
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle className="learner-guide-progress-track" cx="22" cy="22" r="18"/><circle className="learner-guide-progress-value" cx="22" cy="22" r="18" pathLength={100} strokeDasharray={`${processingProgress} 100`}/></svg>
         <span>{processingProgress}%</span>
       </div>}
     </div>
+    {iconOnly&&busy&&<p role="status">{busy}</p>}
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert" className="auth-error">{error}</p>}
     {error&&pendingGuide?.replica?.pages[0]&&<div className="learner-guide-upload-preview">

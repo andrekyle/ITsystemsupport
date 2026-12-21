@@ -1,3 +1,4 @@
+import { DocumentActionsTargetContext } from "../components/DocumentActions";
 import { restore9533Summative } from "../lib/assessmentSections";
 import { Assessment8968 } from "../components/Assessment8968";
 import { usesAssessment8968 } from "../lib/assessment8968";
@@ -3965,7 +3966,7 @@ function UnitPageContent({
   };
 
   return (
-    <>
+    <DocumentActionsTargetContext.Provider value={assessmentActionsTarget}>
       {lessonSaveNotice && <p className="notes-error" role="alert">{lessonSaveNotice}</p>}
 
 
@@ -4140,9 +4141,9 @@ function UnitPageContent({
         <p>{tab === "workbook" ? "No assessment instrument has been uploaded." : <>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</>}</p>
       </section>}
 
-      {isSuperUser && <section className={`card unit-guide-publish${missingTabContent.guide ? " assessment-empty-state" : ""}`} hidden={tab !== "guide"}>
-        {missingTabContent.guide ? <div className="assessment-empty-message"><h2>No learner guide has been uploaded</h2><p>Upload a PDF or HTML file to add the learner guide for this unit.</p></div> : <h2>Replace Learner Guide</h2>}
-        <LearnerGuideUpload key={unitId} unit={u} content={content} uploadArea={!!missingTabContent.guide}
+      {isSuperUser && <section className={`unit-guide-publish${missingTabContent.guide ? " card assessment-empty-state" : " unit-guide-replace-toolbar"}`} hidden={tab !== "guide"}>
+        {missingTabContent.guide && <div className="assessment-empty-message"><h2>No learner guide has been uploaded</h2><p>Upload a PDF or HTML file to add the learner guide for this unit.</p></div>}
+        <LearnerGuideUpload key={unitId} unit={u} content={content} uploadArea={!!missingTabContent.guide} iconOnly={!missingTabContent.guide} actionsTarget={tab === "guide" ? assessmentActionsTarget : null}
           onPublished={published => setInlineUnit(current => current ? { ...current, learnerGuide: published.learnerGuide } : current)} />
       </section>}
 
@@ -6783,6 +6784,7 @@ function UnitPageContent({
           onSave={() => flushProgress(profile.id)} />)}
       </section>})}
       {tab === "practical" && practicalTask && <PracticalTask document={practicalTask} unitId={u.us} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      <DocumentActionsTargetContext.Provider value={tab === "workbook" ? assessmentActionsTarget : null}>
       {tab === "workbook" && originalAssessment8968 && <Assessment8968 key={`${COURSE_META.saqaId}-${unitId}`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "114074" && !workbookDocument && <Workbook114074 profile={profile} memoItems={effectiveWorkbookMemo.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "10135" && !workbookDocument && <TemplateLearnerWorkbook workbook={WORKBOOK_10135} unit={u} profile={profile} memoItems={WORKBOOK_MEMO_10135.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
@@ -6798,9 +6800,10 @@ function UnitPageContent({
       {workbookEnabled && tab === "workbook" && !originalAssessment8968 && !workbookDocument && unitId !== "114046" && unitId !== "114074" && unitId !== "114076" && unitId !== "8252" && content?.workbook && <GeneratedWorkbook workbook={content.workbook} unit={u} profile={profile} memoItems={workbookMemo.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "114076" && !workbookDocument && <TemplateLearnerWorkbook source114076 workbook={WORKBOOK_114076} unit={u} profile={profile} memoItems={WORKBOOK_MEMO_114076.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {workbookEnabled && tab === "workbook" && unitId === "8252" && !workbookDocument && <Workbook8252 profile={profile} memoItems={effectiveWorkbookMemo.items} values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      </DocumentActionsTargetContext.Provider>
       {tab === "memo" && isPrivileged && <WorkbookMemo learnerGuide={content.learnerGuide} profile={profile} unitId={unitId} blueprint={memoBlueprint} memo={unitId === "10135" ? (workbookMemo.items.length ? workbookMemo : WORKBOOK_MEMO_10135) : unitId === "114076" ? workbookMemo : effectiveWorkbookMemo} onChange={next=>setWorkbookMemo(()=>next)} />}
       {tab === "guide" && !content?.learnerGuide && unitId === "114074" && <LearnerGuide114074 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
-      {tab === "guide" && content?.learnerGuide && <PracticalTask document={content.learnerGuide} unitId={u.us} profile={profile} storagePrefix="learner-guide." values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
+      {tab === "guide" && content?.learnerGuide && <DocumentActionsTargetContext.Provider value={assessmentActionsTarget}><PracticalTask document={content.learnerGuide} unitId={u.us} profile={profile} storagePrefix="learner-guide." values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} /></DocumentActionsTargetContext.Provider>}
       {tab === "guide" && !content?.learnerGuide && unitId === "114076" && <LearnerGuide114076 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {tab === "guide" && !content?.learnerGuide && unitId === "114046" && <LearnerGuide114046 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {content?.editableDocuments?.filter(item => `pdf-${item.id}` === tab).map(item => <PracticalTask key={item.id} document={item.document} unitId={u.us} presentation={/workbook/i.test(item.title) ? "workbook" : undefined} storagePrefix={`editable-document.${item.id}.`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key,value)=>setLogbookField(u.us,key,value)} onSave={() => flushProgress(profile.id)} />)}
@@ -7540,6 +7543,6 @@ function UnitPageContent({
           </div>
         );
       })()}
-    </>
+    </DocumentActionsTargetContext.Provider>
   );
 }
