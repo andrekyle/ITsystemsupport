@@ -67,19 +67,29 @@
 .client-portal.client-mpact:not(.client-login) .mpact-regional-heading h2 { margin: 0; color: var(--label); font: 600 1.125rem/1.35 var(--client-font); letter-spacing: -.025em; }
 .client-portal.client-mpact:not(.client-login) .mpact-regional-heading p { margin: 4px 0 0; color: var(--label-2); font-size: .75rem; }
 .client-portal.client-mpact:not(.client-login) button { font-family: var(--client-font); }
-.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button {
+.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button,
+.client-portal.client-mpact:not(.client-login) .mpact-folder-create > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   box-sizing: border-box; width: auto; min-width: 0; min-height: 26px; margin: 0; padding: 4px 8px;
   border: 1px solid var(--separator); border-radius: 5px; background: var(--bg-cell); color: var(--label);
   font: 500 11px/16px var(--client-font); white-space: nowrap; box-shadow: 0 1px 2px #00000008;
   cursor: pointer;
 }
-.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > .mpact-folder-upload-action {
+.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > .mpact-folder-upload-action,
+.client-portal.client-mpact:not(.client-login) .mpact-folder-create > button[type="submit"] {
   background: #343434; border-color: #343434; color: #fff;
 }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions { gap: 6px; }
 .client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button svg { width: 12px; height: 12px; flex: 0 0 12px; }
-.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button:disabled { opacity: .5; cursor: not-allowed; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-actions > button:disabled,
+.client-portal.client-mpact:not(.client-login) .mpact-folder-create > button:disabled { opacity: .5; cursor: not-allowed; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-create { gap: 6px; max-width: 520px; }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-create > label { margin: 0; font: 500 11px/16px var(--client-font); }
+.client-portal.client-mpact:not(.client-login) .mpact-folder-create > input {
+  box-sizing: border-box; flex: 1 1 180px; width: auto; min-width: 0; height: 28px; min-height: 28px;
+  margin: 0; padding: 4px 8px; border: 1px solid var(--separator); border-radius: 5px;
+  background: var(--bg-cell); color: var(--label); font: 400 12px/18px var(--client-font);
+}
 .client-portal.client-mpact:not(.client-login) .mpact-folder-documents-toolbar { display: flex; margin: 0 0 14px; }
 .client-portal.client-mpact:not(.client-login) .mpact-open-folder-documents {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
