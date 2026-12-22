@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readStorageDocument, signedDocumentUrl } from '../src/lib/clientDocumentRead.ts';
+import { readStorageDocument, signedDocumentUrl, ensureDocumentSession } from '../src/lib/clientDocumentRead.ts';
 
 for (const bucket of ['files', 'client-evidence']) {
   let refreshes = 0, downloads = 0, signs = 0;
@@ -61,3 +61,10 @@ const missing = { storage: { from: () => ({
 }) } };
 await assert.rejects(readStorageDocument(missing, 'files', 'test'), /permission/);
 console.log('PASS: both document buckets, session restoration, signed fallback, and access denials');
+let renewed = 0;
+await ensureDocumentSession({storage: denied.storage, auth: {
+  getSession: async () => ({data: {session: {access_token:'old',expires_at:Date.now()/1000+3600,user:{user_metadata:{client_account_image:'data:image/jpeg;base64,large'}}}},error:null}),
+  refreshSession: async () => {renewed++;return {data:{session:{access_token:'compact'}},error:null};},
+}});
+assert.equal(renewed,1,'Renew an unexpired token carrying the legacy picture');
+console.log('PASS: oversized legacy picture session renewed before document request');

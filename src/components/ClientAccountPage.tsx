@@ -46,13 +46,15 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
     let cancelled = false;
     setAccountImage('');
     if (!supabase) return;
-    void supabase.auth.getUser().then(({ data }) => {
+    const client = supabase;
+    void client.auth.getUser().then(async ({ data }) => {
       const metadata = data.user?.user_metadata;
       if (cancelled || !metadata) return;
       if (typeof metadata.first_name === 'string') setFirstName(metadata.first_name);
       if (typeof metadata.last_name === 'string') setLastName(metadata.last_name);
       if (typeof metadata.phone === 'string') setPhone(metadata.phone);
-      if (typeof metadata.client_account_image === 'string' && metadata.client_account_image.startsWith('data:image/jpeg;base64,')) setAccountImage(metadata.client_account_image);
+      const picture = await client.from('account_profile_images').select('image_data').eq('user_id', data.user!.id).maybeSingle();
+      if (!cancelled && picture.data?.image_data) setAccountImage(picture.data.image_data);
     });
     return () => { cancelled = true; };
   }, [account.user_id]);
@@ -67,7 +69,9 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
     try {
       if (!supabase) throw new Error('Sign in to save your account picture.');
       const image = await fileToAvatar(file, 384);
-      const { error } = await supabase.auth.updateUser({ data: { client_account_image: image } });
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Sign in to save your account picture.');
+      const { error } = await supabase.from('account_profile_images').upsert({ user_id: user.id, image_data: image, updated_at: new Date().toISOString() });
       if (error) throw new Error('Your picture could not be saved. Please try again.');
       setAccountImage(image); setPhotoMessage('Account picture saved.');
     } catch (error) { setPhotoError(error instanceof Error ? error.message : 'Your picture could not be saved.'); }

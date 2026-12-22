@@ -4,7 +4,7 @@ type DocumentStorageClient = {
     createSignedUrl?: (path: string, expiresIn: number, options?: { download?: string }) => Promise<{ data: { signedUrl: string } | null; error: unknown }>;
   } };
   auth?: {
-    getSession?: () => Promise<{ data: { session: { access_token: string; expires_at?: number } | null }; error: unknown }>;
+    getSession?: () => Promise<{ data: { session: { access_token: string; expires_at?: number; user?: { user_metadata?: Record<string, unknown> } } | null }; error: unknown }>;
     refreshSession: () => Promise<{ error: unknown; data?: { session: { access_token: string } | null } }>;
   };
 };
@@ -13,7 +13,8 @@ export async function ensureDocumentSession(client: DocumentStorageClient): Prom
   if (client.auth?.getSession) {
     const current = await client.auth.getSession().catch(() => ({ data: { session: null }, error: true }));
     const session = current.data.session;
-    if (current.error || !session?.access_token || (session.expires_at && session.expires_at * 1000 <= Date.now() + 30_000)) {
+    const legacyPicture = typeof session?.user?.user_metadata?.client_account_image === 'string';
+    if (current.error || !session?.access_token || legacyPicture || (session.expires_at && session.expires_at * 1000 <= Date.now() + 30_000)) {
       const renewed = await client.auth.refreshSession().catch(() => ({ error: true, data: undefined }));
       if (renewed.error || !renewed.data?.session?.access_token) throw new Error('Your session has expired. Sign in again to view documents.');
       return true;

@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+const db = new PGlite();
+const owner = '00000000-0000-0000-0000-000000000001';
+const other = '00000000-0000-0000-0000-000000000002';
+const picture = 'data:image/jpeg;base64,' + 'a'.repeat(22000);
+try {
+  await db.exec(`create role anon; create role authenticated; create schema auth;
+    create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+    grant usage on schema auth to authenticated;`);
+  await db.query('insert into auth.users values ($1,$2),($3,$4)', [owner, JSON.stringify({client_account_image:picture,first_name:'Owner'}),other,'{}']);
+  const migration = readFileSync('supabase/migrations/20261223_account_images_outside_auth.sql','utf8');
+  await db.exec(migration);
+  await db.exec(migration);
+  assert.deepEqual((await db.query('select raw_user_meta_data from auth.users where id=$1',[owner])).rows[0].raw_user_meta_data,{first_name:'Owner'});
+  assert.equal((await db.query('select image_data from public.account_profile_images')).rows[0].image_data,picture);
+  await db.exec(`set role authenticated; set test.uid='${owner}';`);
+  assert.equal((await db.query('select * from public.account_profile_images')).rows.length,1);
+  await db.exec(`set test.uid='${other}';`);
+  assert.equal((await db.query('select * from public.account_profile_images')).rows.length,0);
+  assert.equal((await db.query("update public.account_profile_images set image_data='data:image/jpeg;base64,b' returning user_id")).rows.length,0);
+  await assert.rejects(db.query('insert into public.account_profile_images(user_id,image_data) values($1,$2)',[owner,picture]),/row-level security/);
+  await db.exec('reset role;');
+  await db.query('update auth.users set raw_user_meta_data=$1 where id=$2',[JSON.stringify({client_account_image:'data:image/jpeg;base64,new',first_name:'Owner'}),owner]);
+  assert.equal((await db.query('select image_data from public.account_profile_images')).rows[0].image_data,'data:image/jpeg;base64,new');
+  assert.equal((await db.query('select raw_user_meta_data from auth.users where id=$1',[owner])).rows[0].raw_user_meta_data.client_account_image,undefined);
+  console.log('PASS: picture preserved, metadata compact, legacy saves safe, owner-only access, migration rerunnable');
+} finally { await db.close(); }
