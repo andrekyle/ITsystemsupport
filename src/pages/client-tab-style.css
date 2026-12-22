@@ -1,0 +1,39 @@
+/* Shared light treatment for the portal's horizontal tab groups. */
+html[data-theme] .client-portal :is(.client-account-nav-row nav, .client-filters, .regional-map-tabs, .mpact-document-filters) {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px !important;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--fill-2, #eeeae6) 40%, var(--bg-cell, #fff)) !important;
+  box-shadow: none !important;
+}
+html[data-theme] .client-portal :is(.client-account-nav-row nav, .client-filters, .regional-map-tabs, .mpact-document-filters) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px !important;
+  height: auto !important;
+  margin: 0;
+  padding: 5px 10px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--label-2, #667085) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  box-shadow: none !important;
+}
+html[data-theme] .client-portal :is(.client-account-nav-row nav, .client-filters, .regional-map-tabs, .mpact-document-filters) > button:is(.active, [aria-pressed="true"], [aria-current="page"]) {
+  background: var(--bg-cell, #fff) !important;
+  color: var(--label, #202733) !important;
+  box-shadow: 0 1px 2px #00000004 !important;
+}
+html[data-theme] .client-portal :is(.client-account-nav-row nav, .client-filters, .regional-map-tabs, .mpact-document-filters) > button > svg { background: transparent; box-shadow: none; }

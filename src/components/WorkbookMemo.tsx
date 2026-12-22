@@ -145,10 +145,8 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
         <img src="/images/checklist/formative.svg" alt="" width="84" height="84" /><span className="memo-upload-copy"><strong>No memo has been uploaded</strong><small>Upload a PDF to add the marking memo for this unit.</small><small>Choose a PDF or drop it here. Up to 10 MB.</small></span><span className="memo-upload-action"><Icon name="upload" size={14}/>Upload memo</span>
       </button>}
     </div>}
-    {!empty && <header className="workbook-memo-head">
-      <img className="memo-heading-art" src="/images/checklist/formative.svg" alt="" width="56" height="56" />
-      <div className="memo-heading-copy"><h2>Marking memo</h2>
-      {memo.file?.name && <span className="memo-toolbar-file" title={memo.file.name}>{memo.file.name}</span>}</div>
+    {!empty && (canManage || memo.file) && <header className="workbook-memo-head">
+      {memo.file?.name && <div className="memo-heading-copy"><span className="memo-toolbar-file" title={memo.file.name}>{memo.file.name}</span></div>}
       <div className="memo-settings-actions">
       {canManage && <><button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace PDF" : "Upload PDF"}</button></>}
       {memo.file && (memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download</button>}

@@ -20,6 +20,15 @@ html[data-theme] .poe-page-content > .poe-workflow-card.card { display: flex; fl
 .poe-page-content > .poe-workflow-card > p { margin: 0; max-width: 850px; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
 .poe-page-content > .poe-workflow-card .delivery-actions:empty { display: none; }
 .poe-page-content > .poe-workflow-card .delivery-actions:not(:empty) { margin-top: 12px; gap: 8px; }
+/* Keep the heading aligned when the document preview narrows the review rail. */
+html[data-theme] body:has(.poe-preview-panel) .poe-page-content > .poe-illustrated-heading { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; align-items: start; padding: 12px 0 20px; text-align: left; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-heading-art { width: 64px; height: 64px; grid-row: 1 / 3; align-self: start; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading > .eyebrow { grid-row: 1; align-self: start; font-size: 10px; line-height: 16px; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading > .poe-page-heading { display: contents; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-page-heading > div { grid-column: 2; grid-row: 2; min-width: 0; width: 100%; text-align: left; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .page-title { font-size: 22px !important; margin: 0 0 6px; text-align: left; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .page-sub { font-size: 12px !important; line-height: 1.5 !important; text-align: left; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-cohort-download { display: none; }
 @media (max-width: 640px) {
   .poe-page-content > .poe-illustrated-heading { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; padding: 16px 0 20px; }
   .poe-illustrated-heading .poe-heading-art { width: 56px; height: 56px; }

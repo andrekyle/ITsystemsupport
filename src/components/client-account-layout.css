@@ -1,0 +1,58 @@
+html[data-theme] .client-portal .client-account-page[aria-label] { --account-ink: var(--label, #202733); --account-muted: var(--label-2, #667085); --account-surface: var(--bg-cell, #fff); --account-fill: var(--fill-2, #f4f5f7); --account-line: var(--separator, #e5e7eb); }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-identity { gap: 16px; padding: 16px 0 24px; }
+.client-account-heading-art { display: block; width: 96px; height: 96px; flex: 0 0 96px; border-radius: 16px; object-fit: contain; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-photo-upload { position: relative; display: block; flex: 0 0 96px; width: 96px; height: 96px; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: #faf5e9; box-shadow: none; cursor: pointer; }
+.client-account-photo-upload .client-account-heading-art { width: 100%; height: 100%; object-fit: cover; }
+.client-account-photo-badge { position: absolute; right: -3px; bottom: -3px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--account-surface, #fff); border-radius: 50%; background: #eee0bd; color: #69552e; }
+.client-account-photo-upload:hover:not(:disabled) .client-account-photo-badge { background: #ddc58e; }
+.client-account-photo-upload:focus-visible { outline: 2px solid var(--account-ink); outline-offset: 4px; }
+.client-account-photo-upload:disabled { opacity: .6; cursor: wait; }
+.client-account-photo-message { margin: -8px 0 16px; font-size: 12px; color: var(--account-muted); }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-avatar { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; flex: 0 0 72px; border: 0; border-radius: 20px; background: #edf3ff; color: #5678a8; font-size: 26px; font-weight: 500; }
+.client-account-eyebrow { display: block; margin-bottom: 6px; color: var(--account-muted); font-size: 12px; font-weight: 500; line-height: 18px; letter-spacing: .06em; text-transform: uppercase; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-identity h1 { margin: 0 0 5px; color: var(--account-ink); font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-identity p { margin: 0; color: var(--account-muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-nav-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 0 0 20px; margin: 0; border: 0; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-nav-row nav { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; padding: 4px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--account-fill) 40%, var(--account-surface)); }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-nav-row nav button { min-height: 30px; padding: 5px 10px; margin: 0; border: 0; border-radius: 6px; background: transparent; color: var(--account-muted); font-size: 12px; font-weight: 400; line-height: 20px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-nav-row nav button.active { color: var(--account-ink); background: var(--account-surface); box-shadow: 0 1px 2px #00000004; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-support { margin: 0; font-size: 12px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-content { padding-top: 0; }
+.client-account-section-heading { margin: 4px 0 16px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-section-heading h2 { margin: 0 0 5px; font-size: 17px; font-weight: 600; line-height: 24px; color: var(--account-ink); }
+.client-account-section-heading p { margin: 0; font-size: 12px; line-height: 18px; color: var(--account-muted); }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid > div { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; align-items: center; column-gap: 8px; row-gap: 10px; min-height: 124px; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--account-line) 65%, var(--account-surface)); border-radius: 10px; background: var(--account-surface); box-shadow: none; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid .client-account-metric-icon { display: inline-flex; align-items: center; justify-content: center; position: static; grid-column: 1; grid-row: 1; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 0; color: #7b9dce; background: transparent; box-shadow: none; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid > div > span:not(.client-account-metric-icon) { display: block; grid-column: 2; grid-row: 1; padding: 0; color: var(--account-muted); font-size: 12px; line-height: 20px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid strong { display: block; grid-column: 1 / -1; margin: 0; color: var(--account-ink); font-size: 30px; font-weight: 600; line-height: 34px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid small { grid-column: 1 / -1; color: var(--account-muted); font-size: 11px; line-height: 16px; }
+@media (max-width: 600px) {
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-account-photo-upload { width: 64px; height: 64px; flex-basis: 64px; border-radius: 12px; }
+  .client-account-heading-art { width: 64px; height: 64px; flex-basis: 64px; border-radius: 12px; }
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid { grid-template-columns: 1fr; }
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-account-overview-grid > div { min-height: 120px; }
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-account-avatar { width: 56px; height: 56px; flex-basis: 56px; border-radius: 16px; font-size: 22px; }
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-account-identity h1 { font-size: 24px; }
+}
+.client-account-tab-heading { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 auto 22px; }
+.client-programme-empty .client-account-tab-heading { margin: 0; text-align: left; }
+@media (max-width: 480px) { .client-programme-empty .client-account-tab-heading { flex-direction: column; text-align: center; } }
+.client-account-tab-heading > img { display: block; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 10px; }
+.client-account-tab-heading > div { min-width: 0; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-tab-heading span { display: block; margin: 0 0 5px; color: var(--account-muted); font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-tab-heading h2 { margin: 0 0 6px; color: var(--account-ink); font-size: 18px; font-weight: 600; line-height: 24px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-tab-heading p { margin: 0; color: var(--account-muted); font-size: 13px; line-height: 20px; }
+.client-personal-settings .client-account-tab-heading { justify-content: flex-start; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-personal-settings .client-account-settings { border-radius: 10px; border-color: var(--account-line); box-shadow: none; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-personal-fields { gap: 18px; padding: 20px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-personal-fields label { gap: 6px; font-size: 12px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-personal-fields input { min-height: 36px; height: 36px; padding: 7px 10px; font-size: 13px; border-radius: 7px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-personal-fields label small { font-size: 11px; line-height: 16px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-save-row { padding: 12px 20px; border: 0; background: transparent; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-save-row button { min-height: 32px; padding: 6px 12px; border: 1px solid var(--account-line); border-radius: 7px; background: var(--account-fill); color: var(--account-ink); box-shadow: none; font-size: 12px; font-weight: 500; line-height: 20px; }
+html[data-theme] .client-portal .client-account-page[aria-label] .client-account-save-row button:hover:not(:disabled) { background: var(--account-surface); border-color: var(--account-muted); }
+@media (max-width: 600px) {
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-personal-fields { grid-template-columns: 1fr; padding: 16px; }
+  html[data-theme] .client-portal .client-account-page[aria-label] .client-account-save-row { padding: 12px 16px; }
+}

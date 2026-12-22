@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { Icon } from '../icons';
+import './client-assistant-empty.css';
 import type { ClientDashboardData, ClientLearner } from '../lib/clientPortal';
 import { buildClientReportData } from '../lib/clientReportData';
 import { CUSTOM_KIND, requestReport, type AiReport } from '../lib/reports';
@@ -112,9 +113,9 @@ export function ClientReportAssistant({ client, learners, dashboard, displayName
   }
 
   return <section className={`client-panel client-report-assistant${messages.length ? ' has-messages' : ''}`} aria-label={`${client} AI reports`}>
-    <header className="client-chat-header"><span className="client-chat-identity">{client} <strong>AI assistant</strong></span>{!actionsTarget && <button type="button" onClick={newChat} aria-label="Start a new chat">New chat</button>}</header>
-    {actionsTarget && createPortal(<button type="button" onClick={newChat} aria-label="Start a new chat">New chat</button>, actionsTarget)}
-    {!data.totalLearners ? <div className="client-chat-welcome"><h2>Your programme assistant</h2><p role="status">No learners have been published for {client}. AI learner reports will be available after its cohort is loaded.</p></div> : <>
+    <div className="client-assistant-page-actions"><button type="button" className="client-assistant-new-chat" onClick={newChat} aria-label="Start a new chat" title="New chat"><Icon name="plus" size={18} /></button></div>
+    <header className="client-chat-header"><span className="client-chat-identity">{client} <strong>AI assistant</strong></span></header>
+    {!data.totalLearners ? <div className="client-chat-welcome client-assistant-empty"><img src="/images/learning-activities/assistant-beige.svg" alt="" width="80" height="80" /><div><span>{client} AI assistant</span><h2>Your programme assistant</h2><p role="status">No learners have been published for {client}. AI learner reports will be available after its cohort is loaded.</p></div></div> : <>
       {!messages.length && <div className="client-chat-welcome"><h2>How can I help{displayName?.trim() ? `, ${displayName.trim().split(/\s+/)[0]}` : ''}?</h2></div>}
       <div className="client-chat-conversation" ref={conversation} role="log" aria-label="Conversation" aria-live="polite">
         {messages.map((message, index) => <article key={index} className={`client-report-message ${message.role}`} aria-label={message.role === 'user' ? 'You' : 'Programme assistant'}>

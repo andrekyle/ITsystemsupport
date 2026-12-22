@@ -1910,7 +1910,7 @@ export function CoursePage({
   return (
     <>
       <header className="course-page-heading">
-      <img className="course-page-heading-art" src="/images/courses/learning-gold.svg" alt="" width="80" height="80" />
+      <img className="course-page-heading-art" src="/images/courses/learning-charcoal.svg" alt="" width="80" height="80" />
       <div className="course-page-heading-copy">
       <div className="eyebrow">
         <Icon name="book" size={15} />
@@ -2322,13 +2322,13 @@ export function ModulePage({
         <Icon name="chevronRight" size={13} />
         <span>Module {idx + 1}</span>
       </div>
-      <div className="eyebrow">
-        <Icon name={mod.icon} size={15} />
-        Module {idx + 1} of {inline.course.modules.length}
-      </div>
       </div>
       <div className="module-summary-heading">
+      <img className="module-summary-art" src={/\bLAN\b|\bWAN\b|network/i.test(mod.name) ? "/images/learning-activities/network-blue.svg" : /server|database|computer/i.test(`${mod.icon} ${mod.name}`) ? "/images/learning-activities/server-blue.svg" : "/images/courses/learning-charcoal.svg"} alt="" width="96" height="96" />
+      <div className="module-summary-title-copy">
+      <div className="eyebrow">Module {idx + 1} of {inline.course.modules.length}</div>
       <h1 className="page-title">{inline.text(mod.name, (d, v) => { d.modules[idx].name = v; }, "Module name")}</h1>
+      </div>
       {inline.controls}
       </div>
       <div className="module-summary-stats">
@@ -2365,13 +2365,13 @@ export function ModulePage({
       </header>
 
       {mod.occupationalKind && !mod.units.length && isAdminRole(profile.role) && !inline.editing && <OccupationalHeadingLoader />}
-      {inline.editing && <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => {
+      {inline.editing && <div className="module-edit-actions"><button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => {
         setActiveUnit(mod.units.length);
         inline.change(d => { d.modules[idx].units.push({ us: `new-${crypto.randomUUID().slice(0, 8)}`, title: "New unit standard", nqf: 5, credits: 0, dates: "", time: "" }); });
-      }}><Icon name="plus" size={15} />Add unit standard</button>}
-      {inline.editing && <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => inline.change(d => {
+      }}><Icon name="plus" size={15} />Add unit standard</button>
+      <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => inline.change(d => {
         (d.modules[idx].resourceFolders ??= []).push({ id: crypto.randomUUID(), name: "New folder", files: [] });
-      })}><Icon name="folder" size={15} />Add folder</button>}
+      })}><Icon name="folder" size={15} />Add folder</button></div>}
       {inline.editing && <ModuleTileGenerator key={mod.id} module={mod} courseId={inline.course.id} caption={`Module ${idx + 1} · ${mod.name}`} disabled={inline.busy} onBusyChange={inline.metadataBusy}
         onImage={(us, image) => inline.saveUnitImage(mod.id, us, image)} />}
       {inline.editing && <div className="unit-heading-layout-help">
@@ -6359,7 +6359,7 @@ function UnitPageContent({
       {tab === "logbook" && (
         <>
           <React.Suspense fallback={<p role="status">Loading logbook PDF tools…</p>}>
-            <LogbookPdfPage key={`logbook-pdf-${unitId}`} profile={profile} logbookUnit={unitId} />
+            <LogbookPdfPage key={`logbook-pdf-${unitId}`} profile={profile} logbookUnit={unitId} embedded />
           </React.Suspense>
           {content?.logbook && <div className="logbook-legacy-entries">
           <button type="button" className="btn ghost sm" aria-expanded={legacyLogbookOpen}

@@ -1,0 +1,82 @@
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; font-size: 12px; line-height: 20px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-trail button { min-height: 28px; padding: 4px; border: 0; background: transparent; font-size: 12px; color: var(--label-2); }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-trail button[aria-current] { color: var(--label); font-weight: 500; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-results-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-results-search { width: min(360px, 100%); margin: 0; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-results-search input.mpact-folder-search { min-height: 34px; height: 34px; padding: 6px 10px 6px 32px; border: 1px solid var(--separator, #ddd); border-radius: 8px; font-size: 12px; line-height: 20px; background: var(--bg-cell, #fff); }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-type-select .nice-select-btn { min-height: 34px; padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 20px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-management { margin: 0 0 14px; padding: 0; border: 0; background: transparent; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-actions :is(button, summary) { min-height: 28px; padding: 4px 8px; border-radius: 6px; font-size: 11px; line-height: 18px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .regional-map-tabs { display: inline-flex; width: fit-content; max-width: 100%; flex-wrap: wrap; gap: 3px; padding: 3px; margin: 0 0 16px; border: 0; border-radius: 9px; background: var(--fill-2, #f2f2f2); }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .regional-map-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; height: auto; padding: 5px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--label-2); font-size: 12px; line-height: 20px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .regional-map-tabs button.active { border-radius: 6px; background: var(--bg-cell, #fff); color: var(--label); box-shadow: 0 1px 3px #0000000a; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .regional-map-toolbar { gap: 8px; padding: 0 0 14px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .regional-map-toolbar > div > strong { font-size: 16px; line-height: 24px; font-weight: 600; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .regional-map-toolbar > div > span { margin-top: 3px; font-size: 12px; line-height: 18px; color: var(--label-2); }
+@media (max-width: 600px) { .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-results-search { width: 100%; } }
+.client-portal .mpact-regional-panel > .regional-groups-image-heading { display: flex; align-items: center; gap: 14px; margin: 0 0 20px; }
+.regional-groups-image-heading > img { display: block; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 10px; }
+html[data-theme] .client-portal .mpact-regional-panel .regional-groups-image-heading span { display: block; margin-bottom: 4px; color: var(--label-2, #667085); font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal .mpact-regional-panel .regional-groups-image-heading h2 { margin: 0 0 5px; padding: 0; border: 0; color: var(--label, #202733); font-size: 18px; line-height: 24px; font-weight: 600; }
+html[data-theme] .client-portal .mpact-regional-panel .regional-groups-image-heading p { margin: 0; color: var(--label-2, #667085); font-size: 13px; line-height: 20px; }
+.mpact-regional-panel:has(> .regional-groups-image-heading) > :is(.mpact-regional-heading, .mpact-folder-trail) { display: none !important; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-toolbar { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-count { margin-left: auto; font-size: 11px; color: var(--label-2); }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table-wrap { border: 1px solid var(--separator, #e5e7eb); border-bottom: 0; border-radius: 10px 10px 0 0; overflow-x: auto; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table :is(th, td) { padding: 9px 12px; font-size: 12px; line-height: 20px; border-color: var(--separator, #e5e7eb); }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table th { background: var(--bg-grouped, #fafafa); color: var(--label-2); font-size: 11px; font-weight: 400; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-result-name { gap: 10px; padding: 0; min-height: 30px; font-size: 13px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-result-name strong { font-size: 13px; font-weight: 500; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-result-icon { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--label-2); }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-result-type { padding: 2px 6px; border: 0; border-radius: 4px; background: var(--bg-grouped, #fafafa); font-size: 10px; line-height: 16px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-pagination { padding: 8px 12px; gap: 8px; font-size: 11px; border-color: var(--separator, #e5e7eb); border-radius: 0 0 10px 10px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table tbody td { height: 40px; padding: 5px 12px; vertical-align: middle; background: transparent; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table th:nth-child(1) { width: 34%; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table th:nth-child(2) { width: 26%; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table th:nth-child(3) { width: 12%; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table th:nth-child(4) { width: 22%; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table th:last-child { width: 6%; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table .mpact-result-name { min-height: 28px; gap: 8px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table .mpact-result-name strong { font-size: 12px; line-height: 18px; font-weight: 500; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table .mpact-result-icon svg { width: 18px; height: 18px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table .mpact-result-type { padding: 0; background: transparent; border: 0; color: var(--label-2); font-size: 11px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table tbody tr:hover td { background: transparent !important; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-results-table :is(.mpact-result-name, .mpact-result-open):hover { background: transparent !important; color: var(--label) !important; box-shadow: none !important; filter: none !important; transform: none !important; text-decoration: none !important; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-drawer-header { min-height: 48px; padding: 10px 0; gap: 8px; border-bottom: 0; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-drawer-header h2 { font-size: 15px; line-height: 22px; font-weight: 600; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name { padding: 14px 0 16px; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name > span { color: var(--label-2); font-size: 11px; line-height: 16px; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name h3 { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer :is(.mpact-drawer-header > button:not(.mpact-download-all-icon), .mpact-folder-actions > button, .mpact-folder-menu > summary, .mpact-choose-files, .mpact-upload-submit) {
+  min-height: 28px !important;
+  padding: 4px 9px !important;
+  border: 1px solid var(--separator, #e5e7eb) !important;
+  border-radius: 6px !important;
+  background: color-mix(in srgb, var(--fill-2, #eeeae6) 40%, var(--bg-cell, #fff)) !important;
+  color: var(--label, #202733) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 18px !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-folder-actions { gap: 6px; align-items: center; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-folder-actions > span { font-size: 11px; color: var(--label-2); }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-download-all-icon { width: 28px; height: 28px; padding: 0; border: 0; background: transparent !important; color: var(--label-2); box-shadow: none; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel > .mpact-regional-heading { align-items: center; justify-content: flex-start; gap: 14px; }
+.mpact-cohort-heading-art { display: block; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 10px; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel > .mpact-regional-heading > div { flex: 1; min-width: 0; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel > .mpact-regional-heading h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-folder-trail button { font-weight: 400; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-learner-table :is(th, td, button, strong) { font-weight: 400; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name { display: flex; align-items: center; gap: 12px; }
+.mpact-candidate-name > img { display: block; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 10px; }
+.mpact-candidate-copy { min-width: 0; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-copy > span { display: block; font-size: 11px; line-height: 16px; font-weight: 400; color: var(--label-2); }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-copy h3 { font-size: 20px; line-height: 26px; font-weight: 500; overflow-wrap: anywhere; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-regional-files :is(button, strong, .mpact-document-name) { font-weight: 400; }
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-drawer-header h2 { font-weight: 500; }
+html[data-theme] .client-portal.client-mpact:has(.mpact-regional-panel.learner-open) > .client-header { display: none; }
+html[data-theme] .client-portal.client-mpact:has(.mpact-regional-panel.learner-open) .client-content { padding-top: 0; margin-top: 0; }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel.learner-open { padding-top: 12px; margin-top: 0; }

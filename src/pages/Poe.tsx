@@ -78,7 +78,7 @@ function fmtSize(bytes: number) {
 
 const AssessmentGuideReview = lazy(() => import("../components/LearnerAssessmentGuide").then(module => ({ default: module.LearnerAssessmentGuide })));
 
-export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: Profile; logbookUnit?: string; initialLearnerId?: string }) {
+export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = false }: { profile: Profile; logbookUnit?: string; initialLearnerId?: string; embedded?: boolean }) {
   const [evidenceUnit, setEvidenceUnit] = useState(logbookUnit ?? MODULES[0]?.units[0]?.us ?? "");
   const [guideRefresh, setGuideRefresh] = useState(0);
   const [workbookBusy, setWorkbookBusy] = useState(false);
@@ -952,7 +952,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
 
   return (
     <div className="poe-page-content">
-      <header className="poe-illustrated-heading">
+      {!embedded && <header className="poe-illustrated-heading">
       <img className="poe-heading-art" src="/images/learning-activities/qualification-packs-blue.svg" alt="" width="96" height="96" />
       <div className="eyebrow">
         <Icon name="folder" size={15} />
@@ -976,7 +976,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
         )}
       </div>
 
-      </header>
+      </header>}
       {canBrowse && (
         <div className="poe-viewer card">
           <Icon name="shield" size={18} />

@@ -1,0 +1,10 @@
+.client-report-assistant:has(.client-assistant-empty) > .client-chat-header { display: none; }
+html[data-theme] .client-portal .client-report-assistant .client-chat-welcome.client-assistant-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 16px; min-height: 290px; margin: 0; padding: 32px 20px; box-sizing: border-box; text-align: left; }
+.client-assistant-empty > img { display: block; width: 80px; height: 80px; flex: 0 0 80px; border-radius: 14px; }
+.client-assistant-empty > div { min-width: 0; max-width: 480px; }
+html[data-theme] .client-portal .client-report-assistant .client-assistant-empty span { display: block; margin-bottom: 5px; color: var(--label-2, #667085); font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal .client-report-assistant .client-assistant-empty h2 { margin: 0 0 6px; font-size: 18px; font-weight: 500; line-height: 24px; color: var(--label, #202733); }
+html[data-theme] .client-portal .client-report-assistant .client-assistant-empty p { margin: 0; color: var(--label-2, #667085); font-size: 13px; font-weight: 400; line-height: 20px; }
+@media (max-width: 480px) { html[data-theme] .client-portal .client-report-assistant .client-chat-welcome.client-assistant-empty { flex-direction: column; text-align: center; } }
+.client-assistant-page-actions { display: flex; align-items: center; justify-content: flex-end; padding: 4px 0 12px; }
+html[data-theme] .client-portal .client-report-assistant .client-assistant-page-actions .client-assistant-new-chat { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 1px solid var(--separator, #e5e7eb); border-radius: 7px; background: var(--bg-cell, #fff); color: var(--label, #202733); box-shadow: none; }

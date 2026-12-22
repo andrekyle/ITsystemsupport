@@ -1,13 +1,11 @@
 import { Icon } from '../icons';
+import './client-account-layout.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import type { ClientAccount, ClientDocument, ClientLearner } from '../lib/clientPortal';
+import { fileToAvatar } from './Avatar';
 
 type AccountTab = 'overview' | 'programmes' | 'documents' | 'settings' | 'support';
-
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'CA';
-}
 
 function splitName(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,6 +29,11 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
   const [message, setMessage] = useState('');
   const [attachmentName, setAttachmentName] = useState('');
   const attachmentRef = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [accountImage, setAccountImage] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [photoMessage, setPhotoMessage] = useState('');
   const programmes = [...new Set(learners.map(learner => learner.programme).filter(Boolean))];
   const tabs: Array<{ id: Exclude<AccountTab, 'support'>; label: string }> = [
     { id: 'overview', label: 'Overview' },
@@ -40,15 +43,36 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
   ];
 
   useEffect(() => {
+    let cancelled = false;
+    setAccountImage('');
     if (!supabase) return;
     void supabase.auth.getUser().then(({ data }) => {
       const metadata = data.user?.user_metadata;
-      if (!metadata) return;
+      if (cancelled || !metadata) return;
       if (typeof metadata.first_name === 'string') setFirstName(metadata.first_name);
       if (typeof metadata.last_name === 'string') setLastName(metadata.last_name);
       if (typeof metadata.phone === 'string') setPhone(metadata.phone);
+      if (typeof metadata.client_account_image === 'string' && metadata.client_account_image.startsWith('data:image/jpeg;base64,')) setAccountImage(metadata.client_account_image);
     });
+    return () => { cancelled = true; };
   }, [account.user_id]);
+
+  async function uploadAccountImage(file?: File) {
+    if (!file || photoBusy) return;
+    setPhotoError(''); setPhotoMessage('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      setPhotoError('Choose a JPG, PNG or WebP image up to 10 MB.'); return;
+    }
+    setPhotoBusy(true);
+    try {
+      if (!supabase) throw new Error('Sign in to save your account picture.');
+      const image = await fileToAvatar(file, 384);
+      const { error } = await supabase.auth.updateUser({ data: { client_account_image: image } });
+      if (error) throw new Error('Your picture could not be saved. Please try again.');
+      setAccountImage(image); setPhotoMessage('Account picture saved.');
+    } catch (error) { setPhotoError(error instanceof Error ? error.message : 'Your picture could not be saved.'); }
+    finally { setPhotoBusy(false); }
+  }
 
   async function saveSettings(event: FormEvent) {
     event.preventDefault();
@@ -73,20 +97,29 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
   return <section className="client-account-page" aria-label="My account">
     {tab !== 'support' && <>
       <header className="client-account-identity">
-        <div className="client-account-avatar" aria-hidden="true">{initials(`${firstName} ${lastName}`)}</div>
-        <div><h1>{`${firstName} ${lastName}`.trim() || account.display_name}</h1><p>{account.email}</p></div>
+        <button type="button" className="client-account-photo-upload" disabled={photoBusy} aria-busy={photoBusy} aria-label={accountImage ? 'Change account picture' : 'Upload account picture'} title={photoBusy ? 'Saving picture…' : accountImage ? 'Change account picture' : 'Upload account picture'} onClick={() => photoInput.current?.click()}>
+          <img className="client-account-heading-art" src={accountImage || '/images/learning-activities/profile-gold.svg'} alt="" width="96" height="96" />
+          <span className="client-account-photo-badge" aria-hidden="true"><Icon name={photoBusy ? 'clock' : 'plus'} size={14} /></span>
+        </button>
+        <input ref={photoInput} hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} aria-label="Upload account picture" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void uploadAccountImage(file); }} />
+        <div><span className="client-account-eyebrow">My account</span><h1>{`${firstName} ${lastName}`.trim() || account.display_name}</h1><p>{account.email}</p></div>
       </header>
+      {photoError && <p className="client-account-photo-message" role="alert">{photoError}</p>}
+      {photoMessage && <p className="client-account-photo-message" role="status">{photoMessage}</p>}
       <div className="client-account-nav-row">
         <nav aria-label="Account sections">{tabs.map(item => <button type="button" key={item.id} className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
         <button type="button" className="client-account-support" onClick={() => setTab('support')}><Icon name="chat" />Contact Support Team</button>
       </div>
     </>}
     <div className={`client-account-content${tab === 'support' ? ' client-account-support-page' : ''}`}>
-      {tab === 'overview' && <><h2>Account overview</h2><div className="client-account-overview-grid"><div><span>Learners</span><strong>{learners.length}</strong><small>Published to your organisation</small></div><div><span>Programmes</span><strong>{programmes.length}</strong><small>Active programme access</small></div><div><span>Documents</span><strong>{documents.length}</strong><small>Published records available</small></div></div></>}
-      {tab === 'programmes' && <><h2>My programme access</h2><div className="client-account-list-panel">{programmes.length ? programmes.map(programme => { const count = learners.filter(learner => learner.programme === programme).length; return <article key={programme}><div className="client-account-list-icon"><Icon name="book" /></div><div><strong>{programme}</strong><span>{count} learner{count === 1 ? '' : 's'} · Client reporting access</span></div><span className="client-account-access">Active</span></article>; }) : <div className="client-account-empty"><strong>No programme access yet</strong><p>Your provider will publish programme access here.</p></div>}</div></>}
+      {tab === 'overview' && <><div className="client-account-section-heading"><h2>Account overview</h2><p>Your organisation’s learners, programme access and shared records.</p></div><div className="client-account-overview-grid"><div><span className="client-account-metric-icon"><Icon name="people" size={20} /></span><span>Learners</span><strong>{learners.length}</strong><small>Published to your organisation</small></div><div><span className="client-account-metric-icon"><Icon name="book" size={20} /></span><span>Programmes</span><strong>{programmes.length}</strong><small>Active programme access</small></div><div><span className="client-account-metric-icon"><Icon name="document" size={20} /></span><span>Documents</span><strong>{documents.length}</strong><small>Published records available</small></div></div></>}
+      {tab === 'programmes' && <>
+        {!!programmes.length && <header className="client-account-tab-heading"><img src="/images/courses/learning-gold.svg" alt="" width="64" height="64" /><div><span>My account</span><h2>My programme access</h2><p>View the programmes shared with your organisation.</p></div></header>}
+        <div className="client-account-list-panel">{programmes.length ? programmes.map(programme => { const count = learners.filter(learner => learner.programme === programme).length; return <article key={programme}><div className="client-account-list-icon"><Icon name="book" /></div><div><strong>{programme}</strong><span>{count} learner{count === 1 ? '' : 's'} · Client reporting access</span></div><span className="client-account-access">Active</span></article>; }) : <div className="client-account-empty client-programme-empty"><header className="client-account-tab-heading"><img src="/images/courses/learning-gold.svg" alt="" width="64" height="64" /><div><span>My programme access</span><h2>No programme access yet</h2><p>Your provider will publish programme access here.</p></div></header></div>}</div>
+      </>}
       {tab === 'documents' && <><h2>Published documents</h2><div className="client-account-list-panel">{documents.length ? documents.slice(0, 12).map(document => <article key={document.id}><div className="client-account-list-icon"><Icon name="document" /></div><div><strong>{document.title}</strong><span>{document.category} · {document.filename}</span></div></article>) : <div className="client-account-empty"><strong>No documents published yet</strong></div>}</div></>}
       {tab === 'settings' && <section className="client-personal-settings" aria-labelledby="personal-information-title">
-        <header className="client-personal-heading"><h2 id="personal-information-title">Personal information</h2><p>Manage your name and contact details.</p></header>
+        <header className="client-personal-heading client-account-tab-heading"><img src="/images/learning-activities/profile-gold.svg" alt="" width="64" height="64" /><div><span>Account settings</span><h2 id="personal-information-title">Personal information</h2><p>Manage your name and contact details.</p></div></header>
         <form className="client-account-settings" onSubmit={saveSettings} onChange={() => setSaveStatus('')} aria-busy={saving}>
           <div className="client-personal-fields">
             <label><span>First name <small>(required)</small></span><input name="given-name" autoComplete="given-name" value={firstName} onChange={event => setFirstName(event.target.value)} required /></label>

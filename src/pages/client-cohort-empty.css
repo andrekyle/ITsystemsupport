@@ -1,0 +1,9 @@
+.client-portal .client-collapsible:has(> .client-cohort-empty) > summary { display: none; }
+.client-portal .client-compliance:has(> .client-compliance-empty) > :is(.client-doc-heading, p) { display: none; }
+.client-portal :is(.client-collapsible, .client-compliance) .client-cohort-empty { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 290px; padding: 32px 20px; box-sizing: border-box; border: 0; background: transparent; text-align: left; }
+.client-cohort-empty > img { display: block; width: 80px; height: 80px; flex: 0 0 80px; border-radius: 14px; }
+.client-cohort-empty > div { min-width: 0; }
+html[data-theme] .client-portal :is(.client-collapsible, .client-compliance) .client-cohort-empty span { display: block; margin-bottom: 5px; color: var(--label-2, #667085); font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal :is(.client-collapsible, .client-compliance) .client-cohort-empty h2 { margin: 0 0 6px; border: 0; color: var(--label, #202733); font-size: 18px; line-height: 24px; font-weight: 600; }
+html[data-theme] .client-portal :is(.client-collapsible, .client-compliance) .client-cohort-empty p { margin: 0; color: var(--label-2, #667085); font-size: 13px; line-height: 20px; }
+@media (max-width: 480px) { .client-portal :is(.client-collapsible, .client-compliance) .client-cohort-empty { flex-direction: column; text-align: center; } }
