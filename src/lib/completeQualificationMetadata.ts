@@ -9,6 +9,7 @@ export async function completeQualificationMetadata(
   onUpdate: (draft: QualificationDraft) => void,
   onProgress: (message: string, completed: number, total: number) => void,
   refreshUnits = false,
+  allowIncompleteCodes = false,
 ): Promise<QualificationDraft> {
   const next = structuredClone(draft);
   const tasks: { code: string; kind: "unit" | "qualification"; apply: (metadata: { title: string; nqf: number; credits: number }) => void }[] = [];
@@ -39,6 +40,15 @@ export async function completeQualificationMetadata(
     onProgress(`Looking up ${label} (${index + 1} of ${tasks.length})`, index, tasks.length);
     const lookupCode = task.kind === "unit" ? saqaUnitStandardId(task.code) : /^[1-9]\d{0,8}$/.test(task.code) ? task.code : null;
     if (!lookupCode) {
+      if (allowIncompleteCodes) {
+        const note = task.kind === "qualification"
+          ? "The pack folder names did not provide a valid qualification SAQA ID. Enter the qualification’s numeric SAQA ID, NQF level and credits in the review before creating the course. Folder tiles do not need codes."
+          : `A valid code was not found for unit “${task.code || "unnamed"}”. Review its code before creating the course; uncoded resource folders should be folder tiles.`;
+        if (!next.issues.includes(note)) next.issues.push(note);
+        onUpdate(structuredClone(next));
+        onProgress("Missing registration details need review.", index + 1, tasks.length);
+        continue;
+      }
       throw new Error(`${label} lookup was not sent: the SAQA code must be a non-zero number with at most 9 digits. Legacy unit section references such as 8968.1 and 8968_1 are also supported. Correct it in the course review and retry.`);
     }
     let response: Response;

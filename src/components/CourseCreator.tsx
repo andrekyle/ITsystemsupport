@@ -43,7 +43,7 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       if (!response.ok || result.error) throw new Error(result.error || "Could not read the qualification pack.");
       const extracted = readQualificationDraft(result.draft);
       setDraft(extracted); setPercent(15);
-      const completed = await completeQualificationMetadata(extracted, token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(15 + Math.round(85 * done / total)); }, true);
+      const completed = await completeQualificationMetadata(extracted, token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(15 + Math.round(85 * done / total)); }, true, true);
       setDraft(completed);
       setPercent(100); setProgress("Metadata ready for review.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not read the qualification pack."); setProgress(""); }
@@ -55,8 +55,11 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
     try {
       let complete = draft;
       if (!pending) {
+        if (!/^[1-9]\d{0,8}$/.test(draft.qualification.saqaId.trim())) throw new Error("Enter the qualification’s numeric SAQA ID in the review before creating the course. Folder tiles do not need US/KM codes.");
+        complete = structuredClone(draft);
+        complete.qualification.saqaId = complete.qualification.saqaId.trim();
         const session = await supabase?.auth.getSession();
-        complete = await completeQualificationMetadata(draft, session?.data.session?.access_token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(Math.round(15 * done / total)); });
+        complete = await completeQualificationMetadata(complete, session?.data.session?.access_token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(Math.round(15 * done / total)); });
       }
       let course = pending ?? createCourse(packCourseDetails(complete), complete.modules);
       course.sourcePack = { id: pack.id, name: pack.name };
