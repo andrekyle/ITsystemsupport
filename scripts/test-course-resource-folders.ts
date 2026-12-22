@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { createCourse } from "../src/data/courses";
+import { readQualificationDraft, packCourseDetails, populateResourceFolders, type QualificationDraft } from "../src/lib/qualificationPack";
+import { completeQualificationMetadata } from "../src/lib/completeQualificationMetadata";
+import type { OnboardingPack } from "../src/store";
+
+const draft: QualificationDraft = {
+  qualification: { title: "Occupational course", saqaId: "12345", nqfLevel: 4, credits: 120, description: "Course summary" },
+  modules: [{ name: "Learning resources", description: "Module resources", outcomes: ["Apply the learning"], units: [], resourceFolders: [
+    { name: "Practical Skill Modules", sourcePath: "Resources/Practical Skill Modules" },
+    { name: "Work Experience Modules", sourcePath: "Resources/Work Experience Modules" },
+  ] }], issues: [],
+};
+const reviewed = readQualificationDraft(structuredClone(draft));
+const course = createCourse(packCourseDetails(reviewed), reviewed.modules);
+assert.equal(course.modules[0].units.length, 0, "Folders do not create assessed learning units");
+assert.equal(course.modules[0].resourceFolders?.length, 2);
+assert.notEqual(course.modules[0].resourceFolders![0].id, course.modules[0].resourceFolders![1].id);
+const file = (id: string, relativePath: string) => ({ id, relativePath, name: "guide.pdf", type: "application/pdf", size: 10, path: `tenant/${id}`, uploadedAt: "2026-12-22", by: "Admin", byId: "admin" });
+const pack: OnboardingPack = { id: "pack", name: "Pack", files: [
+  file("one", "Resources/Practical Skill Modules/guide.pdf"),
+  file("two", "Resources/Practical Skill Modules/Subfolder/guide.pdf"),
+  file("three", "Resources/Work Experience Modules/guide.pdf"),
+  file("four", "Resources/Practical Skill Modules Other/guide.pdf"),
+] } as OnboardingPack;
+populateResourceFolders(course, pack);
+assert.deepEqual(course.modules[0].resourceFolders![0].files.map(file => file.relativePath), ["guide.pdf", "Subfolder/guide.pdf"]);
+assert.deepEqual(course.modules[0].resourceFolders![1].files.map(file => file.id), ["three"]);
+assert.equal(course.modules[0].resourceFolders![0].files[0].path, "tenant/one", "Existing storage references are reused");
+populateResourceFolders(course, pack);
+assert.equal(course.modules[0].resourceFolders![0].files.length, 2, "Retries do not duplicate files");
+assert.equal(pack.files[0].relativePath, "Resources/Practical Skill Modules/guide.pdf");
+const invalid = structuredClone(draft);
+invalid.modules[0].resourceFolders![0].sourcePath = "../other";
+assert.throws(() => readQualificationDraft(invalid), /invalid resource folders/);
+const empty = structuredClone(draft); empty.modules[0].resourceFolders = [];
+assert.throws(() => readQualificationDraft(empty), /incomplete module-to-unit/);
+const missing = createCourse(packCourseDetails(draft), draft.modules);
+assert.throws(() => populateResourceFolders(missing, { ...pack, files: [] }), /not found/);
+
+const occupational = structuredClone(draft);
+occupational.modules[0].units.push({ us: "242101-000-00-KM-20", title: "Knowledge module", nqf: 4, credits: 10, description: "Module summary", outcomes: ["Apply knowledge"] });
+createCourse(packCourseDetails(occupational), occupational.modules);
+const oldFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async () => { throw new Error("No SAQA unit lookups expected for folders or KM codes"); };
+  await completeQualificationMetadata(draft, "token", "test", () => {}, () => {}, true);
+  const completed = await completeQualificationMetadata(occupational, "token", "test", () => {}, () => {}, true);
+  assert.match(completed.issues[0], /Occupational module codes/);
+} finally { globalThis.fetch = oldFetch; }
+console.log("PASS: uncoded folder creation, pack file mapping, nested paths, retry, invalid paths and KM lookup handling.");

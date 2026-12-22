@@ -1,4 +1,18 @@
 import type { CourseDetails, GeneratedCourseModule } from "./courseMetadata";
+import type { CourseData } from "../data/courses";
+import type { OnboardingPack } from "../store";
+import { normalizeFilePath } from "./onboardingFiles";
+
+/** Reuse original pack files; later uploads belong only to the course folder. */
+export function populateResourceFolders(course: CourseData, pack: OnboardingPack): void {
+  for (const module of course.modules) for (const folder of module.resourceFolders ?? []) {
+    if (!folder.sourcePath || folder.files.length) continue;
+    const path = normalizeFilePath(folder.sourcePath);
+    const matching = pack.files.filter(file => normalizeFilePath(file.relativePath || file.name).startsWith(`${path}/`));
+    if (!matching.length) throw new Error(`The folder “${folder.name}” was not found in this pack. Read the pack again.`);
+    folder.files = matching.map(file => ({ ...file, relativePath: normalizeFilePath(file.relativePath || file.name).slice(path.length + 1) }));
+  }
+}
 
 export interface QualificationDraft {
   qualification: Pick<CourseDetails, "title" | "saqaId" | "nqfLevel" | "credits" | "description">;
@@ -18,7 +32,8 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
   draft.qualification.credits = normalize(draft.qualification.credits, -1) as number;
   let total = 0;
   for (const module of draft.modules) {
-    if (!module || !string(module.name) || !string(module.description) || !Array.isArray(module.outcomes) || !module.outcomes.every(string) || !Array.isArray(module.units) || !module.units.length || module.units.length > 30) throw new Error("The pack has an incomplete module-to-unit mapping. Add a module outline and retry.");
+    if (!module || !string(module.name) || !string(module.description) || !Array.isArray(module.outcomes) || !module.outcomes.every(string) || !Array.isArray(module.units) || (!module.units.length && !module.resourceFolders?.length) || module.units.length > 30) throw new Error("The pack has an incomplete module-to-unit mapping. Add a module outline and retry.");
+    if (module.resourceFolders !== undefined && (!Array.isArray(module.resourceFolders) || module.resourceFolders.length > 100 || module.resourceFolders.some(folder => !folder || !string(folder.name) || !folder.name.trim() || !string(folder.sourcePath) || !folder.sourcePath.trim() || folder.sourcePath.split('/').some(part => !part || part === '.' || part === '..')))) throw new Error("The pack returned invalid resource folders.");
     total += module.units.length;
     for (const unit of module.units) {
       if (!unit || !string(unit.us) || !string(unit.title) || !string(unit.description) || !Array.isArray(unit.outcomes) || !unit.outcomes.every(string)) throw new Error("The pack returned incomplete unit metadata.");

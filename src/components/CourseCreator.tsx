@@ -6,7 +6,7 @@ import { flushKey } from "../lib/sync";
 import { supabase } from "../lib/supabase";
 import { loadContentModel } from "../lib/tokens";
 import { ensureCourseCovers } from "../lib/courseCovers";
-import { packCourseDetails, readQualificationDraft, type QualificationDraft } from "../lib/qualificationPack";
+import { packCourseDetails, populateResourceFolders, readQualificationDraft, type QualificationDraft } from "../lib/qualificationPack";
 
 import { completeQualificationMetadata } from "../lib/completeQualificationMetadata";
 import { Select } from "./Select";
@@ -43,7 +43,8 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       if (!response.ok || result.error) throw new Error(result.error || "Could not read the qualification pack.");
       const extracted = readQualificationDraft(result.draft);
       setDraft(extracted); setPercent(15);
-      await completeQualificationMetadata(extracted, token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(15 + Math.round(85 * done / total)); }, true);
+      const completed = await completeQualificationMetadata(extracted, token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(15 + Math.round(85 * done / total)); }, true);
+      setDraft(completed);
       setPercent(100); setProgress("Metadata ready for review.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not read the qualification pack."); setProgress(""); }
     finally { setSaving(false); }
@@ -59,6 +60,7 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       }
       let course = pending ?? createCourse(packCourseDetails(complete), complete.modules);
       course.sourcePack = { id: pack.id, name: pack.name };
+      populateResourceFolders(course, pack);
       course.modules.forEach(module => module.units.forEach(unit => { unit.metadataSource = `SAQA registration metadata; qualification pack folders: ${pack.name}; AI-suggested descriptions/outcomes`; }));
       setPending(course);
       course = await ensureCourseCovers(course, null, setPending, (message, done, total) => { setProgress(message); if (total) setPercent(15 + Math.round(80 * (done ?? 0) / total)); });
@@ -108,6 +110,10 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
             {([['us','Unit standard code'],['title','Unit title'],['nqf','Unit NQF level'],['credits','Unit credits'],['description','Unit summary']] as const).map(([key,label]) => <label className="field" key={key}><span>{label}</span><input type={key === 'nqf' || key === 'credits' ? 'number' : 'text'} value={typeof unit[key] === 'number' && Number(unit[key]) < (key === 'nqf' ? 1 : 0) ? '' : unit[key]} onChange={event => change(value => { Object.assign(value.modules[mi].units[ui], { [key]: key === 'nqf' || key === 'credits' ? event.target.value === '' ? -1 : Number(event.target.value) : event.target.value }); })} /></label>)}
             <label className="field"><span>Unit learning outcomes (one per line)</span><textarea value={unit.outcomes.join("\n")} onChange={event => change(value => { value.modules[mi].units[ui].outcomes = event.target.value.split("\n"); })} /></label>
           </details>)}
+          {(module.resourceFolders ?? []).map((folder, fi) => <div key={fi}>
+            <label className="field"><span>Folder tile name (no code needed)</span><input value={folder.name} onChange={event => change(value => { value.modules[mi].resourceFolders![fi].name = event.target.value; })} /></label>
+            <p className="muted">{folder.sourcePath} — existing files will be available inside this tile. More files can be uploaded later.</p>
+          </div>)}
         </details>)}
       </fieldset>
     </section>}

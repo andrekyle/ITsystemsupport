@@ -47,6 +47,7 @@ import { fiveResearchSelfAssessment } from "../lib/selfAssessment114076";
 import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHtml, hydrateSlideImages, normalizeSlideDocument, inlineFigureReferences } from "../lib/slideRichText";
 import { SlideViewer } from "../components/SlideViewer";
 import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, effectiveBuiltContent } from "../components/UnitBuilder";
+import { CourseResourceFolders } from "../components/CourseResourceFolders";
 import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
 import { CustomTabPdfUpload, isCustomAssessmentTab } from "../components/CustomTabPdfUpload";
 import { AssessmentUploadPanel } from "../components/AssessmentUploadPanel";
@@ -2358,6 +2359,9 @@ export function ModulePage({
         setActiveUnit(mod.units.length);
         inline.change(d => { d.modules[idx].units.push({ us: `new-${crypto.randomUUID().slice(0, 8)}`, title: "New unit standard", nqf: 5, credits: 0, dates: "", time: "" }); });
       }}><Icon name="plus" size={15} />Add unit standard</button>}
+      {inline.editing && <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => inline.change(d => {
+        (d.modules[idx].resourceFolders ??= []).push({ id: crypto.randomUUID(), name: "New folder", files: [] });
+      })}><Icon name="folder" size={15} />Add folder</button>}
       {inline.editing && <ModuleTileGenerator key={mod.id} module={mod} courseId={inline.course.id} caption={`Module ${idx + 1} · ${mod.name}`} disabled={inline.busy} onBusyChange={inline.metadataBusy}
         onImage={(us, image) => inline.saveUnitImage(mod.id, us, image)} />}
       {inline.editing && <div className="unit-heading-layout-help">
@@ -2365,6 +2369,7 @@ export function ModulePage({
         <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => inline.change(d => { delete d.unitCardLayout; })}>Reset heading layout</button>
       </div>}
       <div className={`module-unit-grid${activeCourseId() === "itss" && mod.id === "m1" ? " personal-development-grid" : ""}`}>
+      <CourseResourceFolders course={inline.course} module={mod} editing={inline.editing} canManage={isAdminRole(profile.role)} disabled={inline.busy} onChange={inline.change} />
       {mod.units.map((u, ui) => {
         const locked = unitLocked(u, profile.role);
         const defaultPhoto = UNIT_TILE_PHOTOS[u.us];

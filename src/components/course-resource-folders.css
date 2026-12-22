@@ -1,0 +1,13 @@
+.resource-folder-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; width: 100%; min-height: 240px; padding: 28px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.resource-folder-tile:hover:not(:disabled) { background: var(--surface-2); }
+.resource-folder-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.resource-folder-tile:disabled { cursor: default; }
+.resource-folder-tile strong { font-size: 20px; overflow-wrap: anywhere; }
+.resource-folder-tile > span:last-child { display: flex; align-items: center; gap: 8px; color: var(--ink-3); }
+.resource-folder-content { min-width: 0; }
+.resource-folder-content input { max-width: 100%; }
+.resource-folder-files { list-style: none; margin: 16px 0; padding: 0; }
+.resource-folder-files li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.resource-folder-files li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.resource-folder-files li > svg { flex-shrink: 0; }
+.resource-folder-files button { min-height: 44px; }

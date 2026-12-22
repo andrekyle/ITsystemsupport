@@ -691,7 +691,15 @@ export interface UnitStandard {
   time: string;
 }
 
+export interface CourseResourceFolder {
+  id: string;
+  name: string;
+  sourcePath?: string;
+  files: (PoeDoc & { id: string; relativePath?: string })[];
+}
+
 export interface CourseModule {
+  resourceFolders?: CourseResourceFolder[];
   description?: string;
   outcomes?: string[];
   id: string;

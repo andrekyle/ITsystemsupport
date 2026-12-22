@@ -49,6 +49,7 @@ export function useInlineCourse(allowed: boolean) {
     try {
       if (!course.meta.title.trim() || course.modules.some(m => !m.name.trim() || m.units.some(u => !u.title.trim()))) throw new Error("Course, module and unit titles cannot be empty.");
       const units = course.modules.flatMap(m => m.units);
+      if (course.modules.some(m => m.resourceFolders?.some(folder => !folder.name.trim()))) throw new Error("Enter a name for every folder.");
       if (units.some(u => !u.us.trim()) || new Set(units.map(u => u.us)).size !== units.length) throw new Error("Unit codes must be unique and non-empty.");
       if ([course.meta.nqfLevel, ...units.map(u => u.nqf)].some(n => !Number.isInteger(n) || n < 1 || n > 10)
         || [course.meta.credits, ...units.map(u => u.credits)].some(n => !Number.isInteger(n) || n < 0)) throw new Error("Enter valid NQF levels (1–10) and non-negative credits.");
