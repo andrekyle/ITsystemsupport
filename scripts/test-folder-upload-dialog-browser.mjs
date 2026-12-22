@@ -22,8 +22,8 @@ const dropped=folder('Qualification pack',[entry(new File(['guide'],'Root.pdf'))
 async function drop(value){const event=new Event('drop',{bubbles:true,cancelable:true});Object.defineProperty(event,'dataTransfer',{value:{items:[{webkitGetAsEntry:()=>value}],files:[]}});document.querySelector('[aria-label="Drop folder here"]').dispatchEvent(event);await until(()=>document.querySelector('[aria-label="Review folder files"]'))}
 (async()=>{try{
  await until(()=>document.getElementById('opener'));document.getElementById('opener').focus();click('Open folder upload');await tick();
- assert(document.activeElement.textContent==='Choose files','Focus moves into app dialog');assert(!document.querySelector('[webkitdirectory]'),'No browser folder-upload control');
- const cancel=[...document.querySelectorAll('button')].find(button=>button.textContent==='Cancel');cancel.focus();cancel.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert(document.activeElement.textContent==='Choose files','Tab remains inside the dialog');
+ assert(document.activeElement.textContent==='Choose folder','Focus moves into app dialog');assert(document.querySelector('[webkitdirectory]'),'Picker selects folders');
+ const cancel=[...document.querySelectorAll('button')].find(button=>button.textContent==='Cancel');cancel.focus();cancel.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert(document.activeElement.textContent==='Choose folder','Tab remains inside the dialog');
  await drop(dropped);assert(document.body.textContent.includes('115 files'),'All 115 files are reviewed');assert(window.uploads.length===0,'No upload before app confirmation');
  const bounds=document.querySelector('[role=dialog]').getBoundingClientRect();assert(bounds.top>=0&&bounds.bottom<=innerHeight,'Entire dialog stays inside viewport');
  const actions=document.querySelector('.modal-actions').getBoundingClientRect();assert(actions.top>=0&&actions.bottom<=innerHeight,'Upload actions remain visible');
@@ -33,14 +33,15 @@ async function drop(value){const event=new Event('drop',{bubbles:true,cancelable
  click('Open folder upload');await tick();await drop(dropped);click('Use selected files (115)');await tick();
  assert(window.uploads[0].name==='Qualification pack','Pack name retained');assert(window.uploads[0].files.length===115,'Every file confirmed');assert(window.uploads[0].files[0].relativePath==='Root.pdf','Pack root stripped once');assert(window.uploads[0].files[1].relativePath==='Sub/Guide-0.pdf','Nested paths retained');
  window.stripRoot=false;click('Open folder upload');await tick();
- const input=document.querySelector('[aria-label="Choose folder contents"]');const transfer=new DataTransfer();transfer.items.add(new File(['one'],'One.pdf'));transfer.items.add(new File(['two'],'Two.pdf'));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();
- const confirm=[...document.querySelectorAll('button')].find(button=>button.textContent==='Use selected files (2)');assert(confirm.disabled,'Loose files require a folder name');
- const name=[...document.querySelectorAll('label')].find(label=>label.textContent.includes('Folder name')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(name,'My folder');name.dispatchEvent(new Event('input',{bubbles:true}));await tick();confirm.click();await tick();
- assert(window.uploads[1].files[0].relativePath==='My folder/One.pdf','Individual files can be grouped inside app UI');
+ const input=document.querySelector('[aria-label="Choose folder contents"]');const transfer=new DataTransfer();
+ for(const name of ['One.pdf','Sub/Two.pdf']){const file=new File(['document'],name.split('/').pop());Object.defineProperty(file,'webkitRelativePath',{value:'My folder/'+name});transfer.items.add(file)}
+ input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();
+ assert(!document.querySelector('label'),'Folder picker needs no manual folder name');click('Use selected files (2)');await tick();
+ assert(window.uploads[1].name==='My folder','Picked folder name retained');assert(window.uploads[1].files[1].relativePath==='My folder/Sub/Two.pdf','Folder picker preserves subfolders');
  window.limit=1;click('Open folder upload');await tick();await drop(dropped);assert(document.querySelector('[role=alert]'),'Oversize selection explained in app');assert([...document.querySelectorAll('button')].find(button=>button.textContent==='Use selected files (115)').disabled,'Oversize uploads blocked');
  assert(document.documentElement.scrollWidth<=innerWidth,'Dialog fits viewport');click('Cancel');await tick();
  window.limit=Infinity;click('Open folder upload');await tick();document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await tick();assert(!document.querySelector('[role=dialog]'),'Escape dismisses app dialog');
- document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: 115-file folder review, explicit upload/cancel, nested paths, named files, limits, focus, keyboard and no browser confirmation.';
+ document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: 115-file folder review, explicit upload/cancel, nested paths, folder selection, limits, focus, keyboard and no browser confirmation.';
 }catch(error){document.body.dataset.result='failed';document.getElementById('result').textContent=error.stack}})();`;
 await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'folder-upload-dialog-test.tsx',loader:'tsx'},bundle:true,outfile:join(dir,'test.js'),jsx:'automatic'});
 writeFileSync(join(dir,'app.css'),readFileSync('src/styles.css','utf8'));

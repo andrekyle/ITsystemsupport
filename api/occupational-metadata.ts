@@ -50,9 +50,7 @@ export default async function handler(request: Request): Promise<Response> {
     const headers = { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" };
     try {
       const prefix = body.codes[0]?.slice(0, 13);
-      let candidates: string[];
-      if (body.qualificationId) candidates = [`https://allqs.saqa.org.za/showQualification.php?id=${body.qualificationId}`];
-      else {
+      async function discoverCandidates(): Promise<string[]> {
         const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers, signal: AbortSignal.timeout(90000), body: JSON.stringify({
           model: searchModel, tools: [{ type: "web_search", filters: { allowed_domains: ["saqa.org.za"] }, search_context_size: "medium" }],
           tool_choice: "required", include: ["web_search_call.action.sources"],
@@ -69,17 +67,33 @@ export default async function handler(request: Request): Promise<Response> {
             if (typeof part.text === "string") links.push(...[...part.text.matchAll(/https:\/\/(?:allqs|regqs)\.saqa\.org\.za\/(?:show|view)Qualification\.php\?id=\d+/g)].map(match => match[0]));
           }
         }
-        candidates = [...new Set(links.map(saqaQualificationUrl).filter((url): url is string => !!url))].slice(0, 4);
+        const candidates = [...new Set(links.map(saqaQualificationUrl).filter((url): url is string => !!url))].slice(0, 4);
         if (!candidates.length) throw new Error(`SAQA search did not find a parent qualification record for ${prefix}. Retry the research or enter its SAQA ID.`);
+        return candidates;
       }
-      const records = await Promise.allSettled(candidates.map(async sourceUrl => {
-        const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(15000), redirect: "error" });
-        if (!response.ok) return null;
-        const record = saqaRecordText(await response.text());
-        const id = new URL(sourceUrl).searchParams.get("id")!;
-        return record.length >= 200 && new RegExp(`\\b${id}\\b`).test(record) && (!prefix || record.replace(/\s+/g, "").includes(prefix)) ? { sourceUrl, text: record } : null;
-      }));
-      const matches = records.flatMap(record => record.status === "fulfilled" && record.value ? [record.value] : []);
+      async function verifyCandidates(candidates: string[]) {
+        return Promise.allSettled(candidates.map(async sourceUrl => {
+          const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(15000), redirect: "error" });
+          if (!response.ok) throw new Error(`SAQA returned HTTP ${response.status}.`);
+          const record = saqaRecordText(await response.text());
+          const id = new URL(sourceUrl).searchParams.get("id")!;
+          return record.length >= 200 && new RegExp(`\\b${id}\\b`).test(record) && (!prefix || record.replace(/\s+/g, "").includes(prefix)) ? { sourceUrl, text: record } : null;
+        }));
+      }
+      const candidates = body.qualificationId ? [`https://allqs.saqa.org.za/showQualification.php?id=${body.qualificationId}`] : await discoverCandidates();
+      let records = await verifyCandidates(candidates);
+      let matches = records.flatMap(record => record.status === "fulfilled" && record.value ? [record.value] : []);
+      // Folder extraction can supply an incorrect parent ID. Verify a discovered
+      // parent against the actual curriculum before accepting any replacement.
+      if (!matches.length && body.qualificationId && prefix) {
+        const discovered = (await discoverCandidates()).filter(url => !candidates.includes(url));
+        if (discovered.length) {
+          const fallback = await verifyCandidates(discovered);
+          records = [...records, ...fallback];
+          matches = fallback.flatMap(record => record.status === "fulfilled" && record.value ? [record.value] : []);
+        }
+      }
+      if (!matches.length && records.every(record => record.status === "rejected")) throw new Error("The SAQA website could not be reached to verify this curriculum. Retry the research when SAQA is available.");
       if (matches.length !== 1) throw new Error(matches.length ? "SAQA returned more than one qualification for this curriculum. Select its SAQA ID in the review to disambiguate." : `The SAQA record could not be verified for ${prefix ? `curriculum ${prefix}` : `qualification ${body.qualificationId}`}. Check the qualification ID or retry the research.`);
       const source = matches[0];
       const qualificationId = new URL(source.sourceUrl).searchParams.get("id")!;
