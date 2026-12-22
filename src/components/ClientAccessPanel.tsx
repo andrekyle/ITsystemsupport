@@ -169,7 +169,8 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
           <ClientOrganisationTiles value={clientTenant} selectedPortal={selectedPortal} disabled={busy} onChange={selectClient} statistics={tileStats} />
     </div>
     </div>
-    <footer className="client-management-footer client-selector-footer">
+    <footer className="client-management-footer client-selector-footer" data-brand={selectedPortal}>
+      <img className="client-selector-summary-art" src={`/images/learning-activities/client-portals-${['investec', 'discovery', 'mpact', 'honor'].includes(selectedPortal) ? selectedPortal : 'investec'}.svg`} alt="" width="48" height="48" />
       <div className="client-selector-context"><strong>{selectedBrand.name}</strong><span className={`client-selector-connection${ready ? ' is-connected' : ''}`} role="status"><Icon name={ready ? 'checkCircle' : 'clock'} size={15} />{ready ? 'Portal connected' : 'Checking connection…'}</span></div>
       <div className="client-selector-counts"><span><Icon name="people" size={16} /><strong>{accounts.length}</strong> client accounts</span><span><Icon name="document" size={16} /><strong>{documents.filter(document => document.published).length}</strong> published documents</span></div>
       <div className="client-selector-footer-actions"><button type="button" className="btn ghost" disabled={busy} aria-label="Refresh client portal" onClick={() => void run(refresh)}><Icon name="refresh" />Refresh</button><button type="button" className="btn" aria-haspopup="dialog" disabled={busy} onClick={() => openDialog('management')}><Icon name="settings" />Manage portal</button></div>

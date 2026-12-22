@@ -1909,17 +1909,22 @@ export function CoursePage({
   };
   return (
     <>
+      <header className="course-page-heading">
+      <img className="course-page-heading-art" src="/images/courses/learning-gold.svg" alt="" width="80" height="80" />
+      <div className="course-page-heading-copy">
       <div className="eyebrow">
         <Icon name="book" size={15} />
         Course
       </div>
       <h1 className="page-title">{inline.text(COURSE_META.title, (d, v) => { d.meta.title = v; }, "title")}</h1>
       <p className="page-sub">{inline.text(COURSE_BLURB, (d, v) => { d.blurb = v; }, "blurb")}</p>
+      </div>
       <div className="course-switch">
         {!phone && isAdminRole(profile.role) && <button className="btn ghost sm" onClick={() => setCreatingCourse(true)}><Icon name="plus" size={15} /> Add course</button>}
         {inline.controls}
         {canDeleteCourse && <button className="btn ghost sm danger-text" onClick={() => setDeletingCourse(true)}><Icon name="trash" size={15} /> Delete course</button>}
       </div>
+      </header>
       {!phone && creatingCourse && <CourseCreator onClose={() => setCreatingCourse(false)} />}
       {!phone && deletingCourse && <ConfirmModal
         title="Delete course?"

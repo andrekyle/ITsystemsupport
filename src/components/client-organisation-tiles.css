@@ -7,9 +7,9 @@
 .client-organisation-tile[data-brand="mpact"] .client-organisation-brand img { max-width: 135px; height: 52px; }
 .client-organisation-tile.is-selected { border-color: var(--border); }
 .client-organisation-selected { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 5px; background: #ffffffd9; color: #555; font-size: 10px; font-weight: 400; line-height: 18px; }
-.client-organisation-tile[data-brand="discovery"] { --tile-background: #184785; }
-.client-organisation-tile[data-brand="honor"] { --tile-background: #111; }
-.client-organisation-tile[data-brand="mpact"] { --tile-background: #eeeae5; }
+.client-organisation-tile[data-brand="discovery"], .client-selector-footer[data-brand="discovery"] { --tile-background: #184785; }
+.client-organisation-tile[data-brand="honor"], .client-selector-footer[data-brand="honor"] { --tile-background: #111; }
+.client-organisation-tile[data-brand="mpact"], .client-selector-footer[data-brand="mpact"] { --tile-background: #eeeae5; }
 .client-organisation-tile:not([data-brand="mpact"]) .client-organisation-brand img { filter: brightness(0) invert(1); }
 .client-organisation-copy { min-width: 0; padding: 10px; }
 .client-organisation-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; margin: 0; text-align: left; }

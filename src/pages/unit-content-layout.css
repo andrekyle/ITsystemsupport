@@ -28,3 +28,16 @@ html[data-theme] :is(.unit-assessment-empty-tile > .btn, .notes-upload-action, .
   html[data-theme] :is(.unit-assessment-empty, .notes-layout.notes-empty-state, .workbook-memo.memo-empty-state, section.assessment-empty-state) { padding: 24px 12px; }
   html[data-theme] :is(.unit-assessment-empty .unit-assessment-empty-tile, .notes-empty-content > button.notes-upload-tile, .memo-empty-content > .memo-upload-tile, .assessment-upload-compact .assessment-upload-area.assessment-image-upload, .lesson-evaluation-panel .lesson-evaluation-tile, .unit-tab-empty.card) { padding: 24px 12px; min-height: 300px; }
 }
+.course-page-heading { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 12px 20px; padding: 20px 0 24px; }
+.course-page-heading-art { display: block; width: 80px; height: 80px; object-fit: contain; border-radius: 16px; }
+.course-page-heading-copy { min-width: 0; }
+html[data-theme] .course-page-heading .eyebrow { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 11px; line-height: 16px; letter-spacing: .06em; color: var(--ink-3); }
+html[data-theme] .course-page-heading .page-title { margin: 0 0 8px; font-size: clamp(20px, 2.2vw, 28px) !important; font-weight: 600 !important; line-height: 1.25 !important; letter-spacing: -.025em !important; }
+html[data-theme] .course-page-heading .page-sub { max-width: 780px; margin: 0; font-size: 13px !important; line-height: 1.6 !important; color: var(--ink-2); }
+.course-page-heading .course-switch { grid-column: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+html[data-theme] .course-page-heading .course-switch .btn { min-height: 28px !important; padding: 4px 8px !important; font-size: 11px !important; line-height: 18px !important; }
+@media (max-width: 640px) {
+  .course-page-heading { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 16px 0 20px; align-items: start; }
+  .course-page-heading-art { width: 56px; height: 56px; border-radius: 12px; }
+  .course-page-heading .course-switch { grid-column: 1 / -1; }
+}
