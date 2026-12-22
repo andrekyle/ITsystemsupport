@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { TENANT_ID } from './tenant';
+import { readClientDocument } from './clientDocumentRead';
 
 export interface ClientAccount { user_id: string; display_name: string; email: string; tenant_id: string; enabled: boolean; can_upload_documents?: boolean }
 export interface ClientLearner { id?: string; learner_ref: string; name: string; programme: string; status: string; start_date: string | null; end_date: string | null }
@@ -18,8 +19,7 @@ export function portalError(error: { message?: string } | null) {
 }
 export async function downloadClientDocument(document: ClientDocument) {
   if (!supabase) throw new Error('Sign in to download documents.');
-  const { data, error } = await supabase.storage.from('client-evidence').download(document.storage_path);
-  if (error || !data) throw new Error('This document could not be downloaded. It may no longer be published.');
+  const data = await readClientDocument(supabase, document.storage_path);
   const url = URL.createObjectURL(data);
   const link = window.document.createElement('a'); link.href = url; link.download = document.filename; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

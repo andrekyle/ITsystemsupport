@@ -3,6 +3,7 @@ import './regional-toolbar.css';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { EMPLOYED_GROUP, OPERATION_LOCATIONS } from '../lib/regionalMap';
 import { supabase } from '../lib/supabase';
+import { readClientDocument } from '../lib/clientDocumentRead';
 import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegionalFolders';
 import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument, type ClientLearner } from '../lib/clientPortal';
 import { Icon } from '../icons';
@@ -298,10 +299,9 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       const zip = new JSZip();
       for (const [index, document] of visibleDocuments.entries()) {
         setZipProgress(`Preparing ${index + 1} of ${visibleDocuments.length}...`);
-        const result = await supabase.storage.from('client-evidence').download(document.storage_path);
-        if (result.error || !result.data) throw new Error(`Could not download ${document.filename}. Please retry.`);
+        const data = await readClientDocument(supabase, document.storage_path);
         const filename = document.filename.replace(/[\\/:*?"<>|]/g, '_');
-        zip.file(`${String(index + 1).padStart(3, '0')}-${filename}`, await result.data.arrayBuffer());
+        zip.file(`${String(index + 1).padStart(3, '0')}-${filename}`, await data.arrayBuffer());
       }
       const blob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(blob);
@@ -316,11 +316,10 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     if (!supabase || busy) return;
     setBusy(true); setError('');
     try {
-      const result = await supabase.storage.from('client-evidence').download(document.storage_path);
-      if (result.error || !result.data) throw new Error('Could not open this document.');
-      const mime = result.data.type.toLowerCase();
+      const data = await readClientDocument(supabase, document.storage_path);
+      const mime = data.type.toLowerCase();
       const kind = mime === 'application/pdf' ? 'pdf' : ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mime) ? 'image' : 'other';
-      setPreview({ url: URL.createObjectURL(result.data), name: document.filename, kind, document });
+      setPreview({ url: URL.createObjectURL(data), name: document.filename, kind, document });
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not open document.'); }
     finally { setBusy(false); }
   }

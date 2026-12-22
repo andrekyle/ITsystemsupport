@@ -2,6 +2,7 @@ import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
 import './client-cohort-empty.css';
 import './client-evidence-layout.css';
 import './client-tab-style.css';
+import { readClientDocument } from '../lib/clientDocumentRead';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
@@ -163,8 +164,10 @@ export function ClientPortal() {
   async function signOut() { request.current++; setAccount(null); setDocuments([]); setLearners([]); setDashboard(null); setCurriculum(null); setCurriculumError(''); const result = await supabase?.auth.signOut(); if (result?.error) setError('Could not sign out. Please retry.'); }
   async function openDocument(document: ClientDocument) {
     if (!supabase) return;
-    const { data, error } = await supabase.storage.from('client-evidence').download(document.storage_path);
-    if (error || !data) { setError('This document could not be opened. It may no longer be published.'); return; }
+    let data: Blob;
+    try { data = await readClientDocument(supabase, document.storage_path); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not open this document.'); return; }
+    setError('');
     if (viewer) URL.revokeObjectURL(viewer.url);
     setViewer({ document, url: URL.createObjectURL(data) });
   }
