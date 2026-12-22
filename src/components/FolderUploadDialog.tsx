@@ -85,7 +85,12 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
       {loose && <label className="field"><span>Folder name</span><input required value={folderName} maxLength={200} onChange={event => setFolderName(event.target.value)} /><small>Use a name without slashes or special filename characters.</small></label>}
       {!!files.length && <section className="folder-upload-review" aria-label="Review folder files">
         <strong>{folderName || "Selected files"}</strong><p>{files.length} {files.length === 1 ? "file" : "files"} · {size(total)}</p>
-        <ul>{files.slice(0, 8).map((item, index) => <li key={index}>{item.relativePath}</li>)}</ul>
+        <ul aria-label="Selected file preview" tabIndex={0}>{files.slice(0, 8).map((item, index) => {
+          const parts = item.relativePath.split("/");
+          const filename = parts.pop();
+          if (parts[0] === folderName) parts.shift();
+          return <li key={index} title={item.relativePath}><span className="folder-upload-filename">{filename}</span>{!!parts.length && <span className="folder-upload-filepath">{parts.join(" / ")}</span>}</li>;
+        })}</ul>
         {files.length > 8 && <p>And {files.length - 8} more files.</p>}
         <p>No files are uploaded until you confirm.</p>
       </section>}

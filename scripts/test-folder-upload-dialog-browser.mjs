@@ -25,6 +25,10 @@ async function drop(value){const event=new Event('drop',{bubbles:true,cancelable
  assert(document.activeElement.textContent==='Choose files','Focus moves into app dialog');assert(!document.querySelector('[webkitdirectory]'),'No browser folder-upload control');
  const cancel=[...document.querySelectorAll('button')].find(button=>button.textContent==='Cancel');cancel.focus();cancel.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert(document.activeElement.textContent==='Choose files','Tab remains inside the dialog');
  await drop(dropped);assert(document.body.textContent.includes('115 files'),'All 115 files are reviewed');assert(window.uploads.length===0,'No upload before app confirmation');
+ const bounds=document.querySelector('[role=dialog]').getBoundingClientRect();assert(bounds.top>=0&&bounds.bottom<=innerHeight,'Entire dialog stays inside viewport');
+ const actions=document.querySelector('.modal-actions').getBoundingClientRect();assert(actions.top>=0&&actions.bottom<=innerHeight,'Upload actions remain visible');
+ const preview=document.querySelector('[aria-label="Selected file preview"]');assert(preview.clientHeight<=181&&preview.scrollHeight>preview.clientHeight,'File preview is compact and scrollable');
+ assert(document.querySelector('.folder-upload-filename').textContent==='Root.pdf','File names do not repeat root folder');
  click('Cancel');await tick();assert(!document.querySelector('[role=dialog]'),'Cancel closes dialog');assert(document.activeElement.id==='opener','Focus returns to opener');assert(window.uploads.length===0,'Cancel uploads nothing');
  click('Open folder upload');await tick();await drop(dropped);click('Use selected files (115)');await tick();
  assert(window.uploads[0].name==='Qualification pack','Pack name retained');assert(window.uploads[0].files.length===115,'Every file confirmed');assert(window.uploads[0].files[0].relativePath==='Root.pdf','Pack root stripped once');assert(window.uploads[0].files[1].relativePath==='Sub/Guide-0.pdf','Nested paths retained');
@@ -43,3 +47,4 @@ writeFileSync(join(dir,'app.css'),readFileSync('src/styles.css','utf8'));
 writeFileSync(join(dir,'index.html'),'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
 await runBrowserTest(dir,{width:1200,height:900});
 await runBrowserTest(dir,{width:390,height:844});
+await runBrowserTest(dir,{width:698,height:600});

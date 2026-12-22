@@ -3,5 +3,16 @@
 .folder-upload-dialog button { min-height: 44px; }
 .folder-upload-dialog button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .folder-upload-dialog .folder-upload-review { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
-.folder-upload-dialog .folder-upload-review li { overflow-wrap: anywhere; }
+.modal-card.folder-upload-dialog { box-sizing: border-box; width: min(600px, 100%); max-height: calc(100dvh - 40px); display: flex; flex-direction: column; min-height: 0; }
+.folder-upload-dialog .modal-title, .folder-upload-dialog .modal-actions { flex-shrink: 0; }
+.folder-upload-dialog .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.folder-upload-dialog .modal-actions { flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
+.folder-upload-dialog .folder-upload-review > strong { display: block; overflow-wrap: anywhere; }
+.folder-upload-dialog .folder-upload-review ul { list-style: none; margin: 12px 0; padding: 0; max-height: 180px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 8px; }
+.folder-upload-dialog .folder-upload-review li { padding: 8px 12px; min-width: 0; }
+.folder-upload-dialog .folder-upload-review li + li { border-top: 1px solid var(--border); }
+.folder-upload-dialog .folder-upload-filename, .folder-upload-dialog .folder-upload-filepath { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-upload-dialog .folder-upload-filename { font-size: 13px; }
+.folder-upload-dialog .folder-upload-filepath { font-size: 12px; color: var(--ink-3); }
+.folder-upload-dialog .folder-upload-review ul:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .folder-upload-dialog .field input { box-sizing: border-box; max-width: 100%; }
