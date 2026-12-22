@@ -12,6 +12,13 @@ for (const name of ['Practical Skill Modules', 'Practical Skills Modules', 'PSM'
 for (const name of ['Work Experience Modules', 'WEM', 'Work Experience Modules (WEM)']) assert.equal(occupationalHeadingKind(name), 'WM');
 assert.equal(occupationalHeadingKind('Practical Skills Modules Other'), undefined);
 const draft = readQualificationDraft(structuredClone(base));
+const folderModules = structuredClone(base);
+folderModules.modules = ['KM', 'PM', 'WM'].flatMap(kind => Array.from({length: kind === 'KM' ? 20 : 7}, (_, index) => ({name: `${kind === 'WM' ? 'Work Experience Modules/' : ''}242101-000-00-${kind}-${String(index + 1).padStart(2, '0')}`, description: 'Folder materials', outcomes: [], units: [], resourceFolders: []})));
+folderModules.modules.push({ name: 'Work Experience Modules', description: 'Heading', outcomes: [], units: [], resourceFolders: [] });
+const recoveredFolders = readQualificationDraft(folderModules);
+assert.deepEqual(recoveredFolders.modules.map(module => module.units.length), [20, 7, 7], '34 coded top-level folders normalize before heading limits');
+assert.deepEqual(recoveredFolders.modules.map(module => module.occupationalKind), ['KM', 'PM', 'WM']);
+assert.deepEqual(readQualificationDraft(structuredClone(recoveredFolders)), recoveredFolders, 'Recovered folder structure remains stable');
 assert.deepEqual(draft.modules.map(module => module.occupationalKind), ['KM', 'PM', 'WM']);
 assert.equal(draft.modules[1].name, 'Practical Skills Modules');
 assert.equal(draft.modules[1].units.length, 0, 'Uncoded headings do not invent module codes');

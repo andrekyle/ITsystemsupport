@@ -26,7 +26,7 @@ export function packCourseDetails(draft: QualificationDraft): CourseDetails {
 }
 export function readQualificationDraft(value: unknown): QualificationDraft {
   const draft = value as QualificationDraft;
-  if (!draft?.qualification || !Array.isArray(draft.modules) || !draft.modules.length || draft.modules.length > 20 || !Array.isArray(draft.issues)) throw new Error(`No usable module structure was found. Add the qualification outline and module-to-unit mapping to the pack and try again.${Array.isArray(draft?.issues) ? ` ${draft.issues.filter(issue => typeof issue === "string").join(" ").slice(0, 1000)}` : ""}`);
+  if (!draft?.qualification || !Array.isArray(draft.modules) || !draft.modules.length || draft.modules.length > 120 || !Array.isArray(draft.issues)) throw new Error(`No usable module structure was found. Add the qualification outline and module-to-unit mapping to the pack and try again.${Array.isArray(draft?.issues) ? ` ${draft.issues.filter(issue => typeof issue === "string").join(" ").slice(0, 1000)}` : ""}`);
   const string = (v: unknown) => typeof v === "string" && v.length <= 4000;
   if (![draft.qualification.title, draft.qualification.saqaId, draft.qualification.description, ...draft.issues].every(string)) throw new Error("The pack returned invalid qualification details.");
   const normalize = (v: unknown, fallback: number) => v === null ? fallback : v;
@@ -36,6 +36,21 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
   let recognized = 0;
   let total = 0;
   for (const module of draft.modules) {
+    // AI may return each coded folder as a top-level module with no units.
+    // The code identifies the learning tile; group before applying heading limits.
+    const basename = typeof module?.name === "string" ? module.name.replace(/\\/g, "/").split("/").pop()! : "";
+    const coded = /^(\d{6}-\d{3}-\d{2}-(KM|PM|WM)-\d{2,3})(?=$|[\s_:(-])/i.exec(basename);
+    if (coded && Array.isArray(module.units)) {
+      const code = coded[1].toUpperCase();
+      const kind = coded[2].toUpperCase() as "KM" | "PM" | "WM";
+      if (!knownCodes.has(code)) {
+        module.units.push({ us: code, title: basename.slice(coded[0].length).replace(/^[\s_:()-]+/, "").trim() || code, nqf: 0, credits: -1, description: module.description, outcomes: [] });
+        knownCodes.add(code);
+        recognized++;
+      }
+      module.name = OCCUPATIONAL_HEADINGS[kind];
+      module.occupationalKind = kind;
+    }
     if (!module || !string(module.name) || !string(module.description) || !Array.isArray(module.outcomes) || !module.outcomes.every(string) || !Array.isArray(module.units) || (!module.units.length && !module.resourceFolders?.length && !occupationalHeadingKind(module.name)) || module.units.length > 100) throw new Error("The pack has an incomplete module-to-unit mapping. Add a module outline and retry.");
     if (module.resourceFolders !== undefined && (!Array.isArray(module.resourceFolders) || module.resourceFolders.length > 100 || module.resourceFolders.some(folder => !folder || !string(folder.name) || !folder.name.trim() || !string(folder.sourcePath) || !folder.sourcePath.trim() || folder.sourcePath.split('/').some(part => !part || part === '.' || part === '..')))) throw new Error("The pack returned invalid resource folders.");
     // Curriculum codes identify learning modules without requiring another
@@ -64,7 +79,7 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
   if (draft.modules.length > 20 || draft.modules.some(module => module.units.length > 30)) throw new Error("Review the heading groups: a course supports up to 20 headings and 30 learning modules per heading.");
   if (total > 100) throw new Error("A course can contain at most 100 unit standards.");
   if (recognized) {
-    draft.issues = draft.issues.filter(issue => !/no unit standards.*found|modules contain only resource|folder structure does not clearly map|included as resourceFolders/i.test(issue));
+    draft.issues = draft.issues.filter(issue => !/no unit standards.*found|modules contain only resource|folder structure does not clearly map|included as resourceFolders|no unit entries created|no further subdivision.*unit standards|learning modules without embedded units/i.test(issue));
     draft.issues.unshift(`Recognized ${recognized} coded KM/PM/WM learning modules from folder paths. They are learning tiles, not resource folders. Review their titles, NQF levels, credits and learning outcomes against the curriculum; these facts were not inferred from codes.`);
   }
   return draft;
