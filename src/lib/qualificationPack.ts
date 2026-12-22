@@ -30,10 +30,28 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
   const normalize = (v: unknown, fallback: number) => v === null ? fallback : v;
   draft.qualification.nqfLevel = normalize(draft.qualification.nqfLevel, 0) as number;
   draft.qualification.credits = normalize(draft.qualification.credits, -1) as number;
+  const knownCodes = new Set(draft.modules.flatMap(module => Array.isArray(module?.units) ? module.units.map(unit => typeof unit?.us === 'string' ? unit.us.toUpperCase() : undefined) : []));
+  let recognized = 0;
   let total = 0;
   for (const module of draft.modules) {
     if (!module || !string(module.name) || !string(module.description) || !Array.isArray(module.outcomes) || !module.outcomes.every(string) || !Array.isArray(module.units) || (!module.units.length && !module.resourceFolders?.length) || module.units.length > 30) throw new Error("The pack has an incomplete module-to-unit mapping. Add a module outline and retry.");
     if (module.resourceFolders !== undefined && (!Array.isArray(module.resourceFolders) || module.resourceFolders.length > 100 || module.resourceFolders.some(folder => !folder || !string(folder.name) || !folder.name.trim() || !string(folder.sourcePath) || !folder.sourcePath.trim() || folder.sourcePath.split('/').some(part => !part || part === '.' || part === '..')))) throw new Error("The pack returned invalid resource folders.");
+    // Curriculum codes identify learning modules without requiring another
+    // nested unit folder. Do not let AI downgrade them to resource folders.
+    module.resourceFolders = module.resourceFolders?.filter(folder => {
+      const basename = folder.sourcePath.split('/').pop()!;
+      const match = /^(\d{6}-\d{3}-\d{2}-(?:KM|PM|WM)-\d{2,3})(?=$|[\s_:(-])/i.exec(basename);
+      if (!match) return true;
+      const code = match[1].toUpperCase();
+      if (!knownCodes.has(code)) {
+        const title = basename.slice(match[0].length).replace(/^[\s_:()–—-]+/, '').trim();
+        module.units.push({ us: code, title: title || code, nqf: 0, credits: -1, description: `Learning materials for ${code}.`, outcomes: [] });
+        knownCodes.add(code);
+        recognized++;
+      }
+      return false;
+    });
+    if (module.units.length > 30) throw new Error("A module can contain at most 30 learning units. Review the folder grouping.");
     total += module.units.length;
     for (const unit of module.units) {
       if (!unit || !string(unit.us) || !string(unit.title) || !string(unit.description) || !Array.isArray(unit.outcomes) || !unit.outcomes.every(string)) throw new Error("The pack returned incomplete unit metadata.");
@@ -42,5 +60,9 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
     }
   }
   if (total > 100) throw new Error("A course can contain at most 100 unit standards.");
+  if (recognized) {
+    draft.issues = draft.issues.filter(issue => !/no unit standards.*found|modules contain only resource|folder structure does not clearly map|included as resourceFolders/i.test(issue));
+    draft.issues.unshift(`Recognized ${recognized} coded KM/PM/WM learning modules from folder paths. They are learning tiles, not resource folders. Review their titles, NQF levels, credits and learning outcomes against the curriculum; these facts were not inferred from codes.`);
+  }
   return draft;
 }
