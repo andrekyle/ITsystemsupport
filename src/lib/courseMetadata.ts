@@ -15,7 +15,7 @@ export interface GeneratedCourseModule {
   name: string;
   description: string;
   outcomes: string[];
-  units: { us: string; title: string; nqf: number; credits: number; description: string; outcomes: string[] }[];
+  units: { us: string; title: string; nqf: number; credits: number; description: string; outcomes: string[]; metadataSource?: string }[];
 }
 export function validateCourseDetails(details: CourseDetails, fromPack = false) {
   if (!details || typeof details.title !== "string" || !details.title.trim() || details.title.length > 300) throw new Error("Enter a course name (up to 300 characters).");

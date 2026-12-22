@@ -66,9 +66,14 @@ occupational.modules[0].units.push({ us: "242101-000-00-KM-20", title: "Knowledg
 createCourse(packCourseDetails(occupational), occupational.modules);
 const oldFetch = globalThis.fetch;
 try {
-  globalThis.fetch = async () => { throw new Error("No SAQA unit lookups expected for folders or KM codes"); };
+  globalThis.fetch = async (url) => {
+    assert.equal(url, '/api/occupational-metadata', 'KM codes use parent qualification research, never numeric unit lookups');
+    return Response.json({ qualification: { saqaId: '12345', title: 'Occupational course', nqfLevel: 4, credits: 120, description: 'Verified course summary' },
+      units: [{ ...occupational.modules[0].units[0], sourceCode: '242101-000-00-KM-20' }], sourceUrl: 'https://allqs.saqa.org.za/showQualification.php?id=12345' });
+  };
   await completeQualificationMetadata(draft, "token", "test", () => {}, () => {}, true);
   const completed = await completeQualificationMetadata(occupational, "token", "test", () => {}, () => {}, true);
-  assert.match(completed.issues[0], /Occupational module codes/);
+  assert.match(completed.issues[0], /read from the parent SAQA qualification/);
+  assert.equal(completed.modules[0].units[0].metadataSource, 'https://allqs.saqa.org.za/showQualification.php?id=12345');
 } finally { globalThis.fetch = oldFetch; }
 console.log("PASS: uncoded folder creation, pack file mapping, nested paths, retry, invalid paths and KM lookup handling.");

@@ -1,5 +1,6 @@
 import type { QualificationDraft } from "./qualificationPack";
 import { occupationalModuleCode, saqaUnitStandardId } from "./saqaCodes";
+import { completeOccupationalMetadata } from "./completeOccupationalMetadata";
 
 /** Resolve registration facts from SAQA rather than guessing from folder names. */
 export async function completeQualificationMetadata(
@@ -12,13 +13,12 @@ export async function completeQualificationMetadata(
   allowIncompleteCodes = false,
 ): Promise<QualificationDraft> {
   const next = structuredClone(draft);
+  await completeOccupationalMetadata(next, token, model, onUpdate, onProgress, refreshUnits);
   const tasks: { code: string; kind: "unit" | "qualification"; apply: (metadata: { title: string; nqf: number; credits: number }) => void }[] = [];
   const q = next.qualification;
   if (!q.title.trim() || q.nqfLevel < 1 || q.credits < 0) tasks.push({ code: q.saqaId, kind: "qualification", apply: metadata => { q.title = metadata.title; q.nqfLevel = metadata.nqf; q.credits = metadata.credits; } });
   next.modules.forEach(module => module.units.forEach(unit => {
     if (occupationalModuleCode(unit.us)) {
-      const note = `Review the title, NQF level and credits for ${unit.us} against the curriculum. Occupational module codes cannot be looked up as SAQA unit standards.`;
-      if (!next.issues.includes(note)) next.issues.push(note);
       return;
     }
     const placeholder = !unit.title.trim() || /^unit standard\s+\d+(?:[._]\d+)*$/i.test(unit.title.trim());

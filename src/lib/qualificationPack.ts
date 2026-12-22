@@ -15,6 +15,7 @@ export function populateResourceFolders(course: CourseData, pack: OnboardingPack
 }
 
 export interface QualificationDraft {
+  sources?: { title: string; url: string }[];
   qualification: Pick<CourseDetails, "title" | "saqaId" | "nqfLevel" | "credits" | "description">;
   modules: GeneratedCourseModule[];
   issues: string[];

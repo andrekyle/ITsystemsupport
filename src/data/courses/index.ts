@@ -126,7 +126,7 @@ export function createCourse(details: CourseDetails, modules: GeneratedCourseMod
   course.modules = modules.map((module, index) => ({
     ...structuredClone(module), id: `${courseId}-m${index + 1}`, icon: "layers", activities: 0,
     resourceFolders: module.resourceFolders?.map(folder => ({ ...folder, id: crypto.randomUUID(), files: [] })),
-    units: module.units.map(unit => ({ ...structuredClone(unit), dates: "", time: course.meta.time, metadataSource: `https://allqs.saqa.org.za/showUnitStandard.php?id=${unit.us}` })),
+    units: module.units.map(unit => ({ ...structuredClone(unit), dates: "", time: course.meta.time, metadataSource: unit.metadataSource || `https://allqs.saqa.org.za/showUnitStandard.php?id=${unit.us}` })),
   }));
   course.programmeAbout.intro = course.blurb;
   course.programmeAbout.lead = "On completion, the graduate will be able to:";
