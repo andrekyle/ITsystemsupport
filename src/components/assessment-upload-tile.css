@@ -1,0 +1,9 @@
+section:is(.unit-workbook-publish, .unit-guide-publish).card.assessment-empty-state.assessment-upload-compact:not([hidden]) { min-height: max(300px, calc(100dvh - 260px)); padding: 24px 16px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; }
+section.assessment-upload-compact > :is(.learner-workbook-upload, .learner-guide-upload) { width: 100%; max-width: 760px; margin-inline: auto; }
+:is(.learner-workbook-upload, .learner-guide-upload-actions) > button.assessment-upload-area.assessment-image-upload { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; max-width: 900px; min-height: 108px; padding: 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; }
+.assessment-image-upload > img { display: block; width: 84px; height: 84px; flex-shrink: 0; border-radius: 8px; }
+.assessment-image-upload .assessment-image-copy { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.assessment-image-upload .assessment-image-copy strong { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.assessment-image-upload .assessment-image-copy small { font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.assessment-image-upload .assessment-image-action { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; }
+@media (max-width: 640px) { :is(.learner-workbook-upload, .learner-guide-upload-actions) > button.assessment-upload-area.assessment-image-upload { flex-wrap: wrap; } .assessment-image-upload > img { width: 64px; height: 64px; } .assessment-image-upload .assessment-image-action { margin-left: 76px; } }

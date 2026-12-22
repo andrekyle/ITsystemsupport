@@ -1,0 +1,8 @@
+.workbook-memo .memo-empty-content.memo-upload-compact { width: 100%; max-width: 760px; margin-inline: auto; }
+.memo-empty-content.memo-upload-compact > .memo-upload-tile { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; max-width: 760px; min-height: 108px; padding: 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; box-sizing: border-box; color: var(--ink); }
+.memo-upload-tile > img { display: block; width: 84px; height: 84px; flex-shrink: 0; border-radius: 8px; }
+.memo-upload-tile .memo-upload-copy { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.memo-upload-tile .memo-upload-copy strong { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.memo-upload-tile .memo-upload-copy small { font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.memo-upload-tile .memo-upload-action { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; }
+@media (max-width: 540px) { .memo-empty-content.memo-upload-compact > .memo-upload-tile { flex-wrap: wrap; } .memo-upload-tile > img { width: 64px; height: 64px; } .memo-upload-tile .memo-upload-action { margin-left: 76px; } }

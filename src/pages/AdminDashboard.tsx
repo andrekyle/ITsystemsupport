@@ -127,7 +127,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
 
   return <div className="admin-overview dashboard-surface">
     <div className="admin-overview-head">
-      <div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div>
+      <div className="admin-image-heading"><img src="/images/learning-activities/cohort-progress.svg" alt="" width="80" height="80" /><div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div></div>
       <button type="button" className="admin-refresh" onClick={() => void refresh()} disabled={loading}><span aria-hidden="true">↻</span>{loading ? "Refreshing…" : "Refresh data"}</button>
     </div>
     <div className="admin-dashboard-tabs" role="tablist" aria-label="Dashboard sections">
@@ -160,9 +160,12 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
       <Chart title="New profiles" subtitle="Profiles created per month · last 6 months" data={signups} columns />
     </div>
     <div className="admin-panels" hidden={dashboardView !== "people"} role="tabpanel" id="admin-dashboard-people" aria-labelledby="admin-tab-people">
-      <section className="admin-panel"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "trackerReport" })}>View programme tracker →</button></div>
+      <section className="admin-panel admin-attention-tile">
+        <img className="admin-attention-art" src="/images/learning-activities/attention.svg" alt="" width="84" height="84" />
+        <div className="admin-attention-content"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "trackerReport" })}>View programme tracker →</button></div>
         {learners.filter((r) => r.atRisk).sort((a, b) => a.completion - b.completion).slice(0, 6).map((r) => <button className="admin-user-row" type="button" key={r.profile.id} onClick={() => navigate({ page: "students", studentId: r.profile.id })}><span><strong>{r.profile.name}</strong><small>{r.riskReasons.join(" · ")}</small></span><b>{percent(r.completion)}</b></button>)}
         {!atRisk && <p className="admin-empty">No learners currently meet the at-risk criteria.</p>}
+        </div>
       </section>
       <section className="admin-panel"><div className="admin-panel-head"><div><h2>Recent sign-ins</h2><p>Last recorded profile sign-in</p></div><button type="button" onClick={() => navigate({ page: "students" })}>View users →</button></div>
         {users.filter((p) => p.lastLogin).sort((a, b) => Date.parse(b.lastLogin!) - Date.parse(a.lastLogin!)).slice(0, 6).map((p) => <button className="admin-user-row" type="button" key={p.id} onClick={() => navigate({ page: "students", studentId: p.id })}><span><strong>{p.name}</strong><small>{p.role}</small></span><time>{new Date(p.lastLogin!).toLocaleDateString()}</time></button>)}

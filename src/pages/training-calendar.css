@@ -33,3 +33,34 @@
   .calendar-page .training-table td:nth-child(2) { padding-block: 6px; }
   .calendar-page .cal-edit { margin-block: 4px; }
 }
+
+.training-calendar-image-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.training-calendar-image-heading > img { display: block; width: 96px; height: 96px; flex-shrink: 0; border-radius: 12px; }
+.training-calendar-image-heading > div { min-width: 0; }
+.training-calendar-image-heading .eyebrow { margin: 0 0 5px; }
+.training-calendar-image-heading .page-title { margin: 0 0 6px; }
+.training-calendar-image-heading .page-sub { margin: 0; }
+@media (max-width: 540px) { .training-calendar-image-heading { gap: 12px; align-items: flex-start; } .training-calendar-image-heading > img { width: 72px; height: 72px; } }
+@media print { .training-calendar-image-heading > img { display: none; } }
+
+@media screen {
+  html[data-theme] .calendar-page [role="tabpanel"] > .section-title { gap: 8px; margin-bottom: 12px; font-size: 16px; }
+  html[data-theme] .calendar-page .training-table { table-layout: auto; font-size: 12px; line-height: 1.5; }
+  html[data-theme] .calendar-page .training-table :is(.text-link, .us-link, .us-code) { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  html[data-theme] .calendar-page .training-table .done-row :is(.text-link, td) { color: var(--ink-2); }
+  @media (min-width: 861px) {
+    html[data-theme] .calendar-page .training-table :is(th, td) { padding: 9px 12px; border-right: 0; }
+    html[data-theme] .calendar-page .training-table th { font-size: 11px; }
+    html[data-theme] .calendar-page .training-table td { font-size: 12px; }
+    html[data-theme] .calendar-page .training-table th:first-child { width: 190px !important; }
+    html[data-theme] .calendar-page .training-table th:nth-child(3) { width: 155px !important; }
+    html[data-theme] .calendar-page .training-table th:nth-child(4) { width: 115px !important; }
+    html[data-theme] .calendar-page .training-table :is(th, td):first-child { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+  }
+}
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .calendar-page [role="tabpanel"] > .section-title .btn { min-height: 28px !important; padding: 4px 7px !important; font-size: 11px !important; line-height: 18px !important; gap: 5px !important; background: transparent !important; color: var(--ink-2) !important; border: 1px solid transparent !important; border-radius: 6px !important; }
+    html[data-theme] .calendar-page [role="tabpanel"] > .section-title .btn > svg { width: 12px; height: 12px; }
+  }
+}

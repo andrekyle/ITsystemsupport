@@ -1,3 +1,4 @@
+import "./community-image-tiles.css";
 import { canSeeProfile, useAssignments } from "../lib/assignments";
 import { isAdminRole } from "../types";
 import { useEffect, useRef, useState } from "react";
@@ -85,45 +86,20 @@ function EngagementLinks({
 
   return (
     <div className="card engage-card">
-      <div className="engage-links">
-        {settings.waygroundUrl && (
-          <a className="btn" href={settings.waygroundUrl} target="_blank" rel="noreferrer">
-            <Icon name="play" size={16} /> Live quiz on Wayground
-          </a>
-        )}
-        {settings.teamsUrl && (
-          <a className="btn ghost" href={settings.teamsUrl} target="_blank" rel="noreferrer">
-            <Icon name="people" size={16} /> Class team on Teams
-          </a>
-        )}
-        {settings.supportEmail && (
-          <>
-            <a
-              className="btn ghost"
-              href={outlookComposeLink(settings.supportEmail, supportSubject)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="globe" size={16} /> Email support (Outlook)
-            </a>
-            <a className="btn ghost" href={mailtoLink(settings.supportEmail, supportSubject)}>
-              <Icon name="document" size={16} /> Email support (mail app)
-            </a>
-          </>
-        )}
-        {!settings.waygroundUrl && !settings.teamsUrl && !settings.supportEmail && (
-          <span className="mini-note">
-            {isSuper
-              ? "Set your Wayground, Teams and support-email links so learners can reach you."
-              : "Your facilitator has not published collaboration links yet."}
-          </span>
-        )}
-        {isSuper && !editing && (
-          <button className="btn ghost sm" onClick={() => setEditing((e) => !e)}>
-            <Icon name="settings" size={15} /> {editing ? "Close" : "Configure"}
-          </button>
-        )}
+      {isSuper && !editing && <div className="engage-toolbar"><button type="button" className="btn ghost sm" onClick={() => setEditing(true)}><Icon name="settings" size={15} />Configure</button></div>}
+      <div className="engage-image-grid">
+        {[
+          { name: "Wayground", image: "wayground.svg", description: "Live quizzes and practice", href: settings.waygroundUrl },
+          { name: "Microsoft Teams", image: "teams.webp", description: "Your class team and discussions", href: settings.teamsUrl },
+          { name: "Outlook", image: "outlook.webp", description: "Email your support team", href: settings.supportEmail ? outlookComposeLink(settings.supportEmail, supportSubject) : "" },
+        ].map(service => {
+          const content = <><span className="engage-brand-image"><img src={`/images/integrations/${service.image}`} alt="" width="48" height="48" /></span><span className="engage-service-copy"><strong>{service.name}</strong><small>{service.href ? service.description : "Not configured yet"}</small></span>{service.href && <Icon name="externalLink" size={14} />}</>;
+          return service.href
+            ? <a key={service.name} className="engage-service-tile" href={service.href} target="_blank" rel="noreferrer">{content}</a>
+            : <div key={service.name} className="engage-service-tile is-unconfigured">{content}</div>;
+        })}
       </div>
+      {settings.supportEmail && <a className="engage-mail-alternative" href={mailtoLink(settings.supportEmail, supportSubject)}>Use your mail app instead</a>}
 
       <EditingTools active={isSuper && editing} title="Collaboration settings">
         <div className="engage-config">
@@ -185,11 +161,10 @@ function Announcements({
   }
 
   return (
-    <>
+    <section className="community-image-tile" aria-label="Announcements">
+      <img className="community-tile-art" src="/images/learning-activities/announcements.svg" alt="" width="84" height="84" />
+      <div className="community-tile-content">
       <h2 className="section-title">
-        <span className="ico">
-          <Icon name="bell" size={20} />
-        </span>
         Announcements
         <span style={{ flex: 1 }} />
         {staff && (
@@ -222,7 +197,7 @@ function Announcements({
       )}
 
       {announcements.length === 0 && !composing && (
-        <div className="card">
+        <div className="community-tile-empty">
           <p className="mini-note">No announcements yet.</p>
         </div>
       )}
@@ -253,7 +228,8 @@ function Announcements({
           <p className="announce-body">{a.body}</p>
         </div>
       ))}
-    </>
+      </div>
+    </section>
   );
 }
 
@@ -344,11 +320,10 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
   }
 
   return (
-    <>
+    <section className="community-image-tile" aria-label="Questions and answers">
+      <img className="community-tile-art" src="/images/learning-activities/questions.svg" alt="" width="84" height="84" />
+      <div className="community-tile-content">
       <h2 className="section-title qa-section-heading">
-        <span className="ico">
-          <Icon name="chat" size={20} />
-        </span>
         Questions &amp; answers
         <span style={{ flex: 1 }} />
         <button className="btn ghost sm" onClick={() => setShowResolved((s) => !s)}>
@@ -451,7 +426,7 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
       )}
 
       {visible.length === 0 && !asking && (
-        <div className="card">
+        <div className="community-tile-empty">
           <p className="mini-note">
             No open questions. Stuck on something? Ask here — your facilitator gets notified on
             their next visit.
@@ -629,7 +604,8 @@ function QaBoard({ profile, staff }: { profile: Profile; staff: boolean }) {
           )}
         </div>
       ))}
-    </>
+      </div>
+    </section>
   );
 }
 

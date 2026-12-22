@@ -8,6 +8,8 @@ import { DocumentSignature } from "../components/DocumentSignature";
 import { canSignDocumentField } from "../lib/documentSignatures";
 import { DocumentActions } from "../components/DocumentActions";
 import "./declaration-settings.css";
+import "./section-d-tiles.css";
+import "./appendix-checklist-tiles.css";
 
 interface Row {
   id: string;
@@ -48,7 +50,7 @@ export function ChecklistPage({ profile }: { profile: Profile }) {
   return (
     <>
       <DocumentActions name="Appendix C Checklist" labelled />
-      <div className="document-print-target checklist-export">
+      <div className="document-print-target checklist-export appendix-image-checklist">
       <div className="eyebrow">
         <Icon name="checklist" size={15} />
         Appendix C
@@ -64,30 +66,19 @@ export function ChecklistPage({ profile }: { profile: Profile }) {
           <tr>
             <th className="no">No</th>
             <th>Attachments Included</th>
-            <th className="tick">Yes (Tick)</th>
-            <th className="tick">No (Tick)</th>
+            <th className="tick">Included</th>
           </tr>
         </thead>
         <tbody>
           {ROWS.map((r) => (
             <tr key={r.id}>
               <td className="no">{r.no ?? ""}</td>
-              <td className={r.sub ? "sub" : ""}>{r.label}</td>
-              <td className="tick">
-                <input
-                  type="checkbox"
-                  checked={ticks[r.id] === "yes"}
-                  onChange={() => toggle(r.id, "yes")}
-                  aria-label={`${r.label} — yes`}
-                />
+              <td className={`appendix-item-title${r.sub ? " sub" : ""}`}>
+                <img className="appendix-item-art no-print" src={`/images/checklist/${r.id}.svg`} alt="" width="64" height="64" />
+                <span>{r.sub && <small className="appendix-item-context no-print">{r.id.startsWith("form-") ? "Formative assessment" : "Summative assessment"}</small>}{r.label}</span>
               </td>
               <td className="tick">
-                <input
-                  type="checkbox"
-                  checked={ticks[r.id] === "no"}
-                  onChange={() => toggle(r.id, "no")}
-                  aria-label={`${r.label} — no`}
-                />
+                <input className="appendix-included-checkbox" type="checkbox" checked={ticks[r.id] === "yes"} onChange={() => toggle(r.id, "yes")} aria-label={`${r.label} included`} />
               </td>
             </tr>
           ))}
@@ -150,15 +141,10 @@ export function SectionDPage({ profile }: { profile: Profile }) {
       </p>
 
       <nav className="section-d-tabs no-print" aria-label="Evidence and declaration sections">
-        <button type="button" aria-pressed={section === "evidence"} aria-controls="section-d-evidence" onClick={() => setSection("evidence")}><Icon name="folder" size={17} />Required evidence</button>
-        <button type="button" aria-pressed={section === "declaration"} aria-controls="section-d-declaration" onClick={() => setSection("declaration")}><Icon name="pencil" size={17} />Declaration & signatures</button>
+        <button type="button" aria-pressed={section === "evidence"} aria-controls="section-d-evidence" onClick={() => setSection("evidence")}><img src="/images/learning-activities/evidence.svg" alt="" width="64" height="64" /><span>Required evidence</span></button>
+        <button type="button" aria-pressed={section === "declaration"} aria-controls="section-d-declaration" onClick={() => setSection("declaration")}><img src="/images/learning-activities/forms.svg" alt="" width="64" height="64" /><span>Declaration & signatures</span></button>
       </nav>
       <section id="section-d-evidence" hidden={section !== "evidence"}>
-      <ol className="sd-list">
-        <li>All Formative Assessment Instrument</li>
-        <li>All Summative Assessment Instrument</li>
-        <li>All Portfolio of Evidence</li>
-      </ol>
 
       <h2 className="section-title">
         <span className="ico">

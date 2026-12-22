@@ -26,3 +26,15 @@
   .ob-details .ob-folder-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .ob-details .ob-folder-row td:last-child { display: block; }
 }
+
+.qualification-packs-image-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.qualification-packs-image-heading > img { display: block; width: 96px; height: 96px; flex-shrink: 0; border-radius: 12px; }
+.qualification-packs-image-heading > div { min-width: 0; }
+.qualification-packs-image-heading .eyebrow { margin: 0 0 5px; }
+.qualification-packs-image-heading .page-title { margin: 0 0 6px; }
+.qualification-packs-image-heading .page-sub { margin: 0; }
+@media (max-width: 540px) { .qualification-packs-image-heading { gap: 12px; align-items: flex-start; } .qualification-packs-image-heading > img { width: 72px; height: 72px; } }
+
+@layer blue-foreground {
+  html[data-theme] .qualification-packs-image-heading .eyebrow { color: #8a6b32 !important; }
+}

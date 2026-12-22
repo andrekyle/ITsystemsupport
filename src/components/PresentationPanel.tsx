@@ -11,7 +11,7 @@ export function PresentationPanel({ unitCode, title, actions, toolbar, children 
 }) {
   return <section className="presentation-panel" aria-label="Facilitator presentation">
     <header className="presentation-panel-heading">
-      <div className="presentation-heading-copy"><span className="presentation-heading-icon"><Icon name="presenter" size={23} /></span><div><span className="presentation-unit">Unit standard {unitCode}</span><h2>Facilitator presentation</h2><p>{title || "One presentation at a time for this unit standard."}</p></div></div>
+      <div className="presentation-heading-copy"><img className="presentation-heading-art" src="/images/learning-activities/presentation.svg" alt="" width="64" height="64" /><div><span className="presentation-unit">Unit standard {unitCode}</span><h2>Facilitator presentation</h2><p>{title || "One presentation at a time for this unit standard."}</p></div></div>
       {(actions || toolbar) && <div className="presentation-controls">
         {actions && <div className="presentation-primary-action">{actions}</div>}
         {toolbar && <div className="presentation-panel-toolbar">{toolbar}</div>}
@@ -23,7 +23,7 @@ export function PresentationPanel({ unitCode, title, actions, toolbar, children 
 
 export function PresentationEmptyState({ staff, hasSource = false }: { staff: boolean; hasSource?: boolean }) {
   return <div className="presentation-empty">
-    <Icon name="presenter" size={32} />
+    <img className="presentation-empty-art" src="/images/learning-activities/presentation.svg" alt="" width="180" height="180" />
     <h3>{hasSource ? "Add a PDF to present these slides" : "No presentation uploaded"}</h3>
     <p>{staff ? "Upload a PDF up to 10 MB. Export PowerPoint slides as a PDF first. Replacing the PDF updates this presentation." : "Your facilitator has not uploaded a presentation yet."}</p>
   </div>;

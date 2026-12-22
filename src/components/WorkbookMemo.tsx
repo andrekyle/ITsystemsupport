@@ -1,3 +1,4 @@
+import "./memo-upload-tile.css";
 import "./assessment-guide-upload.css";
 import { formatWorkbookModelAnswer } from "../lib/workbookMarking";
 import { isAdminRole } from "../types";
@@ -137,11 +138,11 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
   const empty = !memo.file && !memo.items.length;
   return <section className={`workbook-memo memo-settings${empty ? " memo-empty-state" : ""}`}>
     {canManage && <input ref={input} hidden type="file" accept="application/pdf,.pdf" aria-label="Upload memo PDF" disabled={busy} onChange={event => { const file=event.target.files?.[0]; event.target.value=""; void pick(file); }}/>}
-    {empty && <div className="memo-empty-content">
-      <div className="assessment-empty-message"><h2>No memo has been uploaded</h2><p>{canManage ? "Upload a PDF to add the marking memo for this unit." : "The marking memo will appear here once it has been uploaded."}</p></div>
-      {canManage && <button type="button" className="assessment-upload-area" disabled={busy} onClick={()=>input.current?.click()}
+    {empty && <div className="memo-empty-content memo-upload-compact">
+      {!canManage && <div className="memo-upload-tile"><img src="/images/checklist/formative.svg" alt="" width="84" height="84" /><span className="memo-upload-copy"><strong>No memo has been uploaded</strong><small>The marking memo will appear here once it has been uploaded.</small></span></div>}
+      {canManage && <button type="button" className="assessment-upload-area memo-upload-tile" disabled={busy} onClick={()=>input.current?.click()}
         onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(!busy)void pick(event.dataTransfer.files?.[0]);}}>
-        <Icon name="upload" size={22}/><strong>Upload memo</strong><span>Choose a PDF or drop it here. Up to 10 MB.</span>
+        <img src="/images/checklist/formative.svg" alt="" width="84" height="84" /><span className="memo-upload-copy"><strong>No memo has been uploaded</strong><small>Upload a PDF to add the marking memo for this unit.</small><small>Choose a PDF or drop it here. Up to 10 MB.</small></span><span className="memo-upload-action"><Icon name="upload" size={14}/>Upload memo</span>
       </button>}
     </div>}
     {!empty && <header className="workbook-memo-head">

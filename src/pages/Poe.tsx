@@ -940,7 +940,13 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
       : assessmentOnly
         ? "No learners have been sent for assessment or returned for correction."
         : "No learners are available for your assigned role.";
-    return <div className="card"><p>{emptyMessage}</p></div>;
+    return <section className="card poe-learners-empty" aria-labelledby="poe-learners-empty-title">
+      <img src="/images/learning-activities/cohorts.svg" alt="" width="80" height="80" />
+      <div><h2 id="poe-learners-empty-title">{isSuper ? "No learners enrolled yet" : "No learners to display"}</h2>
+        <p>{emptyMessage}</p>
+        {isSuper && <p className="poe-learners-empty-hint">Enrol learners in this course from Users to view their portfolios and assessment evidence here.</p>}
+      </div>
+    </section>;
   }
 
   return (

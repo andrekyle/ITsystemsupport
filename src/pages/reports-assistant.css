@@ -78,3 +78,24 @@
 .modal-card.report-brief-modal .modal-actions .report-brief-generate:hover:not(:disabled) { background: var(--ink); color: var(--surface); opacity: .85; }
 
 .report-brief-modal .report-brief-field textarea::-webkit-resizer { background: transparent; border: 0; }
+
+/* Compact assistant welcome and responsive composer. */
+html[data-theme] .reports-content-layout { min-width: 0; max-width: 100%; }
+html[data-theme] .reports-content-layout .reports-hero.reports-compact-hero { width: min(100%, 720px); max-width: 100%; min-width: 0; margin: 0 auto; padding: 16px 0; gap: 14px; }
+.reports-welcome-art { display: block; width: 80px; height: 80px; border-radius: 12px; }
+html[data-theme] .reports-content-layout .reports-compact-hero .reports-hero-title { font-size: 25px; line-height: 1.25; margin: 0; }
+html[data-theme] .reports-content-layout .reports-compact-hero .reports-gpt-pill { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 5px 7px 5px 10px; gap: 7px; border-radius: 14px; }
+html[data-theme] .reports-content-layout .reports-compact-hero .reports-gpt-pill textarea { min-width: 0; width: 0; flex: 1 1 0%; height: 30px; min-height: 30px; font-size: 13px; }
+html[data-theme] .reports-content-layout .reports-compact-hero .reports-gpt-plus { width: 26px; height: 26px; flex-shrink: 0; }
+html[data-theme] .reports-content-layout .reports-compact-hero .reports-list { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@layer ui-consistency {
+  html[data-theme] .reports-content-layout .reports-compact-hero .reports-list-btn { min-width: 0 !important; min-height: 36px !important; padding: 7px 9px !important; gap: 8px !important; font-size: 12px !important; line-height: 20px !important; border: 1px solid var(--border-2) !important; border-radius: 8px !important; background: var(--surface) !important; color: var(--ink-2) !important; text-align: left; }
+  html[data-theme] .reports-content-layout .reports-compact-hero .reports-list-btn:disabled { opacity: .5; }
+  html[data-theme] .reports-content-layout .reports-compact-hero .reports-list-btn > svg { width: 14px; height: 14px; flex-shrink: 0; }
+  html[data-theme] .reports-content-layout .reports-compact-hero .reports-list-btn[role="switch"] { grid-column: 1 / -1; min-height: 28px !important; border-color: transparent !important; background: transparent !important; font-size: 11px !important; }
+}
+@media (max-width: 540px) {
+  html[data-theme] .reports-content-layout .reports-compact-hero .reports-list { grid-template-columns: minmax(0, 1fr); }
+  .reports-welcome-art { width: 64px; height: 64px; }
+  html[data-theme] .reports-content-layout .reports-compact-hero .reports-hero-title { font-size: 22px; }
+}

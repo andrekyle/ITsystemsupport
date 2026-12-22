@@ -5,6 +5,7 @@ import { isStaff } from "../types";
 import { useMemories, type MemoryPhoto } from "../store";
 import { fileToImageDataUrl } from "../components/Avatar";
 import { ConfirmModal } from "../components/Modal";
+import "./memories-compact.css";
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -64,8 +65,9 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <div className="eyebrow">
-        <Icon name="image" size={15} />
+      <header className="mem-image-heading">
+      <img src="/images/learning-activities/gallery.svg" alt="" width="80" height="80" />
+      <div><div className="eyebrow">
         Gallery
       </div>
       <h1 className="page-title">Class memories</h1>
@@ -73,6 +75,7 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
         Our photo wall. Upload pictures from the classroom, group work and everything in between — then
         sit back and relive the course as a slideshow.
       </p>
+      </div></header>
 
       <div className="mem-actions">
         <button className="btn ghost sm" onClick={refreshPhotos} disabled={loading || !!busy}>{loading ? "Loading gallery…" : "Refresh gallery"}</button>
@@ -104,7 +107,7 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
 
       {wall.length === 0 && !busy ? (
         <div className="mem-empty">
-          <Icon name="image" size={26} />
+          <img src="/images/learning-activities/gallery.svg" alt="" width="96" height="96" />
           <p role={loading ? "status" : undefined}>{loading ? "Loading gallery photos…" : loadError ? "Photos are temporarily unavailable. Use Refresh gallery to retry." : "No pictures yet — be the first to add a class memory."}</p>
         </div>
       ) : (

@@ -1,0 +1,8 @@
+.unit-assessment-empty { display: flex; align-items: center; justify-content: center; min-height: max(300px, calc(100dvh - 260px)); padding: 24px 16px; box-sizing: border-box; }
+.unit-assessment-empty-tile { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 760px; padding: 12px; border: 0; background: transparent; box-sizing: border-box; }
+.unit-assessment-empty-tile > img { display: block; flex-shrink: 0; width: 84px; height: 84px; border-radius: 8px; }
+.unit-assessment-empty-copy { flex: 1; min-width: 0; }
+.unit-assessment-empty-copy h2 { margin: 0 0 5px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.unit-assessment-empty-copy p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.unit-assessment-empty-tile > .btn { flex-shrink: 0; }
+@media (max-width: 540px) { .unit-assessment-empty-tile { flex-wrap: wrap; } .unit-assessment-empty-tile > img { width: 64px; height: 64px; } .unit-assessment-empty-tile > .btn { margin-left: 76px; } }

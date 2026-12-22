@@ -1,0 +1,18 @@
+.mem-image-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.mem-image-heading > img { display: block; width: 80px; height: 80px; flex: 0 0 80px; border-radius: 12px; }
+.mem-image-heading > div { min-width: 0; }
+html[data-theme] .mem-image-heading .eyebrow { margin: 0 0 4px; font-size: 11px; }
+html[data-theme] .mem-image-heading .page-title { margin: 0 0 6px; font-size: 28px; line-height: 1.2; }
+html[data-theme] .mem-image-heading .page-sub { max-width: 760px; margin: 0; font-size: 12px; line-height: 1.6; }
+html[data-theme] .mem-actions { gap: 6px; margin: 0 0 16px; }
+html[data-theme] .mem-empty { min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.mem-empty > img { display: block; width: 96px; height: 96px; }
+html[data-theme] .mem-empty p { margin: 0; font-size: 13px; line-height: 1.5; text-align: center; }
+@layer ui-consistency {
+  html[data-theme] .mem-actions .btn { min-height: 30px !important; padding: 5px 9px !important; font-size: 12px !important; line-height: 18px !important; gap: 5px !important; border-radius: 7px !important; }
+}
+@media (max-width: 540px) {
+  .mem-image-heading { gap: 10px; align-items: flex-start; }
+  .mem-image-heading > img { width: 64px; height: 64px; flex-basis: 64px; }
+  html[data-theme] .mem-image-heading .page-title { font-size: 24px; }
+}

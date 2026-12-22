@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
 
-export function UnitTabButton({ label, icon, selected, editable, onSelect, onRename }: {
+export function UnitTabButton({ label, icon, image, selected, editable, onSelect, onRename }: {
   label: string;
   icon: string;
+  image?: string;
   selected: boolean;
   editable: boolean;
   onSelect: () => void;
@@ -21,9 +22,10 @@ export function UnitTabButton({ label, icon, selected, editable, onSelect, onRen
     }
     setEditing(false);
   };
-  const className = `tab${selected ? " active" : ""}`;
+  const className = `tab${selected ? " active" : ""}${image ? " unit-image-tab" : ""}`;
+  const artwork = image ? <img src={image} alt="" width="32" height="32" /> : <Icon name={icon} size={16} />;
   if (editing && editable) return <div className={className} role="presentation">
-    <Icon name={icon} size={16} />
+    {artwork}
     <input autoFocus className="unit-tab-name-input" aria-label={`Rename ${label} tab`}
       value={draft} maxLength={80} onFocus={event => event.currentTarget.select()}
       onChange={event => setDraft(event.target.value)} onBlur={save}
@@ -48,6 +50,6 @@ export function UnitTabButton({ label, icon, selected, editable, onSelect, onRen
       clearTimeout(selectTimer.current);
       event.preventDefault(); cancelled.current = false; setDraft(label); setEditing(true);
     }}>
-    <Icon name={icon} size={16} />{label}
+    {artwork}{label}
   </button>;
 }

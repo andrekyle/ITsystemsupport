@@ -30,3 +30,49 @@
 .course-progress-track { stroke: #dbeafe; }
 .course-progress-value { stroke: #0671d8; stroke-linecap: round; transition: stroke-dasharray .3s ease; }
 .course-progress span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+
+/* Compact course setup with a wider workspace only during review. */
+html[data-theme] .modal-overlay .modal-card.course-creator-modal {
+  width: min(520px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--border-2);
+  border-radius: 16px;
+  gap: 16px;
+}
+html[data-theme] .modal-overlay .modal-card.course-creator-modal.is-reviewing { width: min(800px, calc(100vw - 32px)); }
+html[data-theme] .course-creator-modal > .modal-title { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; }
+html[data-theme] .course-creator-modal > .modal-body { margin: 0; padding: 0; }
+html[data-theme] .course-creator-modal .course-pack-intro { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--ink-3); }
+html[data-theme] .course-creator-modal .course-pack-field { margin: 0; gap: 6px; }
+html[data-theme] .course-creator-modal .course-pack-field > label { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+html[data-theme] .course-creator-modal > .modal-actions { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--border-2); gap: 6px; }
+@layer ui-consistency {
+  html[data-theme] .course-creator-modal .course-pack-field .nice-select-btn {
+    min-height: 36px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    line-height: 20px !important;
+    border-radius: 8px !important;
+  }
+  html[data-theme] .course-creator-modal > .modal-actions > .btn {
+    min-height: 30px !important;
+    padding: 5px 9px !important;
+    font-size: 12px !important;
+    line-height: 18px !important;
+    border-radius: 7px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--ink-2) !important;
+    box-shadow: none !important;
+  }
+  html[data-theme] .course-creator-modal > .modal-actions > .btn:last-child {
+    background: var(--surface-2) !important;
+    border-color: var(--border-2) !important;
+  }
+  html[data-theme] .course-creator-modal > .modal-actions > .btn:hover:not(:disabled) { background: var(--surface-3) !important; }
+}
+
+html[data-theme] .modal-overlay .modal-card.course-creator-modal:not(.is-reviewing) { min-height: 340px; }
+html[data-theme] .course-creator-modal:not(.is-reviewing) > .modal-body { flex: 1; }
+html[data-theme] .course-creator-modal .course-pack-illustration { display: block; width: 64px; height: 64px; margin: 0 0 12px; border-radius: 10px; object-fit: contain; }
+html[data-theme] .course-creator-modal > .modal-actions { border-top: 0; }

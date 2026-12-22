@@ -418,14 +418,13 @@ export function CalendarPage({
 
   return (
     <section className="calendar-page">
-      <div className="eyebrow">
-        <Icon name="calendar" size={15} />
-        Training calendar
-      </div>
-      <h1 className="page-title">Training dates</h1>
-      <p className="page-sub">
-        {customCourse ? "Add modules, unit standards and training dates for this course." : "View training dates and session times by module. Download the schedule to add it to your calendar."}
-      </p>
+      <header className="training-calendar-image-heading">
+        <img src="/images/learning-activities/training-calendar.svg" alt="" width="96" height="96" />
+        <div><div className="eyebrow">Training calendar</div>
+          <h1 className="page-title">Training dates</h1>
+          <p className="page-sub">{customCourse ? "Add modules, unit standards and training dates for this course." : "View training dates and session times by module. Download the schedule to add it to your calendar."}</p>
+        </div>
+      </header>
 
       <p className="cal-toolbar">
         <button className="btn ghost sm" onClick={exportIcs} data-app-tooltip="Import into Outlook, Teams or Google Calendar">
@@ -535,7 +534,7 @@ export function CalendarPage({
           <table className="data training-table">
             <thead>
               <tr>
-                <th style={{ width: 90 }}>US ID</th>
+                <th style={{ width: 220 }}>US ID</th>
                 <th>Unit standard title</th>
                 <th style={{ width: 190 }}>Training dates</th>
                 <th style={{ width: 130 }}>Time</th>

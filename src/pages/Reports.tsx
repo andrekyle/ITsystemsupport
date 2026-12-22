@@ -954,6 +954,7 @@ export function ReportsPage({
         </div>
       ) : (
         <div className={`reports-hero${portalPresentation ? "" : " reports-compact-hero"}`}>
+          {!portalPresentation && <img className="reports-welcome-art" src="/images/learning-activities/assistant.svg" alt="" width="80" height="80" />}
           <h1 className="reports-hero-title">
             {portalPresentation ? "Where should we begin?" : `How can I help, ${firstName}?`}
           </h1>

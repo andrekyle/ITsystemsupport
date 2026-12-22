@@ -73,10 +73,12 @@ export function CohortProgressPage({ profile, navigate }: { profile: Profile; na
   const unavailable = cloudEnabled && !cloud;
 
   return <div className="cohort-progress-page">
-    <div className="eyebrow"><Icon name="trend" size={15} />Progress tracking</div>
+    <header className="cohort-progress-image-heading"><img src="/images/learning-activities/cohort-progress.svg" alt="" width="96" height="96" /><div>
+    <div className="eyebrow">Progress tracking</div>
     <h1 className="page-title">Cohort progress</h1>
     <p className="page-sub">{COURSE_META.title} · SAQA ID {COURSE_META.saqaId}. {isAdminRole(profile.role)
       ? 'Learner progress across enrolled cohorts.' : 'Learner progress for your assigned cohorts and qualifications.'}</p>
+    </div></header>
     <div className="cohort-progress-filters">
       <div className="field"><label htmlFor="progress-qualification">Qualification</label><Select id="progress-qualification" ariaLabel="Progress qualification"
         value={allowed ? activeCourseId() : ''} options={qualifications.map(course => ({ value: course.id, label: course.meta.title }))}
@@ -91,7 +93,7 @@ export function CohortProgressPage({ profile, navigate }: { profile: Profile; na
     {error && <p role="alert">{error}{cloud ? ' Showing the last loaded records.' : ''}</p>}
     {!allowed ? <div className="card">{qualifications.length ? 'Select an assigned qualification to view cohort progress.' : 'No qualifications have been assigned to this account.'}</div>
       : unavailable ? <div className="card" role="status">{error ? 'Cohort progress is unavailable until learner records can be loaded.' : 'Loading cohort progress…'}</div>
-      : !visible.length ? <div className="card" role="status">{isAdminRole(profile.role) ? 'No learners are enrolled in this qualification.' : 'No enrolled learners are assigned to you in this qualification.'}</div>
+      : !visible.length ? <div className="cohort-progress-empty" role="status"><img src="/images/learning-activities/cohorts.svg" alt="" width="64" height="64" /><p>{isAdminRole(profile.role) ? 'No learners are enrolled in this qualification.' : 'No enrolled learners are assigned to you in this qualification.'}</p></div>
       : <>
         <div className="card cohort-progress-summary" aria-label="Cohort progress summary">
           <Ring value={summary.overall} size={110} stroke={9} showLabel />

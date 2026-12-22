@@ -1,3 +1,4 @@
+import "./tracker-compact.css";
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Icon } from "../icons";
@@ -352,7 +353,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     </section>;
   }
   return <div className={`delivery-tracker${assessmentOnly ? " assessment-queue" : ""}`}>
-    <div className="delivery-head"><div className="delivery-title"><span className="eyebrow">{assessmentOnly ? queueTitle : "Programme monitoring"}</span><h1>{assessmentOnly ? queueTitle : "Programme Delivery Tracker"}</h1><p><strong>{course.meta.title}</strong>{!assessmentOnly && <span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span>}</p></div>
+    <div className="delivery-head"><div className="delivery-title">{!assessmentOnly && <img className="delivery-heading-art" src="/images/learning-activities/cohort-progress.svg" alt="" width="80" height="80" />}<span className="eyebrow">{assessmentOnly ? queueTitle : "Programme monitoring"}</span><h1>{assessmentOnly ? queueTitle : "Programme Delivery Tracker"}</h1><p><strong>{course.meta.title}</strong>{!assessmentOnly && <span>SAQA {course.meta.saqaId} · NQF {course.meta.nqfLevel} · {TENANT.name} · Live LMS data</span>}</p></div>
       <div className="delivery-head-actions no-print"><Select className="delivery-qualification-select" ariaLabel="Select qualification" value={course.id} onChange={setActiveCourse} options={qualifications.map(item => ({ value: item.id, label: item.meta.title }))} />
       {assessmentOnly && <button type="button" className="delivery-refresh-btn" onClick={() => void handleWorkflowRefresh()} disabled={refreshingWorkflow}>
         <Icon name="refresh" size={16} /> {refreshingWorkflow ? "Refreshing…" : "Refresh workflow"}
@@ -365,7 +366,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     </div>}
     {assessmentOnly && workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
     {!assessmentOnly && <>
-      <div className="delivery-plan-banner"><Icon name="calendar" size={18} /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
+      <div className="delivery-plan-banner"><img src="/images/learning-activities/training-calendar.svg" alt="" width="44" height="44" /><div><strong>Roll-out plan pending</strong><span>Add programme milestones later to calculate expected progress and deadline-based delays. Current risk uses live learner engagement.</span></div></div>
       <div className="delivery-kpis"><div><span>Learners</span><strong>{allRows.length}</strong></div><div><span>Awaiting assessment</span><strong>{waitingAssessment}</strong></div><div><span>Assessed</span><strong>{assessed}</strong></div><div><span>Awaiting internal moderation</span><strong>{waitingModeration}</strong></div><div><span>Internally moderated</span><strong>{moderated}</strong></div><div className={atRisk ? "risk" : ""}><span>At risk</span><strong>{atRisk}</strong></div></div>
     </>}
     <div className={`delivery-filters no-print${assessmentOnly ? " assessment-only" : ""}`}><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder={assessmentOnly ? "Search assigned learners" : "Search learner or facilitator"} />

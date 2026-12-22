@@ -1,0 +1,12 @@
+@media screen {
+  .section-d-settings { --ui-page-heading-size: 24px; }
+  .section-d-settings .page-title { margin-bottom: 8px; }
+  .section-d-settings .page-sub { font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+  .section-d-settings .section-d-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; border: 0; }
+  .section-d-settings .section-d-tabs button { display: flex; gap: 12px; min-width: 0; padding: 10px; margin: 0; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); color: var(--ink-2); text-align: left; font-size: 14px; font-weight: 500; }
+  .section-d-settings .section-d-tabs button img { display: block; flex-shrink: 0; width: 64px; height: 64px; border-radius: 8px; }
+  .section-d-settings .section-d-tabs button:hover { background: var(--surface-2); border-color: var(--border-2); }
+  .section-d-settings .section-d-tabs button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); border-color: var(--border-2); }
+  .section-d-settings .checklist-table :is(th, td) { padding-block: 8px; font-size: 12px; }
+  @media (max-width: 420px) { .section-d-settings .section-d-tabs { grid-template-columns: 1fr; gap: 8px; } }
+}

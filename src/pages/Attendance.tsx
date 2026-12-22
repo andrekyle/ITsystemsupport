@@ -1115,6 +1115,10 @@ export function AttendancePage({
     <div className="attendance-page">
       <div className="att-controls no-print">
         <div className="att-control-row">
+          <header className="att-register-heading">
+            <img className="att-register-art" src="/images/learning-activities/training-calendar.svg" alt="" width="80" height="80" />
+            <div><div className="eyebrow">Attendance</div><h1>Register</h1><p>Sign the register and view your training attendance.</p></div>
+          </header>
           <div className="att-menu-cluster">
             <button
               className="btn primary sm att-sign-button"

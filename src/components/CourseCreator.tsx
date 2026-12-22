@@ -77,7 +77,7 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       setActiveCourse(course.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save the course."); setProgress(""); setSaving(false); }
   }
-  return <Modal className="course-creator-modal" title="Add course from qualification pack" onClose={onClose} actions={<>
+  return <Modal className={`course-creator-modal${draft ? " is-reviewing" : ""}`} title="Create course from pack" onClose={onClose} actions={<>
     <div className="course-creation-status" aria-live="polite">
       {saving && <div className="course-progress" role="progressbar" aria-label={progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="course-progress-track" cx="22" cy="22" r="18" /><circle className="course-progress-value" cx="22" cy="22" r="18" pathLength="100" strokeDasharray={`${percent} 100`} /></svg><span>{percent}%</span></div>}
       {saving && <span role="status">{progress}</span>}
@@ -88,7 +88,8 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
     <button className="btn ghost" disabled={saving || !pack} onClick={() => void (draft ? save() : readPack())}>{saving ? draft ? "Creating tiles..." : "Reading pack..." : pending ? "Retry save" : draft ? "Create course and tiles" : "Read qualification pack"}</button>
   </>}>
     {!draft ? <>
-      <p>Select a pack already uploaded under Qualification Packs. AI will use its folder names to identify the qualification, modules and unit standards, and suggest descriptions and outcomes.</p>
+      <img className="course-pack-illustration" src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="64" height="64" />
+      <p className="course-pack-intro">Choose an uploaded qualification pack. AI will read its folder names and suggest course details for you to review.</p>
       <div className="field course-pack-field"><label htmlFor={packSelectId}>Qualification pack</label><Select
         id={packSelectId}
         value={packId}

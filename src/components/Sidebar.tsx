@@ -6,6 +6,7 @@ import type { ProgressState } from "../types";
 import { isInstalled, installHelpMessage, onInstallChange, promptInstall } from "../lib/install";
 import { AlertModal } from "./Modal";
 import { isAssignedStaff, staffRolesForProfile, useAssignments } from "../lib/assignments";
+import "./sidebar-compact.css";
 
 // Sentence case: first letter uppercased, subsequent words lowercased, but
 // leave all-uppercase tokens (acronyms like LAN, SAQA, IT) untouched.

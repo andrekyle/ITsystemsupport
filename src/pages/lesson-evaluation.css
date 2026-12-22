@@ -1,0 +1,14 @@
+.lesson-evaluation-panel { max-width: 760px; }
+.lesson-evaluation-tile { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); }
+.lesson-evaluation-tile > img { display: block; width: 84px; height: 84px; flex-shrink: 0; border-radius: 8px; }
+.lesson-evaluation-copy { min-width: 0; }
+.lesson-evaluation-copy h2 { margin: 0 0 5px; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--ink); }
+.lesson-evaluation-copy p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+.lesson-evaluation-copy .lesson-evaluation-status { margin-top: 6px; }
+.lesson-evaluation-copy .btn { margin-top: 8px; }
+.lesson-evaluation-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 10px; margin-top: 12px; padding: 12px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); }
+.lesson-evaluation-editor .field { margin: 0; min-width: 0; }
+.lesson-evaluation-editor label { font-size: 12px; }
+.lesson-evaluation-editor input { box-sizing: border-box; width: 100%; min-width: 0; }
+.lesson-evaluation-editor > p { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+@media (max-width: 420px) { .lesson-evaluation-editor { grid-template-columns: 1fr; } .lesson-evaluation-editor > .btn { justify-self: start; } }

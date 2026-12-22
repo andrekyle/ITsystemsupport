@@ -1002,16 +1002,13 @@ export function OnboardingPage({
     <>
       {!open && (
         <div className="qualification-packs">
-          <div className="eyebrow">
-            <Icon name="folder" size={15} />
-            Qualification Packs
-          </div>
-          <h1 className="page-title">Qualification Packs</h1>
-          <p className="page-sub">
-            {canManage
-              ? "Create packs of induction material — documents, PDFs, presentations, spreadsheets, images and web pages."
-              : "Download your induction material. Open a pack to browse documents, PDFs, presentations, spreadsheets and images."}
-          </p>
+          <header className="qualification-packs-image-heading">
+            <img src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="96" height="96" />
+            <div><div className="eyebrow">Qualification Packs</div>
+              <h1 className="page-title">Qualification Packs</h1>
+              <p className="page-sub">{canManage ? "Create packs of induction material ? documents, PDFs, presentations, spreadsheets, images and web pages." : "Download your induction material. Open a pack to browse documents, PDFs, presentations, spreadsheets and images."}</p>
+            </div>
+          </header>
 
           <div className="ob-toolbar">
             {canManage && (

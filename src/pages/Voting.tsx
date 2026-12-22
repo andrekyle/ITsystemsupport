@@ -9,6 +9,7 @@ import { fetchCloudDirectory, getCachedDirectory, remoteOnlyProfiles } from "../
 import { ConfirmModal, Modal } from "../components/Modal";
 import { DateTimePicker } from "../components/DateTimePicker";
 import { TENANT_ID } from "../lib/tenant";
+import "./voting-compact.css";
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -648,8 +649,9 @@ export function VotingPage({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <div className="eyebrow">
-        <Icon name="chart" size={15} />
+      <header className="voting-image-heading">
+      <img src="/images/learning-activities/voting.svg" alt="" width="80" height="80" />
+      <div><div className="eyebrow">
         Voting Station
       </div>
       <h1 className="page-title">Voting Station</h1>
@@ -657,21 +659,20 @@ export function VotingPage({ profile }: { profile: Profile }) {
         Vote for an action or person put forward to the class. Each eligible voter gets one vote
         per poll and can change it until the poll closes. Results are shared with the whole class.
       </p>
+      </div></header>
 
       {(error || actionError) && <p className="auth-error" role="alert">{actionError || error}</p>}
       {staff && (
-        <CreatePollForm
+        <div className="voting-create-controls"><CreatePollForm
           profile={profile}
           people={people}
           onCreate={(q, opts, extras) => runPollAction(() => create(profile, q, opts, extras))}
-        />
+        /></div>
       )}
 
       {polls.length === 0 ? (
-        <div className="callout">
-          <span className="ico">
-            <Icon name="info" size={19} />
-          </span>
+        <div className="voting-empty">
+          <img src="/images/learning-activities/voting.svg" alt="" width="96" height="96" />
           <span>
             No polls yet.
             {staff

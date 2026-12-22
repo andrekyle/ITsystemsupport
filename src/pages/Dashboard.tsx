@@ -116,11 +116,15 @@ export function Dashboard({
 
   return (
     <div className="learner-dashboard dashboard-surface">
+      <header className="dashboard-welcome-heading">
+      <img src="/images/learning-activities/lesson.svg" alt="" width="80" height="80" />
+      <div>
       <h1 className="page-title">Welcome back, {profile.name.split(" ")[0]}</h1>
       <p className="page-sub">
         {COURSE_META.title} · SAQA ID {COURSE_META.saqaId} · NQF Level {COURSE_META.nqfLevel} ·{" "}
         {COURSE_META.credits} Credits
       </p>
+      </div></header>
       {evidenceError && <p className="auth-error" role="alert">{isSuperUserDashboard ? "Could not load learner records from the cloud. Aggregate dashboard figures are unavailable; reload to retry." : "Could not verify all saved XP evidence. The displayed XP may be incomplete; reload to retry."}</p>}
       {isSuperUserDashboard && !cloudEnabled && <p className="muted" role="status">Showing learner records saved on this device only.</p>}
       {aggregateLoading && <p className="muted" role="status">Connecting to learner records...</p>}
@@ -639,7 +643,7 @@ function LearnerProgressPage({
           <table className="data training-table">
             <thead>
               <tr>
-                <th style={{ width: 90 }}>US ID</th>
+                <th style={{ width: 220 }}>US ID</th>
                 <th>Unit standard title</th>
                 <th style={{ width: 60 }}>NQF</th>
                 <th style={{ width: 70 }}>Credits</th>

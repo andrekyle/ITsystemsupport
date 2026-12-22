@@ -891,8 +891,10 @@ export function StudentsPage({
 
   return (
     <div className={`people-page${isSuper && activePeopleTab === "directory" ? " people-page-directory" : ""}`}>
+      <header className="people-image-heading">
+      <img src="/images/learning-activities/accounts.svg" alt="" width="80" height="80" />
+      <div>
       <div className="eyebrow">
-        <Icon name="people" size={15} />
         {isSuper ? "User management" : isPrivileged ? "Students" : "Enrolled learners"}
       </div>
       <h1 className="page-title">
@@ -903,6 +905,8 @@ export function StudentsPage({
           ? "All learner profiles on this device and in the cloud — select a student to view their enrolment information and uploaded documents."
           : "Everyone enrolled on this learnership. Personal contact details are kept private."}
       </p>}
+      </div>
+      </header>
       <div className={`people-tabs-page${isSuper ? " user-management-settings" : ""}`}>
       <div className="tabs" role="tablist" aria-label="People sections">
         {peopleTabs.map((tab, index) => (
@@ -943,7 +947,7 @@ export function StudentsPage({
         <div className="directory-overview-header" aria-hidden="true"><span>Directory</span><span>Members</span><span /></div>
       {directoryLearners.length > 0 && (
         <details className="people-directory-group directory-learners" aria-label="Learners by cohort">
-          <summary className="people-directory-group-title"><span className="directory-tile-copy"><strong>Learners by Cohort</strong></span><span className="directory-tile-count">{directoryLearners.length}</span></summary>
+          <summary className="people-directory-group-title directory-image-summary"><img className="directory-summary-art" src="/images/learning-activities/cohorts.svg" alt="" width="84" height="84" /><span className="directory-tile-copy"><strong>Learners by Cohort</strong></span><span className="directory-tile-count">{directoryLearners.length}</span></summary>
           {learnerCohorts.map(cohort => {
             const cohortLearners = directoryLearners.filter(person =>
               cohort === "Unassigned" ? !person.cohortId?.trim() : person.cohortId?.trim() === cohort
@@ -970,7 +974,7 @@ export function StudentsPage({
       )}
       {directoryAdmins.length > 0 && (
         <details className="people-directory-group directory-admins" aria-label="Admins">
-          <summary className="people-directory-group-title"><span className="directory-tile-copy"><strong>Admins</strong></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
+          <summary className="people-directory-group-title directory-image-summary"><img className="directory-summary-art" src="/images/learning-activities/admins.svg" alt="" width="84" height="84" /><span className="directory-tile-copy"><strong>Admins</strong></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
           <CohortLearnerTable cohort="Admins" personLabel="Administrator" peopleLabel="administrators" destinationLabel="profile" compactHeader
             evidenceTotal={0} showEvidence={false}
             rows={directoryAdmins.map(person => {
@@ -991,16 +995,16 @@ export function StudentsPage({
           <h2 className="section-title">Accounts and submissions</h2>
           <p className="management-section-description">Manage user accounts, cohort membership and qualification access.</p>
           <div className="management-settings-list">
-          <ManagementSetting title="Create user accounts" description="Add learners, delivery staff and administrators to your platform." icon="person">
+          <ManagementSetting image="/images/learning-activities/accounts.svg" title="Create user accounts" description="Add learners, delivery staff and administrators to your platform." icon="person">
             <AddUser viewer={profile} profiles={all} onAdded={refresh} initiallyOpen />
           </ManagementSetting>
-          <ManagementSetting title="Assign learners to cohorts" description="Group learners into the right intake or training cohort." icon="people">
+          <ManagementSetting image="/images/learning-activities/cohorts.svg" title="Assign learners to cohorts" description="Group learners into the right intake or training cohort." icon="people">
             <BulkCohortAssignment viewer={profile} people={all} cloud={cloud} onChanged={refresh} />
           </ManagementSetting>
-          <ManagementSetting title="Manage staff assignments" description="Set qualification access, cohort duties and assigned learners." icon="shield">
+          <ManagementSetting image="/images/learning-activities/admins.svg" title="Manage staff assignments" description="Set qualification access, cohort duties and assigned learners." icon="shield">
             <StaffAssignmentsPanel viewer={profile} people={all.map(p => ({ ...p, cloudUserId: p.cloudUserId ?? resolveCloudLink(p, cloud)?.owner }))} />
           </ManagementSetting>
-          <ManagementSetting title="Export learner submissions" description="Prepare a combined download of completed learner assignments." icon="document">
+          <ManagementSetting image="/images/learning-activities/exports.svg" title="Export learner submissions" description="Prepare a combined download of completed learner assignments." icon="document">
             <DownloadAllAssignments learners={people.filter(p => p.role === "Learner")}
             remoteIds={remoteIds} owners={cloud?.owners ?? {}} cloudProfiles={cloud?.profiles ?? []} />
           </ManagementSetting>

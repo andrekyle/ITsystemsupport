@@ -1,3 +1,6 @@
+import "./unit-assessment-empty.css";
+import "./notes-upload-tile.css";
+import "./lesson-evaluation.css";
 import { DocumentActionsTargetContext } from "../components/DocumentActions";
 import { restore9533Summative } from "../lib/assessmentSections";
 import { Assessment8968 } from "../components/Assessment8968";
@@ -4004,13 +4007,13 @@ function UnitPageContent({
         {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
           aria-label="Manage tabs" title="Manage tabs" aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
           onClick={() => setTabManagerOpen(open => !open)}>
-          <Icon name="layers" size={16} />Tabs<Icon name="chevronDown" size={14} />
+          <img className="unit-tool-art" src="/images/learning-activities/qualification-packs.svg" alt="" width="24" height="24" />Tabs<Icon name="chevronDown" size={12} />
         </button>}
         {isSuperUser && !inlineUnit && <>
-          <button type="button" className="btn ghost sm" aria-haspopup="dialog"
+          <button type="button" className="btn ghost sm unit-builder-toggle" aria-haspopup="dialog"
             aria-label="Open Unit Builder" title="Open Unit Builder" aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
             onClick={() => setUnitBuilderOpen(true)}>
-            <Icon name="editSquare" size={16} />Builder
+            <img className="unit-tool-art" src="/images/checklist/sum-pa.svg" alt="" width="24" height="24" />Builder
           </button>
           {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
             <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
@@ -4041,10 +4044,6 @@ function UnitPageContent({
             document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
           }}>
         <div className="unit-tab-manager-actions">
-          <div className="unit-tab-manager-heading">
-            <Icon name="layers" size={20} />
-            <div><strong>Tabs</strong><span>Manage unit sections</span></div>
-          </div>
           <button type="button" className="btn ghost sm unit-tab-manager-close" title="Close" aria-label="Close Manage tabs" onClick={() => {
             setTabManagerOpen(false); setAddingTab(false); setNewTabName("");
             document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
@@ -4080,7 +4079,7 @@ function UnitPageContent({
       </div>}
         </div>
         {groupedTabs.map(group => (
-          <div className="unit-nav-group" key={group.label}
+          <div className="unit-nav-group unit-assessment-nav" key={group.label}
             id={`unit-nav-panel-${group.label}`} hidden={openNavGroup !== group.label}
             onKeyDown={event => {
               if (event.key !== "Escape") return;
@@ -4093,6 +4092,7 @@ function UnitPageContent({
                   key={t.id}
                   label={t.label}
                   icon={t.icon}
+                  image={({ overview: "/images/learning-activities/formative.svg", lesson: "/images/learning-activities/lesson.svg", material: "/images/learning-activities/presentation.svg", notes: "/images/checklist/sum-pn.svg", guide: "/images/checklist/learner-guide.svg", logbook: "/images/checklist/sum-log.svg", plan: "/images/learning-activities/forms.svg", workbook: "/images/checklist/summative.svg", memo: "/images/checklist/formative.svg", quiz: "/images/checklist/quiz.svg", selfassessment: "/images/checklist/self-assessment.svg", evaluation: "/images/learning-activities/questions.svg" } as Record<string, string>)[t.id] || "/images/learning-activities/forms.svg"}
                   selected={tab === t.id}
                   editable={isAdminRole(profile.role) && !phone}
                   onRename={label => {
@@ -4143,13 +4143,19 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
-      {missingTabContent[tab] && !((tab === "workbook" || tab === "guide") && isSuperUser) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
+      {missingTabContent[tab] && !["selfassessment", "lesson", "plan", "guide", "material"].includes(tab) && !((tab === "workbook" || tab === "guide") && isSuperUser) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
         <p>{tab === "workbook" ? "No assessment instrument has been uploaded." : <>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</>}</p>
       </section>}
 
-      {isSuperUser && <section className={`unit-guide-publish${missingTabContent.guide ? " card assessment-empty-state" : " unit-guide-replace-toolbar"}`} hidden={tab !== "guide"}>
-        {missingTabContent.guide && <div className="assessment-empty-message"><h2>No learner guide has been uploaded</h2><p>Upload a PDF or HTML file to add the learner guide for this unit.</p></div>}
+      {missingTabContent[tab] && (tab === "lesson" || tab === "plan" || tab === "guide" && !isSuperUser) && (
+        <section className="unit-assessment-empty"><div className="unit-assessment-empty-tile">
+          <img src={tab === "guide" ? "/images/checklist/learner-guide.svg" : `/images/learning-activities/${tab === "lesson" ? "lesson" : "forms"}.svg`} alt="" width="84" height="84" />
+          <div className="unit-assessment-empty-copy"><h2>{tab === "lesson" ? "No video content yet" : tab === "plan" ? "No lesson plan yet" : "No learner guide yet"}</h2><p>{tab === "lesson" ? "Video content has not been added to this unit." : tab === "plan" ? "The lesson plan has not been added to this unit." : "The learner guide has not been uploaded yet."}</p></div>
+          {isSuperUser && <button type="button" className="btn ghost sm" onClick={() => setUnitBuilderOpen(true)}><Icon name="plus" size={14} />{tab === "lesson" ? "Add video content" : "Add lesson plan"}</button>}
+        </div></section>
+      )}
+      {isSuperUser && <section className={`unit-guide-publish${missingTabContent.guide ? " card assessment-empty-state assessment-upload-compact" : " unit-guide-replace-toolbar"}`} hidden={tab !== "guide"}>
         <LearnerGuideUpload key={unitId} unit={u} content={content} uploadArea={!!missingTabContent.guide} iconOnly={!missingTabContent.guide} actionsTarget={tab === "guide" ? assessmentActionsTarget : null}
           onPublished={published => setInlineUnit(current => current ? { ...current, learnerGuide: published.learnerGuide } : current)} />
       </section>}
@@ -4174,6 +4180,7 @@ function UnitPageContent({
             return (
               <li key={a} className={`activity-step${done ? " is-complete" : ""}`}>
               <label className="activity-step-label">
+                <span className="activity-step-art" aria-hidden="true"><img src={`/images/learning-activities/${["lesson", "formative", "summative", "evidence"][UNIT_ACTIVITIES.indexOf(a)]}.svg`} alt="" width="480" height="240" /></span>
                 <span className="activity-step-icon" aria-hidden="true"><Icon name={details.icon} size={20} /></span>
                 <span className="activity-step-copy">
                   <strong id={`${activityId}-title`}>{ACTIVITY_LABELS[a]}</strong>
@@ -5836,11 +5843,10 @@ function UnitPageContent({
                     }}
                   />
                   {noteError && <div className="notes-error">{noteError}</div>}
-                  {emptyNotes && <div className="notes-empty-content">
-                    <div className="assessment-empty-message"><h2>No notes have been uploaded</h2><p>Upload an image to add a note for this unit.</p></div>
-                    <button type="button" className="assessment-upload-area" onClick={()=>noteFileRef.current?.click()}
+                  {emptyNotes && <div className="notes-empty-content notes-empty-compact">
+                    <button type="button" className="assessment-upload-area notes-upload-tile" onClick={()=>noteFileRef.current?.click()}
                       onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(noteFileRef.current){noteFileRef.current.files=event.dataTransfer.files;noteFileRef.current.dispatchEvent(new Event("change",{bubbles:true}));}}}>
-                      <Icon name="upload" size={22}/><strong>Upload note</strong><span>Choose an image or drop it here.</span>
+                      <img src="/images/checklist/sum-pn.svg" alt="" width="84" height="84" /><span className="notes-upload-copy"><strong>No notes uploaded</strong><small>Choose an image or drop it here to add a note.</small></span><span className="notes-upload-action"><Icon name="upload" size={14} />Upload note</span>
                     </button>
                   </div>}
                   {all.map((n) => (
@@ -6565,11 +6571,22 @@ function UnitPageContent({
         </>
       )}
 
-      {tab === "quiz" && content && !content.quizzes?.length && content.quiz.length === 0 && (
-        <section className="card">
-          <Icon name="clipboard" size={28} />
-          <h2>No unit quiz yet</h2>
-          <p>{isSuperUser && builtUnit ? "Choose the number of questions above, then generate a quiz from all lesson content with AI." : "A unit quiz has not been added yet."}</p>
+      {tab === "quiz" && !content?.quizzes?.length && !content?.quiz?.length && (
+        <section className="unit-assessment-empty">
+          <div className="unit-assessment-empty-tile">
+            <img src="/images/checklist/quiz.svg" alt="" width="84" height="84" />
+            <div className="unit-assessment-empty-copy"><h2>No unit quiz yet</h2><p>{isSuperUser && builtUnit ? "Choose the number of questions above, then generate a quiz from the lesson content." : "A unit quiz has not been added yet."}</p></div>
+            {isSuperUser && builtUnit && <button type="button" className="btn ghost sm" disabled={generatingUnitQuiz} onClick={() => void generateUnitQuiz()}><Icon name="plus" size={14} />{generatingUnitQuiz ? "Generating?" : "Generate quiz"}</button>}
+          </div>
+        </section>
+      )}
+      {tab === "selfassessment" && !content?.selfAssessment && (
+        <section className="unit-assessment-empty">
+          <div className="unit-assessment-empty-tile">
+            <img src="/images/checklist/self-assessment.svg" alt="" width="84" height="84" />
+            <div className="unit-assessment-empty-copy"><h2>No self assessment yet</h2><p>{isSuperUser ? "Add the self assessment for this unit in Unit Builder." : "A self assessment has not been added yet."}</p></div>
+            {isSuperUser && <button type="button" className="btn ghost sm" onClick={() => setUnitBuilderOpen(true)}><Icon name="plus" size={14} />Add self assessment</button>}
+          </div>
         </section>
       )}
 
@@ -6816,69 +6833,29 @@ function UnitPageContent({
       {content?.editableDocuments?.filter(item => `pdf-${item.id}` === tab).map(item => <PracticalTask key={item.id} document={item.document} unitId={u.us} presentation={/workbook/i.test(item.title) ? "workbook" : undefined} storagePrefix={`editable-document.${item.id}.`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key,value)=>setLogbookField(u.us,key,value)} onSave={() => flushProgress(profile.id)} />)}
       {tab === "evaluation" && content?.evaluation && <section className="unit-evaluation"><h2>Lesson evaluation</h2><p>{unitText(content.evaluation.intro, (d, v) => { d.evaluation!.intro = v; })}</p>{content.evaluation.questions.map((question, i) => <label className="field" key={`${builtUnit?.revision}:${i}`}>{unitText(question, (d, v) => { d.evaluation!.questions[i] = v; })}<textarea rows={3} defaultValue={String(progress.units[u.us]?.logbook?.[`unit-evaluation.${builtUnit?.revision}.${i}`] ?? "")} onBlur={e => setLogbookField(u.us, `unit-evaluation.${builtUnit?.revision}.${i}`, e.target.value)} /></label>)}<p className="muted">Your responses save when you leave each field.</p></section>}
       {tab === "evaluation" && !content?.evaluation && (
-        <>
-          <h2 className="section-title">
-            <span className="ico">
-              <Icon name="chat" size={20} />
-            </span>
-            Lesson evaluation
-          </h2>
-          <p className="page-sub" style={{ maxWidth: 640 }}>
-            As a student you have the opportunity to evaluate this lesson — and you can do so
-            honestly. Your feedback goes directly to improving the training, so say what worked
-            and what didn't.
-          </p>
-          {sharedSettings.evaluationUrl ? (
-            <a
-              className="btn"
-              href={sharedSettings.evaluationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ display: "inline-flex", marginTop: 6 }}
-            >
-              <Icon name="globe" size={16} />
-              Open the evaluation form
-            </a>
-          ) : (
-            <div className="callout" style={{ maxWidth: 640 }}>
-              <span className="ico">
-                <Icon name="info" size={19} />
-              </span>
-              <span>
-                The evaluation link has not been set yet
-                {isSuperUser ? " — add it below." : " — please check back after the session."}
-              </span>
+        <section className="lesson-evaluation-panel">
+          <div className="lesson-evaluation-tile">
+            <img src="/images/learning-activities/questions.svg" alt="" width="84" height="84" />
+            <div className="lesson-evaluation-copy">
+              <h2>Lesson evaluation</h2>
+              <p>Share honest feedback about this lesson to help improve the training.</p>
+              {sharedSettings.evaluationUrl ? <a className="btn ghost sm" href={sharedSettings.evaluationUrl} target="_blank" rel="noopener noreferrer"><Icon name="externalLink" size={14} />Open evaluation form</a> : <p className="lesson-evaluation-status">{isSuperUser ? "Add the evaluation form link below." : "The evaluation link is not available yet. Please check back after the session."}</p>}
             </div>
-          )}
+          </div>
           {isSuperUser && (
-            <div className="card profile-enrol-card" style={{ marginTop: 20, maxWidth: 640 }}>
-              <div className="field" style={{ marginBottom: 10 }}>
-                <label htmlFor="eval-url">Evaluation form link — super user</label>
-                <input
-                  id="eval-url"
-                  type="url"
-                  placeholder="https://…"
-                  value={evalDraft ?? sharedSettings.evaluationUrl}
-                  onChange={(e) => setEvalDraft(e.target.value)}
-                />
+            <div className="lesson-evaluation-editor">
+              <div className="field">
+                <label htmlFor="eval-url">Evaluation form link</label>
+                <input id="eval-url" type="url" placeholder="https://?" value={evalDraft ?? sharedSettings.evaluationUrl} onChange={(e) => setEvalDraft(e.target.value)} />
               </div>
-              <button
-                className="btn sm"
-                onClick={() => {
-                  updateSharedSettings({ evaluationUrl: (evalDraft ?? sharedSettings.evaluationUrl).trim() });
-                  setEvalDraft(null);
-                }}
-              >
-                <Icon name="checkCircle" size={15} />
-                Save link
-              </button>
-              <p className="muted" style={{ margin: "10px 0 0" }}>
-                The link is shared with every account — paste the form URL (e.g. a Google Form) and
-                save. Students open it from this tab on any unit standard.
-              </p>
+              <button className="btn ghost sm" onClick={() => {
+                updateSharedSettings({ evaluationUrl: (evalDraft ?? sharedSettings.evaluationUrl).trim() });
+                setEvalDraft(null);
+              }}><Icon name="checkCircle" size={14} />Save link</button>
+              <p>The link is shared with every account and is available from any unit standard.</p>
             </div>
           )}
-        </>
+        </section>
       )}
 
       {tab === "material" && builtUnit && <BuiltUnitDownloads us={unitId} staff={isPrivileged} onSaveChanges={() => saveLessonToCloud(true)} savingChanges={savingLesson} />}

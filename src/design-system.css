@@ -219,11 +219,11 @@
     }
     .btn.ghost:not(.proofread-action):not(.chat-compose .btn):hover:not(:disabled) { background: var(--ui-hover) !important; color: var(--ink) !important; }
     :is(.btn.primary, .btn.solid, .profile-settings-save, .profile-save-action,
-      .att-sign-button, .client-primary, .lesson-video-complete, .management-setting-action) {
+      .att-sign-button, .client-primary, .lesson-video-complete) {
       background: var(--ui-charcoal) !important; border-color: var(--ui-charcoal) !important; color: #fff !important;
     }
     :is(.btn.primary, .btn.solid, .profile-settings-save, .profile-save-action,
-      .att-sign-button, .client-primary, .lesson-video-complete, .management-setting-action):hover:not(:disabled) {
+      .att-sign-button, .client-primary, .lesson-video-complete):hover:not(:disabled) {
       background: var(--ui-charcoal-hover) !important; border-color: var(--ui-charcoal-hover) !important; color: #fff !important; filter: none !important;
     }
     :is(.btn.primary, .btn.solid) :is(span, svg) { color: inherit !important; }
@@ -540,7 +540,7 @@ html[data-theme="dark"] {
   html[data-theme] :is(.deliv-ico, .res-icon) { background: transparent !important; color: var(--ink-3); border: 0; }
   html[data-theme] :is(.deliv-due, .res-action) { border-radius: 8px; background: var(--ui-charcoal); color: #fff; padding: 8px 12px; }
   html[data-theme] .activity-step-label { background: var(--app-canvas); border-color: var(--border-2); }
-  html[data-theme] .activity-step-label:hover { border-color: var(--azure); }
+  html[data-theme] .activity-step-label:hover { border-color: var(--border-2); }
   /* Directories stay white and retain the combined, sortable cohort headers. */
   html[data-theme] .user-management-settings #people-panel-directory .directory-overview-table > .people-directory-group {
     background: var(--app-canvas); border-color: var(--border); border-radius: 12px;
@@ -698,5 +698,129 @@ html[data-theme="dark"] {
     .client-personal-settings .client-account-save-row { flex-wrap: wrap; padding: 16px 20px; }
     .client-personal-settings .client-account-save-row p:empty { display: none; }
     .client-personal-settings .client-account-save-row button { width: 100%; }
+  }
+}
+
+/* Illustrated management tiles override the legacy icon-width layout. */
+@media screen {
+  html[data-theme] #people-panel-management .management-setting-row:has(> .management-setting-art) { grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; padding: 12px; }
+  @media (max-width: 400px) { html[data-theme] #people-panel-management .management-setting-row:has(> .management-setting-art) { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; } }
+}
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] #people-panel-management button.management-setting-action {
+      background: var(--surface-2) !important; color: var(--ink-2) !important;
+      border: 1px solid var(--border-2) !important; border-radius: 8px !important;
+      padding: 5px 10px !important; min-height: 30px !important; font-size: 12px !important;
+      font-weight: 500 !important; line-height: 18px !important; box-shadow: none !important;
+    }
+    html[data-theme] #people-panel-management button.management-setting-action:hover:not(:disabled) { background: var(--surface-3) !important; color: var(--ink) !important; border-color: var(--border-2) !important; }
+  }
+}
+
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .lesson-evaluation-panel .btn:not(.danger),
+    html[data-theme] .unit-assessment-empty .btn:not(.danger),
+    html[data-theme] .presentation-panel .btn:not(.danger),
+    html[data-theme] .attendance-page .att-controls .btn:not(.danger),
+    html[data-theme] .cohort-progress-filters .btn:not(.danger),
+    html[data-theme] .editing-sidebar .btn:not(.danger),
+    html[data-theme] .mem-actions .btn:not(.danger),
+    html[data-theme] .ob-toolbar .btn:not(.danger),
+    html[data-theme] .forms-library .btn:not(.danger),
+    html[data-theme] #people-panel-management .btn:not(.danger) {
+      background: var(--surface-2) !important; color: var(--ink-2) !important;
+      border: 1px solid var(--border-2) !important; box-shadow: none !important;
+    }
+    html[data-theme] .lesson-evaluation-panel .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .unit-assessment-empty .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .presentation-panel .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .attendance-page .att-controls .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .cohort-progress-filters .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .editing-sidebar .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .mem-actions .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .ob-toolbar .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .forms-library .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] #people-panel-management .btn:not(.danger):hover:not(:disabled) {
+      background: var(--surface-3) !important; color: var(--ink) !important;
+      border-color: var(--border-2) !important; box-shadow: none !important; filter: none !important;
+    }
+  }
+}
+
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .lesson-evaluation-panel .btn { min-height: 30px !important; padding: 5px 8px !important; font-size: 12px !important; line-height: 18px !important; }
+    html[data-theme] .lesson-evaluation-editor .field input { min-height: 32px !important; padding: 5px 8px !important; font-size: 12px !important; line-height: 20px !important; }
+  }
+}
+
+@layer ui-consistency { @media screen { html[data-theme] .unit-assessment-empty .btn { min-height: 30px !important; padding: 5px 8px !important; font-size: 12px !important; line-height: 18px !important; } } }
+
+@layer field-focus-reset {
+  @media screen {
+    html[data-theme] .activity-step-label input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; border-color: var(--border-2) !important; }
+  }
+}
+
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .attendance-page .att-menu-items > .btn,
+    html[data-theme] .attendance-page .att-menu-items .att-date-control .dtp-btn {
+      box-sizing: border-box !important; width: 36px !important; min-width: 36px !important;
+      height: 36px !important; min-height: 36px !important; padding: 0 !important;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+  }
+}
+
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .attendance-page .att-menu-cluster > button.att-sign-button {
+      box-sizing: border-box !important; height: 36px !important; min-height: 36px !important;
+      padding: 0 14px !important; display: inline-flex; align-items: center; justify-content: center;
+    }
+    html[data-theme] .attendance-page .att-menu-items .att-register-select > .nice-select-btn { height: 36px !important; min-height: 36px !important; box-sizing: border-box !important; }
+  }
+}
+
+@layer ui-consistency { @media screen {
+  html[data-theme] .editing-sidebar .btn { min-height: 30px !important; padding: 5px 8px !important; font-size: 12px !important; line-height: 18px !important; border-radius: 8px !important; }
+} }
+
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .cal-toolbar .btn:not(.danger),
+    html[data-theme] .editing-sidebar .cal-toolbar .btn:not(.danger) {
+      background: transparent !important;
+      border-color: transparent !important;
+      color: var(--ink-2) !important;
+      box-shadow: none !important;
+    }
+    html[data-theme] .cal-toolbar .btn:not(.danger):hover:not(:disabled),
+    html[data-theme] .editing-sidebar .cal-toolbar .btn:not(.danger):hover:not(:disabled) {
+      background: var(--surface-2) !important;
+      border-color: transparent !important;
+      color: var(--ink) !important;
+    }
+  }
+}
+
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .cal-toolbar .btn:not(.danger),
+    html[data-theme] .editing-sidebar .cal-toolbar .btn:not(.danger) {
+      min-height: 26px !important;
+      padding: 3px 6px !important;
+      font-size: 11px !important;
+      line-height: 18px !important;
+      gap: 5px !important;
+      border-radius: 6px !important;
+    }
+    html[data-theme] .cal-toolbar .btn > svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
   }
 }

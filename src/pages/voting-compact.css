@@ -1,0 +1,19 @@
+.voting-image-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.voting-image-heading > img { display: block; width: 80px; height: 80px; flex: 0 0 80px; border-radius: 12px; }
+.voting-image-heading > div { min-width: 0; }
+html[data-theme] .voting-image-heading .eyebrow { margin: 0 0 4px; font-size: 11px; }
+html[data-theme] .voting-image-heading .page-title { margin: 0 0 6px; font-size: 28px; line-height: 1.2; }
+html[data-theme] .voting-image-heading .page-sub { max-width: 760px; margin: 0; font-size: 12px; line-height: 1.6; }
+.voting-create-controls { margin-bottom: 16px; }
+.voting-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 220px; padding: 24px 16px; text-align: center; }
+.voting-empty > img { display: block; width: 96px; height: 96px; }
+.voting-empty > span { max-width: 540px; color: var(--ink-3); font-size: 13px; line-height: 1.6; }
+@layer ui-consistency {
+  html[data-theme] .voting-create-controls > .btn { min-height: 30px !important; padding: 5px 9px !important; font-size: 12px !important; line-height: 18px !important; gap: 5px !important; border: 1px solid var(--border-2) !important; border-radius: 7px !important; background: var(--surface-2) !important; color: var(--ink-2) !important; box-shadow: none !important; }
+  html[data-theme] .voting-create-controls > .btn > svg { width: 13px; height: 13px; }
+}
+@media (max-width: 540px) {
+  .voting-image-heading { gap: 10px; align-items: flex-start; }
+  .voting-image-heading > img { width: 64px; height: 64px; flex-basis: 64px; }
+  html[data-theme] .voting-image-heading .page-title { font-size: 24px; }
+}

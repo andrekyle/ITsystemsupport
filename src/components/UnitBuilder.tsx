@@ -1,3 +1,4 @@
+import "./assessment-upload-tile.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { LogbookSpec, PoeDoc, UnitContent, UnitStandard, WorkbookOutcome, WorkbookQuestion } from "../types";
@@ -798,9 +799,9 @@ export function LearnerGuideUpload({unit,content,uploadArea=false,iconOnly=false
     }catch(reason){setError(unitBuilderError(reason,"The Learner Guide could not be saved. The current unit is unchanged."));}
     finally{setBusy("");}
   };
-  const replaceAction = (<button type="button" className={uploadArea?"assessment-upload-area":iconOnly?"icon-btn learner-guide-replace-icon":"btn unit-import-button"} aria-label={iconOnly?"Replace learner guide PDF or HTML":undefined} title={iconOnly?"Replace learner guide PDF or HTML":undefined} disabled={!!busy} aria-busy={!!busy} onClick={()=>guideInput.current?.click()}
+  const replaceAction = (<button type="button" className={uploadArea?"assessment-upload-area assessment-image-upload":iconOnly?"icon-btn learner-guide-replace-icon":"btn unit-import-button"} aria-label={iconOnly?"Replace learner guide PDF or HTML":undefined} title={iconOnly?"Replace learner guide PDF or HTML":undefined} disabled={!!busy} aria-busy={!!busy} onClick={()=>guideInput.current?.click()}
         onDragOver={event=>{if(uploadArea)event.preventDefault();}} onDrop={event=>{event.preventDefault();if(uploadArea&&!busy)void convert(event.dataTransfer.files?.[0]);}}>
-        <Icon name="upload" size={uploadArea?22:16}/>{uploadArea?<><strong>Upload learner guide</strong><span>Choose a PDF or HTML file, or drop it here.</span></>:!iconOnly&&<span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span>}
+        {uploadArea?<><img src="/images/checklist/learner-guide.svg" alt="" width="84" height="84" /><span className="assessment-image-copy"><strong>No learner guide has been uploaded</strong><small>Upload a PDF or HTML file to add the learner guide for this unit.</small><small>Choose a PDF or HTML file, or drop it here.</small></span><span className="assessment-image-action"><Icon name="upload" size={14}/>Upload learner guide</span></>:<><Icon name="upload" size={16}/>{!iconOnly&&<span>{busy||(currentGuide?"Replace Learner Guide PDF or HTML":"Choose Learner Guide PDF or HTML")}</span>}</>}
       </button>);
   return <div className="learner-guide-upload">
     {!uploadArea && !iconOnly && <p>{currentGuide ? "Uploaded the wrong guide? Choose the correct PDF or page-based HTML file to replace it automatically. The current guide stays available until the replacement is published." : "Choose a PDF or a page-based HTML guide to upload and publish it automatically. PDF pages are preserved as supplied."}</p>}
@@ -906,10 +907,10 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
       </ol>
     </div>}
     <input hidden ref={uploadInput} aria-label={`Upload ${targetTab?.title??"Assessment Instrument"} PDF`} type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/>
-    {active && uploadArea && <button type="button" className="assessment-upload-area" disabled={!!busy}
+    {active && uploadArea && <button type="button" className="assessment-upload-area assessment-image-upload" disabled={!!busy}
       onClick={()=>uploadInput.current?.click()} onDragOver={event=>event.preventDefault()}
       onDrop={event=>{event.preventDefault();if(!busy)void convert(event.dataTransfer.files?.[0]);}}>
-      <Icon name="upload" size={22}/><strong>Upload assessment instrument</strong><span>Choose a PDF or drop it here. Up to 20 MB.</span>
+      <img src="/images/checklist/summative.svg" alt="" width="84" height="84" /><span className="assessment-image-copy"><strong>No assessment instrument has been uploaded</strong><small>Upload a PDF to add the assessment instrument for this unit.</small><small>Choose a PDF or drop it here. Up to 20 MB.</small></span><span className="assessment-image-action"><Icon name="upload" size={14}/>Upload assessment instrument</span>
     </button>}
     {active && !uploadArea && (() => {
       const action = <button type="button" className="assessment-upload-icon" disabled={!!busy} aria-busy={!!busy}

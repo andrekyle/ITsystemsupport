@@ -87,27 +87,22 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
           {error && <p role="alert" className="auth-error">{error}</p>}
           {actionError && !confirmDelete && <p role="alert" className="auth-error">{actionError}</p>}
           {loading && <p role="status" className="fb-field-note">Loading forms...</p>}
-          <div className="forms-table-wrap">
+          <section className="forms-tile-section" aria-label="Available forms">
             <div className="forms-list-heading"><h2>Available forms</h2><span>{visibleForms.length + Number(showRegistration)} shown</span></div>
-            <table className="forms-table" aria-label="Available forms">
-              <thead><tr><th scope="col">Form</th><th scope="col">Fields</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-              <tbody>
-                {showRegistration && <tr><td><button type="button" className="btn form-name" onClick={() => setView("registration")}>Student Registration Form</button><p className="form-source">Built-in form</p></td><td>Registration</td><td>Built-in</td><td /></tr>}
-                {visibleForms.map(form => (
-                  <tr key={form.id}>
-                    <td><button type="button" className="btn form-name" onClick={() => setView(form)}>{form.title}</button><p className="form-source">{form.source_name || "Custom form"}</p></td>
-                    <td>{form.definition.sections.reduce((total, section) => total + section.fields.length, 0)}</td>
-                    <td>{new Date(form.created_at).toLocaleDateString()}</td>
-                    <td>{canBuild && <div className="fb-actions">
-                      {form.source_path && <button type="button" className="btn fb-icon" aria-label={`Download original ${form.title}`} data-app-tooltip="Download original document" onClick={() => void downloadSource(form)}><Icon name="download" size={16} /></button>}
-                      <button type="button" className="btn fb-icon" aria-label={`Delete ${form.title}`} data-app-tooltip="Delete form" onClick={() => { setActionError(""); setConfirmDelete(form); }}><Icon name="close" size={16} /></button>
-                    </div>}</td>
-                  </tr>
-                ))}
-                {!loading && !showRegistration && !visibleForms.length && <tr><td colSpan={4}>No forms match this search.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+            <ul className="forms-image-grid">
+              {showRegistration && <li className="forms-image-tile"><button type="button" className="forms-tile-open" onClick={() => setView("registration")}><img src="/images/learning-activities/forms.svg" alt="" width="84" height="84" /><span className="forms-tile-copy"><strong>Student Registration Form</strong><small>Built-in form ? Registration</small></span><Icon name="chevronRight" size={16} /></button></li>}
+              {visibleForms.map(form => (
+                <li key={form.id} className="forms-image-tile">
+                  <button type="button" className="forms-tile-open" onClick={() => setView(form)}><img src="/images/learning-activities/forms.svg" alt="" width="84" height="84" /><span className="forms-tile-copy"><strong>{form.title}</strong><small>{form.source_name || "Custom form"}</small><small>{form.definition.sections.reduce((total, section) => total + section.fields.length, 0)} fields ? Added {new Date(form.created_at).toLocaleDateString()}</small></span><Icon name="chevronRight" size={16} /></button>
+                  {canBuild && <div className="forms-tile-actions">
+                    {form.source_path && <button type="button" className="btn ghost sm" aria-label={`Download original ${form.title}`} onClick={() => void downloadSource(form)}><Icon name="download" size={14} />Original</button>}
+                    <button type="button" className="btn ghost sm" aria-label={`Delete ${form.title}`} onClick={() => { setActionError(""); setConfirmDelete(form); }}><Icon name="close" size={14} />Delete</button>
+                  </div>}
+                </li>
+              ))}
+            </ul>
+            {!loading && !showRegistration && !visibleForms.length && <p className="mini-note">No forms match this search.</p>}
+          </section>
         </>
       )}
       {!phone && confirmDelete && <Modal title="Delete form" onClose={() => { if (!deleting) setConfirmDelete(null); }} actions={<>

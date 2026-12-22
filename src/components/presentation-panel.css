@@ -45,3 +45,9 @@
 .presentation-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 100%; }
 .presentation-panel-heading .btn { min-height: 32px; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 400; line-height: 18px; }
 @media (max-width: 640px) { .presentation-heading-copy { flex-basis: auto; } }
+
+.presentation-heading-art { display: block; width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; }
+.presentation-panel .presentation-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 320px; padding: 32px 20px; box-sizing: border-box; border: 0; border-radius: 12px; background: var(--surface); }
+.presentation-empty-art { display: block; width: 180px; height: 180px; border-radius: 16px; }
+.presentation-panel .presentation-empty p { max-width: 560px; }
+@media (max-width: 640px) { .presentation-panel .presentation-empty { min-height: 300px; padding: 24px 12px; } }

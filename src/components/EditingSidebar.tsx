@@ -1,3 +1,4 @@
+import "./editing-sidebar-compact.css";
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../icons";
@@ -34,8 +35,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
         {children}
         <aside className="editing-sidebar" aria-label="Editing tools" hidden={!active}>
           <header className="editing-sidebar-header">
-            <h2 className="editing-sidebar-title"><Icon name="pencil" size={18} /> Editing tools</h2>
-            <p>Select a section to edit content and adjust settings.</p>
+            <img className="editing-sidebar-art" src="/images/checklist/sum-pa.svg" alt="" width="48" height="48" /><div><h2 className="editing-sidebar-title">Editing tools</h2><p>Edit content and settings.</p></div>
           </header>
           <div id="editing-sidebar-groups" className="editing-sidebar-groups" ref={setTarget} />
         </aside>
@@ -62,7 +62,7 @@ export function EditingTools({ active, title, children, description, order = 50,
   }, [active, phone, register, id]);
   if (!active || phone) return null;
   const group = <details className="editing-tool-group" open={defaultOpen} style={{ order }}>
-    <summary><h3>{title}</h3><Icon name="chevronDown" size={16} />{headerAction}</summary>
+    <summary><img className="editing-group-art" src={`/images/learning-activities/${/calendar/i.test(title) ? "training-calendar" : /structure/i.test(title) ? "qualification-packs" : "forms"}.svg`} alt="" width="32" height="32" /><h3>{title}</h3><Icon name="chevronDown" size={16} />{headerAction}</summary>
     <div className="editing-tool-group-body">
       {description && <p className="editing-tool-description">{description}</p>}
       {children}

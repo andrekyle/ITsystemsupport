@@ -1,0 +1,17 @@
+@media screen {
+  .appendix-image-checklist { --ui-page-heading-size: 24px; max-width: 1000px; margin-inline: auto; }
+  .appendix-image-checklist .page-sub { font-size: 13px; line-height: 1.5; }
+  .appendix-image-checklist table.checklist-table { display: block; width: 100%; border: 0; background: transparent; }
+  .appendix-image-checklist .checklist-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .appendix-image-checklist .checklist-table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .appendix-image-checklist .checklist-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 12px; min-width: 0; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); }
+  .appendix-image-checklist .checklist-table tbody tr > td { padding: 0; border: 0; width: auto; background: transparent; font-size: 13px; line-height: 1.45; }
+  .appendix-image-checklist .checklist-table tbody tr > .no { display: none; }
+  .appendix-image-checklist .checklist-table tbody tr > .appendix-item-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .appendix-item-art { display: block; width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; }
+  .appendix-item-title > span { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+  .appendix-item-context { display: block; margin-bottom: 3px; color: var(--ink-3); font-size: 11px; font-weight: 400; }
+  .appendix-included-checkbox { width: 18px; height: 18px; margin: 0; accent-color: #65766b; cursor: pointer; }
+  .appendix-included-checkbox:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+  @media (max-width: 760px) { .appendix-image-checklist .checklist-table tbody { grid-template-columns: 1fr; gap: 10px; } }
+}

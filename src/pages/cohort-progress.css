@@ -31,3 +31,14 @@ html[data-theme] .cohort-progress-page .cohort-progress-table table.data.trainin
     .cohort-progress-page section[aria-label="Learner progress"] .cohort-progress-table .btn { min-height: 24px !important; padding-block: 1px !important; }
   }
 }
+
+.cohort-progress-image-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.cohort-progress-image-heading > img { display: block; width: 96px; height: 96px; flex-shrink: 0; border-radius: 12px; }
+.cohort-progress-image-heading > div { min-width: 0; }
+.cohort-progress-image-heading .eyebrow { margin: 0 0 5px; }
+.cohort-progress-image-heading .page-title { margin: 0 0 6px; }
+.cohort-progress-image-heading .page-sub { margin: 0; }
+.cohort-progress-empty { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); }
+.cohort-progress-empty img { display: block; width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; }
+.cohort-progress-empty p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+@media (max-width: 540px) { .cohort-progress-image-heading { gap: 12px; align-items: flex-start; } .cohort-progress-image-heading > img { width: 72px; height: 72px; } }

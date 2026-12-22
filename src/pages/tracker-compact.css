@@ -1,0 +1,57 @@
+@media screen {
+  html[data-theme] .delivery-tracker:not(.assessment-queue) { gap: 16px; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head { align-items: center; flex-wrap: wrap; gap: 16px; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-title { display: grid; grid-template-columns: 80px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; flex: 1 1 420px; }
+  .delivery-heading-art { grid-column: 1; grid-row: 1 / 4; width: 80px; height: 80px; align-self: center; border-radius: 12px; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-title > :not(img) { grid-column: 2; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head h1 { font-size: 25px; line-height: 1.2; letter-spacing: -.025em; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head .eyebrow { margin: 0; font-size: 10px; color: var(--ink-3); letter-spacing: .06em; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head p { gap: 3px; font-size: 12px; flex-direction: column; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head p span { white-space: normal; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head-actions { flex-wrap: wrap; gap: 8px; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-plan-banner { padding: 10px 12px; gap: 10px; background: var(--surface); border-color: var(--border-2); color: var(--ink-2); }
+  .delivery-plan-banner > img { display: block; flex: 0 0 44px; border-radius: 8px; }
+  html[data-theme] .delivery-plan-banner strong { font-size: 12px; }
+  html[data-theme] .delivery-plan-banner span { font-size: 11px; line-height: 1.5; color: var(--ink-3); }
+  html[data-theme] .delivery-kpis { gap: 8px; border: 0; border-radius: 0; overflow: visible; background: transparent; }
+  html[data-theme] .delivery-kpis > div { min-height: 76px; padding: 12px; gap: 8px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--surface); }
+  html[data-theme] .delivery-kpis span { font-size: 11px; line-height: 1.4; }
+  html[data-theme] .delivery-kpis strong { font-size: 23px; line-height: 1; }
+  html[data-theme] .delivery-table-wrap { border-radius: 12px; }
+  html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-table th { font-size: 10px; padding: 12px; }
+  @media (max-width: 900px) { html[data-theme] .delivery-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 540px) {
+    html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-title { grid-template-columns: 60px minmax(0, 1fr); gap: 4px 10px; }
+    .delivery-heading-art { width: 60px; height: 60px; }
+    html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-head h1 { font-size: 21px; }
+    html[data-theme] .delivery-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .delivery-tracker:not(.assessment-queue) :is(.delivery-export .btn, .delivery-queue-tabs .tab) {
+      min-height: 32px !important; padding: 5px 9px !important; font-size: 12px !important; line-height: 20px !important;
+      border: 1px solid var(--border-2) !important; border-radius: 8px !important; background: var(--surface) !important; color: var(--ink-2) !important; box-shadow: none !important;
+    }
+    html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-queue-tabs { border: 0 !important; gap: 6px; }
+    html[data-theme] .delivery-tracker:not(.assessment-queue) .delivery-queue-tabs .tab.active { background: var(--surface-2) !important; color: var(--ink) !important; }
+    html[data-theme] .delivery-tracker:not(.assessment-queue) :is(.delivery-filters input, .nice-select-btn) { min-height: 36px !important; padding: 7px 10px !important; font-size: 12px !important; line-height: 20px !important; border-radius: 8px !important; }
+  }
+}
+
+@media screen {
+  html[data-theme] .delivery-tracker .delivery-documents { padding: 12px 14px; gap: 12px; border-radius: 12px; flex-wrap: wrap; }
+  html[data-theme] .delivery-documents h2 { font-size: 14px; line-height: 1.4; }
+  html[data-theme] .delivery-documents p { font-size: 12px; line-height: 1.5; }
+  html[data-theme] .delivery-documents .delivery-document-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  html[data-theme] .delivery-documents .delivery-document-links > :is(a, button) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    box-sizing: border-box; min-height: 30px; padding: 5px 9px;
+    border: 1px solid var(--border-2); border-radius: 7px;
+    background: var(--surface-2); color: var(--ink-2) !important;
+    font-family: inherit; font-size: 11px; font-weight: 500; line-height: 18px;
+    text-decoration: none; box-shadow: none;
+  }
+  html[data-theme] .delivery-documents .delivery-document-links > :is(a, button):hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-2); }
+  html[data-theme] .delivery-documents .delivery-refresh-btn svg { width: 13px; height: 13px; }
+}

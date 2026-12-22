@@ -1,0 +1,9 @@
+.notes-empty-content.notes-empty-compact { width: 100%; max-width: 760px; margin-inline: auto; padding: 0; }
+.notes-empty-content.notes-empty-compact > button.notes-upload-tile { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 108px; padding: 12px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; box-sizing: border-box; }
+.notes-upload-tile > img { display: block; width: 84px; height: 84px; flex-shrink: 0; border-radius: 8px; }
+.notes-upload-tile .notes-upload-copy { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.notes-upload-tile .notes-upload-copy strong { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+.notes-upload-tile .notes-upload-copy small { font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+.notes-upload-tile .notes-upload-action { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 10px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; }
+.notes-empty-content.notes-empty-compact > button.notes-upload-tile:hover { border-color: var(--border-2); background: var(--surface-2); }
+@media (max-width: 540px) { .notes-empty-content.notes-empty-compact > button.notes-upload-tile { flex-wrap: wrap; } .notes-upload-tile > img { width: 64px; height: 64px; } .notes-upload-tile .notes-upload-action { margin-left: 76px; } }
