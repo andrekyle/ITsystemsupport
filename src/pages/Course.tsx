@@ -3746,18 +3746,20 @@ function UnitPageContent({
   ];
   const activeDeck = decks.find((d) => d.id === deckId) ?? decks[0];
   const [deckUrl, setDeckUrl] = useState<string | null>(null);
+  const [deckError, setDeckError] = useState("");
   const activeDeckId = activeDeck?.id;
   const activeDeckSource = activeDeck?.url ?? activeDeck?.doc?.uploadedAt;
   useEffect(() => {
     let cancelled = false;
     setDeckUrl(null);
+    setDeckError("");
     const active = decks.find((d) => d.id === activeDeckId);
     if (active?.url) {
       setDeckUrl(active.url); // built-in decks are served statically
     } else if (active?.doc) {
       void getFileUrl(active.doc).then((url) => {
-        if (!cancelled) setDeckUrl(url);
-      });
+        if (!cancelled) { setDeckUrl(url); if (!url) setDeckError("The presentation file is unavailable."); }
+      }).catch(error => { if (!cancelled) setDeckError(error instanceof Error ? error.message : "The presentation could not be opened."); });
     }
     return () => {
       cancelled = true;
@@ -6894,7 +6896,7 @@ function UnitPageContent({
         </div>}
         {planError && <p role="alert" className="auth-error">{planError}</p>}
         {deckReplaceError && <p role="alert" className="auth-error">{deckReplaceError}</p>}
-        {activeDeck ? (deckUrl ? <SlideViewer key={activeDeck.id} src={deckUrl} allowDownload={canDownloadShared} /> : <p role="status">Loading presentation...</p>) : <PresentationEmptyState staff={isPrivileged} />}
+        {activeDeck ? (deckUrl ? <SlideViewer key={activeDeck.id} src={deckUrl} allowDownload={canDownloadShared} /> : deckError ? <p role="alert">{deckError}</p> : <p role="status">Loading presentation...</p>) : <PresentationEmptyState staff={isPrivileged} />}
       </PresentationPanel>}
 
       {tab === "plan" && content?.lessonPlan && planData && (

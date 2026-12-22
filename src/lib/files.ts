@@ -2,6 +2,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from "./supabase";
 import type { PoeDoc } from "../types";
 import { TENANT_ID } from "./tenant";
 import { localWorkbookFile } from "./localWorkbookFiles";
+import { readStorageDocument, signedDocumentUrl } from "./clientDocumentRead";
 
 /**
  * File handling: uploads go to the Supabase Storage "files" bucket when cloud
@@ -127,7 +128,7 @@ export async function uploadFile(
   return { ...meta, data };
 }
 
-/** Resolve a viewable URL for a document (data-URL or a 1-hour signed URL). */
+/** Resolve a viewable URL for a document (data-URL or a short-lived signed URL). */
 export async function getFileUrl(doc: Pick<PoeDoc, "data" | "path">): Promise<string | null> {
   if (doc.path?.startsWith("local-workbook:")) {
     const file = await localWorkbookFile(doc.path, "read");
@@ -135,10 +136,7 @@ export async function getFileUrl(doc: Pick<PoeDoc, "data" | "path">): Promise<st
   }
   if (doc.data) return doc.data;
   if (doc.path && supabase) {
-    const { data, error } = await supabase.storage
-      .from(FILES_BUCKET)
-      .createSignedUrl(doc.path, 3600);
-    if (!error && data) return data.signedUrl;
+    return signedDocumentUrl(supabase, FILES_BUCKET, doc.path);
   }
   return null;
 }
@@ -154,8 +152,7 @@ export async function getFileBlob(doc: Pick<PoeDoc, "data" | "path">): Promise<B
     }
   }
   if (doc.path && supabase) {
-    const { data, error } = await supabase.storage.from(FILES_BUCKET).download(doc.path);
-    if (!error && data) return data;
+    return readStorageDocument(supabase, FILES_BUCKET, doc.path);
   }
   return null;
 }
@@ -177,15 +174,11 @@ export async function downloadDoc(doc: PoeDoc): Promise<void> {
     return;
   }
   if (doc.path && supabase) {
-    const { data, error } = await supabase.storage
-      .from(FILES_BUCKET)
-      .createSignedUrl(doc.path, 300, { download: doc.name });
-    if (!error && data) {
-      const a = document.createElement("a");
-      a.href = data.signedUrl;
-      a.download = doc.name;
-      a.click();
-    }
+    const url = await signedDocumentUrl(supabase, FILES_BUCKET, doc.path, doc.name);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = doc.name;
+    a.click();
   }
 }
 
