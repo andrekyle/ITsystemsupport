@@ -66,6 +66,7 @@ globalThis.fetch = async (input, init) => {
     const body = JSON.parse(String(init?.body));
     assert.match(body.messages[1].content, /QUALIFICATION RULES/);
     const result = suggestions(JSON.parse(body.messages[1].content).modules.map((module: any) => module.us));
+    assert.deepEqual(body.response_format.json_schema.schema.properties.units.items.properties.us.enum, result.units.map(unit => unit.us), 'AI response schema restricts codes to the requested verified modules');
     const repairing = body.response_format.json_schema.name === 'occupational_suggestions';
     if (mode === 'undashed') result.units.forEach(unit => { unit.us = unit.us.replace(/-(KM|PM|WM)-/, '- $1'); });
     if (['incomplete-once', 'incomplete-always', 'bad-repair'].includes(mode)) {
@@ -75,8 +76,10 @@ globalThis.fetch = async (input, init) => {
         if (mode === 'bad-repair') result.units[0].us = '999999-000-00-KM-01';
       }
     }
-    if (mode === 'missing-module') result.units.pop();
-    if (mode === 'duplicate') result.units[1].us = result.units[0].us;
+    if (mode === 'printed-code') result.units.forEach(unit => { if(unit.us === codes[2]) unit.us = '2421000-00-00- KM-16'; });
+    if (mode === 'unexpected-once' && !repairing) result.units[0].us = '999999-000-00-KM-01';
+    if (mode === 'missing-module' && !repairing) result.units.pop();
+    if (mode === 'duplicate' && !repairing) result.units[1].us = result.units[0].us;
     if (mode === 'wrong-id') result.qualification = { ...q, saqaId: '999999' };
     return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] });
   }
@@ -100,6 +103,10 @@ try {
   const undashed = await (await handler(request())).json();
   assert.deepEqual(undashed.units?.map((unit: any) => unit.us), codes, 'AI codes without the final dash map to exact requested tiles');
   assert.equal(undashed.units[1].title, 'Business Appraisal');
+  for (mode of ['printed-code', 'unexpected-once', 'missing-module', 'duplicate']) {
+    const recovered = await (await handler(request())).json();
+    assert.deepEqual(recovered.units?.map((unit: any) => unit.us), codes, mode + ' preserves the exact official module list');
+  }
   mode = 'incomplete-once';
   const beforeRepair = extractionCalls;
   const repaired = await (await handler(request())).json();
@@ -132,7 +139,7 @@ try {
   const headingOnly = await (await handler(request({ codes: [], qualificationId: '118741', includeKinds: ['PM', 'WM'] }))).json();
   assert.deepEqual(headingOnly.units.map((unit: any) => unit.us), [codes[3], codes[4]], 'A known qualification can populate headings without existing learning codes');
 
-  for (mode of ['unsafe', 'wrong-record', 'missing-module', 'duplicate', 'wrong-id']) assert.ok((await (await handler(request())).json()).error, mode);
+  for (mode of ['unsafe', 'wrong-record', 'wrong-id']) assert.ok((await (await handler(request())).json()).error, mode);
   mode = 'valid';
   const next: QualificationDraft = { qualification: { title: 'Pack', saqaId: '', nqfLevel: 0, credits: -1, description: '' }, modules: [{ name: 'Knowledge modules', description: 'Module group', outcomes: ['Apply consulting knowledge'], units: codes.map(us => ({ us, title: us, nqf: 0, credits: -1, description: '', outcomes: [] })) }], issues: ['Occupational module codes cannot be looked up as SAQA unit standards.'] };
   let batchCalls = 0;
