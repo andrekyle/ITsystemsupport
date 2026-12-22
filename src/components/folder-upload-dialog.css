@@ -1,0 +1,7 @@
+.folder-upload-dialog .folder-upload-drop { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 16px 0; padding: 24px 16px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-2); text-align: center; }
+.folder-upload-dialog .folder-upload-drop > span { color: var(--ink-3); }
+.folder-upload-dialog button { min-height: 44px; }
+.folder-upload-dialog button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.folder-upload-dialog .folder-upload-review { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.folder-upload-dialog .folder-upload-review li { overflow-wrap: anywhere; }
+.folder-upload-dialog .field input { box-sizing: border-box; max-width: 100%; }

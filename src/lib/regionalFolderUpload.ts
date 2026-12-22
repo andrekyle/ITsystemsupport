@@ -1,4 +1,5 @@
 import type { RegionalFolder } from './mpactRegionalFolders';
+import type { UploadSelection } from './onboardingFiles';
 
 export interface RegionalUploadFile { file: File; folder: RegionalFolder; id: string }
 
@@ -7,14 +8,15 @@ export function validRegionalName(name: string) {
 }
 
 /** Plan once so retries reuse the same folder and document IDs. */
-export function planRegionalFolderUpload(files: File[], parent: string, existing: RegionalFolder[]) {
+export function planRegionalFolderUpload(files: (File | UploadSelection)[], parent: string, existing: RegionalFolder[]) {
   if (!files.length) throw new Error('Choose a folder containing files. Empty folders cannot be uploaded.');
   const folders = [...existing];
   const created: RegionalFolder[] = [];
   const uploads: RegionalUploadFile[] = [];
-  for (const file of files) {
+  for (const selection of files) {
+    const file = 'file' in selection ? selection.file : selection;
     if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} exceeds the 50 MB limit.`);
-    const parts = file.webkitRelativePath.split('/');
+    const parts = ('file' in selection ? selection.relativePath : file.webkitRelativePath).split('/');
     if (parts.length < 2 || parts.some(part => !validRegionalName(part))) throw new Error('Choose a folder with valid file and folder names.');
     parts.pop();
     let current = parent;

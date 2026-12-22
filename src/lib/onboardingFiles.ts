@@ -15,6 +15,17 @@ export interface DroppedEntry {
   };
 }
 
+/** Capture directory entries during drop, while the browser exposes them. */
+export async function droppedFiles(transfer: Pick<DataTransfer, "items" | "files">): Promise<{ files: UploadSelection[]; folderName?: string }> {
+  const entries = Array.from(transfer.items).map(item => {
+    const entry = item as unknown as { getAsEntry?: () => DroppedEntry | null; webkitGetAsEntry?: () => DroppedEntry | null };
+    return (entry.getAsEntry ?? entry.webkitGetAsEntry)?.call(item) ?? null;
+  }).filter((entry): entry is DroppedEntry => !!entry);
+  const fallback = entries.length ? [] : Array.from(transfer.files);
+  const files = entries.length ? (await Promise.all(entries.map(entry => filesFromDroppedEntry(entry)))).flat() : selectedFiles(fallback);
+  return { files, folderName: entries.length === 1 && entries[0].isDirectory ? entries[0].name : undefined };
+}
+
 export interface DirectoryHandleLike {
   kind: "directory";
   name: string;

@@ -10,7 +10,7 @@ import "../src/styles.css";
 
 const assert = (condition: unknown, message: string) => { if (!condition) throw new Error(message); };
 const tick = () => new Promise(resolve => setTimeout(resolve, 30));
-const profile: Profile = { id: "staff", name: "Staff", role: "Facilitator", createdAt: "2026-10-01T10:00:00Z" };
+const profile: Profile = { id: "staff", name: "Staff", role: "Super User", createdAt: "2026-10-01T10:00:00Z" };
 const file = (id: string, name: string, relativePath?: string, size = 100): OnboardingFile => ({
   id, name, relativePath, size, type: "text/plain", data: "data:text/plain;base64,SGVsbG8=",
   uploadedAt: "2026-10-01T10:00:00Z", modifiedAt: "2026-09-20T09:00:00Z", by: "Staff", byId: "staff",
@@ -23,7 +23,7 @@ const pack: OnboardingPack = {
     file("guide", "Guide.docx", "Guides/Guide.docx", 300),
     file("answer", "Guide.docx", "Answers/Guide.docx", 400),
     file("week", "Week.txt", "Guides/Week 1/Week.txt"),
-    file("extra", "Extra.pdf", "Guides/Extra.pdf", 500),
+    file("extra", "Extra.docx", "Guides/Extra.docx", 500),
   ],
 };
 let root = createRoot(document.getElementById("fixture")!);
@@ -41,13 +41,21 @@ function click(text: string) {
 }
 const rows = () => [...document.querySelectorAll<HTMLElement>("[data-file-id]")].map(row => row.dataset.fileId);
 async function folder(path: string) {
+  let root = document.querySelector<HTMLButtonElement>('.ob-folder-nav button');
+  for (let index = 0; index < 100 && !root; index++) { await tick(); root = document.querySelector<HTMLButtonElement>('.ob-folder-nav button'); }
+  if (root?.getAttribute('aria-expanded') === 'false') { root.click(); await tick(); }
+  const parts = path.split('/');
+  for (let index = 1; index < parts.length; index++) {
+    const ancestor = document.querySelector<HTMLButtonElement>(`[aria-label="Go to folder ${parts.slice(0, index).join('/')}"]`);
+    if (ancestor?.getAttribute('aria-expanded') === 'false') { ancestor.click(); await tick(); }
+  }
   let button = document.querySelector<HTMLButtonElement>(`[aria-label="Go to folder ${path}"]`);
   for (let i = 0; i < 100 && !button; i++) {
     await tick();
     button = document.querySelector<HTMLButtonElement>(`[aria-label="Go to folder ${path}"]`);
   }
   assert(button, `Missing folder ${path}`);
-  button!.click();
+  if (button!.getAttribute('aria-current') !== 'location') button!.click();
   await tick();
 }
 
@@ -59,8 +67,8 @@ async function test() {
   await render(saved);
   assert(JSON.stringify(rows()) === '["legacy"]', "Root flattened subfolder files");
   assert(document.querySelectorAll(".ob-folder-row").length === 2, "Root folders are not visible");
-  assert(document.querySelector('[aria-label="Go to folder Guides/Week 1"]'), "Nested sidebar folder is not visible");
-  const headers = [...document.querySelectorAll("th")].map(header => header.textContent);
+  assert(!document.querySelector('[aria-label="Go to folder Guides/Week 1"]'), "Collapsed sidebar unexpectedly shows nested folders");
+  const headers = [...document.querySelectorAll("th")].map(header => header.querySelector("button")?.firstChild?.textContent?.trim() ?? header.textContent);
   assert(headers[0]?.startsWith("Name") && headers[1] === "Date modified" && headers[2] === "Type" && headers[3] === "Size",
     "Details columns do not follow the reference order");
   assert(document.querySelector("[data-file-id]")!.getBoundingClientRect().height <= 40, "Details rows are not compact");
@@ -70,7 +78,7 @@ async function test() {
   assert(document.querySelectorAll(".ob-folder-row").length === 1, "Child folder row is missing");
   assert(document.querySelector('[data-file-id="guide"] td:nth-child(2)')!.textContent?.includes("2026"),
     "Date modified is missing");
-  assert(document.querySelector('[data-file-id="guide"] td:nth-child(2)')!.getAttribute("title") === pack.files[1].modifiedAt,
+  assert(document.querySelector('[data-file-id="guide"] td:nth-child(2)')!.textContent?.trim() === new Date(pack.files[1].modifiedAt!).toLocaleString(undefined, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }),
     "Explorer used upload time instead of original file modification time");
   click("Size");
   await tick();
@@ -85,13 +93,17 @@ async function test() {
   filesInput.files = transfer.files;
   filesInput.dispatchEvent(new Event("change", { bubbles: true }));
   assert(uploaded[0]?.relativePath === "Guides/New.txt", "Add files did not target the current folder");
-  const directoryInput = document.querySelector<HTMLInputElement>("input[webkitdirectory]")!;
+  click("Add folder"); await tick();
+  assert(!document.querySelector("input[webkitdirectory]"), "Folder upload still uses a browser directory confirmation");
+  const directoryInput = document.querySelector<HTMLInputElement>('[aria-label="Choose folder contents"]')!;
   const directoryTransfer = new DataTransfer();
   const nestedFile = new File(["notes"], "Nested.txt");
   Object.defineProperty(nestedFile, "webkitRelativePath", { value: "New folder/Child/Nested.txt" });
   directoryTransfer.items.add(nestedFile);
   directoryInput.files = directoryTransfer.files;
-  directoryInput.dispatchEvent(new Event("change", { bubbles: true }));
+  directoryInput.dispatchEvent(new Event("change", { bubbles: true })); await tick();
+  assert(uploaded[0]?.relativePath === "Guides/New.txt", "Folder uploaded before app confirmation");
+  click("Upload files (1)"); await tick();
   assert(uploaded[0]?.relativePath === "Guides/New folder/Child/Nested.txt", "Add folder lost its root or nested path");
 
   await folder("Guides/Week 1");

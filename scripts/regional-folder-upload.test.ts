@@ -20,6 +20,8 @@ test('folder import preserves hierarchy, reuses existing siblings, and rejects i
   assert.throws(() => planRegionalFolderUpload([file('Loose.pdf')], '', []));
   assert.throws(() => planRegionalFolderUpload([file('Folder/Big.pdf', 51 * 1024 * 1024)], '', []));
   assert.throws(() => planRegionalFolderUpload([], '', []));
+  const dropped = planRegionalFolderUpload([{ file: file('unused.pdf'), relativePath: 'Dropped folder/Nested/File.pdf' }], '', []);
+  assert.equal(dropped.uploads[0].folder.path, 'Dropped folder/Nested', 'Dropped folders use explicit relative paths without a native directory input');
 });
 
 test('migration preserves existing IDs and enforces folder read/write permissions and sibling uniqueness', async () => {

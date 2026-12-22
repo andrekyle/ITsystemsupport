@@ -14,6 +14,7 @@ import { ConfirmModal, Modal } from "../components/Modal";
 import { OnboardingEntryDialog, type EntryAction, type UpdatePackFiles } from "../components/OnboardingEntryDialog";
 import { Select } from "../components/Select";
 import { CourseCreator } from "../components/CourseCreator";
+import { FolderUploadDialog } from "../components/FolderUploadDialog";
 import "./onboarding-upload.css";
 import "./qualification-packs.css";
 import "./pack-browser.css";
@@ -28,9 +29,9 @@ import { qualificationTile } from "../lib/qualificationTile";
 import { QualificationPackBanner } from "../components/QualificationPackBanner";
 import { fileToImageDataUrl } from "../components/Avatar";
 import {
-  archiveFilePaths, fileTypeLabel, filesFromDroppedEntry,
+  archiveFilePaths, fileTypeLabel, droppedFiles,
   onboardingFilePath, onboardingFolders, parentFolder, selectedFiles, withoutUploadRoot,
-  type DroppedEntry, type UploadSelection,
+  type UploadSelection,
 } from "../lib/onboardingFiles";
 import windowsFolderUrl from "../../scripts/windows.svg?url";
 
@@ -246,7 +247,7 @@ function UploadPackDialog({
   onCancel: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const folderRef = useRef<HTMLInputElement | null>(null);
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [audience, setAudience] = useState<"learners" | "staff">("learners");
@@ -270,23 +271,14 @@ function UploadPackDialog({
   }
 
   function chooseFolder() {
-    folderRef.current?.click();
+    setFolderDialogOpen(true);
   }
 
   async function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
     if (busy) return;
-    const entries: DroppedEntry[] = Array.from(event.dataTransfer.items)
-      .map((item): DroppedEntry | null => {
-        const getter = (item as unknown as { webkitGetAsEntry?: () => DroppedEntry | null }).webkitGetAsEntry;
-        return getter?.call(item) ?? null;
-      })
-      .filter((entry): entry is DroppedEntry => entry !== null);
     try {
-      const dropped = entries.length
-        ? (await Promise.all(entries.map(entry => filesFromDroppedEntry(entry)))).flat()
-        : selectedFiles(Array.from(event.dataTransfer.files));
-      const folderName = entries.length === 1 && entries[0].isDirectory ? entries[0].name : undefined;
+      const { files: dropped, folderName } = await droppedFiles(event.dataTransfer);
       acceptFiles(folderName ? withoutUploadRoot(dropped) : dropped, folderName);
     } catch (error) {
       setSelectionError(error instanceof Error ? error.message : "The dropped folder could not be read.");
@@ -303,6 +295,7 @@ function UploadPackDialog({
   }, [files]);
 
   return (
+    <>
     <Modal
       title="Upload onboarding pack"
       className="ob-upload-modal"
@@ -386,19 +379,6 @@ function UploadPackDialog({
           e.target.value = "";
         }}
       />
-      <input
-        ref={folderRef}
-        type="file"
-        multiple
-        hidden
-        {...({ webkitdirectory: "", directory: "" } as React.InputHTMLAttributes<HTMLInputElement>)}
-        onChange={(e) => {
-          const selected = Array.from(e.target.files ?? []);
-          const folderName = selected[0]?.webkitRelativePath.split("/")[0];
-          acceptFiles(selectedFiles(selected, true), folderName);
-          e.target.value = "";
-        }}
-      />
       {selectionError && <div className="ob-selection-error" role="alert">{selectionError}</div>}
       {!!files.length && <section className="ob-upload-review" aria-label="Review selected files">
         <div className="ob-upload-review-heading">
@@ -415,6 +395,9 @@ function UploadPackDialog({
         </div>
       )}
     </Modal>
+    {folderDialogOpen && <FolderUploadDialog title="Choose pack folder" confirmLabel="Use selected files" stripRoot maxBytes={MAX_PACK_MB * 1024 * 1024}
+      onCancel={() => setFolderDialogOpen(false)} onConfirm={(selection, folderName) => { acceptFiles(selection, folderName); setFolderDialogOpen(false); }} />}
+    </>
   );
 }
 
@@ -437,7 +420,7 @@ export function PackExplorer({
   onUpdateFiles?: UpdatePackFiles;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const folderRef = useRef<HTMLInputElement | null>(null);
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const explorerRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
   const [folder, setFolder] = useState("");
@@ -651,7 +634,7 @@ export function PackExplorer({
             <button className="btn solid sm" onClick={() => fileRef.current?.click()}>
               <Icon name="plus" size={14} /> Add files
             </button>
-            <button className="btn ghost sm" onClick={() => folderRef.current?.click()}>
+            <button className="btn ghost sm" onClick={() => setFolderDialogOpen(true)}>
               <Icon name="folder" size={14} /> Add folder
             </button>
           </div>
@@ -674,14 +657,10 @@ export function PackExplorer({
             e.target.value = "";
           }}
         />
-        <input ref={folderRef} type="file" multiple hidden aria-label="Add folder"
-          {...({ webkitdirectory: "", directory: "" } as React.InputHTMLAttributes<HTMLInputElement>)}
-          onChange={e => {
-            addSelection(Array.from(e.target.files ?? []), true);
-            e.target.value = "";
-          }} />
       </div>
 
+      {folderDialogOpen && <FolderUploadDialog title="Add folder to pack" maxBytes={MAX_PACK_MB * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)}
+        onConfirm={selection => { const files = selection.map(item => ({ ...item, relativePath: currentFolder ? `${currentFolder}/${item.relativePath}` : item.relativePath })); setFolderDialogOpen(false); onUpload(files); }} />}
       {error && <div className="ob-error" role="alert">{error}</div>}
       {entryAction && canManage && onUpdateFiles && <OnboardingEntryDialog pack={pack} action={entryAction}
         onUpdate={onUpdateFiles} onClose={() => setEntryAction(null)} onSaved={newName => {

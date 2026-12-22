@@ -39,8 +39,8 @@ await build({
       await click('New folder');value(document.querySelector('#mpact-new-folder'),'Manual folder');await tick();await click('Create folder');
       await click('Manual folder');assert(document.querySelector('dialog[open]'),'Empty folder opens documents');await click('Close');
       const files=['Pack/Root.pdf','Pack/Sub/A.pdf','Pack/Sub/B.pdf'].map(path=>{const file=new File(['test'],path.split('/').pop(),{type:'application/pdf'});Object.defineProperty(file,'webkitRelativePath',{value:path});return file});
-      const input=document.querySelector('[aria-label="Choose regional folder"]');assert(input.hasAttribute('webkitdirectory'),'Directory picker enabled');
-      const data=new DataTransfer();files.forEach(file=>data.items.add(file));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();await tick();
+      await click('Upload folder');const input=document.querySelector('[aria-label="Choose folder contents"]');assert(input&&!document.querySelector('[webkitdirectory]'),'Folder review uses app UI without a browser directory picker');
+      const data=new DataTransfer();files.forEach(file=>data.items.add(file));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();assert(window.folderTest.records.length===0,'No upload before app confirmation');await click('Upload files (3)');await tick();await tick();
       assert(window.folderTest.records.length===2,'Successful files remain saved after interruption');
       assert(document.body.textContent.includes('1 files remaining'),'Failed file remains queued');
       const region=window.folderTest.savedFolders.find(f=>f.name==='Test Region');

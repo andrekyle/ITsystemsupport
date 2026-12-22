@@ -6,6 +6,7 @@ import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegiona
 import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument, type ClientLearner } from '../lib/clientPortal';
 import { Icon } from '../icons';
 import { Select } from './Select';
+import { FolderUploadDialog } from './FolderUploadDialog';
 import { planRegionalFolderUpload, validRegionalName, type RegionalUploadFile } from '../lib/regionalFolderUpload';
 import { isTemporaryUploadError, retryUpload } from '../lib/uploadRetry';
 import './mpact-regional-documents.css';
@@ -18,7 +19,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const [newName, setNewName] = useState('');
   const [folderProgress, setFolderProgress] = useState('');
   const [pendingFolder, setPendingFolder] = useState<ReturnType<typeof planRegionalFolderUpload> | null>(null);
-  const folderInput = useRef<HTMLInputElement>(null);
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const pickerOpen = useRef(false);
   const ignoreEscapeUntil = useRef(0);
   function finishFilePicker() { pickerOpen.current = false; ignoreEscapeUntil.current = Date.now() + 300; }
@@ -48,13 +49,13 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && selectedFolder && !busy && !pickerOpen.current && Date.now() >= ignoreEscapeUntil.current) {
+      if (event.key === 'Escape' && selectedFolder && !folderDialogOpen && !busy && !pickerOpen.current && Date.now() >= ignoreEscapeUntil.current) {
         if (preview) setPreview(null); else setSelectedFolder('');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedFolder, preview, busy]);
+  }, [selectedFolder, folderDialogOpen, preview, busy]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [category, setCategory] = useState('Evidence');
@@ -63,7 +64,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const uploadIds = useRef(new WeakMap<File, { target: string; id: string }>());
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const fields = [input.current, itemInput.current, folderInput.current];
+    const fields = [input.current, itemInput.current];
     const cancel = (event: Event) => { event.stopPropagation(); finishFilePicker(); };
     fields.forEach(field => field?.addEventListener('cancel', cancel));
     return () => fields.forEach(field => field?.removeEventListener('cancel', cancel));
@@ -209,18 +210,16 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         <div className="mpact-folder-menu-panel" onClick={event => { if ((event.target as HTMLElement).closest('button:not(:disabled)')) event.currentTarget.closest('details')?.removeAttribute('open'); }}>
           {!selectedFolder && (!folderId || folderId === EMPLOYED_GROUP.id) && <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('region'); setNewName(''); }}><Icon name="globe" size={12} />New region</button>}
           <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('folder'); setNewName(''); }}><Icon name="folder" size={12} />New folder</button>
-          <button type="button" title="Preserves subfolders. Maximum 50 MB per file; empty folders are excluded." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { pickerOpen.current = true; folderInput.current?.click(); }}><Icon name="upload" size={12} />Upload folder</button>
+          <button type="button" title="Preserves subfolders. Maximum 50 MB per file; empty folders are excluded." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
         </div>
       </details>
       {openFolderDocuments}
       {selectedFolder && <span className="mpact-toolbar-count">{visibleDocuments.length} document{visibleDocuments.length === 1 ? '' : 's'}</span>}
     </div>
-    <input type="file" multiple hidden ref={folderInput} {...{ webkitdirectory: '', directory: '' }} aria-label="Choose regional folder" onChange={event => {
-      finishFilePicker(); const files = Array.from(event.target.files ?? []); event.target.value = '';
-      if (!files.length) return;
-      try { void importFolder(planRegionalFolderUpload(files, selectedFolder || folderId, folders)); }
-      catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not read folder.'); }
-    }} />
+    {folderDialogOpen && <FolderUploadDialog title="Upload regional folder" maxFileBytes={50 * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)} onConfirm={selection => {
+      const plan = planRegionalFolderUpload(selection, selectedFolder || folderId, folders);
+      setFolderDialogOpen(false); void importFolder(plan);
+    }} />}
     {newKind && <form onSubmit={createFolder} className="mpact-folder-create">
       <label htmlFor="mpact-new-folder">{newKind === 'region' ? 'Region name' : 'Folder name'}</label>
       <input id="mpact-new-folder" autoFocus required maxLength={200} value={newName} disabled={busy} onChange={event => setNewName(event.target.value)} />

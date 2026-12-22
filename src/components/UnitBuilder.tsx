@@ -121,6 +121,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
   const [draft,setDraft]=useState<UnitContent|null>(null);
   const [newTabKind, setNewTabKind] = useState("customTabs");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [versionToDelete, setVersionToDelete] = useState<BuiltUnitVersion | null>(null);
   const [deleteName, setDeleteName] = useState("");
   const addTab = () => {
     if (!draft) return;
@@ -481,10 +482,9 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
   const sections=contentSections(draft);
   const restore=async(version:BuiltUnitVersion)=>{setError("");setMessage("");setBusy("Restoring saved version…");try{await saveBuiltUnit(unit.us,unitVersionArchive(version));onSaved();setMessage(`The version saved on ${versionLabel(version)} is now live. The version it replaced is still restorable.`);}catch(e){setError(String(e));}finally{setBusy("");}};
   const removeVersion=async(version:BuiltUnitVersion)=>{
-    if(!window.confirm(`Delete the version saved on ${versionLabel(version)}? This cannot be undone.`))return;
     setError("");setMessage("");setBusy("Deleting saved version...");
-    try{await deleteBuiltUnitVersion(unit.us,version.revision);onSaved();setMessage(`The version saved on ${versionLabel(version)} was deleted.`);}
-    catch(e){setError(e instanceof Error?e.message:"The saved version could not be deleted.");}
+    try{await deleteBuiltUnitVersion(unit.us,version.revision);onSaved();setVersionToDelete(null);setMessage(`The version saved on ${versionLabel(version)} was deleted.`);}
+    catch(e){setVersionToDelete(null);setError(e instanceof Error?e.message:"The saved version could not be deleted.");}
     finally{setBusy("");}
   };
   const navItems:{id:BuilderView;label:string;icon:string;hint:string}[]=[
@@ -512,6 +512,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
     {!busy&&<button type="button" className="unit-editor-icon-btn" aria-label="Dismiss message" onClick={()=>{setMessage("");setWarning("");setError("");}}><Icon name="close" size={14}/></button>}
   </div>:null;
   return <section className="unit-builder">
+    {versionToDelete&&<ConfirmModal title="Delete saved version?" message={`Delete the version saved on ${versionLabel(versionToDelete)}? This cannot be undone.`} confirmLabel="Delete version" danger busy={!!busy} onCancel={()=>setVersionToDelete(null)} onConfirm={()=>void removeVersion(versionToDelete)}/>}
     {confirmRebuild&&<ConfirmModal
       title="Rebuild unit files?"
       message={<p style={{margin:0}}>This will save the current unit and regenerate its PDF, editable PowerPoint, and answer guide. Use the blue save icon instead if you only want to save your changes.</p>}
@@ -695,7 +696,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
           </div>
           :activeView==="versions"?(versions.length?<ul className="unit-version-list">{versions.map(version=><li key={version.revision} className="unit-action-card">
             <div className="unit-action-card-copy"><h3>{versionLabel(version)}</h3><p>{versionHint(version)}</p></div>
-            <div className="unit-action-card-actions"><button type="button" className="btn ghost" disabled={!!busy} onClick={()=>void restore(version)}>Restore this version</button><button type="button" className="btn ghost danger-text" disabled={!!busy} onClick={()=>void removeVersion(version)}>Delete version</button></div>
+            <div className="unit-action-card-actions"><button type="button" className="btn ghost" disabled={!!busy} onClick={()=>void restore(version)}>Restore this version</button><button type="button" className="btn ghost danger-text" disabled={!!busy} onClick={()=>setVersionToDelete(version)}>Delete version</button></div>
           </li>)}</ul>:<div className="unit-workspace-notice"><h3>No earlier versions yet</h3><p>Each save or rebuild keeps the previous build here so you can restore it.</p></div>)
           :<div className="unit-action-card is-danger">
             <div className="unit-action-card-copy"><h3>Delete this unit build</h3><p>A recoverable backup is created before the live build is removed. Learner progress and submissions are retained.</p></div>
