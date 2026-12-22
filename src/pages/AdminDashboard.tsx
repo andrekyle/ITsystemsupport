@@ -127,7 +127,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
 
   return <div className="admin-overview dashboard-surface">
     <div className="admin-overview-head">
-      <div className="admin-image-heading"><img src="/images/learning-activities/cohort-progress.svg" alt="" width="80" height="80" /><div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div></div>
+      <div className="admin-image-heading"><img src="/images/learning-activities/platform-overview.svg" alt="" width="80" height="80" /><div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div></div>
       <button type="button" className="admin-refresh" onClick={() => void refresh()} disabled={loading}><span aria-hidden="true">↻</span>{loading ? "Refreshing…" : "Refresh data"}</button>
     </div>
     <div className="admin-dashboard-tabs" role="tablist" aria-label="Dashboard sections">

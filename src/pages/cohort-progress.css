@@ -42,3 +42,24 @@ html[data-theme] .cohort-progress-page .cohort-progress-table table.data.trainin
 .cohort-progress-empty img { display: block; width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; }
 .cohort-progress-empty p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
 @media (max-width: 540px) { .cohort-progress-image-heading { gap: 12px; align-items: flex-start; } .cohort-progress-image-heading > img { width: 72px; height: 72px; } }
+.cohort-learner-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.cohort-learner-heading > img { display: block; width: 48px; height: 48px; border-radius: 10px; }
+.cohort-learner-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--ink); font-size: 18px; font-weight: 600; }
+.cohort-learner-heading h2 > span { padding: 4px 10px; border-radius: 7px; font-size: 16px; font-weight: 600; line-height: 22px; background: var(--surface-2); color: var(--ink-2); }
+.cohort-learner-heading p { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
+.cohort-learner-section .cohort-progress-table { border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); }
+.cohort-learner-section .cohort-progress-table table.data { width: 100%; margin: 0; border-collapse: collapse; }
+html[data-theme] .cohort-progress-page .cohort-learner-section[aria-label] .cohort-progress-table table.data :is(th, td) { padding: 4px 12px; font-size: 13px; line-height: 20px; border-bottom: 1px solid var(--border); }
+html[data-theme] .cohort-progress-page .cohort-learner-section .cohort-progress-table table.data thead th { background: var(--surface-2); font-size: 11px; font-weight: 500; color: var(--ink-3); }
+.cohort-learner-section tbody tr:hover { background: var(--surface-2); }
+html[data-theme] .cohort-progress-page .cohort-learner-section .cohort-progress-table table.data tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.cohort-learner-identity { display: flex; align-items: center; gap: 10px; min-width: 220px; font-weight: 500; }
+.cohort-learner-cohort { display: inline-block; padding: 2px 7px; background: var(--surface-2); border-radius: 5px; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.cohort-learner-meter { display: flex; align-items: center; gap: 10px; min-width: 140px; font-variant-numeric: tabular-nums; }
+.cohort-learner-meter progress { appearance: none; width: 96px; height: 5px; overflow: hidden; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--accent, #538f95); }
+.cohort-learner-meter progress::-webkit-progress-bar { background: var(--surface-2); border-radius: 10px; }
+.cohort-learner-meter progress::-webkit-progress-value { background: var(--accent, #538f95); border-radius: 10px; }
+.cohort-learner-meter progress::-moz-progress-bar { background: var(--accent, #538f95); border-radius: 10px; }
+.cohort-learner-total { color: var(--ink-3); }
+html[data-theme] .cohort-progress-page .cohort-unit-section .cohort-progress-table table.data.training-table :is(th, td) { border-left: 0; border-right: 0; border-top: 0; }
+.cohort-unit-section .cohort-unit-title { max-width: min(460px, 38vw); }

@@ -1,0 +1,28 @@
+.poe-page-content > .poe-illustrated-heading { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; row-gap: 5px; align-items: center; padding: 16px 0 24px; }
+.poe-illustrated-heading .poe-heading-art { grid-column: 1; grid-row: 1 / 3; display: block; width: 96px; height: 96px; border-radius: 16px; object-fit: contain; }
+html[data-theme] .poe-illustrated-heading > .eyebrow { grid-column: 2; align-self: end; margin: 0; font-size: 12px; line-height: 18px; letter-spacing: .06em; color: var(--azure, #0078d4) !important; }
+.poe-illustrated-heading > .eyebrow > svg { display: none; }
+html[data-theme] .poe-illustrated-heading > .poe-page-heading { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; margin: 0; }
+.poe-illustrated-heading .poe-page-heading > div { min-width: 0; }
+html[data-theme] .poe-illustrated-heading .page-title { margin: 0 0 8px; font-size: clamp(22px, 2.2vw, 28px) !important; font-weight: 600 !important; line-height: 1.25 !important; letter-spacing: -.025em !important; }
+html[data-theme] .poe-illustrated-heading .page-sub { margin: 0; max-width: 760px; font-size: 14px !important; line-height: 1.5 !important; color: var(--ink-3); }
+html[data-theme] .poe-illustrated-heading .poe-cohort-download { flex-shrink: 0; min-height: 36px; padding: 7px 10px; gap: 8px; border: 1px solid var(--border-2); border-radius: 8px; box-shadow: none; background: var(--surface); color: var(--ink-2); }
+html[data-theme] .poe-illustrated-heading .poe-cohort-download-icon { width: 28px; height: 28px; flex-basis: 28px; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); }
+.poe-illustrated-heading .poe-cohort-download strong { font-size: 12px; }
+.poe-illustrated-heading .poe-cohort-download small { font-size: 10px; color: var(--ink-3); }
+html[data-theme] .poe-page-content > .poe-viewer.card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 0; padding: 12px 0; margin: 0 0 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.poe-page-content > .poe-viewer > svg { color: var(--ink-3); }
+.poe-page-content > .poe-viewer > span { font-size: 12px; color: var(--ink-3); }
+html[data-theme] .poe-page-content > .poe-viewer .nice-select { width: min(280px, 100%); min-width: 0; flex: 0 1 280px; }
+html[data-theme] .poe-page-content > .poe-viewer .nice-select-btn { min-height: 32px !important; padding: 5px 10px !important; font-size: 12px !important; line-height: 20px !important; border-radius: 7px; }
+html[data-theme] .poe-page-content > .poe-workflow-card.card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; padding: 12px 14px; margin: 0 0 18px; border: 0; border-radius: 8px; box-shadow: none; background: var(--surface-2); }
+.poe-page-content > .poe-workflow-card > strong { display: inline-block; padding: 0; border-radius: 0; background: transparent; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--ink); }
+.poe-page-content > .poe-workflow-card > p { margin: 0; max-width: 850px; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
+.poe-page-content > .poe-workflow-card .delivery-actions:empty { display: none; }
+.poe-page-content > .poe-workflow-card .delivery-actions:not(:empty) { margin-top: 12px; gap: 8px; }
+@media (max-width: 640px) {
+  .poe-page-content > .poe-illustrated-heading { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; padding: 16px 0 20px; }
+  .poe-illustrated-heading .poe-heading-art { width: 56px; height: 56px; }
+  html[data-theme] .poe-illustrated-heading > .poe-page-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  html[data-theme] .poe-illustrated-heading .poe-cohort-download { width: auto; max-width: 100%; }
+}

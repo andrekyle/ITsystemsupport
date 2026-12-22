@@ -86,3 +86,15 @@ html[data-theme] .profile-audit-log .profile-audit-empty { padding: 20px 12px; f
   html[data-theme] .profile-audit-log .profile-audit-filter { flex: 1 1 calc(50% - 4px); }
   html[data-theme] .profile-audit-log .profile-audit-search { flex-basis: 100%; }
 }
+.profile-audit-log .profile-audit-illustrated-heading { display: flex; align-items: center; justify-content: flex-start; gap: 16px; margin-bottom: 24px; }
+.profile-audit-illustrated-heading > img { display: block; width: 96px; height: 96px; flex-shrink: 0; border-radius: 16px; }
+.profile-audit-illustrated-heading > div { flex: 1; min-width: 180px; }
+html[data-theme] .profile-audit-log .profile-audit-illustrated-heading .eyebrow { margin: 0 0 5px; font-size: 12px; line-height: 18px; letter-spacing: .06em; color: var(--ink-2, #3b3b3b) !important; }
+html[data-theme] .profile-audit-log .profile-audit-illustrated-heading h2 { margin: 0 0 8px; font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.025em; }
+html[data-theme] .profile-audit-log .profile-audit-illustrated-heading p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-3); }
+@media (max-width: 600px) {
+  .profile-audit-log .profile-audit-illustrated-heading { gap: 12px; }
+  .profile-audit-illustrated-heading > img { width: 64px; height: 64px; border-radius: 12px; }
+  .profile-audit-illustrated-heading > div { min-width: 0; flex-basis: calc(100% - 76px); }
+  html[data-theme] .profile-audit-log .profile-audit-illustrated-heading h2 { font-size: 24px; }
+}

@@ -89,8 +89,9 @@ export function ProfileSettings({ profile, onUpdateProfile }: {
   }
 
   return <form className="profile-settings" onSubmit={save}>
-    <header className="profile-settings-heading">
-      <div><h2>Profile</h2><p>Manage your account identity.</p></div>
+    <header className="profile-settings-heading profile-illustrated-heading">
+      <img src="/images/learning-activities/profile-blue.svg" alt="" width="96" height="96" />
+      <div><div className="eyebrow">Account settings</div><h2>Profile</h2><p>Manage your account identity.</p></div>
 
     </header>
     <fieldset className="profile-settings-fields profile-settings-fieldset" disabled={saving.busy}>

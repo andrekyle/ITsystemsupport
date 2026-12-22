@@ -1,4 +1,5 @@
 import { handwrittenNoteImage } from "../lib/handwrittenNote";
+import "./poe-layout.css";
 import {
   assignmentForCourse,
   canSeeProfile,
@@ -951,6 +952,8 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
 
   return (
     <div className="poe-page-content">
+      <header className="poe-illustrated-heading">
+      <img className="poe-heading-art" src="/images/learning-activities/qualification-packs-blue.svg" alt="" width="96" height="96" />
       <div className="eyebrow">
         <Icon name="folder" size={15} />
         {logbookUnit ? "Logbook" : "Portfolio of Evidence"}
@@ -973,6 +976,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId }: { profile: P
         )}
       </div>
 
+      </header>
       {canBrowse && (
         <div className="poe-viewer card">
           <Icon name="shield" size={18} />

@@ -64,8 +64,9 @@ function AuditEvents({ profile }: { profile: Profile }) {
   const filteredActors = new Set(filtered.map(event => actorIdentity(event).id)).size;
 
   return <div className="profile-audit-log">
-    <header className="profile-audit-heading">
-      <div><h2>Audit Log</h2><p>Recorded activity across the platform. Visible only to Super Users.</p></div>
+    <header className="profile-audit-heading profile-audit-illustrated-heading">
+      <img src="/images/learning-activities/audit-blue.svg" alt="" width="96" height="96" />
+      <div><div className="eyebrow">Account settings</div><h2>Audit Log</h2><p>Recorded activity across the platform. Visible only to Super Users.</p></div>
       <button type="button" className="btn ghost" disabled={!filtered.length} onClick={() =>
         downloadText(`audit-log-${new Date().toISOString().slice(0, 10)}.csv`, auditCsv(filtered))}>
         <Icon name="download" size={17} />Export CSV

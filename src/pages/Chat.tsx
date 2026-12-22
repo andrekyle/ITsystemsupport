@@ -1,4 +1,5 @@
 import { canSeeCourse, canSeeProfile, useAssignments } from "../lib/assignments";
+import "./chat-sidebar.css";
 import { activeCourseId } from "../data/courses";
 import { useEffect, useMemo, useRef, useState, Fragment } from "react";
 import { Icon } from "../icons";
@@ -512,6 +513,7 @@ function ChatSidebar({
         <div className="field" style={{ marginBottom: 0 }}>
           <input
             value={query}
+            aria-label={tab === "threads" ? "Search chats" : "Search people"}
             placeholder={tab === "threads" ? "Search chats…" : "Search people…"}
             onChange={(e) => setQuery(e.target.value)}
           />

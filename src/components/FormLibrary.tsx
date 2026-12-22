@@ -65,8 +65,10 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
   return (
     <div className={`forms-library${view === "list" ? " forms-library-list" : view === "registration" ? " forms-registration-view" : ""}`}>
       {view === "registration" ? <button className="forms-back no-print" type="button" onClick={() => setView("list")}><Icon name="chevronLeft" size={15} />All forms</button> : <div className="eyebrow no-print"><Icon name="document" size={15} /> Learner forms</div>}
-      <h1 className="page-title no-print">{view === "registration" ? "Student Registration Form" : "Forms"}</h1>
-      {view === "registration" && <p className="forms-registration-description no-print">Complete your details and save your registration.</p>}
+      {view === "registration" ? <header className="registration-image-heading no-print">
+        <img src="/images/learning-activities/forms.svg" alt="" width="96" height="96" />
+        <div><div className="eyebrow">Learner registration</div><h1 className="page-title">Student Registration Form</h1><p className="forms-registration-description">Complete your details and save your registration.</p></div>
+      </header> : <h1 className="page-title no-print">Forms</h1>}
       {view === "list" && <p className="forms-library-description">Find and complete your learner forms.</p>}
       {!cloudEnabled && <p className="fb-field-note no-print">Local-only mode</p>}
 

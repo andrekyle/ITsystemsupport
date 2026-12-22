@@ -107,22 +107,23 @@ export function CohortProgressPage({ profile, navigate }: { profile: Profile; na
         <div className="tabs" aria-label="Cohort module progress">{MODULES.map((module, index) => <button key={module.id}
           className={`tab${selectedModule?.id === module.id ? ' active' : ''}`} aria-pressed={selectedModule?.id === module.id}
           onClick={() => setModuleId(module.id)}><Icon name={module.icon} />Module {index + 1}</button>)}</div>
-        {selectedModule && <section aria-label="Unit progress">
-          <h2 className="section-title"><Icon name={selectedModule.icon} />{selectedModule.name}</h2>
+        {selectedModule && <section aria-label="Unit progress" className="cohort-learner-section cohort-unit-section">
+          <header className="cohort-learner-heading"><img src="/images/learning-activities/formative.svg" alt="" width="48" height="48" /><div><h2>{selectedModule.name}</h2><p>Unit completion and average learner progress in this module.</p></div></header>
           <div className="cohort-progress-table" tabIndex={0} role="region" aria-label="Unit completion by learner count"><table className="data training-table">
             <thead><tr><th scope="col">US ID</th><th scope="col">Unit standard title</th><th scope="col">Completed</th><th scope="col">In progress</th><th scope="col">Not started</th><th scope="col">Average progress</th></tr></thead>
             <tbody>{selectedModule.units.filter(unit => unit.us !== 'HWSW' && unit.us !== 'HWSW2').map(unit => { const row = summary.units[unit.us]; return <tr key={unit.us}>
               <td>{isAssessmentRole(profile.role) ? unit.us : <button className="btn ghost sm" onClick={() => navigate({ page: 'unit', moduleId: selectedModule.id, unitId: unit.us })}>{unit.us}</button>}</td>
-              <th scope="row"><span className="cohort-unit-title" title={unit.title}>{shortUnitTitles[unit.us] || unit.title}</span></th><td>{row.completed} / {summary.count}</td><td>{row.inProgress}</td><td>{row.notStarted}</td><td>{percentage(row.average)}</td>
+              <th scope="row"><span className="cohort-unit-title" title={unit.title}>{shortUnitTitles[unit.us] || unit.title}</span></th><td>{row.completed} <span className="cohort-learner-total">/ {summary.count}</span></td><td>{row.inProgress}</td><td>{row.notStarted}</td><td><div className="cohort-learner-meter"><progress value={row.average} max={1} aria-label={`${unit.us} average progress`} /><span>{percentage(row.average)}</span></div></td>
             </tr>; })}</tbody>
           </table></div>
         </section>}
-        <section aria-label="Learner progress"><h2 className="section-title"><Icon name="people" />Learners</h2>
+        <section aria-label="Learner progress" className="cohort-learner-section">
+          <header className="cohort-learner-heading"><img src="/images/learning-activities/cohorts.svg" alt="" width="48" height="48" /><div><h2>Learners <span>{visible.length}</span></h2><p>Progress and completed units for the selected cohort.</p></div></header>
           <div className="cohort-progress-table" tabIndex={0} role="region" aria-label="Learner progress details"><table className="data">
             <thead><tr><th scope="col">Learner</th><th scope="col">Cohort</th><th scope="col">Progress</th><th scope="col">Completed units</th><th scope="col">Credits</th></tr></thead>
             <tbody>{visible.map(record => <tr key={record.person.id}>
-              <th scope="row">{isAssessmentRole(profile.role) ? record.person.name : <button className="btn ghost sm" onClick={() => navigate({ page: 'students', studentId: record.person.id })}>{record.person.name}</button>}</th>
-              <td>{record.person.cohortId || 'Unassigned'}</td><td>{percentage(record.stats.overall)}</td><td>{record.stats.unitsCompleted} / {TOTAL_UNITS}</td><td>{record.stats.creditsEarned} / {COURSE_META.credits}</td>
+              <th scope="row"><div className="cohort-learner-identity">{isAssessmentRole(profile.role) ? record.person.name : <button className="btn ghost sm" onClick={() => navigate({ page: 'students', studentId: record.person.id })}>{record.person.name}</button>}</div></th>
+              <td><span className="cohort-learner-cohort">{record.person.cohortId || 'Unassigned'}</span></td><td><div className="cohort-learner-meter"><progress value={record.stats.overall} max={1} aria-label={`${record.person.name} progress`} /><span>{percentage(record.stats.overall)}</span></div></td><td>{record.stats.unitsCompleted} <span className="cohort-learner-total">/ {TOTAL_UNITS}</span></td><td>{record.stats.creditsEarned} <span className="cohort-learner-total">/ {COURSE_META.credits}</span></td>
             </tr>)}</tbody>
           </table></div>
         </section>

@@ -520,7 +520,7 @@ function SignatureEditor({
 
   return (
     <div className="profile-settings">
-      <header className="profile-settings-heading"><div><h2>My signature</h2><p>Your signature for documents and attendance registers.</p></div></header>
+      <header className="profile-settings-heading profile-illustrated-heading"><img src="/images/learning-activities/signature-blue.svg" alt="" width="96" height="96" /><div><div className="eyebrow">Account settings</div><h2>My signature</h2><p>Your signature for documents and attendance registers.</p></div></header>
       <div className="profile-settings-fields">
       <div className="profile-settings-row profile-settings-signature-row">
       <span>Saved signature</span><div>
@@ -601,7 +601,7 @@ function PasswordEditor({
 
   return (
     <form className="profile-settings" onSubmit={save}>
-      <header className="profile-settings-heading"><div><h2>Security</h2><p>Manage your sign-in password.</p></div></header>
+      <header className="profile-settings-heading profile-illustrated-heading"><img src="/images/learning-activities/security-blue.svg" alt="" width="96" height="96" /><div><div className="eyebrow">Account settings</div><h2>Security</h2><p>Manage your sign-in password.</p></div></header>
       <div className="profile-settings-fields">
         <div className="profile-settings-row">
           <label htmlFor="set-pw">New password</label>

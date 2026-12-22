@@ -78,3 +78,17 @@
 .forms-tile-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
 .forms-tile-actions .btn { min-height: 28px; padding: 4px 8px; font-size: 12px; }
 @media (max-width: 640px) { .forms-image-grid { grid-template-columns: 1fr; } }
+.registration-image-heading { display: flex; align-items: center; gap: 16px; padding: 16px 0 24px; }
+.registration-image-heading > img { display: block; width: 96px; height: 96px; flex-shrink: 0; border-radius: 16px; }
+.registration-image-heading > div { min-width: 0; }
+html[data-theme] .registration-image-heading .eyebrow { margin: 0 0 5px; font-size: 12px; line-height: 18px; letter-spacing: .06em; color: var(--azure, #0078d4) !important; }
+html[data-theme] .registration-image-heading .page-title { margin: 0 0 8px; font-size: clamp(22px, 2.2vw, 28px) !important; font-weight: 600 !important; line-height: 1.25 !important; letter-spacing: -.025em !important; }
+.registration-image-heading .forms-registration-description { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-3); }
+html[data-theme] .forms-registration-view .srf-wrap .srf-actions { padding: 10px 0; border: 0; background: transparent; gap: 8px; }
+html[data-theme] .forms-registration-view .srf-toolbar-title { font-size: 13px; font-weight: 500; }
+html[data-theme] .forms-registration-view .srf-actions .btn { min-height: 30px !important; padding: 5px 9px !important; font-size: 12px !important; line-height: 18px !important; border-radius: 7px; }
+@media (max-width: 600px) {
+  .registration-image-heading { align-items: flex-start; gap: 12px; padding: 12px 0 20px; }
+  .registration-image-heading > img { width: 64px; height: 64px; border-radius: 12px; }
+  .registration-image-heading .forms-registration-description { font-size: 13px; }
+}

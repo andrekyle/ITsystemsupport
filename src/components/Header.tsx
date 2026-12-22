@@ -1,4 +1,5 @@
 import { canSeeCourse, staffRolesForProfile, useAssignments } from "../lib/assignments";
+import "./profile-qualification-select.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { profileRoleLabel, type Profile, type Route } from "../types";
@@ -463,6 +464,7 @@ export function Header({
                 <span className="pm-qualification-label">Qualification</span>
                 <Select
                   ariaLabel="Selected qualification"
+                  className="profile-qualification-select"
                   fitViewport
                   value={activeCourseId()}
                   options={getCourses().filter(course => canSeeCourse(profile, course.id, assignments)).map((course) => ({ value: course.id, label: course.label }))}
