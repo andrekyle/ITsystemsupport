@@ -76,11 +76,36 @@ export default async function handler(request: Request): Promise<Response> {
       }
       async function verifyCandidates(candidates: string[]) {
         return Promise.allSettled(candidates.map(async sourceUrl => {
-          const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(15000), redirect: "error" });
-          if (!response.ok) throw new Error(`SAQA returned HTTP ${response.status}.`);
-          const record = saqaRecordText(await response.text());
           const id = new URL(sourceUrl).searchParams.get("id")!;
-          return record.length >= 200 && new RegExp(`\\b${id}\\b`).test(record) && (!prefix || record.replace(/\s+/g, "").includes(prefix)) ? { sourceUrl, text: record } : null;
+          const endpoints = [sourceUrl, `https://regqs.saqa.org.za/viewQualification.php?id=${id}`];
+          let reachedRecord = false;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            for (const endpoint of endpoints) {
+              try {
+                let current = endpoint;
+                for (let redirects = 0; redirects <= 2; redirects++) {
+                  const response = await fetch(current, { signal: AbortSignal.timeout(10000), redirect: "manual", headers: { Accept: "text/html" } });
+                  if ([301, 302, 303, 307, 308].includes(response.status)) {
+                    const location = response.headers.get("location");
+                    const next = location ? new URL(location, current).href : "";
+                    // Only follow HTTPS SAQA qualification redirects for this ID.
+                    if (saqaQualificationUrl(next) !== sourceUrl) throw new Error("SAQA redirected outside the requested qualification.");
+                    current = next;
+                    continue;
+                  }
+                  if (!response.ok) throw new Error(`SAQA returned HTTP ${response.status}.`);
+                  const record = saqaRecordText(await response.text());
+                  reachedRecord = true;
+                  if (record.length >= 200 && new RegExp(`\\b${id}\\b`).test(record) && (!prefix || record.replace(/\s+/g, "").includes(prefix))) return { sourceUrl: current, text: record };
+                  break;
+                }
+              } catch (error) {
+                console.warn("SAQA record fetch failed", { qualificationId: id, host: new URL(endpoint).hostname, attempt: attempt + 1, reason: error instanceof Error ? error.message : "Network failure" });
+              }
+            }
+          }
+          if (!reachedRecord) throw new Error("Neither official SAQA record host could be reached.");
+          return null;
         }));
       }
       const candidates = body.qualificationId ? [`https://allqs.saqa.org.za/showQualification.php?id=${body.qualificationId}`] : await discoverCandidates();

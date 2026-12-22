@@ -29,7 +29,8 @@ for (const url of ['http://allqs.saqa.org.za/showQualification.php?id=118741', '
 assert.equal(saqaQualificationUrl('https://regqs.saqa.org.za/viewQualification.php?id=118741'), sourceUrl);
 
 const originalFetch = globalThis.fetch;
-let mode = 'valid'; let searchCalls = 0; let extractionCalls = 0;
+let mode = 'valid'; let searchCalls = 0; let extractionCalls = 0; let recordCalls = 0;
+const mirrorUrl = 'https://regqs.saqa.org.za/viewQualification.php?id=118741';
 globalThis.fetch = async (input, init) => {
   const url = String(input);
   if (url.endsWith('/rpc/can_manage_qualifications')) return Response.json(mode !== 'forbidden');
@@ -44,10 +45,13 @@ globalThis.fetch = async (input, init) => {
     if (body.model === 'gpt-4.1-mini') return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'SAQA record', annotations: [{ type: 'url_citation', url: mode === 'unsafe' ? 'https://evil.invalid/showQualification.php?id=118741' : sourceUrl }] }] }] });
     return Response.json({ output: [{ type: 'web_search_call', action: { sources: [{ url: mode === 'unsafe' ? 'https://evil.invalid/showQualification.php?id=118741' : sourceUrl }] } }] });
   }
-  if (url === 'https://allqs.saqa.org.za/showQualification.php?id=242101') return new Response('A different qualification record.');
-  if (url === sourceUrl) {
-    if (mode === 'unavailable') throw new Error('Connection timed out');
-    assert.equal(init?.redirect, 'error');
+  if (url.endsWith('?id=242101')) return new Response('A different qualification record.');
+  if (url === sourceUrl || url === mirrorUrl) {
+    recordCalls++;
+    if (mode === 'redirect' && url === sourceUrl) return new Response(null, {status: 302, headers: {location: mirrorUrl}});
+    if (mode === 'unsafe-redirect') return new Response(null, {status: 302, headers: {location: 'https://evil.invalid/?id=118741'}});
+    if (mode === 'mirror' && url === sourceUrl || mode === 'retry' && recordCalls <= 2 || mode === 'unavailable') throw new Error('Connection timed out');
+    assert.equal(init?.redirect, 'manual');
     return new Response(mode === 'wrong-record' ? record.replaceAll('242101', '999999') : record);
   }
   if (url.endsWith('/v1/chat/completions')) {
@@ -84,6 +88,14 @@ try {
   assert.equal(searchCalls, before, 'Known parent ID avoids repeated discovery');
   const recovered = await (await handler(request({ codes, qualificationId: '242101' }))).json();
   assert.equal(recovered.qualification.saqaId, '118741', 'An incorrect extracted parent ID falls back to verified curriculum discovery');
+  for (mode of ['mirror', 'redirect', 'retry']) {
+    recordCalls = 0;
+    const fallback = await (await handler(request({codes, qualificationId: '118741'}))).json();
+    assert.equal(fallback.qualification?.saqaId, '118741', mode + ' preserves verified parent');
+    assert.equal(fallback.sourceUrl, mode === 'retry' ? sourceUrl : mirrorUrl, 'Actual official source retained');
+  }
+  mode = 'unsafe-redirect';
+  assert.ok((await (await handler(request())).json()).error, 'External redirects rejected');
   mode = 'unavailable';
   assert.match((await (await handler(request())).json()).error, /could not be reached/);
   mode = 'valid';
