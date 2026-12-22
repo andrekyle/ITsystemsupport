@@ -12,6 +12,7 @@ import { getCourses } from '../data/courses';
 import { ClientDocumentGroups } from './ClientDocumentGroups';
 import { ClientOrganisationTiles, type ClientTileStats } from './ClientOrganisationTiles';
 import '../pages/client-portal.css';
+import './client-access-compact.css';
 
 export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cloud: CloudLearnerData | null }) {
   const [activeDialog, setActiveDialog] = useState<'management' | 'accounts' | 'cohort' | 'documents' | null>(null);
@@ -161,7 +162,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
   ] as const;
   const filteredPortalActions = portalActions.filter(action => `${action.title} ${action.description}`.toLowerCase().includes(managementSearch.trim().toLowerCase()));
   return <section className="client-admin-panel" aria-label="Client portal management">
-    <header className="client-selector-heading"><p>Choose a client to manage their portal. Clients can view published cohorts and view all uploaded portal documents.</p></header>
+    <header className="client-selector-heading"><img src="/images/learning-activities/client-portals.svg" alt="" width="80" height="80" /><div><div className="eyebrow">Client management</div><h2>Client portals</h2><p>Select a client to manage access, publish cohorts and share documents.</p></div></header>
       {!supabase ? <><ClientOrganisationTiles value={clientTenant} selectedPortal={selectedPortal} disabled={busy} onChange={selectClient} /><p>Enable cloud access to invite clients and publish evidence.</p></> : <>
     <div className="client-management-layout">
       <div className="client-management-overview">

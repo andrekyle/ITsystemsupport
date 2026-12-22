@@ -3941,6 +3941,16 @@ function UnitPageContent({
     ...tabLayout.custom.map(item => ({ id: item.id as UnitTab, label: tabLabels[item.id] || item.title, icon: "document", show: true })),
   ];
   const visibleTabs = tabs.filter(item => item.show && !tabLayout.hidden.includes(item.id));
+  const tabArtwork: Record<string, string> = {
+    overview: "/images/learning-activities/formative.svg", lesson: "/images/learning-activities/lesson.svg",
+    material: "/images/learning-activities/presentation.svg", notes: "/images/checklist/sum-pn.svg",
+    guide: "/images/checklist/learner-guide.svg", logbook: "/images/checklist/sum-log.svg",
+    plan: "/images/learning-activities/forms.svg", workbook: "/images/checklist/summative.svg",
+    memo: "/images/checklist/formative.svg", quiz: "/images/checklist/quiz.svg",
+    selfassessment: "/images/checklist/self-assessment.svg", evaluation: "/images/learning-activities/questions.svg",
+  };
+  const activeTabLabel = tabs.find(item => item.id === tab)?.label ?? "Unit content";
+  const activeTabArtwork = tabArtwork[tab] ?? "/images/learning-activities/forms.svg";
   const tabGroups = [
     { label: "Learning", ids: ["overview", "lesson", "material"] },
     { label: "Resources", ids: ["notes", "guide", "logbook", "plan"] },
@@ -4007,13 +4017,13 @@ function UnitPageContent({
         {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
           aria-label="Manage tabs" title="Manage tabs" aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
           onClick={() => setTabManagerOpen(open => !open)}>
-          <img className="unit-tool-art" src="/images/learning-activities/qualification-packs.svg" alt="" width="24" height="24" />Tabs<Icon name="chevronDown" size={12} />
+          <Icon name="layers" size={14} />Tabs<Icon name="chevronDown" size={12} />
         </button>}
         {isSuperUser && !inlineUnit && <>
           <button type="button" className="btn ghost sm unit-builder-toggle" aria-haspopup="dialog"
             aria-label="Open Unit Builder" title="Open Unit Builder" aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
             onClick={() => setUnitBuilderOpen(true)}>
-            <img className="unit-tool-art" src="/images/checklist/sum-pa.svg" alt="" width="24" height="24" />Builder
+            <Icon name="editSquare" size={14} />Builder
           </button>
           {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
             <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
@@ -4143,13 +4153,19 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
+      {tab !== "material" && <header className="unit-content-heading">
+        <img src={activeTabArtwork} alt="" width="64" height="64" />
+        <div><span>Unit standard {unitId}</span><h2>{activeTabLabel}</h2><p>{({ overview: "Explore the learning activities for this unit standard.", lesson: "Watch the video content for this unit standard.", notes: "Keep your study notes for this unit standard.", guide: "Read the learner guide for this unit standard.", workbook: "Complete the assessment instrument for this unit standard.", memo: "Review the marking memo for this unit standard.", logbook: "Record your learning and practical experience.", quiz: "Check your understanding of this unit standard.", selfassessment: "Reflect on your knowledge and progress.", evaluation: "Share feedback on your learning experience.", plan: "Review the lesson plan for this unit standard." } as Record<string, string>)[tab] ?? `View ${activeTabLabel.toLowerCase()} for this unit standard.`}</p></div>
+      </header>}
+
       {missingTabContent[tab] && !["selfassessment", "lesson", "plan", "guide", "material"].includes(tab) && !((tab === "workbook" || tab === "guide") && isSuperUser) && <section className="card unit-tab-empty" role={tab === "guide" && isSuperUser ? undefined : "status"}>
+        <img src={activeTabArtwork} alt="" width="180" height="180" />
         <h2>{tabs.find(item => item.id === tab)?.label}</h2>
         <p>{tab === "workbook" ? "No assessment instrument has been uploaded." : <>This unit's {tabs.find(item => item.id === tab)?.label.toLowerCase()} content has not been added yet.</>}</p>
       </section>}
 
       {missingTabContent[tab] && (tab === "lesson" || tab === "plan" || tab === "guide" && !isSuperUser) && (
-        <section className="unit-assessment-empty"><div className="unit-assessment-empty-tile">
+        <section className={`unit-assessment-empty${tab === "lesson" ? " unit-video-empty" : ""}`}><div className="unit-assessment-empty-tile">
           <img src={tab === "guide" ? "/images/checklist/learner-guide.svg" : `/images/learning-activities/${tab === "lesson" ? "lesson" : "forms"}.svg`} alt="" width="84" height="84" />
           <div className="unit-assessment-empty-copy"><h2>{tab === "lesson" ? "No video content yet" : tab === "plan" ? "No lesson plan yet" : "No learner guide yet"}</h2><p>{tab === "lesson" ? "Video content has not been added to this unit." : tab === "plan" ? "The lesson plan has not been added to this unit." : "The learner guide has not been uploaded yet."}</p></div>
           {isSuperUser && <button type="button" className="btn ghost sm" onClick={() => setUnitBuilderOpen(true)}><Icon name="plus" size={14} />{tab === "lesson" ? "Add video content" : "Add lesson plan"}</button>}
@@ -4226,7 +4242,7 @@ function UnitPageContent({
           {figError && <p className="auth-error" role="alert">{figError}</p>}
           {unresolvedFigureMessage && <p className="auth-error" role="alert">{unresolvedFigureMessage}</p>}
           {deleteSlideError && <p className="auth-error" role="alert">{deleteSlideError}</p>}
-          {!visibleLessonIndices.length && <p role="status">No slides remain in this lesson.{isSuperUser && " Use the slide edit icon to create the first slide."}</p>}
+          {!visibleLessonIndices.length && !missingTabContent.lesson && <p role="status">No slides remain in this lesson.{isSuperUser && " Use the slide edit icon to create the first slide."}</p>}
           {inlineUnit && isSuperUser && <EditingTools active title="Save lesson draft" order={5}
             description="Publish the draft, including removed slides, or cancel its changes.">
             <div className="unit-editor-actions" ref={setInlineActionsTarget} />
@@ -5667,15 +5683,12 @@ function UnitPageContent({
                 )}
                 {nav}
                 {isLast && (
-                  <div className="callout">
-                    <span className="ico">
-                      <Icon name="checkCircle" size={19} />
-                    </span>
-                    <span>
-                      Lesson finished — <strong>Lesson &amp; Training Aids</strong> has been credited
-                      to your progress automatically. Now work through the Exercises and Quiz.
-                    </span>
-                  </div>
+                  <section className="lesson-complete-notice" aria-label="Lesson complete">
+                    <img src="/images/checklist/self-assessment.svg" alt="" width="48" height="48" />
+                    <div><h3><Icon name="checkCircle" size={14} />Lesson complete</h3>
+                      <p>Your Lesson &amp; Training Aids progress is saved automatically. Continue with the exercises and quiz.</p>
+                    </div>
+                  </section>
                 )}
               </div>
             );
@@ -6860,7 +6873,7 @@ function UnitPageContent({
 
       {tab === "material" && builtUnit && <BuiltUnitDownloads us={unitId} staff={isPrivileged} onSaveChanges={() => saveLessonToCloud(true)} savingChanges={savingLesson} />}
       {tab === "material" && !builtUnit && <PresentationPanel unitCode={unitId} title={activeDeck?.name}
-        actions={isPrivileged && <button type="button" className="btn solid" disabled={planUploadPct !== null || deckReplacePct !== null} onClick={() => activeDeck?.builtinUrl ? deckReplaceRef.current?.click() : planFileRef.current?.click()}>
+        actions={isPrivileged && <button type="button" className="presentation-upload-button" disabled={planUploadPct !== null || deckReplacePct !== null} onClick={() => activeDeck?.builtinUrl ? deckReplaceRef.current?.click() : planFileRef.current?.click()}>
           <Icon name="upload" size={16} />{activeDeck ? "Replace presentation" : "Upload presentation (.pdf)"}
         </button>}
         toolbar={<>

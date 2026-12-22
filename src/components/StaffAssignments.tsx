@@ -18,6 +18,15 @@ import { cloudEnabled, supabase } from "../lib/supabase";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import "./StaffAssignments.css";
 
+const QUALIFICATION_ART: Record<string, string> = {
+  "48573": "it-support",
+  "59201": "management",
+  "57712": "leadership",
+  "61591": "end-user-computing",
+  "67465": "business-administration",
+  "118741": "business-consulting",
+};
+
 export function StaffAssignmentsPanel({ viewer, people }: { viewer: Profile; people: Profile[] }) {
   const assignments = useAssignments();
   const [selected, setSelected] = useState("");
@@ -135,7 +144,7 @@ function AssignmentForm({ viewer, staff, people, current, courseId: initialCours
     <fieldset className="assignment-section" disabled={busy}><legend>Qualification access <span>{courseIds.length} assigned</span></legend>
       <p className="mini-note">Select all that apply. Learners and cohorts can be added later.</p>
       <div className="assignment-course-grid">{courses.map(course => <label key={course.id} className={courseIds.includes(course.id) ? "selected" : ""}>
-        <span className="assignment-setting-icon" aria-hidden="true"><Icon name="document" size={22} /></span>
+        <span className="assignment-setting-icon" aria-hidden="true"><img src={QUALIFICATION_ART[String(course.meta.saqaId)] ? `/images/courses/${QUALIFICATION_ART[String(course.meta.saqaId)]}.svg` : "/images/learning-activities/lesson.svg"} alt="" width="36" height="36" /></span>
         <input type="checkbox" role="switch" checked={courseIds.includes(course.id)} onChange={event => {
           const checked = event.target.checked;
           setCourseIds(ids => checked ? [...new Set([...ids, course.id])] : ids.filter(id => id !== course.id));

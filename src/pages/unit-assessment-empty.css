@@ -6,3 +6,13 @@
 .unit-assessment-empty-copy p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
 .unit-assessment-empty-tile > .btn { flex-shrink: 0; }
 @media (max-width: 540px) { .unit-assessment-empty-tile { flex-wrap: wrap; } .unit-assessment-empty-tile > img { width: 64px; height: 64px; } .unit-assessment-empty-tile > .btn { margin-left: 76px; } }
+
+.unit-video-empty .unit-assessment-empty-tile { max-width: 960px; gap: 24px; padding: 24px; }
+.unit-video-empty .unit-assessment-empty-tile > img { width: 144px; height: 144px; }
+.unit-video-empty .unit-assessment-empty-copy h2 { margin-bottom: 8px; font-size: 22px; }
+.unit-video-empty .unit-assessment-empty-copy p { font-size: 16px; line-height: 1.6; }
+@media (max-width: 640px) {
+  .unit-video-empty .unit-assessment-empty-tile { flex-direction: column; gap: 16px; padding: 20px 12px; text-align: center; }
+  .unit-video-empty .unit-assessment-empty-tile > img { width: 120px; height: 120px; }
+  .unit-video-empty .unit-assessment-empty-tile > .btn { margin-left: 0; }
+}

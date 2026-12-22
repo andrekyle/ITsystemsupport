@@ -12,3 +12,28 @@
 .editing-sidebar .editing-sidebar-groups > .editing-tool-group > .editing-tool-group-body { padding: 0 10px 10px; }
 .editing-sidebar .editing-tool-group-body > p { font-size: 12px; line-height: 1.45; margin: 8px 0 0; color: var(--ink-3); }
 .editing-sidebar .editing-tool-group-body .cal-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+
+/* Match editor typography and keep light actions readable. */
+@layer ui-consistency {
+  html[data-theme] .editing-sidebar,
+  html[data-theme] .editing-sidebar :is(p,span,label,button,input,textarea,select,h2,h3) {
+    font-family: var(--ui-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif) !important;
+  }
+  html[data-theme] .editing-sidebar .editing-tool-group > summary > h3 { font-size: 12px !important; line-height: 1.4 !important; font-weight: 600 !important; color: var(--ink) !important; }
+  html[data-theme] .editing-sidebar .editing-tool-group-body :is(p,.editing-tool-description) { font-size: 12px !important; line-height: 1.5 !important; font-weight: 400 !important; color: var(--ink-2) !important; }
+  html[data-theme] .editing-sidebar .editing-tool-group-body .btn { font-size: 12px !important; font-weight: 500 !important; line-height: 18px !important; color: var(--ink-2) !important; }
+  html[data-theme] .editing-sidebar .editing-tool-group-body .btn:disabled { background: var(--surface-2) !important; border-color: var(--border-2) !important; opacity: 1 !important; color: var(--ink-3) !important; }
+  html[data-theme] .editing-sidebar .editing-tool-group-body .proofread-action { background: var(--surface-2) !important; border: 1px solid var(--border-2) !important; box-shadow: none !important; }
+}
+@layer blue-foreground {
+  html[data-theme] .editing-sidebar .proofread-action,
+  html[data-theme] .editing-sidebar .proofread-action :is(span,svg,small,strong) {
+    color: var(--ink-2) !important;
+    -webkit-text-fill-color: var(--ink-2) !important;
+  }
+  html[data-theme] .editing-sidebar .proofread-action:disabled,
+  html[data-theme] .editing-sidebar .proofread-action:disabled :is(span,svg,small,strong) {
+    color: var(--ink-3) !important;
+    -webkit-text-fill-color: var(--ink-3) !important;
+  }
+}

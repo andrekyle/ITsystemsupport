@@ -1,0 +1,30 @@
+.unit-content-heading { display: flex; align-items: center; gap: 13px; padding: 16px 0 20px; color: var(--ink); }
+.unit-content-heading > img { width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; }
+.unit-content-heading > div { min-width: 0; }
+.unit-content-heading span { color: var(--ink-3); font-size: 12px; }
+.unit-content-heading h2 { margin: 5px 0 6px; font-size: 18px; font-weight: 500; }
+.unit-content-heading p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+
+/* Use the presentation panel's centered illustration layout for every empty tab. */
+html[data-theme] :is(.unit-assessment-empty, .notes-layout.notes-empty-state, .workbook-memo.memo-empty-state, section.assessment-empty-state) {
+  min-height: 320px; padding: 32px 20px; background: var(--surface);
+}
+html[data-theme] :is(.unit-assessment-empty .unit-assessment-empty-tile, .notes-empty-content > button.notes-upload-tile, .memo-empty-content > .memo-upload-tile, .assessment-upload-compact .assessment-upload-area.assessment-image-upload, .lesson-evaluation-panel .lesson-evaluation-tile, .unit-tab-empty.card) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; width: 100%; max-width: none; min-height: 320px; margin: 0;
+  padding: 32px 20px; border: 0; border-radius: 12px; box-shadow: none;
+  background: var(--surface); color: var(--ink); text-align: center; box-sizing: border-box;
+}
+html[data-theme] :is(.unit-assessment-empty-tile, .notes-upload-tile, .memo-upload-tile, .assessment-image-upload, .lesson-evaluation-tile, .unit-tab-empty.card) > img {
+  display: block; width: 180px; height: 180px; flex-shrink: 0; border-radius: 16px; object-fit: contain;
+}
+html[data-theme] :is(.notes-layout.notes-empty-state > .notes-list, .notes-empty-content.notes-empty-compact, .memo-empty-content.memo-upload-compact, .assessment-empty-state > .learner-workbook-upload, .assessment-empty-state > .learner-guide-upload, .lesson-evaluation-panel) { width: 100%; max-width: none; flex-basis: auto; }
+html[data-theme] :is(.unit-assessment-empty-copy, .notes-upload-tile .notes-upload-copy, .memo-upload-tile .memo-upload-copy, .assessment-image-upload .assessment-image-copy, .lesson-evaluation-copy) { flex: initial; display: grid; gap: 10px; max-width: 560px; min-width: 0; }
+html[data-theme] :is(.unit-assessment-empty-copy h2, .notes-upload-copy strong, .memo-upload-copy strong, .assessment-image-copy strong, .lesson-evaluation-copy h2, .unit-tab-empty.card h2) { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+html[data-theme] :is(.unit-assessment-empty-copy p, .notes-upload-copy small, .memo-upload-copy small, .assessment-image-copy small, .lesson-evaluation-copy p, .unit-tab-empty.card p) { margin: 0; max-width: 560px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+html[data-theme] :is(.unit-assessment-empty-tile > .btn, .notes-upload-action, .memo-upload-action, .assessment-image-action) { margin-left: 0; }
+@media (max-width: 640px) {
+  .unit-content-heading { align-items: flex-start; padding: 12px 0 16px; }
+  html[data-theme] :is(.unit-assessment-empty, .notes-layout.notes-empty-state, .workbook-memo.memo-empty-state, section.assessment-empty-state) { padding: 24px 12px; }
+  html[data-theme] :is(.unit-assessment-empty .unit-assessment-empty-tile, .notes-empty-content > button.notes-upload-tile, .memo-empty-content > .memo-upload-tile, .assessment-upload-compact .assessment-upload-area.assessment-image-upload, .lesson-evaluation-panel .lesson-evaluation-tile, .unit-tab-empty.card) { padding: 24px 12px; min-height: 300px; }
+}

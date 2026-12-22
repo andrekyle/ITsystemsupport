@@ -22960,3 +22960,83 @@ html[data-theme] .attendance-page .att-register-heading p { margin: 0; font-size
   .attendance-page .att-register-heading { flex-basis: 100%; }
   .attendance-page .att-control-row > .att-menu-cluster { margin: 4px 0 0; justify-content: flex-start; }
 }
+
+/* Compact account menu. */
+html[data-theme] .profile-menu-wrap > .profile-menu {
+  width: min(272px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0000000d;
+}
+html[data-theme] .profile-menu .pm-head { gap: 10px; padding: 10px 8px 12px; margin-bottom: 4px; border-color: var(--border-2); }
+html[data-theme] .profile-menu .pm-head :is(.avatar, .avatar-img) { width: 36px; height: 36px; flex: 0 0 36px; }
+html[data-theme] .profile-menu .pm-head .nm { font-size: 13px; font-weight: 600; line-height: 1.4; }
+html[data-theme] .profile-menu .pm-head .rl { font-size: 11px; line-height: 1.4; gap: 4px; }
+html[data-theme] .profile-menu .pm-item { min-height: 32px; padding: 6px 8px; gap: 8px; border-radius: 7px; font-size: 12px; line-height: 20px; }
+html[data-theme] .profile-menu .pm-item:hover { background: var(--surface-2); }
+html[data-theme] .profile-menu .pm-item svg { width: 14px; height: 14px; color: var(--ink-3); stroke-width: 1.4; }
+html[data-theme] .profile-menu .pm-qualification { margin: 5px 2px; padding: 10px 6px; border-color: var(--border-2); }
+html[data-theme] .profile-menu .pm-qualification-label { margin: 0 0 6px; font-size: 9px; font-weight: 500; line-height: 14px; letter-spacing: .06em; }
+@layer ui-consistency {
+  html[data-theme] .profile-menu .pm-qualification .nice-select-btn { min-height: 32px !important; padding: 6px 8px !important; font-size: 11px !important; line-height: 18px !important; border: 1px solid var(--border-2) !important; border-radius: 7px !important; background: transparent !important; color: var(--ink-2) !important; box-shadow: none !important; }
+}
+@layer blue-foreground {
+  html[data-theme] .profile-menu .pm-item svg { color: var(--ink-3) !important; }
+}
+
+html[data-theme] .lesson-complete-notice { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); color: var(--ink-2); }
+.lesson-complete-notice > img { display: block; width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; }
+.lesson-complete-notice > div { min-width: 0; }
+html[data-theme] .lesson-complete-notice h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.lesson-complete-notice h3 > svg { flex-shrink: 0; }
+html[data-theme] .lesson-complete-notice p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+@media (max-width: 480px) { html[data-theme] .lesson-complete-notice { padding: 10px; gap: 10px; align-items: flex-start; } }
+
+/* Compact video feedback and comment composer. */
+html[data-theme] .lesson-video-actions { min-height: 38px; gap: 8px; padding: 6px 12px; }
+html[data-theme] .lesson-video-action-tools { gap: 4px; }
+html[data-theme] .lesson-video-action-tools .lesson-video-icon-button { min-width: 26px; min-height: 26px; padding: 4px; gap: 4px; font-size: 11px; }
+html[data-theme] .lesson-video-action-tools .lesson-video-icon-button svg { width: 14px; height: 14px; }
+html[data-theme] .lesson-video-comments { padding: 12px; border-color: var(--border-2); }
+html[data-theme] .lesson-video-comments h3 { margin: 0 0 5px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+html[data-theme] .lesson-video-comments > p { margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+html[data-theme] .lesson-video-comments form { align-items: center; gap: 6px; }
+html[data-theme] .lesson-video-comments form > label.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+html[data-theme] .lesson-video-comments li { padding-block: 9px; gap: 8px; }
+html[data-theme] .lesson-video-comment-body { font-size: 12px; line-height: 1.5; }
+@layer ui-consistency {
+  html[data-theme] .lesson-video-complete,
+  html[data-theme] .lesson-video-comments form button {
+    min-height: 30px !important; padding: 5px 9px !important; min-width: 0; font-size: 11px !important; line-height: 18px !important; font-weight: 500 !important;
+    background: var(--surface-2) !important; color: var(--ink-2) !important; -webkit-text-fill-color: var(--ink-2) !important; border: 1px solid var(--border-2) !important; border-radius: 7px !important; box-shadow: none !important;
+  }
+  html[data-theme] .lesson-video-complete:disabled,
+  html[data-theme] .lesson-video-comments form button:disabled { opacity: .65 !important; background: var(--surface-2) !important; color: var(--ink-2) !important; }
+  html[data-theme] .lesson-video-complete.is-complete:disabled { opacity: 1 !important; }
+  html[data-theme] .lesson-video-comments form input { min-height: 32px !important; height: 32px !important; padding: 6px 9px !important; border-radius: 7px !important; font-family: var(--ui-font) !important; font-size: 12px !important; line-height: 18px !important; }
+}
+
+@layer ui-consistency {
+  html[data-theme] .unit-nav-folders .unit-management-actions > :is(.unit-tab-manager-toggle, .unit-builder-toggle) {
+    min-height: 28px !important;
+    padding: 4px 8px !important;
+    gap: 6px !important;
+    font-size: 11px !important;
+    line-height: 18px !important;
+    border: 1px solid var(--border-2) !important;
+    background: var(--surface) !important;
+    border-radius: 7px !important;
+  }
+  html[data-theme] .unit-nav-folders .unit-management-actions > :is(.unit-tab-manager-toggle, .unit-builder-toggle) > svg { width: 13px; height: 13px; color: var(--ink-3); }
+}
+html[data-theme] .unit-nav-folders .unit-management-actions { gap: 6px; }
+html[data-theme] .memo-settings .memo-settings-actions { gap: 6px; }
+
+@layer blue-foreground {
+  html[data-theme] :is(.crumbs, .header-unit-crumbs) :is(button,a,span,svg) {
+    color: var(--ink-2) !important;
+    -webkit-text-fill-color: var(--ink-2) !important;
+  }
+}

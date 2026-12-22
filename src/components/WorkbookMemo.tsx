@@ -146,8 +146,9 @@ export function WorkbookMemo({ profile, unitId, blueprint, memo, onChange, learn
       </button>}
     </div>}
     {!empty && <header className="workbook-memo-head">
-      <h2>Marking memo</h2>
-      {memo.file?.name && <span className="memo-toolbar-file" title={memo.file.name}>{memo.file.name}</span>}
+      <img className="memo-heading-art" src="/images/checklist/formative.svg" alt="" width="56" height="56" />
+      <div className="memo-heading-copy"><h2>Marking memo</h2>
+      {memo.file?.name && <span className="memo-toolbar-file" title={memo.file.name}>{memo.file.name}</span>}</div>
       <div className="memo-settings-actions">
       {canManage && <><button className="btn" type="button" disabled={busy} onClick={()=>input.current?.click()}><Icon name="upload" size={16}/> {busy ? progress < 45 ? "Uploading memo PDF..." : "Preparing memo answers..." : memo.file ? "Replace PDF" : "Upload PDF"}</button></>}
       {memo.file && (memo.file.path || memo.file.data) && <button className="btn ghost" type="button" onClick={()=>void downloadDoc(memo.file!)}><Icon name="download" size={16}/> Download</button>}

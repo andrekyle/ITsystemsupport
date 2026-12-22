@@ -4,7 +4,35 @@
 .presentation-unit { color: var(--ink-3); font-size: 12px; }
 .presentation-panel-heading h2 { margin: 5px 0 6px; color: var(--ink); font-size: 18px; font-weight: 500; }
 .presentation-panel-heading p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-.presentation-primary-action { flex-shrink: 0; }
+.presentation-primary-action { display: inline-flex; align-items: center; flex-shrink: 0; max-width: 100%; }
+.presentation-upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border-2, #dcdce2);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink, #111);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.presentation-upload-button svg { width: 14px; height: 14px; flex-shrink: 0; }
+.presentation-upload-button:hover:not(:disabled) { background: var(--surface-2, #f6f8fb); border-color: var(--ink-3, #777); }
+.presentation-upload-button:active:not(:disabled) { background: var(--ui-active, #eee); }
+.presentation-primary-action .presentation-upload-button:focus-visible { outline: none !important; box-shadow: none; }
+.presentation-upload-button:disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .presentation-upload-button { transition: none; } }
 .presentation-panel-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0; border: 0; }
 .presentation-panel-toolbar:empty { display: none; }
 .presentation-panel-toolbar .btn, .presentation-panel-heading .btn { margin: 0; }

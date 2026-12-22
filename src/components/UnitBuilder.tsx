@@ -26,12 +26,13 @@ import { SlideViewer } from "./SlideViewer";
 import { PresentationEmptyState, PresentationPanel, PresentationSource } from "./PresentationPanel";
 import { Icon } from "../icons";
 import "./unit-builder.css";
+import "./unit-builder-compact.css";
 import "./assessment-guide-upload.css";
 import { courseScopedUnit } from "../lib/courseScope";
 import { cachedLessonEdits, flushLessonEdits, loadLessonEdits } from "../lib/lessonEditStore";
 import { isStaleChunkError, recoverFromStaleChunk } from "../lib/chunkRecovery";
 import { saveInlineDraft } from "../lib/inlineDraftStorage";
-import { EditingTools } from "./EditingSidebar";
+import { EditingTools, InlineEditingTools } from "./EditingSidebar";
 import { ConfirmModal } from "./Modal";
 
 async function readApiJson(response: Response, service: string): Promise<any> {
@@ -93,6 +94,13 @@ function unitBuilderError(error: unknown, fallback: string): string {
 }
 
 type BuilderView="content"|"build"|"files"|"versions"|"delete";
+const BUILDER_ART: Record<BuilderView, string> = {
+  content: "/images/learning-activities/client-portals.svg",
+  build: "/images/learning-activities/forms.svg",
+  files: "/images/learning-activities/exports.svg",
+  versions: "/images/learning-activities/training-calendar.svg",
+  delete: "/images/learning-activities/attention.svg",
+};
 export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInline,profileId,inlineActionsTarget,open=true}:{unit:UnitStandard;content?:UnitContent;edits:LessonEdits;onSaved:()=>void;inlineDraft?:UnitContent;onCancelInline:()=>void;profileId:string;inlineActionsTarget?:HTMLElement|null;open?:boolean}) {
   const built=useBuiltUnit(unit.us);
   const deletedBackup=useDeletedBuiltUnit(unit.us);
@@ -512,7 +520,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
     {error&&<p role="alert" className="auth-error">{error}</p>}
     {!busy&&<button type="button" className="unit-editor-icon-btn" aria-label="Dismiss message" onClick={()=>{setMessage("");setWarning("");setError("");}}><Icon name="close" size={14}/></button>}
   </div>:null;
-  return <section className="unit-builder">
+  return <InlineEditingTools><section className="unit-builder">
     {versionToDelete&&<ConfirmModal title="Delete saved version?" message={`Delete the version saved on ${versionLabel(versionToDelete)}? This cannot be undone.`} confirmLabel="Delete version" danger busy={!!busy} onCancel={()=>setVersionToDelete(null)} onConfirm={()=>void removeVersion(versionToDelete)}/>}
     {confirmRebuild&&<ConfirmModal
       title="Rebuild unit files?"
@@ -529,7 +537,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
         <p className="unit-workspace-nav-caption">Builder</p>
         <div className="unit-workspace-nav-group">
           {navItems.map(item=><button key={item.id} type="button" className={`unit-workspace-nav-item${activeView===item.id?" is-active":""}${item.id==="delete"?" is-danger":""}`} aria-current={activeView===item.id?"page":undefined} disabled={!!inlineDraft||!!busy} onClick={()=>select(item.id)}>
-            <Icon name={item.icon} size={17}/>
+            {item.id === "delete" ? <Icon name={item.icon} size={16}/> : <img className="unit-builder-nav-art" src={BUILDER_ART[item.id]} alt="" width="32" height="32" />}
             <span className="unit-workspace-nav-copy"><span>{item.label}</span><small>{item.hint}</small></span>
           </button>)}
         </div>
@@ -543,7 +551,8 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
       <div className="unit-workspace-main">
         <header className="unit-workspace-head">
           <div className="unit-workspace-title">
-            <h2>{inlineDraft?"Inline slide changes":heading}</h2>
+            <img className="unit-builder-heading-art" src={BUILDER_ART[activeView]} alt="" width="56" height="56" />
+            <h2><Icon name={navItems.find(item => item.id === activeView)?.icon || "layers"} size={16}/>{inlineDraft?"Inline slide changes":heading}</h2>
             <p>{inlineDraft?"Slide text edited on the lesson page is waiting to be saved.":intro}</p>
           </div>
           {activeView==="content"&&!inlineDraft&&draft&&<div className="unit-workspace-head-actions" role="toolbar" aria-label="Content commands">
@@ -714,7 +723,7 @@ export function UnitBuilder({unit,content,edits,onSaved,inlineDraft,onCancelInli
         {status}
       </div>
     </div>
-  </section>;
+  </section></InlineEditingTools>;
 }
 
 /** Save one replaced part of a built unit (lesson plan, logbook), rebuilding the exported files. */
@@ -1170,7 +1179,7 @@ export function BuiltUnitDownloads({us,staff,onSaveChanges,savingChanges=false}:
     }catch(e){setError(e instanceof Error?e.message:"The presentation could not be removed.");}
     finally{setBusy("");}
   };
-  return <PresentationPanel unitCode={us} title={displayMaterial?.name} actions={staff && <button type="button" className="btn solid" disabled={!!busy} onClick={()=>pdfRef.current?.click()}>
+  return <PresentationPanel unitCode={us} title={displayMaterial?.name} actions={staff && <button type="button" className="presentation-upload-button" disabled={!!busy} onClick={()=>pdfRef.current?.click()}>
     <Icon name="upload" size={16}/>{displayMaterial?"Replace presentation":"Upload presentation (.pdf)"}
   </button>} toolbar={<>
     {displayMaterial&&<button type="button" className="btn ghost sm" onClick={()=>void downloadDoc(displayMaterial).catch(()=>setError("The file could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Download PDF</button>}

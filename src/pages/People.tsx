@@ -987,7 +987,7 @@ export function StudentsPage({
       </div>
       </section>
       <section role="tabpanel" id="people-panel-online" aria-labelledby="people-tab-online" hidden={activePeopleTab !== "online"}>
-        <h2 className="section-title">Online activity</h2>
+        <header className="people-online-heading"><img src="/images/learning-activities/cohorts.svg" alt="" width="56" height="56" /><div><h2 className="section-title">Online activity</h2><p>See who’s online and recently active.</p></div></header>
         {people.length > 0 ? <OnlineNow people={people} viewer={profile} /> : <p className="muted">No profiles available.</p>}
       </section>
       {isSuper && (

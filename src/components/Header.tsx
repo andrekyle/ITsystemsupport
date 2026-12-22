@@ -399,14 +399,14 @@ export function Header({
             </div>
           )}
         </div>
-        <button
+        {profile.role === "Super User" && <button
           className="icon-btn"
           onClick={onToggleTheme}
           data-app-tooltip={theme === "dark" ? "Switch to light mode" : "Switch to night mode"}
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to night mode"}
         >
           <Icon name={theme === "dark" ? "sun" : "moon"} size={19} />
-        </button>
+        </button>}
         <div className="profile-menu-wrap" ref={menuRef}>
           <button
             className="profile-chip"

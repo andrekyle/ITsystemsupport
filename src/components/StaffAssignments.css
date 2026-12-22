@@ -104,3 +104,19 @@
 @media (prefers-reduced-motion: reduce) {
   .staff-assignments-card input[role="switch"], .staff-assignments-card input[role="switch"]::after { transition: none; }
 }
+
+html[data-theme] .staff-assignments-card .assignment-course-grid > label { grid-template-columns: 24px minmax(0, 1fr) 28px; min-height: 52px; gap: 10px; padding: 9px 12px; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-icon { width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-icon > svg { width: 16px; height: 16px; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-copy { gap: 2px; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-copy strong { font-size: 12px; line-height: 1.4; font-weight: 500; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-copy small { font-size: 10px; line-height: 1.4; }
+html[data-theme] .staff-assignments-card input[role="switch"] { box-sizing: border-box; width: 28px; min-width: 28px; height: 16px; min-height: 16px; flex-basis: 28px; padding: 0; }
+html[data-theme] .staff-assignments-card input[role="switch"]::after { top: 2px; left: 2px; width: 10px; height: 10px; }
+html[data-theme] .staff-assignments-card input[role="switch"]:checked::after { transform: translateX(12px); }
+
+html[data-theme] .staff-assignments-card .assignment-course-grid > label { grid-template-columns: 36px minmax(0, 1fr) 28px; gap: 12px; padding-block: 10px; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-icon { width: 36px; height: 36px; }
+.staff-assignments-card .assignment-setting-icon > img { display: block; width: 36px; height: 36px; object-fit: contain; border-radius: 7px; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-copy strong { font-size: 14px; line-height: 1.4; }
+html[data-theme] .staff-assignments-card .assignment-course-grid .assignment-setting-copy small { font-size: 12px; line-height: 1.4; }

@@ -13,3 +13,12 @@ html[data-theme] .sidebar .sidebar-footer .badge { font-size: 9px; line-height: 
 html[data-theme] .sidebar.collapsed .side-item { justify-content: center; padding: 6px; }
 
 html[data-theme] .sidebar .side-item > .ico > svg { width: 17px; height: 17px; stroke-width: 1.4; }
+
+html[data-theme] .sidebar .side-section { margin-bottom: 9px; }
+html[data-theme] .sidebar .side-label { padding: 5px 9px 3px; line-height: 14px; }
+html[data-theme] .sidebar .side-item { min-height: 29px; margin: 1px 0; padding: 3px 9px; }
+html[data-theme] .sidebar .side-item .txt { line-height: 18px; }
+html[data-theme] .sidebar .side-item > .ico { width: 22px; height: 22px; flex-basis: 22px; }
+html[data-theme] .sidebar.collapsed .side-item { padding: 3px 6px; }
+html[data-theme] .sidebar .sidebar-scroll .side-item { min-height: 29px; padding-block: 3px; margin-block: 1px; }
+html[data-theme] .sidebar .sidebar-scroll .side-section { margin-bottom: 9px; }

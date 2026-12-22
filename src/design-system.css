@@ -96,12 +96,12 @@
       background: transparent !important;
       border-color: #ffffff80 !important;
     }
-    :is(.avatar, .proofread-action, .flow-step .num.last, .deck-chip.active,
+    :is(.avatar, .flow-step .num.last, .deck-chip.active,
       .activity-editor-question-number, .chat-unread, .notif-item-badge,
       .reports-gpt-send, .chat-user, .chat-compose .btn.ghost.sm, .dtp-day.selected,
       .unit-banner-ai-bar button, .client-portal .client-chat-composer-tools button,
       .logbook-editor-actions .logbook-save, .unit-workspace-save, .admin-tile-icon),
-    :is(.avatar, .proofread-action, .flow-step .num.last, .deck-chip.active,
+    :is(.avatar, .flow-step .num.last, .deck-chip.active,
       .activity-editor-question-number, .chat-unread, .notif-item-badge,
       .reports-gpt-send, .chat-user, .chat-compose .btn.ghost.sm, .dtp-day.selected,
       .unit-banner-ai-bar button, .client-portal .client-chat-composer-tools button,
@@ -822,5 +822,29 @@ html[data-theme="dark"] {
       width: 12px !important;
       height: 12px !important;
     }
+  }
+}
+
+/* Proofreading is a light action in both inline and sidebar editors. */
+@layer ui-consistency {
+  html[data-theme] button.btn.ghost.sm.slide-tool-action.proofread-action,
+  html[data-theme] button.btn.ghost.sm.slide-tool-action.proofread-action:disabled {
+    background: var(--surface-2) !important;
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
+    border: 1px solid var(--border-2) !important;
+    opacity: 1 !important;
+    filter: none !important;
+    box-shadow: none !important;
+    font-weight: 500 !important;
+  }
+  html[data-theme] button.btn.ghost.sm.slide-tool-action.proofread-action :is(span,svg) {
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: 1 !important;
+  }
+  html[data-theme] button.btn.ghost.sm.slide-tool-action.proofread-action:hover:not(:disabled) {
+    background: var(--surface-3) !important;
+    color: var(--ink) !important;
   }
 }

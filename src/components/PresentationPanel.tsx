@@ -1,5 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../icons";
+import { DocumentActionsTargetContext } from "./DocumentActions";
 import "./presentation-panel.css";
 
 export function PresentationPanel({ unitCode, title, actions, toolbar, children }: {
@@ -9,11 +11,14 @@ export function PresentationPanel({ unitCode, title, actions, toolbar, children 
   toolbar?: ReactNode;
   children: ReactNode;
 }) {
+  const actionsTarget = useContext(DocumentActionsTargetContext);
+  const primaryAction = actions && <span className="presentation-primary-action">{actions}</span>;
   return <section className="presentation-panel" aria-label="Facilitator presentation">
+    {actionsTarget && primaryAction && createPortal(primaryAction, actionsTarget)}
     <header className="presentation-panel-heading">
       <div className="presentation-heading-copy"><img className="presentation-heading-art" src="/images/learning-activities/presentation.svg" alt="" width="64" height="64" /><div><span className="presentation-unit">Unit standard {unitCode}</span><h2>Facilitator presentation</h2><p>{title || "One presentation at a time for this unit standard."}</p></div></div>
-      {(actions || toolbar) && <div className="presentation-controls">
-        {actions && <div className="presentation-primary-action">{actions}</div>}
+      {((actions && !actionsTarget) || toolbar) && <div className="presentation-controls">
+        {!actionsTarget && primaryAction}
         {toolbar && <div className="presentation-panel-toolbar">{toolbar}</div>}
       </div>}
     </header>
