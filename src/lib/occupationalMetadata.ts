@@ -1,4 +1,4 @@
-import { occupationalModuleCode } from "./saqaCodes";
+import { normalizeOccupationalModuleCode, occupationalModuleCode } from "./saqaCodes";
 
 export interface OccupationalModuleMetadata {
   us: string;
@@ -35,7 +35,7 @@ export function readOccupationalModuleRows(text: string, codes: string[], includ
   const section = text.slice(start, start + end);
   const row = /(\d{6,7}\s*-\s*\d{2,3}\s*-\s*\d{2}\s*-\s*(KM|PM|WM)\s*-?\s*(\d{1,3}))\s*,\s*(.*?)\s*,\s*(?:NQF\s+)?Level\s*(\d{1,2})\s*,\s*(\d+)\s*Credits?\b/gi;
   const rows = [...section.matchAll(row)].map(match => ({
-    us: match[1].replace(/\s+/g, "").replace(/-(KM|PM|WM)(\d)/i, "-$1-$2").toUpperCase(),
+    us: normalizeOccupationalModuleCode(match[1]) ?? match[1].replace(/\s+/g, "").replace(/-(KM|PM|WM)(\d)/i, "-$1-$2").toUpperCase(),
     suffix: `${match[2].toUpperCase()}-${Number(match[3])}`,
     sourceCode: match[1].trim(), title: match[4].trim(), nqf: Number(match[5]), credits: Number(match[6]),
   }));

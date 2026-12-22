@@ -4,6 +4,7 @@ import { readOccupationalModuleRows, saqaQualificationUrl, saqaRecordText } from
 import { completeQualificationMetadata } from '../src/lib/completeQualificationMetadata';
 import { packCourseDetails, type QualificationDraft } from '../src/lib/qualificationPack';
 import { createCourse } from '../src/data/courses';
+import { normalizeOccupationalModuleCode } from '../src/lib/saqaCodes';
 
 process.env.OPENAI_API_KEY = 'test';
 process.env.SUPABASE_URL = 'https://example.invalid';
@@ -22,6 +23,12 @@ EXIT LEVEL OUTCOMES Appraise personal capabilities for performing business consu
 const q = { saqaId: '118741', title: 'Occupational Certificate: Small Business Consultant', nqfLevel: 5, credits: 244, description: 'Business consulting skills.' };
 const suggestions = (requested = codes) => ({ qualification: q, units: requested.map(us => ({ us, description: 'Apply the module in business consulting.', outcomes: ['Apply the relevant business consulting principles.'] })) });
 const parsed = readOccupationalModuleRows(saqaRecordText(record), codes);
+for (const kind of ['KM', 'PM', 'WM']) for (const suffix of ['12', '13']) {
+  assert.equal(normalizeOccupationalModuleCode(`242101-000-00- ${kind}${suffix}`), `242101-000-00-${kind}-${suffix}`);
+}
+assert.equal(normalizeOccupationalModuleCode('2421000-00-00-KM16'), null, 'Never normalize a different curriculum prefix');
+assert.equal(parsed[1].title, 'Business Appraisal', 'SAQA KM12 matches the KM-12 learning tile');
+assert.equal(parsed[1].sourceCode, '242101-000-00- KM12', 'Keep the printed source spelling');
 assert.deepEqual(parsed.map(unit => unit.credits), [5, 5, 3, 8, 10]);
 assert.equal(parsed[2].sourceCode, '2421000-00-00- KM-16', 'Retain the malformed printed code for review');
 assert.throws(() => readOccupationalModuleRows(saqaRecordText(record), ['242101-000-00-KM-99']), /unambiguous/);
@@ -59,6 +66,15 @@ globalThis.fetch = async (input, init) => {
     const body = JSON.parse(String(init?.body));
     assert.match(body.messages[1].content, /QUALIFICATION RULES/);
     const result = suggestions(JSON.parse(body.messages[1].content).modules.map((module: any) => module.us));
+    const repairing = body.response_format.json_schema.name === 'occupational_suggestions';
+    if (mode === 'undashed') result.units.forEach(unit => { unit.us = unit.us.replace(/-(KM|PM|WM)-/, '- $1'); });
+    if (['incomplete-once', 'incomplete-always', 'bad-repair'].includes(mode)) {
+      if (!repairing || mode === 'incomplete-always') { result.units[0].description = ''; result.units[0].outcomes = []; }
+      if (repairing) {
+        assert.equal(result.units.length, 1, 'Retry only the incomplete module');
+        if (mode === 'bad-repair') result.units[0].us = '999999-000-00-KM-01';
+      }
+    }
     if (mode === 'missing-module') result.units.pop();
     if (mode === 'duplicate') result.units[1].us = result.units[0].us;
     if (mode === 'wrong-id') result.qualification = { ...q, saqaId: '999999' };
@@ -80,6 +96,18 @@ try {
   assert.deepEqual(result.units.map((unit: any) => unit.us), codes);
   assert.equal(result.units[2].credits, 3, 'Registration facts come from the SAQA row');
   assert.equal(result.units[0].title, 'Regulatory and Legislative Framework');
+  mode = 'undashed';
+  const undashed = await (await handler(request())).json();
+  assert.deepEqual(undashed.units?.map((unit: any) => unit.us), codes, 'AI codes without the final dash map to exact requested tiles');
+  assert.equal(undashed.units[1].title, 'Business Appraisal');
+  mode = 'incomplete-once';
+  const beforeRepair = extractionCalls;
+  const repaired = await (await handler(request())).json();
+  assert.equal(repaired.units?.length, codes.length, 'Incomplete descriptions/outcomes recover automatically');
+  assert.equal(repaired.units[0].credits, 5, 'Repair preserves official credits');
+  assert.equal(extractionCalls - beforeRepair, 2, 'Only one targeted retry');
+  for (mode of ['incomplete-always', 'bad-repair']) assert.match((await (await handler(request())).json()).error, /after an automatic retry/);
+  mode = 'valid';
   process.env.OPENAI_SAQA_SEARCH_MODEL = 'gpt-5-mini';
   try { assert.equal((await (await handler(request())).json()).sourceUrl, sourceUrl, 'Modern search retains domain filters and source lists'); }
   finally { delete process.env.OPENAI_SAQA_SEARCH_MODEL; }

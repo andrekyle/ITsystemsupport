@@ -5,6 +5,12 @@ export function saqaUnitStandardId(code: unknown): string | null {
 }
 
 /** Occupational curriculum codes are not SAQA unit-standard lookup IDs. */
+export function normalizeOccupationalModuleCode(code: unknown): string | null {
+  if (typeof code !== "string") return null;
+  const match = /^(\d{6})\s*-\s*(\d{3})\s*-\s*(\d{2})\s*-\s*(KM|PM|WM)\s*-?\s*(\d{2,3})$/i.exec(code.trim());
+  return match ? `${match[1]}-${match[2]}-${match[3]}-${match[4].toUpperCase()}-${match[5]}` : null;
+}
+
 export function occupationalModuleCode(code: unknown): boolean {
   return typeof code === "string" && /^\d{6}-\d{3}-\d{2}-(?:KM|PM|WM)-\d{2,3}$/i.test(code);
 }
