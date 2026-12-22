@@ -1,6 +1,7 @@
 import { validateCourseDetails, validateCourseModules, type CourseDetails, type GeneratedCourseModule } from "../../lib/courseMetadata";
 import { IT_SYSTEMS_SUPPORT } from "./it-systems-support";
 import { GENERIC_MANAGEMENT } from "./generic-management";
+import { courseWithOccupationalHeadings } from "../../lib/courseOccupationalHeadings";
 
 /** The IT course is the reference shape every course must match. */
 export type UnitCardLayout = { x: number; y: number; width: number; height: number };
@@ -13,7 +14,7 @@ export function getCourses(): CourseData[] {
   const courses = COURSES.map(base => {
     try {
       const saved = JSON.parse(localStorage.getItem(courseStorageKey(base.id)) ?? "null") as CourseData | null;
-      if (saved?.id === base.id && saved.meta?.title && Array.isArray(saved.modules)) return saved;
+      if (saved?.id === base.id && saved.meta?.title && Array.isArray(saved.modules)) return courseWithOccupationalHeadings(saved);
     } catch { /* Use built-in content when an override cannot be read. */ }
     return base;
   });
@@ -23,7 +24,7 @@ export function getCourses(): CourseData[] {
     try {
       const course = JSON.parse(localStorage.getItem(key)! ) as CourseData;
       if (course.id?.startsWith("custom-") && course.meta?.title && Array.isArray(course.modules)
-        && key === courseStorageKey(course.id) && !courses.some(c => c.id === course.id)) courses.push(course);
+        && key === courseStorageKey(course.id) && !courses.some(c => c.id === course.id)) courses.push(courseWithOccupationalHeadings(course));
     } catch { /* Ignore invalid stored course records. */ }
   }
   return courses;

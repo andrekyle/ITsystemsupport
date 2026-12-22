@@ -48,6 +48,7 @@ import { isRichText, richTextHtml, saveRichText, plainSlideText, sanitizeSlideHt
 import { SlideViewer } from "../components/SlideViewer";
 import { UnitBuilder, BuiltUnitDownloads, LessonPlanBuilder, LogbookBuilder, LearnerGuideUpload, effectiveBuiltContent } from "../components/UnitBuilder";
 import { CourseResourceFolders } from "../components/CourseResourceFolders";
+import { OccupationalHeadingLoader } from "../components/OccupationalHeadingLoader";
 import { AssessmentInstrumentDelete } from "../components/AssessmentInstrumentDelete";
 import { CustomTabPdfUpload, isCustomAssessmentTab } from "../components/CustomTabPdfUpload";
 import { AssessmentUploadPanel } from "../components/AssessmentUploadPanel";
@@ -2025,7 +2026,7 @@ export function CoursePage({
                 </div>
               </div>
               <span className="sub module-sub">
-                {m.units.length} unit standards · {credits} credits · {inline.text(m.activities, (d, v) => { d.modules[i].activities = Number(v); }, "Activities")} activities
+                {m.units.length} {m.occupationalKind ? "learning modules" : "unit standards"} · {credits} credits · {inline.text(m.activities, (d, v) => { d.modules[i].activities = Number(v); }, "Activities")} activities
               </span>
               {inline.editing && <>
                 <button type="button" className="btn ghost sm danger-text" disabled={inline.busy} onClick={event => { event.stopPropagation(); inline.change(d => { d.modules = d.modules.filter(item => item.id !== m.id); }); }}><Icon name="trash" size={14} />Delete module</button>
@@ -2328,7 +2329,7 @@ export function ModulePage({
           <span className="ico">
             <Icon name="book" size={15} />
           </span>
-          {mod.units.length} unit standards
+          {mod.units.length} {mod.occupationalKind ? "learning modules" : "unit standards"}
         </span>
         <span className="pill">
           <span className="ico">
@@ -2355,6 +2356,7 @@ export function ModulePage({
       </div>
       </header>
 
+      {mod.occupationalKind && !mod.units.length && isAdminRole(profile.role) && !inline.editing && <OccupationalHeadingLoader />}
       {inline.editing && <button type="button" className="btn ghost sm" disabled={inline.busy} onClick={() => {
         setActiveUnit(mod.units.length);
         inline.change(d => { d.modules[idx].units.push({ us: `new-${crypto.randomUUID().slice(0, 8)}`, title: "New unit standard", nqf: 5, credits: 0, dates: "", time: "" }); });

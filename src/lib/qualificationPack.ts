@@ -2,6 +2,7 @@ import type { CourseDetails, GeneratedCourseModule } from "./courseMetadata";
 import type { CourseData } from "../data/courses";
 import type { OnboardingPack } from "../store";
 import { normalizeFilePath } from "./onboardingFiles";
+import { groupOccupationalHeadings, occupationalHeadingKind, OCCUPATIONAL_HEADINGS } from "./occupationalHeadings";
 
 /** Reuse original pack files; later uploads belong only to the course folder. */
 export function populateResourceFolders(course: CourseData, pack: OnboardingPack): void {
@@ -35,7 +36,7 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
   let recognized = 0;
   let total = 0;
   for (const module of draft.modules) {
-    if (!module || !string(module.name) || !string(module.description) || !Array.isArray(module.outcomes) || !module.outcomes.every(string) || !Array.isArray(module.units) || (!module.units.length && !module.resourceFolders?.length) || module.units.length > 30) throw new Error("The pack has an incomplete module-to-unit mapping. Add a module outline and retry.");
+    if (!module || !string(module.name) || !string(module.description) || !Array.isArray(module.outcomes) || !module.outcomes.every(string) || !Array.isArray(module.units) || (!module.units.length && !module.resourceFolders?.length && !occupationalHeadingKind(module.name)) || module.units.length > 100) throw new Error("The pack has an incomplete module-to-unit mapping. Add a module outline and retry.");
     if (module.resourceFolders !== undefined && (!Array.isArray(module.resourceFolders) || module.resourceFolders.length > 100 || module.resourceFolders.some(folder => !folder || !string(folder.name) || !folder.name.trim() || !string(folder.sourcePath) || !folder.sourcePath.trim() || folder.sourcePath.split('/').some(part => !part || part === '.' || part === '..')))) throw new Error("The pack returned invalid resource folders.");
     // Curriculum codes identify learning modules without requiring another
     // nested unit folder. Do not let AI downgrade them to resource folders.
@@ -52,7 +53,6 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
       }
       return false;
     });
-    if (module.units.length > 30) throw new Error("A module can contain at most 30 learning units. Review the folder grouping.");
     total += module.units.length;
     for (const unit of module.units) {
       if (!unit || !string(unit.us) || !string(unit.title) || !string(unit.description) || !Array.isArray(unit.outcomes) || !unit.outcomes.every(string)) throw new Error("The pack returned incomplete unit metadata.");
@@ -60,6 +60,8 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
       unit.credits = normalize(unit.credits, -1) as number;
     }
   }
+  draft.modules = groupOccupationalHeadings(draft.modules, (kind) => ({ name: OCCUPATIONAL_HEADINGS[kind], description: `${OCCUPATIONAL_HEADINGS[kind]} for this qualification.`, outcomes: [`Complete the ${OCCUPATIONAL_HEADINGS[kind].toLowerCase()} for this qualification.`], units: [] }));
+  if (draft.modules.length > 20 || draft.modules.some(module => module.units.length > 30)) throw new Error("Review the heading groups: a course supports up to 20 headings and 30 learning modules per heading.");
   if (total > 100) throw new Error("A course can contain at most 100 unit standards.");
   if (recognized) {
     draft.issues = draft.issues.filter(issue => !/no unit standards.*found|modules contain only resource|folder structure does not clearly map|included as resourceFolders/i.test(issue));

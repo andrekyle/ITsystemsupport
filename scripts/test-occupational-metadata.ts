@@ -20,7 +20,7 @@ QUALIFICATION RULES
 242101-000-00-WM-01, Procedures to Evaluate Personal Capability for Performing Business Consulting Services, Level 5, 10 Credits.
 EXIT LEVEL OUTCOMES Appraise personal capabilities for performing business consulting. ASSOCIATED ASSESSMENT CRITERIA Assess current skills and competencies.</body></html>`;
 const q = { saqaId: '118741', title: 'Occupational Certificate: Small Business Consultant', nqfLevel: 5, credits: 244, description: 'Business consulting skills.' };
-const suggestions = () => ({ qualification: q, units: codes.map(us => ({ us, description: 'Apply the module in business consulting.', outcomes: ['Apply the relevant business consulting principles.'] })) });
+const suggestions = (requested = codes) => ({ qualification: q, units: requested.map(us => ({ us, description: 'Apply the module in business consulting.', outcomes: ['Apply the relevant business consulting principles.'] })) });
 const parsed = readOccupationalModuleRows(saqaRecordText(record), codes);
 assert.deepEqual(parsed.map(unit => unit.credits), [5, 5, 3, 8, 10]);
 assert.equal(parsed[2].sourceCode, '2421000-00-00- KM-16', 'Retain the malformed printed code for review');
@@ -48,7 +48,7 @@ globalThis.fetch = async (input, init) => {
     extractionCalls++;
     const body = JSON.parse(String(init?.body));
     assert.match(body.messages[1].content, /QUALIFICATION RULES/);
-    const result = suggestions();
+    const result = suggestions(JSON.parse(body.messages[1].content).modules.map((module: any) => module.us));
     if (mode === 'missing-module') result.units.pop();
     if (mode === 'duplicate') result.units[1].us = result.units[0].us;
     if (mode === 'wrong-id') result.qualification = { ...q, saqaId: '999999' };
@@ -73,6 +73,11 @@ try {
   const before = searchCalls;
   assert.equal((await (await handler(request({ codes, qualificationId: '118741' }))).json()).qualification.saqaId, '118741');
   assert.equal(searchCalls, before, 'Known parent ID avoids repeated discovery');
+  const expanded = await (await handler(request({ codes: [codes[0]], qualificationId: '118741', includeKinds: ['PM', 'WM'] }))).json();
+  assert.deepEqual(expanded.units.map((unit: any) => unit.us), [codes[0], codes[3], codes[4]], 'Empty headings load their respective official module lists');
+  const headingOnly = await (await handler(request({ codes: [], qualificationId: '118741', includeKinds: ['PM', 'WM'] }))).json();
+  assert.deepEqual(headingOnly.units.map((unit: any) => unit.us), [codes[3], codes[4]], 'A known qualification can populate headings without existing learning codes');
+
   for (mode of ['unsafe', 'wrong-record', 'missing-module', 'duplicate', 'wrong-id']) assert.ok((await (await handler(request())).json()).error, mode);
   mode = 'valid';
   const next: QualificationDraft = { qualification: { title: 'Pack', saqaId: '', nqfLevel: 0, credits: -1, description: '' }, modules: [{ name: 'Knowledge modules', description: 'Module group', outcomes: ['Apply consulting knowledge'], units: codes.map(us => ({ us, title: us, nqf: 0, credits: -1, description: '', outcomes: [] })) }], issues: ['Occupational module codes cannot be looked up as SAQA unit standards.'] };
@@ -102,7 +107,9 @@ if (process.argv.includes('--live-source')) {
   const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(20000), redirect: 'error' });
   assert.equal(response.status, 200);
   const codes = Array.from({ length: 20 }, (_, index) => `242101-000-00-KM-${String(index + 1).padStart(2, '0')}`);
-  const rows = readOccupationalModuleRows(saqaRecordText(await response.text()), codes);
-  assert.equal(rows.length, 20);
-  console.log(`PASS: live SAQA record — ${rows.length} KM module rows, ${rows.reduce((sum, row) => sum + row.credits, 0)} knowledge credits.`);
+  const rows = readOccupationalModuleRows(saqaRecordText(await response.text()), codes, ['PM', 'WM']);
+  assert.equal(rows.filter(row => row.us.includes('-KM-')).length, 20);
+  assert.equal(rows.filter(row => row.us.includes('-PM-')).length, 7);
+  assert.equal(rows.filter(row => row.us.includes('-WM-')).length, 7);
+  console.log(`PASS: live SAQA record — 20 KM, 7 PM and 7 WM module rows, ${rows.reduce((sum, row) => sum + row.credits, 0)} total credits.`);
 }

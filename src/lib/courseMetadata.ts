@@ -11,6 +11,7 @@ export interface CourseDetails {
   unitCodes: string[][];
 }
 export interface GeneratedCourseModule {
+  occupationalKind?: "KM" | "PM" | "WM";
   resourceFolders?: { name: string; sourcePath: string }[];
   name: string;
   description: string;

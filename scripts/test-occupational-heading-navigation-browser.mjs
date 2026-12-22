@@ -1,0 +1,41 @@
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { runBrowserTest } from './browser-test-runner.mjs';
+const dir=mkdtempSync(join(tmpdir(),'occupational-heading-navigation-'));
+const entry=`
+import {useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {CoursePage,ModulePage} from './src/pages/Course';
+import {createCourse,courseStorageKey} from './src/data/courses';
+import './src/styles.css';
+localStorage.clear();
+const units=['KM','PM','WM'].map(kind=>({us:'242101-000-00-'+kind+'-01',title:kind+' learning tile',nqf:5,credits:5,description:'Learning description',outcomes:['Apply the module']}));
+const course=createCourse({title:'Heading navigation',saqaId:'118741',nqfLevel:5,credits:15,description:'Course',unitCounts:[3],moduleNames:['Knowledge Modules'],unitCodes:[units.map(unit=>unit.us)]},[{name:'Knowledge Modules',description:'Learning modules',outcomes:['Apply learning'],units,resourceFolders:[{name:'Practical Skill Modules',sourcePath:'Practical Skill Modules'},{name:'Work Experience Modules',sourcePath:'Work Experience Modules'}]}]);
+course.sourcePack={id:'pack',name:'Pack'};localStorage.setItem(courseStorageKey(course.id),JSON.stringify(course));localStorage.setItem('itss.activeCourse',course.id);
+const profile={id:'learner',name:'Learner',role:'Learner',createdAt:'2026-12-22'};
+function App(){const[route,navigate]=useState({page:'course'});return route.page==='module'?<ModulePage moduleId={route.moduleId} profile={profile} progress={{units:{}}} navigate={navigate}/>:<CoursePage profile={profile} progress={{units:{}}} navigate={navigate}/>}
+createRoot(document.getElementById('root')).render(<App/>);
+const tick=()=>new Promise(r=>setTimeout(r,30));
+const until=async check=>{for(let i=0;i<150;i++){if(check())return;await tick()}throw Error('Timed out: '+document.body.textContent)};
+const assert=(value,message)=>{if(!value)throw Error(message)};
+const heading=name=>[...document.querySelectorAll('.module-card')].find(card=>card.querySelector('h3').textContent.includes(name));
+const back=()=>[...document.querySelectorAll('button')].find(button=>button.textContent==='My Course').click();
+(async()=>{try{
+ await until(()=>document.querySelectorAll('.module-card').length===3);
+ assert(heading('Practical Skills Modules')&&heading('Work Experience Modules'),'Separate heading tiles exist in an existing course');
+ heading('Practical Skills Modules').click();await until(()=>document.querySelector('.module-unit-card'));
+ assert(document.querySelector('h1').textContent==='Practical Skills Modules','Open practical heading');
+ let tiles=[...document.querySelectorAll('.module-unit-card')];assert(tiles.length===1&&tiles[0].textContent.includes('-PM-01'),'Practical heading contains its practical learning tile');assert(!tiles[0].textContent.includes('-WM-')&&!tiles[0].textContent.includes('-KM-'),'Other heading modules do not leak into practical tiles');
+ back();await until(()=>document.querySelectorAll('.module-card').length===3);
+ const work=heading('Work Experience Modules');work.focus();work.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await until(()=>document.querySelector('.module-unit-card'));
+ assert(document.querySelector('h1').textContent==='Work Experience Modules','Keyboard opens workplace heading');tiles=[...document.querySelectorAll('.module-unit-card')];assert(tiles.length===1&&tiles[0].textContent.includes('-WM-01'),'Workplace heading contains its workplace learning tile');assert(!tiles[0].textContent.includes('-PM-')&&!tiles[0].textContent.includes('-KM-'),'Other heading modules do not leak into workplace tiles');
+ assert(!document.body.textContent.includes('Load module tiles from SAQA'),'Learner sees no management action');
+ assert(document.documentElement.scrollWidth<=innerWidth,'Heading navigation fits viewport');
+ document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: existing-course heading tiles, practical/workplace child tiles, mouse and keyboard navigation, learner access and responsive layout.';
+}catch(error){document.body.dataset.result='failed';document.getElementById('result').textContent=error.stack}})();`;
+await build({stdin:{contents:entry,resolveDir:resolve('.'),sourcefile:'heading-navigation-test.tsx',loader:'tsx'},bundle:true,outfile:join(dir,'test.js'),jsx:'automatic',define:{'import.meta.env':'{}'},plugins:[{name:'assets',setup(b){b.onResolve({filter:/^\//},args=>args.kind==='url-token'?{path:args.path,external:true}:undefined);b.onResolve({filter:/\?url$/},args=>({path:args.path,namespace:'test-url'}));b.onLoad({filter:/.*/,namespace:'test-url'},()=>({contents:'export default "unused-test-asset";',loader:'js'}));}}]});
+writeFileSync(join(dir,'index.html'),'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="test.css"></head><body><div id="root"></div><pre id="result"></pre><script src="test.js"></script></body></html>');
+await runBrowserTest(dir,{width:1200,height:900});
+await runBrowserTest(dir,{width:390,height:844});

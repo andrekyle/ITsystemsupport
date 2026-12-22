@@ -699,6 +699,7 @@ export interface CourseResourceFolder {
 }
 
 export interface CourseModule {
+  occupationalKind?: "KM" | "PM" | "WM";
   resourceFolders?: CourseResourceFolder[];
   description?: string;
   outcomes?: string[];

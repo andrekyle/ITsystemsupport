@@ -20,15 +20,17 @@ export default async function handler(request: Request): Promise<Response> {
   if (!env.OPENAI_API_KEY || !url || !anon) return Response.json({ error: "SAQA research requires server OpenAI and Supabase configuration." }, { status: 503 });
   const authorization = request.headers.get("authorization") ?? "";
   if (!/^Bearer\s+\S+$/.test(authorization)) return Response.json({ error: "Sign in as an administrator." }, { status: 401 });
-  let body: { codes: string[]; qualificationId?: string; model?: string };
+  let body: { codes: string[]; qualificationId?: string; model?: string; includeKinds?: ("KM" | "PM" | "WM")[] };
   try {
     const raw = await request.text();
     if (raw.length > 15000) return Response.json({ error: "Request too large." }, { status: 413 });
     body = JSON.parse(raw);
-    if (!Array.isArray(body?.codes) || !body.codes.length || body.codes.length > 100 || !body.codes.every(occupationalModuleCode)
+    if (!Array.isArray(body?.codes) || body.codes.length > 100 || !body.codes.every(occupationalModuleCode)
+      || body.includeKinds !== undefined && (!Array.isArray(body.includeKinds) || body.includeKinds.length > 3 || !body.includeKinds.every(kind => ["KM", "PM", "WM"].includes(kind)) || new Set(body.includeKinds).size !== body.includeKinds.length)
+      || !body.codes.length && (!body.includeKinds?.length || !body.qualificationId)
       || new Set(body.codes.map(code => code.toUpperCase())).size !== body.codes.length
       || body.qualificationId !== undefined && (typeof body.qualificationId !== "string" || body.qualificationId !== "" && !/^[1-9]\d{0,8}$/.test(body.qualificationId))) throw new Error();
-    if (new Set(body.codes.map(code => code.slice(0, 13))).size !== 1) return Response.json({ error: "Research one occupational curriculum at a time. The pack contains different curriculum prefixes." }, { status: 400 });
+    if (new Set(body.codes.map(code => code.slice(0, 13))).size > 1) return Response.json({ error: "Research one occupational curriculum at a time. The pack contains different curriculum prefixes." }, { status: 400 });
   } catch { return Response.json({ error: "Provide valid KM/PM/WM curriculum codes and a numeric qualification ID when known." }, { status: 400 }); }
   const model = selectAiModel(body.model, CONTENT_MODELS, env.OPENAI_UNIT_MODEL || "gpt-4.1-mini");
   if (!model) return Response.json({ error: "Choose a supported AI content model." }, { status: 400 });
@@ -47,7 +49,7 @@ export default async function handler(request: Request): Promise<Response> {
     const heartbeat = setInterval(() => { try { controller.enqueue(encoder.encode(" ")); } catch { /* disconnected */ } }, 4000);
     const headers = { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" };
     try {
-      const prefix = body.codes[0].slice(0, 13);
+      const prefix = body.codes[0]?.slice(0, 13);
       let candidates: string[];
       if (body.qualificationId) candidates = [`https://allqs.saqa.org.za/showQualification.php?id=${body.qualificationId}`];
       else {
@@ -75,13 +77,13 @@ export default async function handler(request: Request): Promise<Response> {
         if (!response.ok) return null;
         const record = saqaRecordText(await response.text());
         const id = new URL(sourceUrl).searchParams.get("id")!;
-        return record.length >= 200 && new RegExp(`\\b${id}\\b`).test(record) && record.replace(/\s+/g, "").includes(prefix) ? { sourceUrl, text: record } : null;
+        return record.length >= 200 && new RegExp(`\\b${id}\\b`).test(record) && (!prefix || record.replace(/\s+/g, "").includes(prefix)) ? { sourceUrl, text: record } : null;
       }));
       const matches = records.flatMap(record => record.status === "fulfilled" && record.value ? [record.value] : []);
-      if (matches.length !== 1) throw new Error(matches.length ? "SAQA returned more than one qualification for this curriculum. Select its SAQA ID in the review to disambiguate." : `The SAQA record could not be verified against curriculum ${prefix}. Check the qualification ID or retry the research.`);
+      if (matches.length !== 1) throw new Error(matches.length ? "SAQA returned more than one qualification for this curriculum. Select its SAQA ID in the review to disambiguate." : `The SAQA record could not be verified for ${prefix ? `curriculum ${prefix}` : `qualification ${body.qualificationId}`}. Check the qualification ID or retry the research.`);
       const source = matches[0];
       const qualificationId = new URL(source.sourceUrl).searchParams.get("id")!;
-      const modules = readOccupationalModuleRows(source.text, body.codes);
+      const modules = readOccupationalModuleRows(source.text, body.codes, body.includeKinds);
       const schema = object({ qualification: object({ saqaId: text, title: text, nqfLevel: integer, credits: integer, description: text }),
         units: { type: "array", items: object({ us: text, description: text, outcomes: { type: "array", items: text } }) } });
       const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers, signal: AbortSignal.timeout(90000), body: JSON.stringify({

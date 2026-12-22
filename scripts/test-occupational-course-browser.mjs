@@ -13,14 +13,15 @@ const until=async check=>{for(let i=0;i<200;i++){if(check())return;await tick()}
 const assert=(value,message)=>{if(!value)throw Error(message)};
 const sourceUrl='https://allqs.saqa.org.za/showQualification.php?id=118741';
 const codes=Array.from({length:20},(_,index)=>'242101-000-00-KM-'+String(index+1).padStart(2,'0'));
+const practicalCodes=Array.from({length:7},(_,i)=>'242101-000-00-PM-'+String(i+1).padStart(2,'0'));const workCodes=Array.from({length:7},(_,i)=>'242101-000-00-WM-'+String(i+1).padStart(2,'0'));
 let researchCalls=0;let coverCalls=0;
 const originalFetch=window.fetch;
 window.fetch=async(url,init)=>{
  if(String(url).startsWith('data:'))return originalFetch(url);
  if(url==='/api/qualification-pack')return Response.json({draft:{qualification:{title:'Pack',saqaId:'',nqfLevel:null,credits:null,description:''},modules:[{name:'Knowledge Modules',description:'Knowledge group',outcomes:['Apply business knowledge'],units:[],resourceFolders:[...codes.map(name=>({name,sourcePath:'Knowledge/'+name})),{name:'Practical Skill Modules',sourcePath:'Knowledge/Practical Skill Modules'},{name:'Work Experience Modules',sourcePath:'Knowledge/Work Experience Modules'}]}],issues:['Qualification SAQA ID, NQF level, and credits are missing.']}});
  if(url==='/api/occupational-metadata'){
-  researchCalls++;const body=JSON.parse(init.body);assert(body.qualificationId==='','Missing qualification is discovered automatically');assert(body.codes.length===20,'Research all twenty coded folders in one batch');
-  return Response.json({qualification:{saqaId:'118741',title:'Occupational Certificate: Small Business Consultant',nqfLevel:5,credits:244,description:'Consult and guide small businesses.'},sourceUrl,units:codes.map((us,index)=>({us,title:'Verified module '+(index+1),nqf:5,credits:5,sourceCode:us,description:'Source based module summary.',outcomes:['Apply the verified module principles.']}))});
+  researchCalls++;const body=JSON.parse(init.body);assert(body.qualificationId==='','Missing qualification is discovered automatically');assert(body.codes.length===20,'Research all twenty coded folders in one batch');assert(body.includeKinds.includes('PM')&&body.includeKinds.includes('WM'),'Ask SAQA for the child modules of both headings');
+  return Response.json({qualification:{saqaId:'118741',title:'Occupational Certificate: Small Business Consultant',nqfLevel:5,credits:244,description:'Consult and guide small businesses.'},sourceUrl,units:[...codes,...practicalCodes,...workCodes].map((us,index)=>({us,title:'Verified module '+(index+1),nqf:5,credits:5,sourceCode:us,description:'Source based module summary.',outcomes:['Apply the verified module principles.']}))});
  }
  if(url==='/api/cover-image'){coverCalls++;return Response.json({image:'data:image/jpeg;base64,/9j/2Q=='})}
  throw Error('Unexpected request '+url);
@@ -40,12 +41,14 @@ window.fetch=async(url,init)=>{
  await until(()=>window.savedCourse||document.querySelector('[role=alert]'));
  assert(window.savedCourse,'Completed research passes course validation: '+document.body.textContent);
  assert(researchCalls===1,'Saving reuses completed research');
- assert(coverCalls===21,'Generate module and all learning tile covers');
+ assert(coverCalls===37,'Generate three heading covers and all 34 learning tile covers');assert(window.savedCourse.modules.length===3,'Create three heading tiles');
  assert(window.savedCourse.modules[0].units.length===20,'All coded folders become learning tiles');
  assert(window.savedCourse.modules[0].units[19].outcomes.length>0,'Required outcomes survive saving');
  assert(window.savedCourse.modules[0].units[0].metadataSource===sourceUrl,'Official provenance survives saving');
- const folders=window.savedCourse.modules[0].resourceFolders;
- assert(folders.length===2&&folders.every(folder=>folder.files.length===1),'Uncoded folders keep upload tiles and original files');
+ const practical=window.savedCourse.modules.find(module=>module.occupationalKind==='PM');const workplace=window.savedCourse.modules.find(module=>module.occupationalKind==='WM');
+ assert(practical.name==='Practical Skills Modules'&&practical.units.length===7&&practical.units.every(unit=>unit.us.includes('-PM-')),'Practical heading contains only its practical learning tiles');
+ assert(workplace.name==='Work Experience Modules'&&workplace.units.length===7&&workplace.units.every(unit=>unit.us.includes('-WM-')),'Workplace heading contains only its workplace learning tiles');
+ assert(practical.resourceFolders[0].files.length===1&&workplace.resourceFolders[0].files.length===1,'Keep the original folder files inside their headings');
  assert(document.documentElement.scrollWidth<=innerWidth,'No horizontal overflow');
  document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: automatic SAQA discovery, twenty populated KM tiles, source links, validated save and uncoded resource files.';
 }catch(error){document.body.dataset.result='failed';document.getElementById('result').textContent=error.stack}})();`;
