@@ -36,8 +36,12 @@ globalThis.fetch = async (input, init) => {
   if (url.endsWith('/v1/responses')) {
     searchCalls++;
     const body = JSON.parse(String(init?.body));
-    assert.deepEqual(body.tools[0].filters.allowed_domains, ['saqa.org.za']);
+    if (body.model === 'gpt-4.1-mini') {
+      assert.equal(body.tools[0].filters, undefined, 'GPT-4 search must omit unsupported filters');
+      assert.equal(body.include, undefined, 'GPT-4 search uses citations instead of complete source lists');
+    } else assert.deepEqual(body.tools[0].filters.allowed_domains, ['saqa.org.za']);
     assert.equal(body.tool_choice, 'required');
+    if (body.model === 'gpt-4.1-mini') return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'SAQA record', annotations: [{ type: 'url_citation', url: mode === 'unsafe' ? 'https://evil.invalid/showQualification.php?id=118741' : sourceUrl }] }] }] });
     return Response.json({ output: [{ type: 'web_search_call', action: { sources: [{ url: mode === 'unsafe' ? 'https://evil.invalid/showQualification.php?id=118741' : sourceUrl }] } }] });
   }
   if (url === 'https://allqs.saqa.org.za/showQualification.php?id=242101') return new Response('A different qualification record.');
@@ -72,6 +76,9 @@ try {
   assert.deepEqual(result.units.map((unit: any) => unit.us), codes);
   assert.equal(result.units[2].credits, 3, 'Registration facts come from the SAQA row');
   assert.equal(result.units[0].title, 'Regulatory and Legislative Framework');
+  process.env.OPENAI_SAQA_SEARCH_MODEL = 'gpt-5-mini';
+  try { assert.equal((await (await handler(request())).json()).sourceUrl, sourceUrl, 'Modern search retains domain filters and source lists'); }
+  finally { delete process.env.OPENAI_SAQA_SEARCH_MODEL; }
   const before = searchCalls;
   assert.equal((await (await handler(request({ codes, qualificationId: '118741' }))).json()).qualification.saqaId, '118741');
   assert.equal(searchCalls, before, 'Known parent ID avoids repeated discovery');
