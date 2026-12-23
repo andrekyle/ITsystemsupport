@@ -6641,15 +6641,7 @@ function UnitPageContent({
         };
         return (
           <>
-            <h2 className="section-title">
-              <span className="ico">
-                <Icon name="checkCircle" size={20} />
-              </span>
-              Self assessment
-            </h2>
-            {builtUnit && isSuperUser && !inlineUnit && <div className="activity-edit-bar">
-              <button type="button" className="btn ghost sm" disabled={!!selfAssessmentDraft || !!inlineUnit} onClick={() => { setInlineUnit(structuredClone(content)); setEditMode(true); }}>Edit self assessment inline</button>
-            </div>}
+            <section className="self-assessment-panel" aria-label="Self assessment">
             {builtUnit && isSuperUser && selfAssessmentDraft && <div className="card self-assessment-editor">
               <h3>Edit self assessment</h3>
               <fieldset disabled={selfAssessmentSaving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -6665,11 +6657,6 @@ function UnitPageContent({
                 </div>
                 </EditingTools>
             </div>}
-            {sa.intro.map((p, pi) => (
-              <p key={p} className="lesson-p" style={{ maxWidth: 720 }}>
-                {inlineUnit ? unitText(p, (d, v) => { d.selfAssessment!.intro[pi] = v; }) : <Gloss text={p} />}
-              </p>
-            ))}
             {locked && (
               <div className="callout self-assess-locked" style={{ maxWidth: 720 }}>
                 <span className="ico">
@@ -6731,12 +6718,12 @@ function UnitPageContent({
                   Saved and locked
                 </button>
               ) : (
-                <button className="btn solid" onClick={confirmSave}>
+                <button type="button" className="self-assessment-save-button" onClick={confirmSave}>
                   <Icon name="checkCircle" size={15} />
                   Save self assessment
                 </button>
               )}
-              <span className="self-assess-status">
+              <span className="self-assess-status" role="status" aria-live="polite">
                 {justSaved ? (
                   <span className="ok">
                     <Icon name="checkCircle" size={14} />
@@ -6769,28 +6756,32 @@ function UnitPageContent({
                 </button>
               )}
             </div>
+            <aside className="self-assessment-reflection" aria-label="Plan your next steps">
+            <h3>Your next steps</h3>
             {sa.outro.map((p, pi) => (
-              <p key={p} className="lesson-p muted" style={{ maxWidth: 720 }}>
+              <p key={p} className="lesson-p muted">
                 {inlineUnit ? unitText(p, (d, v) => { d.selfAssessment!.outro[pi] = v; }) : <Gloss text={p} />}
               </p>
             ))}
+            </aside>
+            </section>
             {saConfirm === "save" && (
-              <ConfirmModal
+              <Modal
+                className="self-assessment-confirm"
                 title="Save self assessment"
-                message={
-                  <>
+                onClose={() => setSaConfirm(null)}
+                actions={<>
+                  <button type="button" className="self-assessment-confirm-cancel" onClick={() => setSaConfirm(null)}>Cancel</button>
+                  <button type="button" className="self-assessment-confirm-save" onClick={doSave}>Save self assessment</button>
+                </>}
+              >
                     <p style={{ margin: "0 0 8px" }}>
                       <strong>{ticked} of {total}</strong> items ticked.
                     </p>
                     <p style={{ margin: 0 }}>
                       You can return later and update these answers.
                     </p>
-                  </>
-                }
-                confirmLabel="Save and lock"
-                onConfirm={doSave}
-                onCancel={() => setSaConfirm(null)}
-              />
+              </Modal>
             )}
             {saConfirm === "unlock" && (
               <ConfirmModal

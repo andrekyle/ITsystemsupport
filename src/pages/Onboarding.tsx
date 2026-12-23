@@ -1059,7 +1059,7 @@ export function OnboardingPage({
                       <span className="ob-pack-copy">
                         <span className="ob-pack-heading">
                           <Icon name={tile.icon} size={22} />
-                          <strong>{pack.name}</strong>
+                          <strong>{pack.name.replace(/\b(Level)\s+(\d+)\b/gi, "$1\u00a0$2")}</strong>
                         </span>
                         {pack.description && <small className="qualification-pack-description">{pack.description}</small>}
                         <small>{`${pack.files.length} ${pack.files.length === 1 ? "file" : "files"}${types.size ? ` · ${[...types].join(", ")}` : ""}`}{pack.audience === "staff" ? " · Staff only" : ""}</small>

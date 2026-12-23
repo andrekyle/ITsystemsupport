@@ -162,7 +162,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     const rowStatus = row.workflow?.status ?? "draft";
     const needsAssessment = row.analytics.poeDone > row.reviewList.length;
     return (!query || haystack.includes(query.toLowerCase())) && (assessmentOnly || cohort === "all" || (row.learner.cohortId || "Unassigned") === cohort)
-      && (facilitator === "all" || row.facilitators.some(item => item.id === facilitator))
+      && (facilitator === "all" || [...row.facilitators, ...row.assessors, ...row.moderators].some(item => item.id === facilitator))
       && (status === "all" || rowStatus === status || (status === "needs-assessment" && needsAssessment) || (status === "at-risk" && row.behind));
   });
   const displayRows = queueTab === "completed"
@@ -372,7 +372,12 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     <div className={`delivery-filters no-print${assessmentOnly ? " assessment-only" : ""}`}><input name="learner-search" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder={assessmentOnly ? "Search assigned learners" : "Search learner or facilitator"} />
       {!assessmentOnly && <>
       <Select className="delivery-filter-select" ariaLabel="Filter by cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All cohorts" }, ...cohorts.map(value => ({ value, label: value }))]} />
-      <Select className="delivery-filter-select" ariaLabel="Filter by facilitator" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All facilitators" }, ...staff.filter(item => staffRolesForProfile(item, assignments, knownProfiles).has("Facilitator") || isAdminRole(item.role)).map(item => ({ value: item.id, label: item.name }))]} />
+      <Select className="delivery-filter-select" ariaLabel="Filter by staff member" value={facilitator} onChange={setFacilitator} options={[{ value: "all", label: "All staff" }, ...staff.filter(item => {
+        if (item.role === "Super User") return true;
+        if (["Facilitator", "Assessor", "Moderator"].includes(item.role) || item.staffRoles?.some(role => ["Facilitator", "Assessor", "Moderator"].includes(role))) return true;
+        const roles = staffRolesForProfile(item, assignments, knownProfiles);
+        return roles.has("Facilitator") || roles.has("Assessor") || roles.has("Moderator");
+      }).map(item => ({ value: item.id, label: item.name }))]} />
       <Select className="delivery-filter-select" ariaLabel="Filter by status" value={status} onChange={setStatus} options={[{ value: "all", label: "All statuses" }, { value: "needs-assessment", label: "Needs assessment" }, { value: "awaiting-assessment", label: "Awaiting assessment" }, { value: "awaiting-moderation", label: "Awaiting moderation" }, { value: "moderated", label: "Moderation complete" }, { value: "returned", label: "Returned" }, { value: "at-risk", label: "At risk" }]} />
       </>}
     </div>

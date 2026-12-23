@@ -1,4 +1,71 @@
 /* Discovery's existing wordmark supplies its blue (#184785) and bronze (#ba8c60). */
+/* Keep the full navigation and wordmark inside the sidebar. */
+@media (min-width: 761px) {
+  .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo):not(:has(.learner-open, .client-document-viewer, .client-checklist-editor)) .client-footer {
+    box-sizing: border-box;
+    width: calc(100% - 220px);
+    max-width: none;
+    margin-left: 220px;
+    margin-right: 0;
+    padding-inline: 28px;
+    text-align: center;
+  }
+  .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo):not(:has(.learner-open, .client-document-viewer, .client-checklist-editor)) .client-side-tabs {
+    left: 0;
+    width: 220px;
+    padding: 18px 16px;
+    overflow-x: hidden;
+  }
+  .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-sidebar-brand {
+    width: 100%;
+    height: 88px;
+    margin: 0 0 18px;
+    padding: 8px 4px 18px;
+  }
+  .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-sidebar-brand .client-brand,
+  .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-sidebar-brand .client-brand img {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-sidebar-brand .client-brand img {
+    height: 56px;
+    object-fit: contain;
+    object-position: center;
+  }
+}
+.client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-align: left;
+}
+.client-portal.client-discovery-demo :is(.client-collapsible, .client-compliance):has(> .client-cohort-empty) {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+.client-portal.client-discovery-demo :is(.client-collapsible, .client-compliance) .client-cohort-empty {
+  min-height: clamp(290px, 60vh, 480px);
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px 20px;
+  background: transparent;
+  border-radius: 0;
+}
+.client-portal.client-discovery-demo .client-cohort-empty > img { width: 80px; height: 80px; flex-basis: 80px; border-radius: 14px; }
+html[data-theme] .client-portal.client-discovery-demo :is(.client-collapsible, .client-compliance) .client-cohort-empty h2 { margin-bottom: 6px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+html[data-theme] .client-portal.client-discovery-demo :is(.client-collapsible, .client-compliance) .client-cohort-empty p { font-size: 13px; line-height: 1.6; }
+@media (max-width: 480px) {
+  .client-portal.client-discovery-demo :is(.client-collapsible, .client-compliance) .client-cohort-empty { min-height: 290px; padding: 24px 16px; }
+}
 /* Preserve the client sign-in button above the shared charcoal control rules. */
 @layer ui-consistency {
   @media screen {
@@ -48,10 +115,12 @@
 }
 .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button.active,
 .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button.active .client-tab-icon {
-  color: var(--discovery-blue);
+  color: var(--label, var(--ink-2));
 }
 .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button.active {
+  background: transparent;
   box-shadow: none;
+  font-weight: 500;
 }
 .client-portal.client-discovery-demo:not(.client-login, .client-login-discovery-demo) .client-side-tabs button:focus-visible {
   outline: 2px solid var(--discovery-blue);
