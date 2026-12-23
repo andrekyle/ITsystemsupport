@@ -265,14 +265,14 @@ export function ClientPortal() {
   }, [session?.user.id, account?.display_name, learners, dashboard, portalTab, providerPreview]);
   const investec = TENANT_ID === 'investec';
   const mpact = TENANT_ID === 'mpact';
-  const honor = mpact && TENANT.name === 'HONOR';
+  const honor = TENANT_ID === 'honor';
   const discoveryDemo = /^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname);
   const discoveryBrand = TENANT_ID === 'discovery' || discoveryDemo;
-  const portalClass = `client-portal${investec ? ' client-investec' : ''}${mpact ? ' client-mpact' : ''}${honor ? ' client-honor' : ''}${discoveryBrand ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
+  const portalClass = `client-portal${investec ? ' client-investec' : ''}${mpact || honor ? ' client-mpact' : ''}${honor ? ' client-honor' : ''}${discoveryBrand ? ' client-discovery-demo' : ''} client-tab-${portalTab}`;
   const brand = <div className="client-brand">{discoveryBrand ? <img className="client-logo-discovery" src="/discovery/FullLighmode.svg" alt="Discovery" width="300" height="82" /> : investec ? <img className="client-logo-standard" src="/logos/investec.svg" alt="Investec" width="300" height="60" /> : TENANT.logo ? <img src={TENANT.logo} alt={TENANT.name} /> : <strong>{TENANT.name}</strong>}<span>Client portal</span></div>;
   // Reveal the authenticated header and sidebar together once initial records
   // are ready; session restoration must not flash the login or a partial shell.
-  if ((mpact || discoveryBrand) && !recovery && (!authResolved || (!!session && !account && !error))) {
+  if ((mpact || honor || discoveryBrand) && !recovery && (!authResolved || (!!session && !account && !error))) {
     return <main className={`${portalClass} client-portal-startup`} aria-busy="true"><div role="status"><span className="client-portal-startup-spinner" aria-hidden="true" /><span>Loading {discoveryBrand ? 'Discovery' : TENANT.name} portal...</span></div></main>;
   }
   if ((!session || recovery) && discoveryBrand) {

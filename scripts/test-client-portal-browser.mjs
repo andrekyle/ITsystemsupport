@@ -6,7 +6,8 @@ import {runBrowserTest} from './browser-test-runner.mjs';
 const preview=process.argv.includes('--provider-preview');
 const honor=process.argv.includes('--honor');
 const discovery=process.argv.includes('--discovery');
-const mpact=honor||process.argv.includes('--mpact');
+const mpact=process.argv.includes('--mpact');
+const foreignAccount=process.argv.includes('--foreign-account');
 const emptyCohort=process.argv.includes('--empty-cohort');
 const snapshots=process.argv.includes('--screenshots');
 const screenshotDir=resolve('tmp-media/mpact-tabs');
@@ -44,7 +45,13 @@ ${honor ? "assert(document.querySelector('.client-honor'),'HONOR theme'); assert
 assert(document.documentElement.scrollWidth<=window.innerWidth,'Login fits the viewport');
 assert(!document.body.textContent.includes('Create account'),'No public signup');
 input('input[type=email]','client@example.test');input('#client-password','client-password');await tick();document.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+${honor ? `
+${foreignAccount ? `await until(()=>document.body.textContent.includes('no active HONOR client invitation'));
+assert(!document.body.textContent.includes('Alice Example'),'MPACT membership cannot load HONOR data');
+document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: HONOR rejects MPACT membership before loading records.';return;` : ''}
+` : ''}
 await until(()=>document.body.textContent.includes('${emptyCohort ? 'Published report' : 'Alice Example'}'));
+${honor ? "assert(!document.querySelector('.mpact-regional-panel'),'HONOR never mounts MPACT regional data');assert(!document.body.textContent.includes('Regional learner documents'),'HONOR has no MPACT regional navigation');" : ''}
 assert(!document.body.textContent.includes('Bob Other Tenant'),'No other client cohort');
 assert(document.body.textContent.includes('Published report'),'Published document');
 ${mpact ? `
@@ -68,9 +75,9 @@ ${emptyCohort ? `assert(document.querySelector('.client-report-assistant').textC
 ` : ''}
 assert([...document.querySelectorAll('.client-brand img')].filter(image=>image.getClientRects().length).length===1,'Exactly one visible client logo');
 assert(document.querySelector('.client-compliance'),'B-BBEE compliance section');
-assert(!document.querySelector('input[type=file]'),'Client cannot upload');
+assert(!document.querySelector('.client-evidence-panel input[type=file]'),'Client cannot upload evidence');
 assert(!document.body.textContent.includes('Edit learner'),'No edit controls');
-const category=[...document.querySelectorAll('.client-filters button')].find(b=>b.textContent==='Registers');category.click();await tick();assert(document.body.textContent.includes('No published documents match'),'Category filter');
+const category=[...document.querySelectorAll('.client-filters button')].find(b=>b.textContent==='Registers');category.click();await tick();assert(document.body.textContent.includes('No registers published yet'),'Category filter');
 [...document.querySelectorAll('.client-header button')].find(button=>button.textContent==='Sign out').click();await until(()=>document.querySelector('input[type=email]'));
 assert(!document.body.textContent.includes('Alice Example'),'Sign out clears client data');
 document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: branded client login, published-only AI reports, staff-cache isolation, filtering and sign-out data clearing.';
@@ -85,7 +92,12 @@ if(mpact) {
   mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replaceAll("'investec'","'mpact'");
   mocks['src/lib/tenant.ts']="export const TENANT={id:'mpact',name:'Mpact',logo:'/logos/mpact.svg',superUserName:'Provider',superUserEmail:'provider@example.test'};export const TENANT_ID='mpact';";
 }
-if(honor) mocks['src/lib/tenant.ts']=mocks['src/lib/tenant.ts'].replace("name:'Mpact'", "name:'HONOR'").replace('/logos/mpact.svg','/logos/honor.svg');
+if(honor) {
+  mocks['src/lib/tenant.ts']="export const TENANT={id:'honor',name:'HONOR',logo:'/logos/honor.svg',superUserName:'Provider',superUserEmail:'provider@example.test'};export const TENANT_ID='honor';";
+  mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replaceAll("'investec'", "'honor'")
+    .replace('eq(){return chain}', "eq(key,value){if(key==='tenant_id'&&value!=='honor')throw Error('HONOR queried another tenant');return chain}");
+  if(foreignAccount) mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replace("tenant_id:'honor',enabled:true", "tenant_id:'mpact',enabled:true");
+}
 if(discovery) {
   mocks['src/lib/supabase.ts']=mocks['src/lib/supabase.ts'].replaceAll("'investec'", "'discovery'");
   mocks['src/lib/tenant.ts']=mocks['src/lib/tenant.ts'].replaceAll("'investec'", "'discovery'").replace("name:'Investec'", "name:'Discovery'").replace("logo:null", "logo:'/discovery/FullLighmode.svg'");

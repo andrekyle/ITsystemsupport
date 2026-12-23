@@ -1,4 +1,4 @@
-export type TenantId = "investec" | "discovery" | "mpact";
+export type TenantId = "investec" | "discovery" | "mpact" | "honor";
 
 export interface TenantBrand {
   id: TenantId;
@@ -13,6 +13,11 @@ export interface TenantBrand {
 }
 
 export const TENANTS: Record<TenantId, TenantBrand> = {
+  honor: {
+    id: "honor", name: "HONOR", location: "South Africa",
+    appName: "HONOR Client Portal", logo: "/logos/honor.svg", accent: "#111111",
+    superUserName: "Andre Snell", superUserEmail: "andresnell29@gmail.com",
+  },
   mpact: {
     id: "mpact",
     name: "Mpact",
@@ -50,10 +55,10 @@ function configuredTenant(): TenantId {
   // Presentation-only alias: keep the Investec client account/data scope while
   // exposing a Discovery-labelled URL for demonstrations.
   if (/^\/clients\/discovery-demo(?:\/|$)/.test(window.location.pathname)) return "investec";
-  if (/^\/clients\/honor(?:\/|$)/.test(window.location.pathname)) return "mpact";
-  const client = window.location.pathname.match(/^\/clients\/(investec|discovery|mpact)(?:\/|$)/)?.[1];
-  if (client === "discovery" || client === "investec" || client === "mpact") return client;
+  const client = window.location.pathname.match(/^\/clients\/(investec|discovery|mpact|honor)(?:\/|$)/)?.[1];
+  if (client === "discovery" || client === "investec" || client === "mpact" || client === "honor") return client;
   const env = String(import.meta.env.VITE_TENANT ?? "").toLowerCase();
+  if (env === "honor" || env === "mpact") return env;
   if (env === "discovery") return "discovery";
   if (env === "investec") return "investec";
   const host = window.location.hostname.toLowerCase();
@@ -62,14 +67,9 @@ function configuredTenant(): TenantId {
   return query === "discovery" ? "discovery" : "investec";
 }
 
-// HONOR is a presentation alias; authentication and records remain scoped to MPACT.
-export const HONOR_BRAND: TenantBrand = {
-  ...TENANTS.mpact, name: "HONOR", appName: "HONOR Client Portal",
-  logo: "/logos/honor.svg", accent: "#111111",
-};
+export const HONOR_BRAND = TENANTS.honor;
 export const TENANT_ID = configuredTenant();
-export const TENANT = /^\/clients\/honor(?:\/|$)/.test(window.location.pathname)
-  ? HONOR_BRAND : TENANTS[TENANT_ID];
+export const TENANT = TENANTS[TENANT_ID];
 
 export function authTenant(user: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> }): string | null {
   return String(user.app_metadata?.tenant_id ?? user.user_metadata?.tenant_id ?? "") || null;

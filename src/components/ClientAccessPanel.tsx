@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
-import { HONOR_BRAND, TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
+import { TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
 import { latestIsoDate } from '../lib/learnerDates';
 import { attendanceSignedDates } from '../lib/gamification';
 import { CLIENT_CATEGORIES, portalError, type ClientAccount, type ClientDocument } from '../lib/clientPortal';
@@ -59,7 +59,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
   async function refreshTileStats() {
     if (!supabase) return;
     const revision = ++statsRevision.current;
-    const tenants = [...new Set<TenantId>([TENANT_ID, 'mpact', 'discovery'])].filter(id => id === TENANT_ID || TENANT_ID === 'investec');
+    const tenants = [...new Set<TenantId>([TENANT_ID, 'mpact', 'discovery', 'honor'])].filter(id => id === TENANT_ID || TENANT_ID === 'investec');
     setTileStats(Object.fromEntries(tenants.map(id => [id, { learners: null, accounts: null, documents: null, loading: true }])));
     const results = await Promise.all(tenants.map(async id => {
       const counts = await Promise.allSettled([
@@ -72,7 +72,7 @@ export function ClientAccessPanel({ learners, cloud }: { learners: Profile[]; cl
     }));
     if (revision === statsRevision.current) setTileStats(Object.fromEntries(results));
   }
-  const selectedBrand = selectedPortal === 'honor' ? HONOR_BRAND : TENANTS[clientTenant];
+  const selectedBrand = TENANTS[clientTenant];
   function selectClient(id: TenantId, portal: string) { setClientTenant(id); setSelectedPortal(portal); }
   useEffect(() => { setAccounts([]); setDocuments([]); setReady(false); setQualificationId(''); setQualificationError(''); if (supabase) void run(refresh); }, [clientTenant]);
   async function refresh() {

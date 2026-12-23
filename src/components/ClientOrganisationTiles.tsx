@@ -1,4 +1,4 @@
-import { HONOR_BRAND, TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
+import { TENANTS, TENANT_ID, type TenantId } from '../lib/tenant';
 import { Icon } from '../icons';
 import './client-organisation-tiles.css';
 
@@ -8,8 +8,7 @@ export function ClientOrganisationTiles({ value, selectedPortal = value, disable
   value: TenantId; selectedPortal?: string; disabled: boolean; onChange: (id: TenantId, portal: string) => void;
   statistics?: Partial<Record<TenantId, ClientTileStats>>;
 }) {
-  const organisations = [...new Set<TenantId>([TENANT_ID, 'mpact', 'discovery'])].map(id => ({ route: id as string, id, brand: TENANTS[id] }));
-  organisations.push({ route: 'honor', id: 'mpact', brand: HONOR_BRAND });
+  const organisations = [...new Set<TenantId>([TENANT_ID, 'mpact', 'discovery', 'honor'])].map(id => ({ route: id as string, id, brand: TENANTS[id] }));
   return <div className="client-organisation-tiles" aria-label="Client organisations">
     {organisations.map(({ route, id, brand }) => {
       const selected = value === id && selectedPortal === route;

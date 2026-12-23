@@ -172,4 +172,33 @@ try {
   await db.exec("set test.admin='yes'");
   assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='mpact'")).rows.length,4);
   console.log('PASS: existing and new uploads visible to portal clients, Admins and Super User; other portals remain isolated.');
+  await db.exec('reset role');
+  const honorMigration = readFileSync('supabase/migrations/20261223_honor_client_isolation.sql', 'utf8');
+  await db.exec(honorMigration);
+  await db.exec(honorMigration);
+  const honor = '00000000-0000-0000-0000-000000000005';
+  await db.exec(`insert into auth.users(id) values('${honor}');
+    insert into public.account_tenants(user_id,tenant_id) values('${honor}','honor');
+    insert into public.client_portal_accounts(user_id,tenant_id,display_name,email) values('${honor}','honor','HONOR','honor@example.test');
+    insert into public.client_portal_learners(tenant_id,learner_ref,name,programme) values('honor','h','Honor Learner','Honor Programme');
+    insert into public.client_portal_documents(tenant_id,title,category,filename,storage_path,file_size,published) values
+      ('honor','Honor Published','Evidence','honor.pdf','honor/published.pdf',1,true);
+    insert into storage.objects(bucket_id,name) values('client-evidence','honor/published.pdf');
+    set role authenticated; set test.uid='${honor}'; set test.admin='no';
+    set test.jwt='{"app_metadata":{"tenant_id":"honor","portal_role":"client"}}';`);
+  assert.deepEqual((await db.query('select name from public.client_portal_learners')).rows.map(r=>r.name), ['Honor Learner']);
+  assert.deepEqual((await db.query('select title from public.client_portal_documents')).rows.map(r=>r.title), ['Honor Published']);
+  assert.deepEqual((await db.query('select name from storage.objects')).rows.map(r=>r.name), ['honor/published.pdf']);
+  assert.equal((await db.query("select public.client_portal_access('mpact') as allowed")).rows[0].allowed, false);
+  assert.equal((await db.query('select public.can_manage_mpact_documents() as allowed')).rows[0].allowed, false);
+  await assert.rejects(db.exec("insert into storage.objects(bucket_id,name) values('client-evidence','mpact/regional/escape.pdf')"), /row-level security/);
+  await db.exec(`set test.uid='${mpact}'; set test.jwt='{"app_metadata":{"tenant_id":"mpact","portal_role":"client"}}';`);
+  assert.equal((await db.query("select * from public.client_portal_learners where tenant_id='honor'")).rows.length, 0);
+  assert.equal((await db.query("select * from public.client_portal_documents where tenant_id='honor'")).rows.length, 0);
+  assert.equal((await db.query("select * from storage.objects where name like 'honor/%'")).rows.length, 0);
+  await db.exec(`set test.uid='${staff}'; set test.admin='yes'; set test.jwt='{"app_metadata":{"tenant_id":"investec"}}';`);
+  assert.equal((await db.query("select public.can_manage_client_portal('honor') as allowed")).rows[0].allowed, true);
+  assert.equal((await db.query("select public.can_preview_client_portal('honor') as allowed")).rows[0].allowed, true);
+  assert.equal((await db.query("select title from public.client_portal_documents where tenant_id='honor' and published")).rows.length, 1);
+  console.log('PASS: HONOR and MPACT deny cross-client learners, documents, storage and regional upload access; provider management retains separate scopes.');
 } finally { await db.close(); }

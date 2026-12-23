@@ -1,4 +1,4 @@
-/* HONOR presentation shares the MPACT portal layout and data scope. */
+/* HONOR uses the shared portal layout with its own isolated data scope. */
 .client-honor {
   --client-accent: #111;
   --client-hero: #111;
