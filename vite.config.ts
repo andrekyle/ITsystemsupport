@@ -223,6 +223,7 @@ function apiDev(env: Record<string, string>): Plugin {
   const endpoints = [
     "update-user-login",
     "invite-client",
+    "create-client",
     "client-portal-status",
     "unit-metadata",
     "course-metadata",
