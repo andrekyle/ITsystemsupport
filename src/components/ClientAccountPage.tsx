@@ -135,7 +135,7 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
       </section>}
       {tab === 'support' && <>
         <header className="client-account-support-title">
-          <div><span className="client-account-eyebrow">We're here to help</span><h2>Contact support team</h2><p>Tell us what you need a hand with.</p></div>
+          <div className="client-support-heading-copy"><img src="/images/courses/it-support.svg" alt="" width="56" height="56" /><div><span className="client-account-eyebrow">We're here to help</span><h2>Contact support team</h2><p>Tell us what you need a hand with.</p></div></div>
           <button type="button" onClick={() => setTab('overview')}>Back to profile</button>
         </header>
         <form className="client-support-form" onSubmit={sendSupport}>

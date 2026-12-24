@@ -23093,13 +23093,24 @@ html[data-theme] .memo-settings .memo-settings-actions { gap: 6px; }
   }
 }
 
-/* Live local time beside the attendance title. */
-.attendance-page .att-register-heading { flex-wrap: wrap; }
-.attendance-page .att-live-clock { margin-left: auto; padding: 6px 24px; border-left: 1px solid var(--separator, #e5e7eb); text-align: right; }
+/* Reserve a dedicated top-right column so clock ticks cannot move the header. */
+.attendance-page .att-register-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) clamp(250px, 30vw, 360px); align-items: start; flex: 1 0 100%; width: 100%; gap: 16px; }
+.attendance-page .att-register-heading > div:not(.att-live-clock) { align-self: center; }
+.attendance-page .att-register-heading .att-live-clock { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 0 0 24px; border-left: 1px solid var(--separator, #e5e7eb); text-align: right; align-self: start; }
 .att-live-clock time { display: grid; gap: 5px; }
-html[data-theme] .attendance-page .att-live-time { color: var(--label, #202733); font-size: clamp(32px, 3.2vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-html[data-theme] .attendance-page .att-live-date { color: var(--label, #202733); font-size: clamp(16px, 1.5vw, 20px); font-weight: 500; line-height: 1.5; }
+html[data-theme] .attendance-page .att-live-time { display: block; color: var(--label, #202733); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(32px, 3.2vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html[data-theme] .attendance-page .att-live-date { color: var(--label, #202733); font-size: clamp(14px, 1.5vw, 20px); font-weight: 500; line-height: 1.5; }
 .att-live-zone { display: block; margin-top: 4px; color: var(--ink-3, #667085); font-size: 11px; line-height: 1.5; }
-@media (max-width: 1100px) {
-  .attendance-page .att-register-heading .att-live-clock { flex-basis: 100%; margin: 8px 0 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--separator, #e5e7eb); text-align: left; }
+@media (max-width: 760px) {
+  .attendance-page .att-register-heading { grid-template-columns: auto minmax(0, 1fr) 220px; gap: 12px; }
+  .attendance-page .att-register-heading .att-live-clock { padding-left: 12px; }
+}
+@media (max-width: 600px) {
+  .attendance-page .att-register-heading { grid-template-columns: minmax(0, 1fr) minmax(140px, 48%); align-items: start; }
+  .attendance-page .att-register-heading > .att-register-art { grid-column: 1; grid-row: 1; width: 48px; height: 48px; }
+  .attendance-page .att-register-heading > div:not(.att-live-clock) { grid-column: 1; grid-row: 2; align-self: start; }
+  .attendance-page .att-register-heading .att-live-clock { grid-column: 2; grid-row: 1 / span 2; }
+  html[data-theme] .attendance-page .att-live-time { font-size: clamp(24px, 6vw, 32px); }
+  html[data-theme] .attendance-page .att-live-date { font-size: 12px; }
+  .attendance-page .att-live-zone { font-size: 10px; }
 }

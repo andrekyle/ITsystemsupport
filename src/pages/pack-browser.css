@@ -49,3 +49,33 @@
   .pack-browser .ob-explorer-toolbar .ob-search { max-width: none; }
   .pack-browser .ob-details { min-width: 480px; }
 }
+
+/* Pack identity and primary action share a single responsive header. */
+html[data-theme] .pack-browser > .ob-crumbs { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 0; font-size: 12px; line-height: 20px; }
+html[data-theme] .pack-browser .ob-crumb-link { min-width: 0; min-height: 36px; padding: 6px 2px; border: 0; background: transparent; color: var(--ink-3); font: inherit; font-size: 12px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+html[data-theme] .pack-browser .ob-crumb-link[aria-current="page"] { color: var(--ink-2); font-weight: 500; }
+.pack-browser .ob-crumbs > svg, .pack-browser .ob-crumb-part > svg { flex-shrink: 0; opacity: .6; }
+html[data-theme] .pack-browser .ob-pack-detail-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0 0 24px; padding: 0 0 24px; border-bottom: 1px solid var(--border); }
+.ob-pack-detail-identity { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.ob-pack-detail-identity > img { display: block; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 12px; }
+.ob-pack-detail-copy { min-width: 0; }
+.ob-pack-detail-eyebrow { display: block; margin: 0 0 6px; color: var(--ink-3); font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
+html[data-theme] .pack-browser .ob-pack-detail-copy h1 { margin: 0; color: var(--ink); font-size: clamp(23px, 2.3vw, 30px); font-weight: 600; line-height: 1.25; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.ob-pack-detail-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; color: var(--ink-3); font-size: 12px; line-height: 20px; }
+.ob-pack-file-count { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink-2); background: var(--surface); }
+.ob-pack-detail-meta time { padding-left: 14px; border-left: 1px solid var(--border); }
+.ob-pack-detail-copy > p { max-width: 65ch; margin: 12px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+html[data-theme] .pack-browser .ob-pack-detail-header .ob-pack-create-course { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--ink); border-radius: 9px; background: var(--ink); color: var(--surface); box-shadow: none; font: inherit; font-size: 13px; font-weight: 500; line-height: 22px; cursor: pointer; transition: opacity 150ms; }
+html[data-theme] .pack-browser .ob-pack-detail-header .ob-pack-create-course:hover { opacity: .85; }
+html[data-theme] .pack-browser :is(.ob-pack-create-course, .ob-crumb-link):focus-visible { outline: 2px solid var(--azure, #087bea); outline-offset: 3px; }
+@media (max-width: 700px) {
+  html[data-theme] .pack-browser .ob-pack-detail-header { align-items: stretch; flex-direction: column; gap: 18px; margin-bottom: 20px; padding-bottom: 20px; }
+  .ob-pack-detail-identity { gap: 12px; }
+  .ob-pack-detail-identity > img { width: 48px; height: 48px; flex-basis: 48px; border-radius: 9px; }
+  html[data-theme] .pack-browser .ob-pack-create-course { align-self: flex-start; }
+  .ob-pack-detail-meta { gap: 6px 10px; }
+  .ob-pack-detail-meta time { padding-left: 0; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .pack-browser .ob-pack-detail-header .ob-pack-create-course { transition: none; }
+}

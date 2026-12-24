@@ -407,6 +407,7 @@ export function PackExplorer({
   canManage,
   profile,
   onBack,
+  onCreateCourse,
   onUpload,
   onRemoveFile,
   onUpdateFiles,
@@ -415,6 +416,7 @@ export function PackExplorer({
   canManage: boolean;
   profile: Profile;
   onBack: () => void;
+  onCreateCourse?: () => void;
   onUpload: (files: UploadSelection[]) => void;
   onRemoveFile: (file: OnboardingFile) => void;
   onUpdateFiles?: UpdatePackFiles;
@@ -592,27 +594,33 @@ export function PackExplorer({
 
   return (
     <div className="pack-browser">
-      <div className="ob-crumbs">
+      <nav className="ob-crumbs" aria-label="Pack location">
         <button className="ob-crumb-link" onClick={onBack}>
           <Icon name="arrowLeft" size={14} />
           All packs
         </button>
         <Icon name="chevronRight" size={14} />
-        <button className="ob-crumb-link" onClick={() => navigateFolder("")}>{pack.name}</button>
+        <button className="ob-crumb-link" aria-current={!currentFolder ? "page" : undefined} onClick={() => navigateFolder("")}>{pack.name}</button>
         {currentFolder.split("/").filter(Boolean).map((part, index, parts) => (
           <span className="ob-crumb-part" key={parts.slice(0, index + 1).join("/")}>
             <Icon name="chevronRight" size={14} />
-            <button className="ob-crumb-link" onClick={() => navigateFolder(parts.slice(0, index + 1).join("/"))}>{part}</button>
+            <button className="ob-crumb-link" aria-current={index === parts.length - 1 ? "page" : undefined} onClick={() => navigateFolder(parts.slice(0, index + 1).join("/"))}>{part}</button>
           </span>
         ))}
-      </div>
+      </nav>
 
-      <h1 className="page-title">{pack.name}</h1>
-      <p className="page-sub">
-        {pack.description ? `${pack.description} · ` : ""}
-        {pack.files.length} {pack.files.length === 1 ? "file" : "files"} · added by {pack.by} on{" "}
-        {fmtDate(pack.createdAt)}
-      </p>
+      <header className="ob-pack-detail-header">
+        <div className="ob-pack-detail-identity">
+          <img src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="64" height="64" />
+          <div className="ob-pack-detail-copy">
+            <span className="ob-pack-detail-eyebrow">Qualification pack</span>
+            <h1>{pack.name}</h1>
+            <div className="ob-pack-detail-meta"><span className="ob-pack-file-count"><Icon name="document" size={14} />{pack.files.length} {pack.files.length === 1 ? "file" : "files"}</span><span>Added by {pack.by}</span><time dateTime={pack.createdAt}>{fmtDate(pack.createdAt)}</time></div>
+            {pack.description?.trim() && pack.description.trim() !== pack.name.trim() && <p>{pack.description}</p>}
+          </div>
+        </div>
+        {onCreateCourse && <button type="button" className="btn ob-pack-create-course" onClick={onCreateCourse}><Icon name="plus" size={16} />Create course</button>}
+      </header>
 
       <div className="ob-toolbar ob-explorer-toolbar">
         <button className="btn ghost sm" disabled={!currentFolder} onClick={() => navigateFolder(parentFolder(currentFolder))}>
@@ -1093,11 +1101,6 @@ export function OnboardingPage({
         </div>
       )}
 
-      {open && isAdminRole(profile.role) && <div className="ob-toolbar">
-        <button className="btn ghost sm" onClick={() => setCreatingCourse(true)}>
-          <Icon name="plus" size={14} /> Create course
-        </button>
-      </div>}
       {open && (
         <PackExplorer
           key={open.id}
@@ -1105,6 +1108,7 @@ export function OnboardingPage({
           canManage={canManage}
           profile={profile}
           onBack={() => navigate({ page: "onboarding" })}
+          onCreateCourse={isAdminRole(profile.role) ? () => setCreatingCourse(true) : undefined}
           onUpload={(files) => void handleUpload(open.id, files)}
           onRemoveFile={setConfirmFile}
           onUpdateFiles={async mutate => { await updateFiles(open.id, mutate); }}
