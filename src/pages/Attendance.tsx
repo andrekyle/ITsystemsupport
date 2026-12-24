@@ -523,6 +523,24 @@ function StaticSheet({
   );
 }
 
+const attendanceDateFormat = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const attendanceTimeFormat = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
+function AttendanceClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <div className="att-live-clock" aria-label="Current date and time in South Africa">
+    <time dateTime={now.toISOString()}>
+      <span className="att-live-time">{attendanceTimeFormat.format(now)}</span>
+      <span className="att-live-date">{attendanceDateFormat.format(now)}</span>
+    </time>
+    <span className="att-live-zone">South African Standard Time</span>
+  </div>;
+}
+
 export function AttendancePage({
   profile,
   onUpdateProfile,
@@ -1118,6 +1136,7 @@ export function AttendancePage({
           <header className="att-register-heading">
             <img className="att-register-art" src="/images/learning-activities/training-calendar.svg" alt="" width="80" height="80" />
             <div><div className="eyebrow">Attendance</div><h1>Register</h1><p>Sign the register and view your training attendance.</p></div>
+            <AttendanceClock />
           </header>
           <div className="att-menu-cluster">
             <button

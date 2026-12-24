@@ -39,7 +39,13 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       try {
         result = JSON.parse(raw);
       } catch {
-        throw new Error(response.ok ? "The qualification-pack service returned an invalid response." : raw.trim() || "The qualification-pack service is unavailable.");
+        throw new Error(response.status === 401
+          ? "Your sign-in session could not be verified. Sign out and sign in again, then read the pack again."
+          : response.status === 403
+            ? "Your account does not have permission to read this pack. Ask your administrator to check your access."
+            : response.ok
+              ? "The qualification-pack service returned an unreadable response. Try again. If this continues, contact your administrator."
+              : `The qualification-pack service is unavailable (${response.status}). Try again shortly. If this continues, contact your administrator.`);
       }
       if (!response.ok || result.error) throw new Error(result.error || "Could not read the qualification pack.");
       const extracted = readQualificationDraft(result.draft);
@@ -47,7 +53,14 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       const completed = await completeQualificationMetadata(extracted, token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(15 + Math.round(85 * done / total)); }, true, true);
       setDraft(completed);
       setPercent(100); setProgress("Metadata ready for review.");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not read the qualification pack."); setProgress(""); }
+    } catch (e) {
+      setError(e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")
+        ? "Reading the qualification pack took too long and was stopped. Try again. If this repeats, upload a smaller qualification subfolder."
+        : e instanceof TypeError
+          ? "The connection to the qualification-pack service failed. Check your internet connection and try again. If this continues, contact your administrator."
+          : e instanceof Error ? e.message : "The qualification pack could not be read for an unknown reason. Try again. If this continues, contact your administrator.");
+      setProgress("");
+    }
     finally { setSaving(false); }
   }
   async function save() {
@@ -81,7 +94,7 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
     <div className="course-creation-status" aria-live="polite">
       {saving && <div className="course-progress" role="progressbar" aria-label={progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="course-progress-track" cx="22" cy="22" r="18" /><circle className="course-progress-value" cx="22" cy="22" r="18" pathLength="100" strokeDasharray={`${percent} 100`} /></svg><span>{percent}%</span></div>}
       {saving && <span role="status">{progress}</span>}
-      {error && <p role="alert" className="auth-error">{error}</p>}
+      {error && <div role="alert" className="course-creation-error"><strong>{draft ? "Course setup could not be completed" : "Qualification pack could not be read"}</strong><p>{error}</p></div>}
     </div>
     <button className="btn ghost" disabled={saving} onClick={onClose}>Cancel</button>
     {draft && !pending && <button className="btn ghost" disabled={saving} onClick={() => { setDraft(null); setError(""); setProgress(""); }}>Choose another pack</button>}

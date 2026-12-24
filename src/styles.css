@@ -23092,3 +23092,14 @@ html[data-theme] .memo-settings .memo-settings-actions { gap: 6px; }
     -webkit-text-fill-color: var(--ink-2) !important;
   }
 }
+
+/* Live local time beside the attendance title. */
+.attendance-page .att-register-heading { flex-wrap: wrap; }
+.attendance-page .att-live-clock { margin-left: auto; padding: 6px 24px; border-left: 1px solid var(--separator, #e5e7eb); text-align: right; }
+.att-live-clock time { display: grid; gap: 5px; }
+html[data-theme] .attendance-page .att-live-time { color: var(--label, #202733); font-size: clamp(32px, 3.2vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+html[data-theme] .attendance-page .att-live-date { color: var(--label, #202733); font-size: clamp(16px, 1.5vw, 20px); font-weight: 500; line-height: 1.5; }
+.att-live-zone { display: block; margin-top: 4px; color: var(--ink-3, #667085); font-size: 11px; line-height: 1.5; }
+@media (max-width: 1100px) {
+  .attendance-page .att-register-heading .att-live-clock { flex-basis: 100%; margin: 8px 0 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--separator, #e5e7eb); text-align: left; }
+}

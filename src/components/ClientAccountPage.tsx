@@ -133,7 +133,25 @@ export function ClientAccountPage({ account, learners, documents, onAccountUpdat
           <div className="client-account-save-row"><p role="status" aria-live="polite">{saveStatus}</p><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button></div>
         </form>
       </section>}
-      {tab === 'support' && <><div className="client-account-support-title"><h2>Contact support team</h2><button type="button" onClick={() => setTab('overview')}>Back to profile</button></div><form className="client-support-form" onSubmit={sendSupport}><input aria-label="Subject" placeholder="Subject" value={subject} onChange={event => setSubject(event.target.value)} required /><textarea aria-label="Message" placeholder="Let us know how we can help..." value={message} onChange={event => setMessage(event.target.value)} required /><div><input ref={attachmentRef} type="file" hidden onChange={event => setAttachmentName(event.target.files?.[0]?.name || '')} /><button type="button" className="client-attach-button" onClick={() => attachmentRef.current?.click()}><span aria-hidden="true">⌕</span>{attachmentName || 'Attach file'}</button><button type="submit" className="client-support-send">Send message</button></div></form></>}
+      {tab === 'support' && <>
+        <header className="client-account-support-title">
+          <div><span className="client-account-eyebrow">We're here to help</span><h2>Contact support team</h2><p>Tell us what you need a hand with.</p></div>
+          <button type="button" onClick={() => setTab('overview')}>Back to profile</button>
+        </header>
+        <form className="client-support-form" onSubmit={sendSupport}>
+          <label className="client-support-field"><span>Subject</span><input name="subject" placeholder="What can we help you with?" value={subject} onChange={event => setSubject(event.target.value)} required /></label>
+          <label className="client-support-field"><span>Message</span><textarea name="message" placeholder="Describe your question or issue..." value={message} onChange={event => setMessage(event.target.value)} required /></label>
+          <div className="client-support-actions">
+            <div className="client-support-attachment">
+              <input ref={attachmentRef} type="file" hidden aria-label="Choose a support attachment" onChange={event => setAttachmentName(event.target.files?.[0]?.name || '')} />
+              <button type="button" className="client-attach-button" title={attachmentName || 'Attach file'} onClick={() => attachmentRef.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5" /></svg><span>{attachmentName || 'Attach file'}</span></button>
+              <small aria-live="polite">{attachmentName ? 'Add this file in your email app before sending.' : 'Your email app will open to send your message.'}</small>
+            </div>
+            <button type="submit" className="client-support-send">Send message<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>
+          </div>
+        </form>
+      </>}
+
     </div>
   </section>;
 }

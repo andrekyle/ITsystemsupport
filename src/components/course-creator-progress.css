@@ -76,3 +76,7 @@ html[data-theme] .modal-overlay .modal-card.course-creator-modal:not(.is-reviewi
 html[data-theme] .course-creator-modal:not(.is-reviewing) > .modal-body { flex: 1; }
 html[data-theme] .course-creator-modal .course-pack-illustration { display: block; width: 64px; height: 64px; margin: 0 0 12px; border-radius: 10px; object-fit: contain; }
 html[data-theme] .course-creator-modal > .modal-actions { border-top: 0; }
+
+.course-creator-modal .course-creation-error { width: 100%; padding: 12px 14px; border: 1px solid color-mix(in srgb, #dc2626 30%, var(--border-2, #e5e7eb)); border-radius: 9px; background: color-mix(in srgb, #dc2626 5%, var(--surface-1, #fff)); color: var(--ink, #202733); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.course-creation-error strong { display: block; color: var(--ink, #202733); font-weight: 600; }
+.course-creation-error p { margin: 5px 0 0; }
