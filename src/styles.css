@@ -23096,7 +23096,7 @@ html[data-theme] .memo-settings .memo-settings-actions { gap: 6px; }
 /* Reserve a dedicated top-right column so clock ticks cannot move the header. */
 .attendance-page .att-register-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) clamp(250px, 30vw, 360px); align-items: start; flex: 1 0 100%; width: 100%; gap: 16px; }
 .attendance-page .att-register-heading > div:not(.att-live-clock) { align-self: center; }
-.attendance-page .att-register-heading .att-live-clock { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 0 0 24px; border-left: 1px solid var(--separator, #e5e7eb); text-align: right; align-self: start; }
+.attendance-page .att-register-heading .att-live-clock { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 0 0 24px; border-left: 0; text-align: right; align-self: start; }
 .att-live-clock time { display: grid; gap: 5px; }
 html[data-theme] .attendance-page .att-live-time { display: block; color: var(--label, #202733); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(32px, 3.2vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 html[data-theme] .attendance-page .att-live-date { color: var(--label, #202733); font-size: clamp(14px, 1.5vw, 20px); font-weight: 500; line-height: 1.5; }
