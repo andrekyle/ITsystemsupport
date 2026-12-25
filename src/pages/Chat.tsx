@@ -487,15 +487,17 @@ function ChatSidebar({
   return (
     <>
       <div className="chat-side-head">
-        <div className="chat-tabs">
+        <div className="chat-tabs" role="group" aria-label="Chat views">
           <button
             className={`btn ghost sm${tab === "threads" ? " active" : ""}`}
+            aria-pressed={tab === "threads"}
             onClick={() => setTab("threads")}
           >
             <Icon name="chat" size={14} /> {isSuper ? "All chats" : "Conversations"}
           </button>
           <button
             className={`btn ghost sm${tab === "people" ? " active" : ""}`}
+            aria-pressed={tab === "people"}
             onClick={() => setTab("people")}
           >
             <Icon name="people" size={14} /> New chat

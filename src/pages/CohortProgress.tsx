@@ -88,7 +88,7 @@ export function CohortProgressPage({ profile, navigate }: { profile: Profile; na
       <div className="field"><label htmlFor="progress-cohort">Cohort</label><Select id="progress-cohort" ariaLabel="Progress cohort"
         value={selectedCohort} options={[{ value: 'all', label: 'All cohorts' }, ...cohorts.map(id => ({ value: `cohort:${id}`, label: id || 'Unassigned cohort' }))]}
         onChange={setCohort} disabled={!allowed || unavailable} /></div>
-      <button className="btn" disabled={loading} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" />{loading ? 'Refreshing…' : 'Refresh'}</button>
+      <button type="button" className="btn cohort-progress-refresh" disabled={loading} aria-label={loading ? "Refreshing cohort progress" : "Refresh cohort progress"} aria-busy={loading} data-app-tooltip={loading ? "Refreshing cohort progress" : "Refresh cohort progress"} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" size={16} /></button>
     </div>
     {error && <p role="alert">{error}{cloud ? ' Showing the last loaded records.' : ''}</p>}
     {!allowed ? <div className="card">{qualifications.length ? 'Select an assigned qualification to view cohort progress.' : 'No qualifications have been assigned to this account.'}</div>

@@ -5516,17 +5516,17 @@ textarea:focus {
 .dashboard-detail-panel .token-gauge > .oa-metrics .oa-metric-lbl > svg {
   box-sizing: content-box;
   flex: none;
-  padding: 4px;
-  border-radius: 50%;
-  color: #fff;
-  background: #e87650;
+  padding: 0;
+  border-radius: 0;
+  color: #e87650;
+  background: transparent;
 }
 .dashboard-detail-panel .video-metrics-kpis > div:nth-child(4n+2) > span > svg,
-.dashboard-detail-panel .token-gauge > .oa-metrics > .oa-metric:nth-child(4n+2) svg { background: #17946c; }
+.dashboard-detail-panel .token-gauge > .oa-metrics > .oa-metric:nth-child(4n+2) svg { background: transparent; color: #17946c; }
 .dashboard-detail-panel .video-metrics-kpis > div:nth-child(4n+3) > span > svg,
-.dashboard-detail-panel .token-gauge > .oa-metrics > .oa-metric:nth-child(4n+3) svg { background: #1688c9; }
+.dashboard-detail-panel .token-gauge > .oa-metrics > .oa-metric:nth-child(4n+3) svg { background: transparent; color: #1688c9; }
 .dashboard-detail-panel .video-metrics-kpis > div:nth-child(4n) > span > svg,
-.dashboard-detail-panel .token-gauge > .oa-metrics > .oa-metric:nth-child(4n) svg { background: #d72c70; }
+.dashboard-detail-panel .token-gauge > .oa-metrics > .oa-metric:nth-child(4n) svg { background: transparent; color: #d72c70; }
 .dashboard-detail-panel .video-trending-card,
 .dashboard-detail-panel .token-gauge,
 .dashboard-detail-panel .video-user-grid > .card { padding: 24px; }

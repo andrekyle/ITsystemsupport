@@ -768,8 +768,8 @@ html[data-theme="dark"] {
   @media screen {
     html[data-theme] .attendance-page .att-menu-items > .btn,
     html[data-theme] .attendance-page .att-menu-items .att-date-control .dtp-btn {
-      box-sizing: border-box !important; width: 36px !important; min-width: 36px !important;
-      height: 36px !important; min-height: 36px !important; padding: 0 !important;
+      box-sizing: border-box !important; width: 28px !important; min-width: 28px !important;
+      height: 28px !important; min-height: 28px !important; padding: 0 !important;
       display: inline-flex; align-items: center; justify-content: center;
     }
   }
@@ -778,10 +778,13 @@ html[data-theme="dark"] {
 @layer ui-consistency {
   @media screen {
     html[data-theme] .attendance-page .att-menu-cluster > button.att-sign-button {
-      box-sizing: border-box !important; height: 36px !important; min-height: 36px !important;
-      padding: 0 14px !important; display: inline-flex; align-items: center; justify-content: center;
+      box-sizing: border-box !important; height: 28px !important; min-height: 28px !important;
+      padding: 0 10px !important; font-weight: 400 !important; display: inline-flex; align-items: center; justify-content: center;
     }
-    html[data-theme] .attendance-page .att-menu-items .att-register-select > .nice-select-btn { height: 36px !important; min-height: 36px !important; box-sizing: border-box !important; }
+    html[data-theme] .attendance-page .att-menu-items .att-register-select > .nice-select-btn { height: 28px !important; min-height: 28px !important; padding-block: 0 !important; font-weight: 400 !important; box-sizing: border-box !important; }
+    html[data-theme] .attendance-page .att-menu-items .att-register-select > .nice-select-btn > span { font-weight: 400 !important; }
+    html[data-theme] .attendance-page .att-menu-items > .att-saved-register-control { height: 28px; }
+    html[data-theme] .attendance-page .att-menu-items > .att-date-control { width: 28px; min-width: 28px; }
   }
 }
 

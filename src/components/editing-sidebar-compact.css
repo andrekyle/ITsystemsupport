@@ -5,6 +5,8 @@
 .editing-sidebar .editing-sidebar-header .editing-sidebar-title { margin: 0 0 3px; font-size: 14px; font-weight: 600; }
 .editing-sidebar .editing-sidebar-header p { margin: 0; font-size: 12px; line-height: 1.4; }
 .editing-sidebar .editing-sidebar-groups { gap: 10px; }
+.editing-tool-action { display: flex; align-items: center; gap: 8px; }
+.editing-sidebar .editing-tool-action { padding: 0; margin: 0; border: 0; background: transparent; }
 .editing-sidebar .editing-sidebar-groups > .editing-tool-group { border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); box-shadow: none; }
 .editing-sidebar .editing-sidebar-groups > .editing-tool-group > summary { gap: 8px; padding: 9px 10px; min-height: 46px; box-sizing: border-box; }
 .editing-sidebar .editing-group-art { display: block; width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0; }

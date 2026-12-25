@@ -1016,11 +1016,12 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
         </div>
       )}
       {!assessmentOnly && !logbookUnit && <div className="card poe-progress">
-        <Ring value={done / POE_TOTAL} size={110} stroke={9} label={`${done} / ${POE_TOTAL}`} />
+        <Ring value={done / POE_TOTAL} size={64} stroke={5} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
           <div className="lbl">
-            {done} POE item{done === 1 ? "" : "s"} uploaded across all sections — the full Portfolio of Evidence must be complete before certification
+            {done} of {POE_TOTAL} POE items uploaded
           </div>
+          <p className="poe-progress-help">Complete all portfolio sections before certification.</p>
           {reviewedCount > 0 && (
             <div className="poe-review-summary">
               <span className="status-chip ok">{competentCount} competent</span>

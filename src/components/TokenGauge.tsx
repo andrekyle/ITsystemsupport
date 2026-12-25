@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
+import "./video-metrics-summary.css";
 import { COURSE_META, MODULES, findUnit, usLabel } from "../data/course";
 import {
   estimateCostUSD,
@@ -545,32 +546,32 @@ export function TokenGauge() {
         ) : (
           <>
             {/* ——— headline metrics ——— */}
-            <div className="oa-metrics">
-              <div className="oa-metric">
-                <div className="oa-metric-lbl"><Icon name="chart" size={15} />Total spend</div>
-                <div className="oa-metric-num">
+            <div className="video-overview-stats" aria-label="AI usage summary">
+              <div className="video-overview-stat stat-watch">
+                <div className="video-stat-label"><span className="video-stat-icon"><Icon name="chart" size={15} /></span>Total spend</div>
+                <div className="video-stat-value">
                   {records ? `≈${usd(monthTotals.costUSD)}` : "…"}
                 </div>
               </div>
-              <div className="oa-metric">
-                <div className="oa-metric-lbl"><Icon name="chip" size={15} />Total tokens</div>
-                <div className="oa-metric-num">
+              <div className="video-overview-stat stat-views">
+                <div className="video-stat-label"><span className="video-stat-icon"><Icon name="chip" size={15} /></span>Total tokens</div>
+                <div className="video-stat-value">
                   {records ? monthTotals.total.toLocaleString("en-ZA") : "…"}
                 </div>
               </div>
-              <div className="oa-metric">
-                <div className="oa-metric-lbl"><Icon name="chat" size={15} />Requests</div>
-                <div className="oa-metric-num">{records ? monthTotals.requests : "…"}</div>
+              <div className="video-overview-stat stat-likes">
+                <div className="video-stat-label"><span className="video-stat-icon"><Icon name="chat" size={15} /></span>Requests</div>
+                <div className="video-stat-value">{records ? monthTotals.requests : "…"}</div>
               </div>
-              <div className="oa-metric">
-                <div className="oa-metric-lbl"><Icon name="trend" size={15} />Input / output</div>
-                <div className="oa-metric-num oa-metric-sm">
+              <div className="video-overview-stat stat-comments">
+                <div className="video-stat-label"><span className="video-stat-icon"><Icon name="trend" size={15} /></span>Input / output</div>
+                <div className="video-stat-value video-stat-detail">
                   {records ? `${fmtTokens(monthTotals.prompt)} / ${fmtTokens(monthTotals.completion)}` : "…"}
                 </div>
               </div>
-              <div className="oa-metric">
-                <div className="oa-metric-lbl"><Icon name="clock" size={15} />All time</div>
-                <div className="oa-metric-num oa-metric-sm">
+              <div className="video-overview-stat stat-quizzes">
+                <div className="video-stat-label"><span className="video-stat-icon"><Icon name="clock" size={15} /></span>All time</div>
+                <div className="video-stat-value video-stat-detail">
                   {allTimeTotals ? `${fmtTokens(allTimeTotals.total)} tok · ≈${usd(allTimeTotals.costUSD)}` : "—"}
                 </div>
               </div>

@@ -18,3 +18,23 @@ html[data-theme] .chat-side .chat-row .chat-row-name .mini-note { font-size: 11p
 html[data-theme] .chat-side .chat-row-meta { flex-shrink: 0; gap: 4px; padding: 1px 0; }
 html[data-theme] .chat-side .chat-row-meta .mini-note { font-size: 10px; line-height: 16px; white-space: nowrap; color: var(--ink-3); }
 .chat-side .chat-row-delete { right: 4px; }
+@layer ui-consistency {
+  html[data-theme] .chat-side.card .chat-side-head .chat-tabs .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 1 1 auto; gap: 6px !important; min-height: 30px !important;
+    padding: 4px 9px !important; font-size: 12px !important; line-height: 20px !important;
+    font-weight: 400 !important; border: 1px solid transparent !important;
+    border-radius: 6px !important; background: transparent !important;
+    color: var(--ink-2) !important; box-shadow: none !important;
+  }
+  html[data-theme] .chat-side.card .chat-side-head .chat-tabs .btn.active {
+    background: var(--surface) !important; border-color: var(--border-2) !important; color: var(--ink) !important;
+  }
+  html[data-theme] .chat-side.card .chat-side-head .chat-tabs .btn:hover:not(:disabled):not(.active) { background: var(--surface-3, var(--surface-2)) !important; }
+  html[data-theme] .chat-side.card .chat-side-head .field input {
+    box-sizing: border-box; height: 32px !important; min-height: 32px !important;
+    padding: 5px 9px !important; font-size: 12px !important; font-weight: 400 !important; line-height: 20px !important;
+  }
+}
+.chat-side .chat-side-head .chat-tabs { padding: 3px; gap: 3px; }
+.chat-side .chat-tabs .btn .app-icon { flex-shrink: 0; }

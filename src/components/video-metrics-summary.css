@@ -1,0 +1,34 @@
+.video-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0 0 22px;
+}
+.video-overview-stat {
+  --stat-accent: #4776b5;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.video-overview-stat.stat-watch { --stat-accent: #b77b32; }
+.video-overview-stat.stat-views { --stat-accent: #4776b5; }
+.video-overview-stat.stat-likes { --stat-accent: #32856f; }
+.video-overview-stat.stat-comments { --stat-accent: #8c6bb1; }
+.video-overview-stat.stat-quizzes { --stat-accent: #537f48; }
+.video-overview-stat dt, .video-overview-stat .video-stat-label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); font-size: 12px; font-weight: 400; line-height: 1.4; }
+.video-overview-stat .video-stat-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 18px; width: 18px; height: 18px; background: transparent; color: var(--stat-accent); }
+.video-overview-stat .video-stat-icon svg { width: 16px; height: 16px; }
+.video-overview-stat dd, .video-overview-stat .video-stat-value { margin: 12px 0 0; color: var(--ink); font-size: 26px; font-weight: 500; line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.video-overview-stat .video-stat-value.video-stat-detail { font-size: 18px; line-height: 1.75; letter-spacing: normal; }
+[data-theme="dark"] .video-overview-stat .video-stat-icon { color: color-mix(in srgb, var(--stat-accent) 65%, #fff); }
+@media (max-width: 900px) { .video-overview-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .video-overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .video-overview-stat { padding: 12px; }
+  .video-overview-stat dd, .video-overview-stat .video-stat-value { font-size: 23px; }
+  .video-overview-stat:last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .video-overview-stat:last-child dd, .video-overview-stat:last-child .video-stat-value { margin: 0; }
+}

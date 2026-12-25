@@ -2,6 +2,7 @@ import { courseScopedUnit } from "../lib/courseScope";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { Select } from "./Select";
+import "./video-metrics-summary.css";
 import type { Profile, ProgressState } from "../types";
 import { COURSE_META } from "../data/course";
 import { loadProfiles } from "../store";
@@ -342,13 +343,13 @@ export function VideoMetrics() {
     </div>
 
     {view === "videos" ? <>
-      <div className="video-metrics-kpis oa-metrics">
-        <div><span><Icon name="clock" size={15} />Watch time</span><strong>{duration(totals.seconds)}</strong></div>
-        <div><span><Icon name="play" size={15} />Platform views</span><strong>{totals.views}</strong></div>
-        <div><span><Icon name="thumbUp" size={15} />Likes</span><strong>{totals.likes}</strong></div>
-        <div><span><Icon name="chat" size={15} />Comments</span><strong>{totals.comments}</strong></div>
-        <div><span><Icon name="checklist" size={15} />Quiz completions</span><strong>{totals.completions}</strong></div>
-      </div>
+      <dl className="video-overview-stats" aria-label="Video activity summary">
+        <div className="video-overview-stat stat-watch"><dt><span className="video-stat-icon"><Icon name="clock" size={16} /></span>Watch time</dt><dd>{duration(totals.seconds)}</dd></div>
+        <div className="video-overview-stat stat-views"><dt><span className="video-stat-icon"><Icon name="play" size={16} /></span>Platform views</dt><dd>{totals.views.toLocaleString()}</dd></div>
+        <div className="video-overview-stat stat-likes"><dt><span className="video-stat-icon"><Icon name="thumbUp" size={16} /></span>Likes</dt><dd>{totals.likes.toLocaleString()}</dd></div>
+        <div className="video-overview-stat stat-comments"><dt><span className="video-stat-icon"><Icon name="chat" size={16} /></span>Comments</dt><dd>{totals.comments.toLocaleString()}</dd></div>
+        <div className="video-overview-stat stat-quizzes"><dt><span className="video-stat-icon"><Icon name="checklist" size={16} /></span>Quiz completions</dt><dd>{totals.completions.toLocaleString()}</dd></div>
+      </dl>
       <section className="card video-trending-card">
         <div className="video-chart-head">
           <div><h3>Compare video performance</h3><p className="mini-note">Choose what you want to compare. Each bar is one video, ordered from highest to lowest.</p></div>

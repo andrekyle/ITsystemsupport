@@ -4030,7 +4030,7 @@ function UnitPageContent({
           <button type="button" className="btn ghost sm unit-builder-toggle" aria-haspopup="dialog"
             aria-label="Open Unit Builder" title="Open Unit Builder" aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
             onClick={() => setUnitBuilderOpen(true)}>
-            <img className="unit-tool-art" src="/images/learning-activities/forms.svg" alt="" width="24" height="24" />Builder
+            <img className="unit-tool-art" src="/images/checklist/sum-pa.svg" alt="" width="24" height="24" />Builder
           </button>
           {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
             <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
@@ -4049,7 +4049,7 @@ function UnitPageContent({
             setLessonSaveStatus("");
             setEditMode(true);
           }}>
-          <Icon name="pencil" size={16} />
+          <img className="unit-tool-art" src="/images/learning-activities/edit-pencil.svg" alt="" width="24" height="24" />
         </button>
       )}
         </div>
@@ -5396,7 +5396,7 @@ function UnitPageContent({
                   {isPrivileged && (
                     <>
                       <EditingTools active={slideEditOpen || editable} title={`Slide ${position + 1} · Finish editing`} order={0}
-                        description="Changes save automatically. Finish editing to close the slide tools.">
+                        standalone>
                         <button type="button" className="btn ghost sm slide-tool-action" disabled={savingLesson || !!inlineUnit}
                           onClick={() => {
                             if (editable && isSuperUser) void saveLessonToCloud();

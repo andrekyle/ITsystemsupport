@@ -1,5 +1,12 @@
 .cohort-progress-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-bottom: 24px; }
 .cohort-progress-filters .field { flex: 1 1 220px; min-width: 0; margin: 0; }
+@layer ui-consistency {
+  html[data-theme] .cohort-progress-page .cohort-progress-filters :is(label, .nice-select-btn, .nice-select-btn > span, .nice-select-opt) { font-weight: 400 !important; }
+  html[data-theme] .cohort-progress-page .cohort-progress-filters > button.btn.cohort-progress-refresh { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px !important; min-height: 36px !important; padding: 0 !important; }
+}
+.cohort-progress-refresh[aria-busy="true"] svg { animation: cohort-refresh-spin 1s linear infinite; }
+@keyframes cohort-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cohort-progress-refresh[aria-busy="true"] svg { animation: none; } }
 .cohort-progress-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; }
 .cohort-progress-summary > div { flex: 1 1 260px; min-width: 0; }
 .cohort-progress-summary .meta-row { margin: 0; }

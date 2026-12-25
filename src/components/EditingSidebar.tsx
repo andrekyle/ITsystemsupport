@@ -45,7 +45,7 @@ export function EditingProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function EditingTools({ active, title, children, description, order = 50, defaultOpen = true, headerAction }: {
+export function EditingTools({ active, title, children, description, order = 50, defaultOpen = true, headerAction, standalone = false }: {
   active: boolean;
   title: string;
   children: ReactNode;
@@ -53,6 +53,7 @@ export function EditingTools({ active, title, children, description, order = 50,
   order?: number;
   defaultOpen?: boolean;
   headerAction?: ReactNode;
+  standalone?: boolean;
 }) {
   const context = useContext(EditingContext);
   const phone = usePhoneView();
@@ -62,7 +63,7 @@ export function EditingTools({ active, title, children, description, order = 50,
     if (active && !phone && register) return register(id);
   }, [active, phone, register, id]);
   if (!active || phone) return null;
-  const group = <details className="editing-tool-group" open={defaultOpen} style={{ order }}>
+  const group = standalone ? <div className="editing-tool-action" style={{ order }}>{children}</div> : <details className="editing-tool-group" open={defaultOpen} style={{ order }}>
     <summary><img className="editing-group-art" src={editingArtwork(title)} alt="" width="32" height="32" /><h3>{title}</h3><Icon name="chevronDown" size={16} />{headerAction}</summary>
     <div className="editing-tool-group-body">
       {description && <p className="editing-tool-description">{description}</p>}

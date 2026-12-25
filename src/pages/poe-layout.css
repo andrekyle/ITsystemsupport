@@ -35,3 +35,27 @@ html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-coho
   html[data-theme] .poe-illustrated-heading > .poe-page-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
   html[data-theme] .poe-illustrated-heading .poe-cohort-download { width: auto; max-width: 100%; }
 }
+/* Compact evidence review controls and summary. */
+html[data-theme] .poe-page-content > .poe-progress.card { min-height: 0; max-width: none; margin: 0 0 16px; padding: 12px 14px; gap: 14px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--surface); box-shadow: none; }
+html[data-theme] .poe-page-content > .poe-progress > span { flex-shrink: 0; }
+.poe-page-content .poe-progress-help { margin: 3px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
+html[data-theme] .poe-page-content > .poe-viewer.card { padding: 8px 0; gap: 8px; margin-bottom: 12px; }
+html[data-theme] .poe-page-content > .poe-workflow-card.card { padding: 10px 12px; gap: 5px; margin-bottom: 12px; }
+html[data-theme] .poe-page-content > .poe-section-tabs { margin: 0 0 12px; gap: 4px; }
+html[data-theme] .poe-page-content .poe-section-tabs .tab { padding: 6px 9px; min-height: 32px; }
+@layer ui-consistency {
+  html[data-theme] .poe-page-content .poe-viewer :is(.nice-select-btn, .nice-select-btn > span, .nice-select-opt),
+  html[data-theme] .poe-page-content .poe-section-tabs .tab,
+  html[data-theme] .poe-page-content .poe-table .poe-file,
+  html[data-theme] .poe-page-content .poe-table thead th { font-weight: 400 !important; }
+  html[data-theme] .poe-page-content .poe-progress .lbl { font-size: 13px !important; font-weight: 400 !important; line-height: 1.5 !important; }
+  html[data-theme] .poe-page-content .poe-viewer .nice-select-btn { height: 32px !important; min-height: 32px !important; padding: 4px 9px !important; }
+  html[data-theme] .poe-page-content .poe-section-tabs .tab { font-size: 12px !important; }
+  html[data-theme] .poe-page-content > section > .section-title { margin: 12px 0 10px; font-size: 17px !important; font-weight: 500 !important; }
+  html[data-theme] .poe-page-content .poe-table .poe-file { font-size: 13px !important; line-height: 1.5; }
+}
+@media (max-width: 560px) {
+  html[data-theme] .poe-page-content > .poe-progress.card { flex-wrap: wrap; gap: 10px; }
+  .poe-page-content .poe-progress > div[style] { min-width: 150px; }
+  .poe-page-content .poe-download-all-wrap { margin-left: auto; }
+}
