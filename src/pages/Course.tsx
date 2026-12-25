@@ -4024,13 +4024,13 @@ function UnitPageContent({
         {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
           aria-label="Manage tabs" title="Manage tabs" aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
           onClick={() => setTabManagerOpen(open => !open)}>
-          <Icon name="layers" size={14} />Tabs<Icon name="chevronDown" size={12} />
+          <img className="unit-tool-art" src="/images/learning-activities/tabs-tool.svg" alt="" width="24" height="24" />Tabs<Icon name="chevronDown" size={12} />
         </button>}
         {isSuperUser && !inlineUnit && <>
           <button type="button" className="btn ghost sm unit-builder-toggle" aria-haspopup="dialog"
             aria-label="Open Unit Builder" title="Open Unit Builder" aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
             onClick={() => setUnitBuilderOpen(true)}>
-            <Icon name="editSquare" size={14} />Builder
+            <img className="unit-tool-art" src="/images/learning-activities/builder-tool.svg" alt="" width="24" height="24" />Builder
           </button>
           {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
             <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
