@@ -1,0 +1,36 @@
+@layer ui-consistency {
+html[data-theme] .qualification-packs .ob-toolbar-actions > button.btn.sm.ob-upload-guide-button {
+  background: #b42318 !important;
+  border-color: #b42318 !important;
+  color: #fff !important;
+  height: auto;
+  min-height: 34px;
+  white-space: normal;
+  text-align: left;
+}
+html[data-theme] .qualification-packs .ob-toolbar-actions > button.btn.sm.ob-upload-guide-button:hover { background: #912018 !important; border-color: #912018 !important; }
+}
+.qualification-packs .ob-toolbar-actions { flex-wrap: wrap; }
+.ob-upload-guide-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+html[data-theme] .modal-overlay .modal-card.ob-upload-guide { box-sizing: border-box; width: min(780px, calc(100vw - 32px)); min-height: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; padding: 20px; gap: 16px; }
+.ob-upload-guide > .modal-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; margin: 0; }
+.ob-upload-guide .modal-close { flex-shrink: 0; width: 34px; min-height: 34px; padding: 0; font-size: 22px; }
+.ob-upload-guide > .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding-right: 8px; color: var(--ink-2); font-size: 13px; line-height: 1.65; }
+.ob-upload-guide > .modal-actions { flex-shrink: 0; margin: 0; padding-top: 12px; border-top: 1px solid var(--border-2); }
+.ob-upload-guide h2 { margin: 22px 0 8px; color: var(--ink); font-size: 15px; line-height: 1.4; font-weight: 600; }
+.ob-upload-guide p { margin: 0 0 10px; }
+.ob-upload-guide .ob-guide-caption { font-size: 12px; }
+.ob-guide-tree { padding: 14px; margin: 14px 0; border: 1px solid var(--border-2); border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: 12px; }
+.ob-guide-tree ul { list-style: none; padding: 0 0 0 14px; margin: 6px 0 0 8px; border-left: 1px solid var(--border-2); }
+.ob-guide-tree li { margin: 8px 0; }
+.ob-guide-folder, .ob-guide-file { display: flex; align-items: flex-start; gap: 7px; overflow-wrap: anywhere; }
+.ob-guide-folder svg, .ob-guide-file svg { flex-shrink: 0; margin-top: 2px; }
+.ob-guide-folder svg { color: var(--ink-2); }
+.ob-guide-file { color: var(--ink-2); }
+.ob-guide-steps { padding-left: 22px; margin: 10px 0 16px; }
+.ob-guide-steps li { padding-left: 3px; margin: 0 0 14px; }
+.ob-guide-steps strong, .ob-guide-note strong { color: var(--ink); font-weight: 600; }
+.ob-guide-steps p { margin: 4px 0 0; }
+.ob-guide-note { padding: 14px; background: var(--surface-2); border-radius: 8px; }
+.ob-guide-note p { margin: 5px 0 0; }
+@media (max-width: 480px) { html[data-theme] .modal-overlay .modal-card.ob-upload-guide { padding: 14px; } .ob-guide-tree { padding: 10px; } .ob-guide-tree ul { padding-left: 10px; margin-left: 4px; } }

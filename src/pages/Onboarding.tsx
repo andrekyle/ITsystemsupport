@@ -14,6 +14,7 @@ import { ConfirmModal, Modal } from "../components/Modal";
 import { OnboardingEntryDialog, type EntryAction, type UpdatePackFiles } from "../components/OnboardingEntryDialog";
 import { Select } from "../components/Select";
 import { CourseCreator } from "../components/CourseCreator";
+import { QualificationPackUploadHelp } from "../components/QualificationPackUploadHelp";
 import { FolderUploadDialog } from "../components/FolderUploadDialog";
 import "./onboarding-upload.css";
 import "./qualification-packs.css";
@@ -888,6 +889,7 @@ export function OnboardingPage({
 
   const [dialog, setDialog] = useState<{ pack: OnboardingPack | null } | null>(null);
   const [uploadDialog, setUploadDialog] = useState(false);
+  const [uploadGuideOpen, setUploadGuideOpen] = useState(false);
   const [creatingCourse, setCreatingCourse] = useState(false);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [confirmPack, setConfirmPack] = useState<OnboardingPack | null>(null);
@@ -1032,6 +1034,7 @@ export function OnboardingPage({
                   <Icon name="folder" size={14} />
                   Upload pack
                 </button>
+                <button type="button" className="btn sm ob-upload-guide-button" aria-haspopup="dialog" onClick={() => setUploadGuideOpen(true)}>How to upload a qualification pack</button>
                 {isAdminRole(profile.role) && <button className="btn ghost sm" disabled={!packs.length} onClick={() => setCreatingCourse(true)}>
                   <Icon name="plus" size={14} /> Create course
                 </button>}
@@ -1150,6 +1153,7 @@ export function OnboardingPage({
         />
       )}
 
+      {uploadGuideOpen && <QualificationPackUploadHelp onClose={() => setUploadGuideOpen(false)} />}
       {creatingCourse && isAdminRole(profile.role) && <CourseCreator initialPackId={open?.id} onClose={() => setCreatingCourse(false)} />}
       {uploadDialog && (
         <UploadPackDialog
