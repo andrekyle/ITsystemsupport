@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useId, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { Icon } from "../icons";
 import { usePhoneView } from "./usePhoneView";
+import { editingArtwork } from "../lib/editingArtwork";
 
 type EditingContextValue = {
   target: HTMLElement | null;
@@ -62,7 +63,7 @@ export function EditingTools({ active, title, children, description, order = 50,
   }, [active, phone, register, id]);
   if (!active || phone) return null;
   const group = <details className="editing-tool-group" open={defaultOpen} style={{ order }}>
-    <summary><img className="editing-group-art" src={`/images/learning-activities/${/calendar/i.test(title) ? "training-calendar" : /structure/i.test(title) ? "qualification-packs" : "forms"}.svg`} alt="" width="32" height="32" /><h3>{title}</h3><Icon name="chevronDown" size={16} />{headerAction}</summary>
+    <summary><img className="editing-group-art" src={editingArtwork(title)} alt="" width="32" height="32" /><h3>{title}</h3><Icon name="chevronDown" size={16} />{headerAction}</summary>
     <div className="editing-tool-group-body">
       {description && <p className="editing-tool-description">{description}</p>}
       {children}

@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { editingArtwork } from "../src/lib/editingArtwork";
+const titles = ["Slide 2 · Finish editing", "Slide content and images", "Text formatting", "Videos and questions", "Slide quiz settings", "Reset slide edits"];
+const paths = titles.map(editingArtwork);
+assert.equal(new Set(paths).size, titles.length, "Each slide editing section has distinct artwork");
+for (const path of paths) assert.ok(existsSync(resolve("public", path.slice(1))), `Artwork exists: ${path}`);
+assert.equal(editingArtwork("Slide 10 · Finish editing"), paths[0]);
+assert.equal(editingArtwork("Calendar changes"), "/images/learning-activities/training-calendar.svg");
+assert.equal(editingArtwork("Structure"), "/images/learning-activities/qualification-packs.svg");
+assert.equal(editingArtwork("Other tools"), "/images/learning-activities/forms.svg");
+console.log("PASS: distinct contextual editing artwork and valid asset paths.");
