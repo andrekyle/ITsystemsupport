@@ -1,4 +1,5 @@
 .modal-overlay .modal-card.course-creator-modal {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 40px);
@@ -7,6 +8,9 @@
 .course-creator-modal > .modal-title,
 .course-creator-modal > .modal-actions { flex-shrink: 0; }
 .course-creator-modal > .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.course-creator-modal > .modal-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.course-creator-modal .modal-close { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; font-size: 24px; line-height: 1; }
+.course-creator-modal .course-creation-error { margin-bottom: 16px; }
 /* Keep the long pack list in the dialog's layout so it cannot cover its actions. */
 .course-creator-modal .course-pack-field .nice-select-panel {
   position: static;

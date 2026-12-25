@@ -7,12 +7,15 @@ export function Modal({
   children,
   actions,
   className,
+  onClose,
+  showCloseButton = false,
 }: {
   title: string;
   children: ReactNode;
   actions: ReactNode;
   onClose: () => void;
   className?: string;
+  showCloseButton?: boolean;
 }) {
   // Dismissal is handled only by explicit actions so drafts survive stray clicks.
   return (
@@ -24,7 +27,7 @@ export function Modal({
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-title">{title}</div>
+        <div className="modal-title">{title}{showCloseButton && <button type="button" className="btn ghost modal-close" aria-label="Close dialog" onClick={onClose}>×</button>}</div>
         <div className="modal-body">{children}</div>
         <div className="modal-actions">{actions}</div>
       </div>

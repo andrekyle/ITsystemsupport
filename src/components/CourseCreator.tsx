@@ -90,16 +90,16 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       setActiveCourse(course.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save the course."); setProgress(""); setSaving(false); }
   }
-  return <Modal className={`course-creator-modal${draft ? " is-reviewing" : ""}`} title="Create course from pack" onClose={onClose} actions={<>
+  return <Modal className={`course-creator-modal${draft ? " is-reviewing" : ""}`} title="Create course from pack" onClose={onClose} showCloseButton={!saving} actions={<>
     <div className="course-creation-status" aria-live="polite">
       {saving && <div className="course-progress" role="progressbar" aria-label={progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="course-progress-track" cx="22" cy="22" r="18" /><circle className="course-progress-value" cx="22" cy="22" r="18" pathLength="100" strokeDasharray={`${percent} 100`} /></svg><span>{percent}%</span></div>}
       {saving && <span role="status">{progress}</span>}
-      {error && <div role="alert" className="course-creation-error"><strong>{draft ? "Course setup could not be completed" : "Qualification pack could not be read"}</strong><p>{error}</p></div>}
     </div>
     <button className="btn ghost" disabled={saving} onClick={onClose}>Cancel</button>
     {draft && !pending && <button className="btn ghost" disabled={saving} onClick={() => { setDraft(null); setError(""); setProgress(""); }}>Choose another pack</button>}
     <button className="btn ghost" disabled={saving || !pack} onClick={() => void (draft ? save() : readPack())}>{saving ? draft ? "Creating tiles..." : "Reading pack..." : pending ? "Retry save" : draft ? "Create course and tiles" : "Read qualification pack"}</button>
   </>}>
+    {error && <div role="alert" className="course-creation-error"><strong>{draft ? "Course setup could not be completed" : "Qualification pack could not be read"}</strong><p>{error}</p></div>}
     {!draft ? <>
       <img className="course-pack-illustration" src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="64" height="64" />
       <p className="course-pack-intro">Choose an uploaded qualification pack. AI will read its folder names and suggest course details for you to review.</p>
