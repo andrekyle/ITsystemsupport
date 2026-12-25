@@ -41,6 +41,12 @@ export function QualificationPackUploadHelp({ onClose }: { onClose: () => void }
   return <Modal title="How to upload a qualification pack" className="ob-upload-guide" showCloseButton onClose={onClose}
     actions={<button type="button" className="btn ghost" onClick={onClose}>Close guide</button>}>
     <p>Prepare one main folder per qualification or skills programme, with the learning materials organised inside it.</p>
+    <figure className="ob-guide-diagram">
+      <a href="/images/quali9.png" target="_blank" rel="noopener noreferrer" aria-label="Open Generic Management folder diagram at full size in a new tab">
+        <img src="/images/quali9.png" width="1199" height="1312" alt="Generic Management SAQA 59201 folder diagram: one qualification folder contains module folders, each module contains coded unit-standard folders, and each unit-standard folder contains its learning materials." />
+      </a>
+      <figcaption>Qualification → module → unit standard → learning materials. <a href="/images/quali9.png" target="_blank" rel="noopener noreferrer">Open full-size diagram (new tab)</a></figcaption>
+    </figure>
     <h2>Example: Generic Management · SAQA 59201</h2>
     <p className="ob-guide-caption">Example excerpt from the app’s programme structure. Repeat for every module and unit standard in your approved training plan.</p>
     <div className="ob-guide-tree" aria-label="Example qualification folder structure"><div className="ob-explorer-title"><ExplorerIcon /><span>File Explorer</span><span className="ob-explorer-example">Example folder layout</span></div><div className="ob-explorer-path">This PC <span aria-hidden="true">/</span> Documents <span aria-hidden="true">/</span> 59201 Generic Management</div><div className="ob-explorer-columns"><span>Name</span><span>Type</span></div><div className="ob-explorer-content">

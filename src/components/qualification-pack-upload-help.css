@@ -20,6 +20,10 @@ html[data-theme] .modal-overlay .modal-card.ob-upload-guide { box-sizing: border
 .ob-upload-guide h2 { margin: 22px 0 8px; color: var(--ink); font-size: 15px; line-height: 1.4; font-weight: 600; }
 .ob-upload-guide p { margin: 0 0 10px; }
 .ob-upload-guide .ob-guide-caption { font-size: 12px; }
+.ob-guide-diagram { margin: 16px 0 22px; }
+.ob-guide-diagram img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--border-2); border-radius: 8px; box-sizing: border-box; }
+.ob-guide-diagram figcaption { margin-top: 8px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.ob-guide-diagram a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .ob-guide-tree { margin: 14px 0; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: 12px/1.5 "Segoe UI", sans-serif; overflow: hidden; }
 .ob-explorer-title { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border-2); color: var(--ink); }
 .ob-explorer-example { margin-left: auto; font-size: 11px; color: var(--ink-2); }
