@@ -97,6 +97,8 @@ function PackDialog({
   const [bannerImage, setBannerImage] = useState(pack?.bannerImage ?? "");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
+  const bannerInput = useRef<HTMLInputElement>(null);
+  const [bannerFileName, setBannerFileName] = useState(pack?.bannerImage ? "Custom image selected" : "");
   const tile = qualificationTile(name);
   const valid = name.trim().length > 0 && bannerTitle.trim().split(/\n/).length <= 2;
   return (
@@ -140,8 +142,13 @@ function PackDialog({
         {bannerTitle.trim().split(/\n/).length > 2 && <p role="alert">Use no more than two lines.</p>}
       </div>
       <div className="field">
-        <label htmlFor="pack-banner-image">Banner image</label>
-        <input id="pack-banner-image" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || imageBusy}
+        <label htmlFor="pack-banner-upload">Banner image</label>
+        <div className="pack-banner-upload-row">
+          <button id="pack-banner-upload" type="button" className="btn ghost sm pack-banner-upload-button" disabled={busy || imageBusy} aria-describedby="pack-banner-image-help" onClick={() => bannerInput.current?.click()}><Icon name="upload" size={16} />{imageBusy ? "Preparing image…" : bannerImage ? "Change image" : "Upload image"}</button>
+          <span className="pack-banner-file-name" role="status" title={bannerFileName}>{bannerFileName || "No image selected"}</span>
+        </div>
+        <small id="pack-banner-image-help" className="pack-banner-help">PNG, JPEG or WebP · Up to 10 MB</small>
+        <input ref={bannerInput} id="pack-banner-image" type="file" hidden aria-label="Choose banner image" accept="image/png,image/jpeg,image/webp" disabled={busy || imageBusy}
           onChange={async event => {
             const file = event.target.files?.[0]; event.target.value = '';
             if (!file) return;
@@ -150,11 +157,11 @@ function PackDialog({
               setImageError('Choose a PNG, JPEG or WebP image up to 10 MB.'); return;
             }
             setImageBusy(true);
-            try { setBannerImage(await fileToImageDataUrl(file, 1600)); }
+            try { setBannerImage(await fileToImageDataUrl(file, 1600)); setBannerFileName(file.name); }
             catch { setImageError('The image could not be opened. Choose another image.'); }
             finally { setImageBusy(false); }
           }} />
-        {bannerImage && <button type="button" className="btn ghost sm" disabled={busy || imageBusy} onClick={() => setBannerImage('')}>Use default image</button>}
+        {bannerImage && <button type="button" className="btn ghost sm" disabled={busy || imageBusy} onClick={() => { setBannerImage(''); setBannerFileName(''); }}>Use default image</button>}
         {imageBusy && <p role="status">Preparing image…</p>}
         {imageError && <p role="alert">{imageError}</p>}
       </div>

@@ -38,3 +38,10 @@
 @layer blue-foreground {
   html[data-theme] .qualification-packs-image-heading .eyebrow { color: #8a6b32 !important; }
 }
+.ob-pack-modal .pack-banner-upload-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
+html[data-theme] .ob-pack-modal button.pack-banner-upload-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0; min-height: 32px; padding: 5px 10px; border: 1px solid var(--border-2); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 12px; line-height: 20px; box-shadow: none; }
+.ob-pack-modal .pack-banner-upload-button svg { width: 16px; height: 16px; flex-shrink: 0; }
+.ob-pack-modal .pack-banner-file-name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 12px; }
+.ob-pack-modal .pack-banner-upload-button:hover:not(:disabled) { background: var(--surface-2); }
+.ob-pack-modal .pack-banner-upload-button:focus-visible { outline: 2px solid var(--azure, #007aff); outline-offset: 3px; }
+.ob-pack-modal input[type="file"][hidden] { display: none; }
