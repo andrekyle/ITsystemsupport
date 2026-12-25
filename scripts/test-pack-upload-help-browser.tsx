@@ -19,6 +19,11 @@ async function test() {
     trigger.focus(); trigger.click(); await tick();
     const dialog = document.querySelector<HTMLElement>(".ob-upload-guide")!;
     assert(dialog.textContent?.includes("59201 Generic Management"), "Generic Management example is present");
+    assert(dialog.querySelectorAll(".ob-explorer-folder").length > 0, "Explorer folder icons are present");
+    for (const [kind, color] of [["word", "rgb(24, 90, 189)"], ["pdf", "rgb(198, 40, 40)"], ["powerpoint", "rgb(196, 62, 28)"]]) {
+      const icon = dialog.querySelector<SVGElement>(`.ob-explorer-${kind}`);
+      assert(icon && getComputedStyle(icon).color === color, `${kind} files use their expected icon color`);
+    }
     const body = dialog.querySelector<HTMLElement>(".modal-body")!;
     assert(body.scrollHeight > body.clientHeight, "Long instructions scroll within the body");
     const close = dialog.querySelector<HTMLButtonElement>(".modal-close")!;

@@ -1,17 +1,24 @@
 import { useEffect } from "react";
 import { Modal } from "./Modal";
-import { Icon } from "../icons";
 import "./qualification-pack-upload-help.css";
 
 const example = [
   { name: "01 Professional Team Development", units: [
-    { name: "12433 Use communication techniques effectively", files: ["Learner guide.pdf", "Workbook.docx"] },
-    { name: "252037 Build teams to achieve goals and objectives", files: ["Assessment.pdf"] },
+    { name: "12433 Use communication techniques effectively", files: ["Learner guide.pdf", "Workbook.docx", "Presentation.pptx"] },
+    { name: "252037 Build teams to achieve goals and objectives", files: ["Assessment.pdf", "Evidence tracker.xlsx"] },
   ] },
   { name: "02 Professional Conflict and Change Management", units: [
     { name: "114226 Interpret and manage conflicts within the workplace", files: ["Learner guide.pdf", "Activities.docx"] },
   ] },
 ];
+
+function ExplorerIcon({ file }: { file?: string }) {
+  if (!file) return <svg className="ob-explorer-icon ob-explorer-folder" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d99b16" d="M2 5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v11H2Z" /><path fill="#ffce52" d="M2 9h20v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" /><path fill="#ffe49a" d="M2 9h20v2H2Z" /></svg>;
+  const extension = file.split(".").pop()?.toLowerCase();
+  const kind = extension === "pdf" ? "pdf" : extension === "docx" ? "word" : extension === "pptx" ? "powerpoint" : extension === "xlsx" ? "excel" : "file";
+  const label = kind === "word" ? "W" : kind === "powerpoint" ? "P" : kind === "excel" ? "X" : kind === "pdf" ? "PDF" : "FILE";
+  return <svg className={`ob-explorer-icon ob-explorer-${kind}`} viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2h10l5 5v15H5Z" /><path fill="#fff" opacity=".5" d="M15 2v6h5Z" /><path stroke="#fff" strokeWidth="1.2" opacity=".65" d="M8 11h9M8 14h9M8 17h9" /><rect x="1" y="10" width="16" height="11" rx="2" fill="currentColor" /><text x="9" y="18" textAnchor="middle" fill="#fff" fontFamily="Segoe UI, sans-serif" fontWeight="700" fontSize={kind === "pdf" || kind === "file" ? "5.5" : "9"}>{label}</text></svg>;
+}
 
 export function QualificationPackUploadHelp({ onClose }: { onClose: () => void }) {
   useEffect(() => {
@@ -33,32 +40,33 @@ export function QualificationPackUploadHelp({ onClose }: { onClose: () => void }
 
   return <Modal title="How to upload a qualification pack" className="ob-upload-guide" showCloseButton onClose={onClose}
     actions={<button type="button" className="btn ghost" onClick={onClose}>Close guide</button>}>
-    <p>Prepare one main folder per qualification. Keep its modules, unit standards and learning materials together, then upload the whole folder.</p>
+    <p>Prepare one main folder per qualification or skills programme, with the learning materials organised inside it.</p>
     <h2>Example: Generic Management · SAQA 59201</h2>
     <p className="ob-guide-caption">Example excerpt from the app’s programme structure. Repeat for every module and unit standard in your approved training plan.</p>
-    <div className="ob-guide-tree" aria-label="Example qualification folder structure">
-      <div className="ob-guide-folder"><Icon name="folder" size={18} /><strong>59201 Generic Management</strong></div>
+    <div className="ob-guide-tree" aria-label="Example qualification folder structure"><div className="ob-explorer-title"><ExplorerIcon /><span>File Explorer</span><span className="ob-explorer-example">Example folder layout</span></div><div className="ob-explorer-path">This PC <span aria-hidden="true">/</span> Documents <span aria-hidden="true">/</span> 59201 Generic Management</div><div className="ob-explorer-columns"><span>Name</span><span>Type</span></div><div className="ob-explorer-content">
+      <div className="ob-guide-folder"><ExplorerIcon /><strong>59201 Generic Management</strong></div>
       <ul>{example.map(module => <li key={module.name}>
-        <div className="ob-guide-folder"><Icon name="folder" size={17} /><span>{module.name}</span></div>
+        <div className="ob-guide-folder"><ExplorerIcon /><span>{module.name}</span></div>
         <ul>{module.units.map(unit => <li key={unit.name}>
-          <div className="ob-guide-folder"><Icon name="folder" size={17} /><span>{unit.name}</span></div>
-          <ul>{unit.files.map(file => <li key={file}><div className="ob-guide-file"><Icon name="document" size={16} /><span>{file}</span></div></li>)}</ul>
+          <div className="ob-guide-folder"><ExplorerIcon /><span>{unit.name}</span></div>
+          <ul>{unit.files.map(file => <li key={file}><div className="ob-guide-file"><ExplorerIcon file={file} /><span>{file}</span><small className="ob-explorer-type">{file.endsWith(".pdf") ? "PDF document" : file.endsWith(".docx") ? "Word document" : file.endsWith(".xlsx") ? "Excel worksheet" : file.endsWith(".pptx") ? "PowerPoint presentation" : "File"}</small></div></li>)}</ul>
         </li>)}</ul>
       </li>)}</ul>
     </div>
+    </div>
     <h2>Prepare your folder</h2>
     <ol className="ob-guide-steps">
-      <li><strong>Name the main folder with the qualification code and title.</strong><p>For example, “59201 Generic Management”. This identifies the qualification and keeps it separate from other packs.</p></li>
-      <li><strong>Create a folder for each module.</strong><p>Use your approved training plan’s module names. Prefix them with 01, 02 and so on to make their intended order clear. Modules group related unit standards into course sections.</p></li>
-      <li><strong>Put each unit standard inside its correct module.</strong><p>Use the exact unit-standard code and title in its folder name. The code supports metadata lookups; the folder’s location tells the app which module it belongs to. Avoid vague names such as “Unit 1” and duplicate unit-standard folders.</p></li>
-      <li><strong>Add the matching learning materials.</strong><p>Put guides, workbooks, presentations, activities and assessments inside the relevant unit-standard folder. Use clear filenames and include the actual documents. Empty folders may not be included in browser uploads.</p></li>
+      <li><strong>Name the main folder clearly.</strong><p>Include the exact programme code and title. Add the NQF level and credits only when confirmed by the approved programme document.</p></li>
+      <li><strong>Create folders for the main course sections.</strong><p>Follow the actual curriculum. Prefix names with 01, 02, etc. to make the intended order clear.</p></li>
+      <li><strong>Put each topic's documents together.</strong><p>Keep its guide, workbook, activities and assessments inside the matching topic folder.</p></li>
+      <li><strong>Keep official codes exactly as supplied.</strong><p>For SAQA unit standards, include the unit-standard code and title. For QCTO modules, preserve any official KM/PM/WM codes. Leave uncoded topics uncoded.</p></li>
     </ol>
     <h2>Upload and review</h2>
     <ol className="ob-guide-steps" start={5}>
-      <li><strong>Choose Upload pack, then the folder upload option.</strong><p>Select Choose folder and pick the main qualification folder, including all its subfolders. Check the selected files and their paths, confirm the selection, complete the pack name and access settings, then upload. The current pack limit is 500 MB in total.</p></li>
+      <li><strong>Upload the whole folder using Choose folder.</strong><p>Choose Upload pack, select the folder upload option, then select the main qualification folder. Check that the upload review retains its subfolders. Empty folders may not be included, so each resource folder should contain its actual materials. Confirm the selection, complete the pack name and access settings, then upload. The current pack limit is 500 MB in total.</p></li>
       <li><strong>Check the uploaded pack before creating the course.</strong><p>Confirm that every module, unit-standard folder and document is present. An administrator can then choose Create course, select the pack and read it. Review the qualification details, module assignments, unit metadata and AI suggestions before creating the course.</p></li>
     </ol>
-    <div className="ob-guide-note"><strong>Why the folder structure matters</strong><p>The course builder reads the pack name and folder paths to suggest the course structure. It does not read the documents’ contents during that step. Clear folder names and nesting establish the relationships; your files supply the learning materials. AI descriptions and outcomes still need your review.</p></div>
+    <div className="ob-guide-note"><strong>Why this matters</strong><p>The course builder reads the pack name and folder paths, not the contents of the documents, to suggest course structure. Clear nesting tells it which resources belong together; descriptive names identify their purpose; official codes support the appropriate metadata lookup. A pile of loose files leaves those relationships unclear. Always review the generated structure.</p></div>
     <h2>Using a QCTO programme instead?</h2>
     <p>Keep its exact programme code, including an SP prefix where supplied, and follow its approved curriculum. Preserve official KM/PM/WM module codes when present. Topics without codes can remain resource folders; do not invent SAQA unit-standard codes or force the Generic Management structure onto a different programme.</p>
   </Modal>;
