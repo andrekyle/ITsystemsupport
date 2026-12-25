@@ -1038,10 +1038,6 @@ export function OnboardingPage({
                 {isAdminRole(profile.role) && <button className="btn ghost sm" disabled={!packs.length} onClick={() => setCreatingCourse(true)}>
                   <Icon name="plus" size={14} /> Create course
                 </button>}
-                <button className="btn ghost sm" onClick={() => setDialog({ pack: null })}>
-                  <Icon name="plus" size={14} />
-                  New pack
-                </button>
               </div>
             )}
             <span className="ob-count">
