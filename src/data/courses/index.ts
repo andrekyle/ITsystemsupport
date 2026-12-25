@@ -1,5 +1,7 @@
 import { validateCourseDetails, validateCourseModules, type CourseDetails, type GeneratedCourseModule } from "../../lib/courseMetadata";
 import { IT_SYSTEMS_SUPPORT } from "./it-systems-support";
+import { qctoSkillsProgrammeCode } from "../../lib/saqaCodes";
+import { qctoProgrammeSource } from "../../lib/qctoProgrammes";
 import { GENERIC_MANAGEMENT } from "./generic-management";
 import { courseWithOccupationalHeadings } from "../../lib/courseOccupationalHeadings";
 
@@ -123,16 +125,19 @@ export function createCourse(details: CourseDetails, modules: GeneratedCourseMod
   course.learnerIds = [];
   course.label = `${details.title.trim()} (${details.saqaId.trim()})`;
   course.blurb = details.description.trim();
-  course.meta = { title: details.title.trim(), saqaId: details.saqaId.trim(), nqfLevel: details.nqfLevel, credits: details.credits, time: "09h00 - 14h00", sponsor: "", qualityAssurance: "" };
+  course.meta = { title: details.title.trim(), saqaId: qctoSkillsProgrammeCode(details.saqaId) ?? details.saqaId.trim(), nqfLevel: details.nqfLevel, credits: details.credits, time: "09h00 - 14h00", sponsor: "", qualityAssurance: "" };
   course.modules = modules.map((module, index) => ({
     ...structuredClone(module), id: `${courseId}-m${index + 1}`, icon: "layers", activities: 0,
     resourceFolders: module.resourceFolders?.map(folder => ({ ...folder, id: crypto.randomUUID(), files: [] })),
-    units: module.units.map(unit => ({ ...structuredClone(unit), dates: "", time: course.meta.time, metadataSource: unit.metadataSource || `https://allqs.saqa.org.za/showUnitStandard.php?id=${unit.us}` })),
+    units: module.units.map(unit => ({ ...structuredClone(unit), dates: "", time: course.meta.time, metadataSource: unit.metadataSource || (qctoSkillsProgrammeCode(course.meta.saqaId) ? "QCTO pack curriculum; module details require administrator review" : `https://allqs.saqa.org.za/showUnitStandard.php?id=${unit.us}`) })),
   }));
   course.programmeAbout.intro = course.blurb;
   course.programmeAbout.lead = "On completion, the graduate will be able to:";
   course.programmeAbout.outcomes = modules.flatMap(module => module.outcomes.map(text => ({ icon: "award", text })));
-  course.programmeAbout.saqaLink = { label: "View qualification on SAQA", url: `https://allqs.saqa.org.za/showQualification.php?id=${course.meta.saqaId}` };
+  const qcto = qctoSkillsProgrammeCode(course.meta.saqaId);
+  course.programmeAbout.saqaLink = qcto
+    ? { label: qctoProgrammeSource(qcto).title, url: qctoProgrammeSource(qcto).url }
+    : { label: "View qualification on SAQA", url: `https://allqs.saqa.org.za/showQualification.php?id=${course.meta.saqaId}` };
   course.programmePurpose.intro = course.blurb;
   course.moduleFlow = structuredClone(IT_SYSTEMS_SUPPORT.moduleFlow);
   return course;

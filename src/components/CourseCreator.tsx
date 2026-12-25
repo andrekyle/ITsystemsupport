@@ -10,7 +10,7 @@ import { packCourseDetails, populateResourceFolders, readQualificationDraft, typ
 
 import { completeQualificationMetadata } from "../lib/completeQualificationMetadata";
 import { Select } from "./Select";
-import { occupationalModuleCode } from "../lib/saqaCodes";
+import { occupationalModuleCode, validQualificationCode, qctoSkillsProgrammeCode } from "../lib/saqaCodes";
 import "./course-creator-progress.css";
 
 export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => void; initialPackId?: string }) {
@@ -69,17 +69,17 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
     try {
       let complete = draft;
       if (!pending) {
-        if (!/^[1-9]\d{0,8}$/.test(draft.qualification.saqaId.trim()) && !draft.modules.some(module => module.units.some(unit => occupationalModuleCode(unit.us)))) throw new Error("Enter the qualification’s numeric SAQA ID in the review before creating the course. Folder tiles do not need US/KM codes.");
+        if (!validQualificationCode(draft.qualification.saqaId) && !draft.modules.some(module => module.units.some(unit => occupationalModuleCode(unit.us)))) throw new Error("Enter a numeric SAQA ID or a QCTO programme code such as SP-210409. Folder tiles do not need US/KM codes.");
         complete = structuredClone(draft);
         complete.qualification.saqaId = complete.qualification.saqaId.trim();
         const session = await supabase?.auth.getSession();
         complete = await completeQualificationMetadata(complete, session?.data.session?.access_token, loadContentModel(), setDraft, (message, done, total) => { setProgress(message); setPercent(Math.round(15 * done / total)); });
-        if (!/^[1-9]\d{0,8}$/.test(complete.qualification.saqaId.trim())) throw new Error("Enter the qualification’s numeric SAQA ID in the review before creating the course. Folder tiles do not need US/KM codes.");
+        if (!validQualificationCode(complete.qualification.saqaId)) throw new Error("Enter a numeric SAQA ID or a QCTO programme code such as SP-210409. Folder tiles do not need US/KM codes.");
       }
       let course = pending ?? createCourse(packCourseDetails(complete), complete.modules);
       course.sourcePack = { id: pack.id, name: pack.name };
       populateResourceFolders(course, pack);
-      course.modules.forEach(module => module.units.forEach(unit => { unit.metadataSource ||= `SAQA registration metadata; qualification pack folders: ${pack.name}; AI-suggested descriptions/outcomes`; }));
+      course.modules.forEach(module => module.units.forEach(unit => { unit.metadataSource ||= `${qctoSkillsProgrammeCode(complete.qualification.saqaId) ? "QCTO curriculum details reviewed by administrator" : "SAQA registration metadata"}; qualification pack folders: ${pack.name}; AI-suggested descriptions/outcomes`; }));
       setPending(course);
       course = await ensureCourseCovers(course, null, setPending, (message, done, total) => { setProgress(message); if (total) setPercent(15 + Math.round(80 * (done ?? 0) / total)); });
       setPending(course);
@@ -120,7 +120,7 @@ export function CourseCreator({ onClose, initialPackId = "" }: { onClose: () => 
       {draft.issues.length > 0 && <div role="status"><strong>Review notes</strong><ul>{draft.issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul></div>}
       {!!draft.sources?.length && <p>Sources: {draft.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>)}</p>}
       <fieldset disabled={saving || !!pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        {([['title','Qualification name'],['saqaId','SAQA ID'],['nqfLevel','NQF level'],['credits','Credits'],['description','Description']] as const).map(([key,label]) => <label className="field" key={key}><span>{label}</span><input type={key === 'nqfLevel' || key === 'credits' ? 'number' : 'text'} value={typeof draft.qualification[key] === 'number' && Number(draft.qualification[key]) < (key === 'nqfLevel' ? 1 : 0) ? '' : draft.qualification[key]} onChange={event => change(value => { Object.assign(value.qualification, { [key]: key === 'nqfLevel' || key === 'credits' ? event.target.value === '' ? -1 : Number(event.target.value) : event.target.value }); })} /></label>)}
+        {([['title','Qualification name'],['saqaId','SAQA ID / QCTO programme code'],['nqfLevel','NQF level'],['credits','Credits'],['description','Description']] as const).map(([key,label]) => <label className="field" key={key}><span>{label}</span><input type={key === 'nqfLevel' || key === 'credits' ? 'number' : 'text'} value={typeof draft.qualification[key] === 'number' && Number(draft.qualification[key]) < (key === 'nqfLevel' ? 1 : 0) ? '' : draft.qualification[key]} onChange={event => change(value => { Object.assign(value.qualification, { [key]: key === 'nqfLevel' || key === 'credits' ? event.target.value === '' ? -1 : Number(event.target.value) : event.target.value }); })} /></label>)}
         <p>{draft.modules.length} modules, {draft.modules.reduce((total, module) => total + module.units.length, 0)} unit standards</p>
         {draft.modules.map((module, mi) => <details key={mi} open><summary>Module {mi + 1}: {module.name} ({module.units.length} unit standards)</summary>
           <label className="field"><span>Module {mi + 1}: name</span><input value={module.name} onChange={event => change(value => { value.modules[mi].name = event.target.value; })} /></label>

@@ -353,12 +353,12 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         <fieldset disabled={busy || loading} aria-label="Upload documents">
           <div className="mpact-upload-fields">
             <div className="mpact-upload-field"><label htmlFor="mpact-upload-category">Category</label><Select id="mpact-upload-category" value={category} onChange={setCategory} disabled={busy || loading} ariaLabel="Document category" options={CLIENT_CATEGORIES.map(value => ({ value, label: value }))} /></div>
-            <div className="mpact-upload-field"><span id="mpact-file-label" className="mpact-sr-only">Documents</span>
+            <div className="mpact-upload-field"><span id="mpact-file-label">Documents</span>
               <div className="mpact-file-control"><button type="button" className="btn mpact-choose-files" aria-labelledby="mpact-file-label mpact-choose-label" onClick={() => { pickerOpen.current = true; input.current?.click(); }}><Icon name="folder" size={12} /><span id="mpact-choose-label">Choose files</span></button><span className="mpact-file-count" role="status">{selectedFiles.length ? `${selectedFiles.length} selected` : 'No files selected'}</span></div>
-              <input type="file" multiple ref={input} hidden aria-label="Choose documents" onChange={event => { finishFilePicker(); setSelectedFiles(Array.from(event.target.files ?? [])); }} />
+              <input type="file" multiple ref={input} hidden aria-label="Choose documents" aria-describedby="mpact-upload-help" onChange={event => { finishFilePicker(); setSelectedFiles(Array.from(event.target.files ?? [])); }} />
             </div>
           </div>
-          <small>50 MB/file. Shared with this portal.</small>
+          <small id="mpact-upload-help">Up to 50 MB per file · Shared with this portal</small>
           {selectedFiles.length > 0 && <ul className="mpact-selected-files">{selectedFiles.map((file, index) => <li key={`${file.name}-${index}`}><Icon name="document" size={18} /><span>{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => { setSelectedFiles(current => current.filter((_, item) => item !== index)); if (input.current) input.current.value = ''; }}><Icon name="close" size={16} /></button></li>)}</ul>}
           <button className="btn mpact-upload-submit" type="submit" disabled={busy || loading || !selectedFiles.length}><Icon name="upload" size={16} />{busy ? 'Uploading...' : 'Upload files'}</button>
         </fieldset>

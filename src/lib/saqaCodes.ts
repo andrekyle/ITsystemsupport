@@ -18,3 +18,13 @@ export function occupationalModuleCode(code: unknown): boolean {
 export function validCourseUnitCode(code: unknown): boolean {
   return !!saqaUnitStandardId(code) || occupationalModuleCode(code);
 }
+/** QCTO skills-programme IDs are separate from numeric SAQA registrations. */
+export function qctoSkillsProgrammeCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^SP\s*[-:]?\s*(\d{6,7})$/i.exec(value.trim());
+  return match ? `SP-${match[1]}` : null;
+}
+
+export function validQualificationCode(value: unknown): boolean {
+  return typeof value === "string" && (/^[1-9]\d{0,8}$/.test(value.trim()) || !!qctoSkillsProgrammeCode(value));
+}

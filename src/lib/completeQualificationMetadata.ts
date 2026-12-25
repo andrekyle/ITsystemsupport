@@ -1,4 +1,5 @@
 import type { QualificationDraft } from "./qualificationPack";
+import { recogniseQctoProgramme } from "./qctoProgrammes";
 import { occupationalModuleCode, saqaUnitStandardId } from "./saqaCodes";
 import { completeOccupationalMetadata } from "./completeOccupationalMetadata";
 
@@ -13,6 +14,11 @@ export async function completeQualificationMetadata(
   allowIncompleteCodes = false,
 ): Promise<QualificationDraft> {
   const next = structuredClone(draft);
+  if (recogniseQctoProgramme(next)) {
+    onUpdate(structuredClone(next));
+    onProgress("QCTO skills programme recognised. Review curriculum details before saving.", 1, 1);
+    return next;
+  }
   await completeOccupationalMetadata(next, token, model, onUpdate, onProgress, refreshUnits);
   const tasks: { code: string; kind: "unit" | "qualification"; apply: (metadata: { title: string; nqf: number; credits: number }) => void }[] = [];
   const q = next.qualification;

@@ -1,4 +1,4 @@
-import { saqaUnitStandardId, validCourseUnitCode } from "./saqaCodes";
+import { saqaUnitStandardId, validCourseUnitCode, validQualificationCode } from "./saqaCodes";
 
 export interface CourseDetails {
   title: string;
@@ -20,7 +20,7 @@ export interface GeneratedCourseModule {
 }
 export function validateCourseDetails(details: CourseDetails, fromPack = false) {
   if (!details || typeof details.title !== "string" || !details.title.trim() || details.title.length > 300) throw new Error("Enter a course name (up to 300 characters).");
-  if (typeof details.saqaId !== "string" || !/^\d{1,9}$/.test(details.saqaId.trim())) throw new Error("Enter a numeric SAQA ID.");
+  if (!validQualificationCode(details.saqaId)) throw new Error("Enter a numeric SAQA ID or a QCTO skills programme code such as SP-210409.");
   if (!Number.isInteger(details.nqfLevel) || details.nqfLevel < 1 || details.nqfLevel > 10 || !Number.isInteger(details.credits) || details.credits < 0) throw new Error("Enter a valid NQF level (1–10) and credits.");
   if (typeof details.description !== "string" || details.description.length > 4000) throw new Error("Keep the description within 4,000 characters.");
   if (!Array.isArray(details.unitCounts) || details.unitCounts.length < 1 || details.unitCounts.length > 20 || details.unitCounts.some(count => !Number.isInteger(count) || count < (fromPack ? 0 : 1) || count > 30) || details.unitCounts.reduce((a, b) => a + b, 0) > 100) throw new Error("Choose 1–20 modules, up to 30 unit standards per module, and at most 100 unit standards in total.");

@@ -1,4 +1,5 @@
 import type { CourseDetails, GeneratedCourseModule } from "./courseMetadata";
+import { recogniseQctoProgramme } from "./qctoProgrammes";
 import type { CourseData } from "../data/courses";
 import type { OnboardingPack } from "../store";
 import { normalizeFilePath } from "./onboardingFiles";
@@ -82,5 +83,6 @@ export function readQualificationDraft(value: unknown): QualificationDraft {
     draft.issues = draft.issues.filter(issue => !/no unit standards.*found|modules contain only resource|folder structure does not clearly map|included as resourceFolders|no unit entries created|no further subdivision.*unit standards|learning modules without embedded units/i.test(issue));
     draft.issues.unshift(`Recognized ${recognized} coded KM/PM/WM learning modules from folder paths. They are learning tiles, not resource folders. Review their titles, NQF levels, credits and learning outcomes against the curriculum; these facts were not inferred from codes.`);
   }
+  recogniseQctoProgramme(draft);
   return draft;
 }

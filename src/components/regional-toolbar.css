@@ -48,7 +48,7 @@ html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-drawer
 html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name { padding: 14px 0 16px; }
 html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name > span { color: var(--label-2); font-size: 11px; line-height: 16px; }
 html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-candidate-name h3 { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; }
-html[data-theme] .client-portal.client-mpact .mpact-learner-drawer :is(.mpact-drawer-header > button:not(.mpact-download-all-icon), .mpact-folder-actions > button, .mpact-folder-menu > summary, .mpact-choose-files, .mpact-upload-submit) {
+html[data-theme] .client-portal.client-mpact .mpact-learner-drawer :is(.mpact-drawer-header > button:not(.mpact-download-all-icon), .mpact-folder-actions > button, .mpact-folder-menu > summary) {
   min-height: 28px !important;
   padding: 4px 9px !important;
   border: 1px solid var(--separator, #e5e7eb) !important;
