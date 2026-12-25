@@ -19,6 +19,10 @@ async function test() {
     trigger.focus(); trigger.click(); await tick();
     const dialog = document.querySelector<HTMLElement>(".ob-upload-guide")!;
     assert(dialog.textContent?.includes("59201 Generic Management"), "Generic Management example is present");
+    const qcto = dialog.querySelector<HTMLElement>('[aria-label="Example QCTO module folder structure"]')!;
+    assert(qcto?.textContent?.includes("242101-000-00-KM-01"), "QCTO coded module example is present");
+    const moduleRow = [...qcto.querySelectorAll<HTMLElement>(".ob-guide-folder")].find(row => row.textContent === "242101-000-00-KM-01")!;
+    assert(moduleRow.parentElement?.querySelectorAll(":scope > ul > li > .ob-guide-file").length === 4, "QCTO materials sit directly inside the coded module folder");
     assert(dialog.querySelectorAll(".ob-explorer-folder").length > 0, "Explorer folder icons are present");
     for (const [kind, color] of [["word", "rgb(24, 90, 189)"], ["pdf", "rgb(198, 40, 40)"], ["powerpoint", "rgb(196, 62, 28)"]]) {
       const icon = dialog.querySelector<SVGElement>(`.ob-explorer-${kind}`);

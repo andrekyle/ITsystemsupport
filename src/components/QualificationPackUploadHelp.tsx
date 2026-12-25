@@ -54,6 +54,32 @@ export function QualificationPackUploadHelp({ onClose }: { onClose: () => void }
       </li>)}</ul>
     </div>
     </div>
+    <h2>Example: QCTO knowledge module · 242101-000-00-KM-01</h2>
+    <p>For a QCTO curriculum module, the coded folder is itself the learning module. Put its documents directly inside it; you do not need another unit-standard folder underneath.</p>
+    <div className="ob-guide-tree" aria-label="Example QCTO module folder structure">
+      <div className="ob-explorer-title"><ExplorerIcon /><span>File Explorer</span><span className="ob-explorer-example">QCTO curriculum example</span></div>
+      <div className="ob-explorer-path">This PC <span aria-hidden="true">/</span> Documents <span aria-hidden="true">/</span> [Qualification ID and title]</div>
+      <div className="ob-explorer-columns"><span>Name</span><span>Type</span></div>
+      <div className="ob-explorer-content">
+        <div className="ob-guide-folder"><ExplorerIcon /><strong>[Qualification ID and title]</strong></div>
+        <ul><li>
+          <div className="ob-guide-folder"><ExplorerIcon /><span>Knowledge Modules</span></div>
+          <ul><li>
+            <div className="ob-guide-folder"><ExplorerIcon /><span>242101-000-00-KM-01</span></div>
+            <ul>{["Learner guide.pdf", "Workbook.docx", "Presentation.pptx", "Assessment.pdf"].map(file => <li key={file}>
+              <div className="ob-guide-file"><ExplorerIcon file={file} /><span>{file}</span><small className="ob-explorer-type">{file.endsWith(".pdf") ? "PDF document" : file.endsWith(".docx") ? "Word document" : "PowerPoint presentation"}</small></div>
+            </li>)}</ul>
+          </li></ul>
+        </li></ul>
+      </div>
+    </div>
+    <ul className="ob-guide-steps">
+      <li><strong>Keep the full module code.</strong> Use 242101-000-00-KM-01 exactly as supplied. You may append its official module title after the code.</li>
+      <li><strong>Keep module groups separate.</strong> Place other KM-coded modules alongside it under Knowledge Modules. Put PM-coded modules under Practical Skills Modules and WM-coded modules under Work Experience Modules, where required by the curriculum.</li>
+      <li><strong>Use the actual parent qualification details.</strong> Replace [Qualification ID and title] with the correct registration ID and title. The module code is not the qualification’s SAQA ID, and this is a separate example from Generic Management 59201.</li>
+      <li><strong>Upload the main qualification folder.</strong> Choose folder should include all module groups, coded folders and their learning materials.</li>
+    </ul>
+    <p><strong>Why this works:</strong> the complete code identifies a learning module, its parent folder identifies the module group, and its documents stay together. The app can recognise the coded folder without requiring an extra nested unit-standard folder.</p>
     <h2>Prepare your folder</h2>
     <ol className="ob-guide-steps">
       <li><strong>Name the main folder clearly.</strong><p>Include the exact programme code and title. Add the NQF level and credits only when confirmed by the approved programme document.</p></li>
