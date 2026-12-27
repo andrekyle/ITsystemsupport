@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { droppedFiles, selectedFiles, withoutUploadRoot, type UploadSelection } from "../lib/onboardingFiles";
+import { droppedFiles, selectedFiles, withoutUploadRoot, filesFromDirectoryHandle, type DirectoryHandleLike, type UploadSelection } from "../lib/onboardingFiles";
 import { Modal } from "./Modal";
 import { Icon } from "../icons";
 import "./folder-upload-dialog.css";
@@ -43,6 +43,21 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
     setError("");
   }
 
+  async function chooseFolder() {
+    const picker = (window as unknown as { showDirectoryPicker?: (options: { mode: 'read' }) => Promise<DirectoryHandleLike> }).showDirectoryPicker;
+    choosing.current = true;
+    if (!multipleFolders || !picker) { input.current?.click(); return; }
+    try {
+      const directory = await picker.call(window, { mode: 'read' });
+      setReading(true); setError('');
+      accept(await filesFromDirectoryHandle(directory), directory.name);
+    } catch (cause) {
+      if ((cause as { name?: string })?.name !== 'AbortError') setError(cause instanceof Error ? cause.message : 'Could not read this folder. Try dragging it into the upload area.');
+    } finally {
+      choosing.current = false; ignoreEscapeUntil.current = Date.now() + 300; setReading(false);
+    }
+  }
+
   return <div ref={root} onKeyDown={event => {
     if (event.key === "Escape") {
       event.stopPropagation(); event.preventDefault();
@@ -74,8 +89,8 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
         finally { setReading(false); }
       }}>
         <Icon name="folder" size={32} /><strong>{reading ? "Reading folder…" : multipleFolders ? "Drop your folders here" : "Drop your folder here"}</strong>
-        <span>{multipleFolders ? 'Drag one or more folders from File Explorer. Drop more folders here to add them before uploading.' : dropOnly ? 'Drag a folder from File Explorer, then review and confirm below.' : 'Or choose a folder from your computer.'}</span>
-        {!dropOnly && <button type="button" className="btn ghost" data-folder-initial-focus disabled={reading} onClick={() => { choosing.current = true; input.current?.click(); }}>Choose folder</button>}
+        <span>{multipleFolders ? 'Choose a folder or drop several at once. Add more folders before uploading.' : dropOnly ? 'Drag a folder from File Explorer, then review and confirm below.' : 'Or choose a folder from your computer.'}</span>
+        {!dropOnly && <button type="button" className="btn ghost" data-folder-initial-focus disabled={reading} onClick={() => void chooseFolder()}>{multipleFolders && files.length ? 'Add another folder' : 'Choose folder'}</button>}
       </div>
       {!dropOnly && <input ref={input} type="file" {...{ webkitdirectory: "", directory: "" }} multiple hidden aria-label="Choose folder contents" onChange={event => {
         choosing.current = false; ignoreEscapeUntil.current = Date.now() + 300;
