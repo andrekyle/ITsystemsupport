@@ -201,6 +201,26 @@
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-item-uploaded { color: var(--success); }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-item-clear { padding: 8px; background: var(--bg-grouped); color: var(--danger); font-size: .75rem; border-radius: 6px; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-folder-management { gap: 6px; margin: 8px 0; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-confirmation {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+  padding: 12px; border: 1px solid var(--separator); border-radius: 6px;
+  background: var(--bg-grouped); color: var(--label); font: 400 12px/1.5 var(--client-font);
+}
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-confirmation > div:first-child { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-confirmation strong { font: 600 13px/1.4 var(--client-font); }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-confirmation p { margin: 3px 0 0; color: var(--label-2); font: inherit; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions { display: flex; align-items: center; justify-content: flex-end; flex: 0 0 auto; gap: 8px; margin-left: auto; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions button {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  box-sizing: border-box; width: auto; min-height: 28px; height: 28px; padding: 3px 9px;
+  border: 1px solid var(--separator); border-radius: 5px; background: var(--bg-cell);
+  color: var(--label); font: 400 12px/20px var(--client-font); white-space: nowrap; cursor: pointer;
+}
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions .mpact-delete-confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions button:hover:not(:disabled) { filter: brightness(.95); }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-selectable-folder { display: flex; align-items: center; gap: 8px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox { appearance: auto; flex: 0 0 16px; width: 16px; height: 16px; min-height: 16px; margin: 0 8px 0 0; padding: 0; accent-color: var(--accent-fill); cursor: pointer; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-doc-toolbar { min-height: 26px; gap: 8px; margin: 8px 0; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-doc-toolbar > span { font-size: 11px; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-upload {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { regionalDeletionTargets } from '../src/lib/regionalDeletionTargets';
+import { regionalDeletionTargets, selectedRegionalDeletionTargets } from '../src/lib/regionalDeletionTargets';
 import type { ClientDocument } from '../src/lib/clientPortal';
 
 const folders = [
@@ -16,3 +16,10 @@ assert.deepEqual(regionalDeletionTargets('', folders, documents), { folders: [],
 const cyclic = [...folders, { id: 'cycle', parent: 'cycle', name: 'Cycle', path: 'Cycle' }];
 assert.equal(regionalDeletionTargets('cycle', cyclic, documents).folders.length, 1);
 console.log('Regional deletion scope checks passed.');
+const mixed = selectedRegionalDeletionTargets(['folder:child', 'folder:grandchild', 'file:1', 'file:3'], folders, documents);
+assert.deepEqual(mixed.folders.map(folder => folder.id), ['child', 'grandchild']);
+assert.deepEqual(mixed.files.map(doc => doc.id), ['1', '2', '3']);
+assert.deepEqual(selectedRegionalDeletionTargets(['file:0'], folders, documents).files.map(doc => doc.id), ['0']);
+assert.equal(selectedRegionalDeletionTargets(['file:0'], folders, documents).folders.length, 0);
+assert.deepEqual(selectedRegionalDeletionTargets(['folder:missing', 'file:missing'], folders, documents), {folders: [], files: []});
+console.log('Selected deletion scope and deduplication checks passed.');
