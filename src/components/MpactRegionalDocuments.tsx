@@ -93,7 +93,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }, [selectedFolder, showUpload, canUpload]);
   const revision = useRef(0);
   const folder = folders.find(item => item.id === (selectedFolder || folderId));
-  const children = folders.filter(item => item.parent === folderId);
+  const children = folders.filter(item => item.parent === folderId || (!folderId && !!item.parent && !folders.some(parent => parent.id === item.parent)));
   const matchingFolders = search.trim() ? folders.filter(item => item.name.toLowerCase().includes(search.trim().toLowerCase())) : children;
   const isGroup = (id: string) => folders.find(item => item.id === id)?.kind === 'region' || folders.some(child => child.parent === id);
   const isFolder = (item: RegionalFolder) => !resolveRegionalLearnerFolder(item.id, folders, documents);
@@ -108,7 +108,8 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const prefix = `mpact/regional/${selectedFolder || folderId}/`;
   const visibleDocuments = documents.filter(doc => doc.storage_path.startsWith(prefix));
   const trail = [];
-  for (let current = folder; current; current = folders.find(item => item.id === current?.parent)) trail.unshift(current);
+  const trailIds = new Set<string>();
+  for (let current = folder; current && !trailIds.has(current.id); current = folders.find(item => item.id === current?.parent)) { trailIds.add(current.id); trail.unshift(current); }
   const uploadTarget = !!selectedFolder;
 
   const itemPath = (item: string) => `${prefix}checklist-${INDUCTION_CHECKLIST_ITEMS.indexOf(item)}/`;
@@ -179,7 +180,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   async function refresh() {
     if (!supabase) { setLoading(false); setError('Enable cloud access to load and upload learner documents.'); return; }
     const current = ++revision.current;
-    setLoading(true); setCanUpload(false); setDocumentsReady(false); setFoldersReady(false); setError('');
+    setLoading(true); setCanUpload(false); setFoldersReady(false); setError('');
     try {
       const permission = await supabase.rpc('can_manage_mpact_documents');
       if (permission.error) throw new Error(portalError(permission.error));
@@ -192,7 +193,6 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       }
       allDocuments.sort((a, b) => b.created_at.localeCompare(a.created_at));
       if (current !== revision.current) return;
-      setCanUpload(permission.data === true); setDocuments(allDocuments); setDocumentsReady(true);
       const allFolders: RegionalFolder[] = [];
       for (let offset = 0; ; offset += 500) {
         const savedFolders = await supabase.from('mpact_regional_folders').select('*').order('path').order('id').range(offset, offset + 499);
@@ -201,7 +201,10 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         if ((savedFolders.data?.length ?? 0) < 500) break;
       }
       if (current !== revision.current) return;
+      setDocuments(allDocuments); setDocumentsReady(true); setCanUpload(permission.data === true);
       setFolders(allFolders); setFoldersReady(true);
+      setFolderId(currentId => allFolders.some(entry => entry.id === currentId) ? currentId : '');
+      setSelectedFolder(currentId => allFolders.some(entry => entry.id === currentId) ? currentId : '');
     } catch (cause) { if (current === revision.current) setError(cause instanceof Error ? cause.message : 'Could not load regional documents.'); }
     finally { if (current === revision.current) setLoading(false); }
   }
@@ -280,7 +283,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     } catch (cause) {
       setPendingFolder({ folders: remainingFolders, uploads: remainingFiles });
       setError(`${portalError({ message: String((cause as { message?: string })?.message || 'Folder upload failed.') })} Retry the remaining files below.`);
-    } finally { setBusy(false); setFolderProgress(''); setOperationView('folders'); }
+    } finally { setBusy(false); setFolderProgress(''); setOperationView('folders'); setResultType('all'); setSearch(''); setResultPage(0); }
   }
   async function saveFolderFile({ file, folder: target, id }: RegionalUploadFile, checklistIndex = -1) {
     const storage = supabase!.storage.from('client-evidence');
