@@ -117,7 +117,8 @@ export function DocumentActions({ name, labelled = false, editing = false, origi
   };
 
   const tools = (
-    <div className={`document-actions no-print${labelled ? " is-labelled" : ""}`} role="toolbar" aria-label={`${name} actions`}>
+    <div className={`document-actions no-print${labelled ? " is-labelled" : ""}`} role="group" aria-label={`${name} actions`}>
+      {labelled && <span className="document-actions-label">Export</span>}
       {/workbook/i.test(name) && <button type="button" data-app-tooltip="Back to workbook top" aria-label="Back to workbook top" onClick={() => document.querySelector('.document-print-target')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Icon name="home" size={18} /></button>}
       <button type="button" className="document-action-pdf" onClick={downloadPdf} data-app-tooltip={`Download ${name} as PDF`} aria-label={`Download ${name} as PDF`}>
         <Icon name="download" size={18} />

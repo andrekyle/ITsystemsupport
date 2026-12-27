@@ -5061,15 +5061,64 @@ textarea:focus {
 .document-actions button { width:34px; height:34px; display:grid; place-items:center; padding:0; border:0; border-radius:7px; background:transparent; color:var(--text); cursor:pointer; }
 .document-actions button:hover,.document-actions button.is-saved { color:var(--accent); border-color:var(--accent); }
 .document-actions span { padding:0 5px; color:var(--success,#16803c); font-size:12px; font-weight:700; }
-.document-actions.is-labelled { gap:6px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
-.document-actions.is-labelled button { position:relative; display:flex; width:auto; min-width:0; height:36px; padding:0 8px; gap:7px; border:0; background:transparent; }
-.document-actions.is-labelled button+button::before { content:none; }
-.document-actions.is-labelled button.is-saved { border:0; background:color-mix(in srgb,var(--text) 6%,transparent); }
-.document-actions.is-labelled button:hover { border:0; }
-.document-actions.is-labelled button { color:#737373; }
-.document-actions.is-labelled button span { padding:0; color:#737373 !important; font-size:13.5px; font-weight:400; letter-spacing:.01em; }
-.document-actions.is-labelled .document-action-pdf svg { color:#c83b3b; }
-.document-actions.is-labelled .document-action-html svg { color:#6d63d8; }
+.document-actions.is-labelled {
+  display:flex;
+  flex-wrap:wrap;
+  max-width:100%;
+  gap:5px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.document-actions.is-labelled .document-actions-label {
+  padding:0 4px 0 0;
+  color:var(--ink-3);
+  font-size:12px;
+  font-weight:500;
+  line-height:1.4;
+}
+.document-actions.is-labelled button {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  width:auto;
+  min-width:64px;
+  min-height:30px;
+  height:30px;
+  padding:0 9px;
+  gap:5px;
+  border:1px solid var(--border-2);
+  border-radius:5px;
+  background:var(--app-canvas,var(--surface-3));
+  color:var(--ink-2);
+  box-shadow:none;
+  touch-action:manipulation;
+  transition:background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.document-actions.is-labelled button span {
+  padding:0;
+  color:inherit;
+  font-size:12px;
+  font-weight:600;
+  line-height:1;
+  letter-spacing:.015em;
+}
+.document-actions.is-labelled button svg { flex-shrink:0; width:15px; height:15px; color:inherit; }
+@media (hover:hover) {
+  .document-actions.is-labelled button:hover { background:var(--surface-2); border-color:var(--ink-3); color:var(--ink); }
+}
+.document-actions.is-labelled button:active { background:var(--surface-2); border-color:var(--ink); color:var(--ink); }
+.document-actions.is-labelled button:focus-visible { outline:2px solid var(--azure); outline-offset:3px; }
+@media (max-width:360px) {
+  .document-actions.is-labelled .document-actions-label { flex-basis:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .document-actions.is-labelled button { transition:none; }
+}
 .document-print-value { box-sizing:border-box; display:block; width:100%; min-height:1.35em; padding:3px 6px; color:#111; background:#fff; font:inherit; line-height:1.35; white-space:pre-wrap; }
 .document-print-value.is-checkbox { display:inline-grid; place-items:center; width:17px; min-width:17px; height:17px; min-height:17px; padding:0; border:1px solid #aaa; font-size:13px; line-height:1; }
 .document-export :is(.lw-lines,.workbook-task-response)>.document-print-value,

@@ -15,33 +15,38 @@ interface Row {
   id: string;
   no?: string;
   label: string;
-  sub?: boolean;
 }
 
+// Keep attachment names aligned with the sections available in the portfolio.
 const ROWS: Row[] = [
-  { id: "id", no: "1", label: "Certified Copy of Identity Book (ID)" },
-  { id: "matric", no: "2", label: "Certified Copy of Matric / Senior Certificate" },
-  { id: "certs", no: "3", label: "Certified Copies of other Certificates (if applicable)" },
-  { id: "cv", no: "4", label: "CV" },
-  { id: "poe", no: "5", label: "Portfolio of Evidence" },
-  { id: "formative", no: "6", label: "Formative Assessment" },
-  { id: "form-kq", label: "Knowledge Questionnaire", sub: true },
-  { id: "form-wb", label: "Classroom Workbook", sub: true },
-  { id: "summative", no: "7", label: "Summative Assessment" },
-  { id: "sum-kq", label: "Knowledge Questionnaire", sub: true },
-  { id: "sum-wa", label: "Workplace Assignments", sub: true },
-  { id: "sum-pa", label: "Practical Assessment", sub: true },
-  { id: "sum-pn", label: "Personal Narrative", sub: true },
-  { id: "sum-wt", label: "Witness Testimonial", sub: true },
-  { id: "sum-log", label: "Logbook", sub: true },
-];
+  { id: "id", label: "Certified copy of ID" },
+  { id: "agreement", label: "Signed learnership agreement" },
+  { id: "induction", label: "Induction record and programme orientation sign-off" },
+  { id: "cv", label: "Curriculum vitae" },
+  { id: "assessment-instrument", label: "Assessment Instrument" },
+  { id: "summative", label: "Summative Assessment" },
+  { id: "sum-pa", label: "Practical observation checklists" },
+  { id: "sum-wa", label: "Workplace Evidence" },
+  { id: "sum-wt", label: "Witness testimonies" },
+  { id: "sum-log", label: "Completed and signed logbooks" },
+].map((row, index) => ({ ...row, no: String(index + 1) }));
+
+const ART: Record<string, string> = {
+  agreement: "certs",
+  induction: "poe",
+  "assessment-instrument": "form-wb",
+};
+
+export function checklistIncludedCount(ticks: Record<string, ChecklistTick>): number {
+  return ROWS.filter(row => ticks[row.id] === "yes").length;
+}
 
 /** Appendix C attachment count — used by compliance reporting. */
 export const CHECKLIST_TOTAL = ROWS.length;
 
 export function ChecklistPage({ profile }: { profile: Profile }) {
   const { ticks, setTick } = useChecklist(profile.id);
-  const done = ROWS.filter((r) => ticks[r.id] === "yes").length;
+  const done = checklistIncludedCount(ticks);
 
   const toggle = (id: string, value: ChecklistTick) => {
     setTick(id, ticks[id] === value ? null : value);
@@ -73,9 +78,9 @@ export function ChecklistPage({ profile }: { profile: Profile }) {
           {ROWS.map((r) => (
             <tr key={r.id}>
               <td className="no">{r.no ?? ""}</td>
-              <td className={`appendix-item-title${r.sub ? " sub" : ""}`}>
-                <img className="appendix-item-art no-print" src={`/images/checklist/${r.id}.svg`} alt="" width="64" height="64" />
-                <span>{r.sub && <small className="appendix-item-context no-print">{r.id.startsWith("form-") ? "Formative assessment" : "Summative assessment"}</small>}{r.label}</span>
+              <td className="appendix-item-title">
+                <img className="appendix-item-art no-print" src={`/images/checklist/${ART[r.id] ?? r.id}.svg`} alt="" width="64" height="64" />
+                <span>{r.label}</span>
               </td>
               <td className="tick">
                 <input className="appendix-included-checkbox" type="checkbox" checked={ticks[r.id] === "yes"} onChange={() => toggle(r.id, "yes")} aria-label={`${r.label} included`} />
@@ -101,15 +106,7 @@ export function ChecklistPage({ profile }: { profile: Profile }) {
 
 /* ---------- Section D: Required Evidence and Declaration ---------- */
 
-const SECTION_D_ROWS: Row[] = [
-  { id: "id", no: "1", label: "Certified Copy of Identity Book (ID)" },
-  { id: "matric", no: "2", label: "Certified Copy of Matric / Senior Certificate" },
-  { id: "certs", no: "3", label: "Certified Copies of other Certificates (if applicable)" },
-  { id: "cv", no: "4", label: "CV" },
-  { id: "formative", no: "5", label: "Formative Assessments" },
-  { id: "summative", no: "6", label: "Summative Assessments" },
-  { id: "poe", no: "7", label: "Portfolios of Evidence" },
-];
+const SECTION_D_ROWS = ROWS;
 
 const SIGNATORIES = [
   { id: "learner", label: "Learner Name & Signature" },

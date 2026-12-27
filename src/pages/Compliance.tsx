@@ -33,7 +33,7 @@ import {
   type CloudLearnerData,
 } from "../lib/directory";
 import { supabase } from "../lib/supabase";
-import { CHECKLIST_TOTAL } from "./Checklist";
+import { CHECKLIST_TOTAL, checklistIncludedCount } from "./Checklist";
 import { Avatar } from "../components/Avatar";
 import { Select } from "../components/Select";
 
@@ -149,7 +149,7 @@ function complianceFor(
     profile: p,
     enrolmentSigned: !!p.enrolment?.signature && !!p.enrolment?.signedDate,
     signatureOnFile: !!p.signatureImage,
-    checklistDone: Object.values(ticks).filter((t) => t === "yes").length,
+    checklistDone: checklistIncludedCount(ticks),
     poeDone: poeItemCount(docs),
     poeCompetent: myReviews.filter((r) => r.status === "competent").length,
     poeNyc: myReviews.filter((r) => r.status === "nyc").length,
