@@ -23,10 +23,31 @@
 .qualification-packs > .eyebrow { color: var(--ink-3); font-size: 11px; margin-bottom: 8px; }
 .qualification-packs > .page-title { margin: 0 0 6px; font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
 .qualification-packs > .page-sub { margin: 0 0 18px; font-size: 14px; line-height: 1.5; }
-.qualification-packs .ob-toolbar { margin: 0 0 16px; gap: 12px; }
-.qualification-packs .ob-toolbar .btn { min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.qualification-packs .ob-toolbar { margin: 0 0 8px; gap: 6px; }
+html[data-theme] .qualification-packs .ob-toolbar-actions { gap: 4px; }
+html[data-theme] .qualification-packs .ob-toolbar .btn.sm { height: auto; min-height: 24px; padding: 2px 6px; gap: 4px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--ink); font-size: 10px; line-height: 16px; }
+html[data-theme] .qualification-packs .ob-toolbar .btn.sm svg { width: 11px; height: 11px; flex-shrink: 0; }
 .qualification-packs .ob-toolbar .btn.solid { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-.qualification-packs .ob-count { font-size: 12px; }
+html[data-theme] .qualification-packs .ob-count { font-size: 10px; line-height: 16px; }
+/* Match the shared controls' cascade layer so their important defaults do not
+   override the compact toolbar dimensions. */
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .qualification-packs .ob-toolbar .btn.sm {
+      min-height: 24px !important;
+      height: auto !important;
+      padding: 2px 6px !important;
+      gap: 4px !important;
+      border-radius: 5px !important;
+      font-size: 10px !important;
+      line-height: 16px !important;
+    }
+    html[data-theme] .qualification-packs .ob-toolbar .btn.sm svg {
+      width: 11px !important;
+      height: 11px !important;
+    }
+  }
+}
 .qualification-packs .ob-pack-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .qualification-packs .ob-pack { position: relative; display: flex; flex-direction: row; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); box-shadow: none; }
 .qualification-packs .ob-pack-open { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; padding: 12px; border-radius: 6px; text-align: left; background: transparent; }

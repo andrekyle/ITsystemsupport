@@ -4,7 +4,7 @@ html[data-theme] .qualification-packs .ob-toolbar-actions > button.btn.sm.ob-upl
   border-color: #b42318 !important;
   color: #fff !important;
   height: auto;
-  min-height: 34px;
+  min-height: 24px;
   white-space: normal;
   text-align: left;
 }
@@ -12,15 +12,20 @@ html[data-theme] .qualification-packs .ob-toolbar-actions > button.btn.sm.ob-upl
 }
 .qualification-packs .ob-toolbar-actions { flex-wrap: wrap; }
 .ob-upload-guide-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-html[data-theme] .modal-overlay .modal-card.ob-upload-guide { box-sizing: border-box; width: min(780px, calc(100vw - 32px)); min-height: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; padding: 20px; gap: 16px; }
+@layer ui-consistency {
+  html[data-theme] .ob-upload-guide > .modal-title { font-size: 15px !important; line-height: 1.3 !important; }
+  html[data-theme] .ob-upload-guide .modal-close { width: 24px; min-height: 24px !important; padding: 0 !important; font-size: 18px !important; line-height: 22px !important; }
+  html[data-theme] .ob-upload-guide > .modal-actions .btn { min-height: 26px !important; padding: 3px 8px !important; font-size: 11px !important; line-height: 18px !important; }
+}
+html[data-theme] .modal-overlay .modal-card.ob-upload-guide { box-sizing: border-box; width: min(580px, calc(100vw - 32px)); min-height: 0; max-height: min(680px, calc(100dvh - 32px)); display: flex; flex-direction: column; overflow: hidden; padding: 14px; gap: 10px; }
 .ob-upload-guide > .modal-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; margin: 0; }
 .ob-upload-guide .modal-close { flex-shrink: 0; width: 34px; min-height: 34px; padding: 0; font-size: 22px; }
-.ob-upload-guide > .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding-right: 8px; color: var(--ink-2); font-size: 13px; line-height: 1.65; }
+.ob-upload-guide > .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding-right: 4px; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
 .ob-upload-guide > .modal-actions { flex-shrink: 0; margin: 0; padding-top: 12px; border-top: 1px solid var(--border-2); }
 .ob-upload-guide h2 { margin: 22px 0 8px; color: var(--ink); font-size: 15px; line-height: 1.4; font-weight: 600; }
 .ob-upload-guide p { margin: 0 0 10px; }
 .ob-upload-guide .ob-guide-caption { font-size: 12px; }
-.ob-guide-diagram { margin: 16px 0 22px; }
+.ob-upload-guide .ob-guide-diagram { max-width: 340px; margin: 10px auto 14px; }
 .ob-guide-diagram img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--border-2); border-radius: 8px; box-sizing: border-box; }
 .ob-guide-diagram figcaption { margin-top: 8px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
 .ob-guide-diagram a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }

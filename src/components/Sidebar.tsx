@@ -56,17 +56,17 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
     { page: "attendance" as const, icon: "clipboard", label: "Attendance Register" },
     { page: "dashboard" as const, icon: "dashboard", label: "Dashboard" },
     ...(isAdminRole(profile.role) ? [{ page: "adminDashboard" as const, icon: "chart", label: "Admin Overview" }] : []),
-    ...(isAdminRole(profile.role) ? [{ page: "evidenceRegister" as const, icon: "checklist", label: "Client Portal" }] : []),
+    ...(isAdminRole(profile.role) ? [{ page: "evidenceRegister" as const, icon: "briefcase", label: "Client Portal" }] : []),
     { page: "course" as const, icon: "book", label: "My Course" },
     { page: "progress" as const, icon: "trend", label: isPrivileged ? "Cohort Progress" : "Progress" },
-      { page: "community" as const, icon: "people", label: "Community & Support" },
+      { page: "community" as const, icon: "network", label: "Community & Support" },
       { page: "chat" as const, icon: "message", label: "Chat" },
       { page: "memories" as const, icon: "image", label: "Gallery" },
       { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
-      { page: "onboarding" as const, icon: "folder", label: "Qualification Packs" },
+      { page: "onboarding" as const, icon: "certificate", label: "Qualification Packs" },
       { page: "checklist" as const, icon: "checklist", label: "Appendix C Checklist" },
       { page: "sectiond" as const, icon: "document", label: "Section D Declaration" },
-      { page: "forms" as const, icon: "clipboard", label: "Forms" },
+      { page: "forms" as const, icon: "editSquare", label: "Forms" },
     ...(isPrivileged
       ? [
           {
@@ -84,24 +84,24 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
         ]),
     ...(isPrivileged
       ? [
-          { page: "trackerReport" as const, icon: "chart", label: "Programme Delivery Tracker" },
+          { page: "trackerReport" as const, icon: "clock", label: "Programme Delivery Tracker" },
           ...(isAdminRole(profile.role) ? [
           { page: "reports" as const, icon: "robot", label: "AI Assistant" },
           ] : []),
         ]
       : []),
       { page: "calendar" as const, icon: "calendar", label: "Training Calendar" },
-      { page: "voting" as const, icon: "chart", label: "Voting Station" },
+      { page: "voting" as const, icon: "checkCircle", label: "Voting Station" },
   ];
   const assessorNav = [
     { page: "progress" as const, icon: "trend", label: "Cohort Progress" },
     { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
-    { page: "trackerReport" as const, icon: "chart", label: "Programme Delivery Tracker" },
+    { page: "trackerReport" as const, icon: "clock", label: "Programme Delivery Tracker" },
   ];
   const moderatorNav = [
     { page: "progress" as const, icon: "trend", label: "Cohort Progress" },
     { page: "poe" as const, icon: "folder", label: "Portfolio of Evidence" },
-    { page: "trackerReport" as const, icon: "chart", label: "Moderation Queue" },
+    { page: "trackerReport" as const, icon: "clock", label: "Moderation Queue" },
   ];
   const navGroups = [
     ...(staffRoles.has("Facilitator") || isAdminRole(profile.role) ? [learningNav] : []),
