@@ -33,6 +33,9 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const uploadItem = useRef('');
   const [expandedItem, setExpandedItem] = useState('');
   const [assigningFile, setAssigningFile] = useState('');
+  useEffect(() => {
+    if (assigningFile) document.getElementById(`mpact-category-${assigningFile}`)?.focus();
+  }, [assigningFile]);
   const [clearItem, setClearItem] = useState('');
   const [folderId, setFolderId] = useState(initialMap ? EMPLOYED_GROUP.id : '');
   const [selectedFolder, setSelectedFolder] = useState('');
@@ -138,12 +141,15 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
         <button type="button" className="mpact-checklist-icon" aria-label={`Download ${doc.filename}`} disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}><Icon name="download" size={15} /></button>
       </div>
-      {canUpload && showLearnerChecklist && assigning && <label className="mpact-assignment-field"><span className="mpact-sr-only">Category for {doc.filename}</span>
-        <select autoFocus aria-label={`Category for ${doc.filename}`} disabled={busy} value={inductionDocumentIndex(doc.storage_path, prefix)} onChange={event => void assignDocument(doc, Number(event.target.value))}
-          onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setAssigningFile(''); window.document.getElementById(`mpact-assign-${doc.id}`)?.focus(); } }}>
-          <option value={-1}>Unassigned</option>{INDUCTION_CHECKLIST_ITEMS.map((item, index) => <option key={item} value={index}>{item}</option>)}
-        </select>
-      </label>}
+      {canUpload && showLearnerChecklist && assigning && <div className="mpact-assignment-field" onKeyDown={event => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        if (!event.defaultPrevented) { setAssigningFile(''); window.document.getElementById(`mpact-assign-${doc.id}`)?.focus(); }
+      }}>
+        <Select id={`mpact-category-${doc.id}`} fitViewport ariaLabel={`Category for ${doc.filename}`} disabled={busy}
+          value={String(inductionDocumentIndex(doc.storage_path, prefix))} onChange={value => void assignDocument(doc, Number(value))}
+          options={[{ value: '-1', label: 'Unassigned' }, ...INDUCTION_CHECKLIST_ITEMS.map((item, index) => ({ value: String(index), label: item }))]} />
+      </div>}
     </div>;
   }
   function chooseItemFiles(item: string) {
