@@ -1,17 +1,19 @@
 .client-organisation-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); container-type: inline-size; width: 100%; gap: 14px; margin: 20px 0; }
 .client-organisation-tile { --tile-background: #303749; position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--ui-radius, 12px); background: var(--surface); color: var(--ink); box-sizing: border-box; transition: border-color 160ms ease, box-shadow 160ms ease; }
 .client-organisation-tile:hover { border-color: var(--border-2); box-shadow: 0 4px 12px #0000000a; }
-.client-organisation-brand { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 112px; padding: 20px; box-sizing: border-box; background: linear-gradient(25deg, transparent, #ffffff0b), var(--tile-background); overflow: hidden; }
-.client-organisation-brand::after { content: ''; position: absolute; width: 220px; height: 220px; border: 1px solid #ffffff20; border-radius: 50%; right: -130px; bottom: -145px; pointer-events: none; }
-.client-organisation-brand img { display: block; width: 100%; max-width: 210px; height: 52px; object-fit: contain; }
-.client-organisation-tile[data-brand="mpact"] .client-organisation-brand img { max-width: 135px; height: 52px; }
-.client-organisation-tile.is-selected { border-color: var(--border); }
-.client-organisation-selected { position: absolute; top: 8px; right: 8px; padding: 1px 6px; border-radius: 5px; background: #ffffffd9; color: #555; font-size: 10px; font-weight: 400; line-height: 18px; }
+.client-company-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; flex-shrink: 0; padding: 12px 16px; box-sizing: border-box; background: #fff; border-bottom: 1px solid #e9e9e9; }
+.client-company-header > img { display: block; width: 138px; max-width: 60%; height: 32px; object-fit: contain; object-position: left center; }
+.client-organisation-tile[data-brand="mpact"] .client-company-header > img { width: 112px; height: 40px; }
+.client-company-selected { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 3px 6px; border-radius: 4px; background: #edf2ee; color: #344c3c; font-size: 10px; line-height: 16px; }
+.client-company-photo { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; flex-shrink: 0; background: #eceeed; }
+.client-company-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.client-admin-panel .client-organisation-tile.is-selected { border-color: #69766e; box-shadow: 0 0 0 1px #69766e; }
 .client-organisation-tile[data-brand="discovery"], .client-selector-footer[data-brand="discovery"] { --tile-background: #184785; }
 .client-organisation-tile[data-brand="honor"], .client-selector-footer[data-brand="honor"] { --tile-background: #111; }
 .client-organisation-tile[data-brand="mpact"], .client-selector-footer[data-brand="mpact"] { --tile-background: #eeeae5; }
-.client-organisation-tile:not([data-brand="mpact"]) .client-organisation-brand img { filter: brightness(0) invert(1); }
 .client-organisation-copy { min-width: 0; padding: 10px; }
+.client-admin-panel .client-organisation-tile .client-organisation-copy { margin-top: auto; padding: 8px; border-top: 1px solid var(--border); }
+.client-admin-panel .client-organisation-tile .client-organisation-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .client-organisation-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; margin: 0; text-align: left; }
 .client-organisation-stats > div { display: grid; grid-template-rows: 26px auto; align-content: start; align-items: start; gap: 6px; min-width: 0; }
 .client-admin-panel .client-organisation-stats dt { grid-row: 2; margin: 0; padding: 0; color: var(--ink-3); font-size: 12px; font-weight: 400; line-height: 18px; }
@@ -68,7 +70,6 @@
 
 @container (max-width: 1100px) {
   .client-organisation-heading { min-height: 44px; margin-bottom: 12px; }
-  .client-organisation-brand { padding: 20px; }
   .client-organisation-copy { padding: 10px; }
 }
 @media (pointer: coarse) {
