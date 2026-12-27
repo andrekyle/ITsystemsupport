@@ -245,7 +245,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       for (const [index, upload] of plan.uploads.entries()) {
         let scan: InductionScan | undefined;
         if (isRegionalLearnerFolder(upload.folder, [...folders, ...plan.folders])) {
-          setFolderProgress(`Scanning ${index + 1} of ${plan.uploads.length}: ${upload.file.name}`);
+          setFolderProgress(`Checking page 1 (top half), ${index + 1} of ${plan.uploads.length}: ${upload.file.name}`);
           scan = await scanFile(upload.file);
           if (scan.warning) needsReview++;
         }
@@ -253,7 +253,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         await saveFolderFile(upload, scan?.index ?? -1);
         remainingFiles = remainingFiles.slice(1);
       }
-      setPendingFolder(null); setNotice(`${plan.uploads.length} files uploaded. Matching documents were assigned to the checklist; other files are listed below it.${needsReview ? ` ${needsReview} could not be fully scanned; review their assignments.` : ''}`);
+      setPendingFolder(null); setNotice(`${plan.uploads.length} files uploaded. Matching documents were assigned to the checklist; other files are listed below it.${needsReview ? ` ${needsReview} could not be identified from the top half of page 1; assign them below.` : ''}`);
     } catch (cause) {
       setPendingFolder({ folders: remainingFolders, uploads: remainingFiles });
       setError(`${portalError({ message: String((cause as { message?: string })?.message || 'Folder upload failed.') })} Retry the remaining files below.`);
@@ -280,13 +280,13 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         <div className="mpact-folder-menu-panel" onClick={event => { if ((event.target as HTMLElement).closest('button:not(:disabled)')) event.currentTarget.closest('details')?.removeAttribute('open'); }}>
           {!selectedFolder && (!folderId || folderId === EMPLOYED_GROUP.id) && <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('region'); setNewName(''); }}><Icon name="globe" size={12} />New region</button>}
           <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('folder'); setNewName(''); }}><Icon name="folder" size={12} />New folder</button>
-          <button type="button" title="Scans documents into the learner checklist when opened inside a learner folder. Maximum 50 MB per file." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
+          <button type="button" title="Checks only the top half of page 1 for checklist assignment. Maximum 50 MB per file." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
         </div>
       </details>
       {openFolderDocuments}
       {selectedFolder && <span className="mpact-toolbar-count">{visibleDocuments.length} document{visibleDocuments.length === 1 ? '' : 's'}</span>}
     </div>
-    {folderDialogOpen && <FolderUploadDialog title="Upload regional folder" description={folder && selectedFolder && showLearnerChecklist ? "Documents in this folder and its subfolders will be scanned and assigned to the learner checklist. Unmatched files will appear below the checklist, where you can assign them manually." : undefined} maxFileBytes={50 * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)} onConfirm={selection => {
+    {folderDialogOpen && <FolderUploadDialog title="Upload regional folder" description={folder && selectedFolder && showLearnerChecklist ? "Only the top half of page 1 of each PDF or image will be checked for assignment to the learner checklist. Unmatched files will appear below the checklist, where you can assign them manually." : undefined} maxFileBytes={50 * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)} onConfirm={selection => {
       const plan = planRegionalFolderUpload(selection, selectedFolder || folderId, folders, folder && selectedFolder && showLearnerChecklist ? folder : undefined);
       setFolderDialogOpen(false); void importFolder(plan);
     }} />}
@@ -313,7 +313,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       for (const file of files) {
         let matchedItem = item;
         if (!item && showLearnerChecklist) {
-          setFolderProgress(`Scanning ${completed + 1} of ${files.length}: ${file.name}`);
+          setFolderProgress(`Checking page 1 (top half), ${completed + 1} of ${files.length}: ${file.name}`);
           const scan = await scanFile(file);
           matchedItem = INDUCTION_CHECKLIST_ITEMS[scan.index] ?? '';
           if (scan.warning) needsReview++;
@@ -338,7 +338,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         setDocuments(current => [saved.data, ...current.filter(doc => doc.id !== saved.data.id)]);
         uploadIds.current.delete(file); completed++;
       }
-      setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded.${needsReview ? ` ${needsReview} could not be fully scanned; review their assignments.` : ''}`);
+      setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded.${needsReview ? ` ${needsReview} could not be identified from the top half of page 1; assign them below.` : ''}`);
     } catch (cause) {
       const message = cause && typeof cause === 'object' && 'message' in cause ? portalError({ message: String(cause.message) }) : 'Upload failed.';
       setError(`${completed ? `${completed} uploaded. ` : ''}${isTemporaryUploadError(cause) ? 'The document service is temporarily unavailable. Keep this panel open and retry the remaining files.' : `${message} Remaining files can be retried.`}`);

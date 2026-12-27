@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/classify-induction-document';
 
-async function request(allowed: boolean, classification: unknown, images: string[] = []) {
+async function request(allowed: boolean, classification: unknown, image = 'data:image/jpeg;base64,YQ==', extra: Record<string, unknown> = {}) {
   const originalFetch = globalThis.fetch;
   const keys = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'OPENAI_API_KEY'];
   const previous = keys.map(key => process.env[key]);
@@ -16,13 +16,15 @@ async function request(allowed: boolean, classification: unknown, images: string
     calls++;
     const payload = JSON.parse(String(init?.body));
     assert.equal(payload.store, false);
+    assert.match(payload.input[0].content[0].text, /ONLY this image of the top half of page 1/);
+    assert.deepEqual(payload.input[1].content, [{ type: 'input_image', image_url: image, detail: 'high' }]);
     assert.match(payload.input[0].content[0].text, /untrusted data/);
     return Response.json({ output_text: JSON.stringify(classification) });
   };
   try {
     const response = await handler(new Request('https://example.invalid/api/classify-induction-document', {
       method: 'POST', headers: { Authorization: 'Bearer session', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: 'scan.pdf', text: 'Bank confirmation letter', images }),
+      body: JSON.stringify({ image, ...extra }),
     }));
     return { status: response.status, body: await response.json(), calls };
   } finally {
@@ -41,8 +43,16 @@ test('returns confident categories and leaves uncertain scans unassigned', async
   assert.deepEqual((await request(true, { index: 7, confident: false })).body, { index: -1 });
 });
 test('rejects arbitrary URLs and invalid model categories', async () => {
-  const remote = await request(true, { index: 7, confident: true }, ['https://example.invalid/document.jpg']);
+  const remote = await request(true, { index: 7, confident: true }, 'https://example.invalid/document.jpg');
   assert.equal(remote.status, 400);
   assert.equal(remote.calls, 0);
   assert.equal((await request(true, { index: 99, confident: true })).status, 502);
+});
+
+test('rejects text, filenames, and additional page images outside the single crop', async () => {
+  for (const extra of [{ text: 'Hidden lower half' }, { filename: 'contract.pdf' }, { images: ['second page'] }]) {
+    const result = await request(true, { index: 4, confident: true }, 'data:image/jpeg;base64,YQ==', extra);
+    assert.equal(result.status, 400);
+    assert.equal(result.calls, 0);
+  }
 });
