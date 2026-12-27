@@ -220,7 +220,21 @@
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions button:hover:not(:disabled) { filter: brightness(.95); }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-selectable-folder { display: flex; align-items: center; gap: 8px; }
-.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox { appearance: auto; flex: 0 0 16px; width: 16px; height: 16px; min-height: 16px; margin: 0 8px 0 0; padding: 0; accent-color: var(--accent-fill); cursor: pointer; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox {
+  appearance: none; box-sizing: border-box; flex: 0 0 12px; width: 12px; height: 12px; min-height: 12px;
+  margin: 0 8px 0 0; padding: 0; border: 1px solid var(--label-2); border-radius: 2px;
+  background: var(--bg-cell); box-shadow: none; cursor: pointer;
+}
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox:checked {
+  border-color: var(--accent-fill); background-color: var(--accent-fill);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6 2.2 2.2 4.8-4.8' fill='none' stroke='white' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: center; background-repeat: no-repeat; background-size: 10px 10px;
+}
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox:disabled { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) {
+  .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) input.mpact-delete-checkbox { appearance: auto; }
+}
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-doc-toolbar { min-height: 26px; gap: 8px; margin: 8px 0; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-doc-toolbar > span { font-size: 11px; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-upload {

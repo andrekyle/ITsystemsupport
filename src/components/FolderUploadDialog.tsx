@@ -5,8 +5,8 @@ import { Icon } from "../icons";
 import "./folder-upload-dialog.css";
 
 /** Folder contents are provided by drop, with review and consent inside the app. */
-export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Upload files", stripRoot = false, description = "Drag a folder from your computer into the area below. Its subfolders and file locations will be preserved.", maxBytes = Infinity, maxFileBytes = Infinity, onConfirm, onCancel }: {
-  title?: string; confirmLabel?: string; stripRoot?: boolean; description?: string; maxBytes?: number; maxFileBytes?: number;
+export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Upload files", stripRoot = false, dropOnly = false, multipleFolders = false, description = "Drag a folder from your computer into the area below. Its subfolders and file locations will be preserved.", maxBytes = Infinity, maxFileBytes = Infinity, onConfirm, onCancel }: {
+  title?: string; confirmLabel?: string; stripRoot?: boolean; dropOnly?: boolean; multipleFolders?: boolean; description?: string; maxBytes?: number; maxFileBytes?: number;
   onConfirm: (files: UploadSelection[], folderName?: string) => void;
   onCancel: () => void;
 }) {
@@ -21,6 +21,8 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
   const total = files.reduce((sum, item) => sum + item.file.size, 0);
+  const folderNames = [...new Set(files.map(item => item.relativePath.split('/')[0]))];
+  const reviewName = multipleFolders ? (folderNames.length === 1 ? folderNames[0] : '') : folderName;
   const tooLarge = total > maxBytes || files.some(item => item.file.size > maxFileBytes);
   const size = (bytes: number) => bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -36,7 +38,7 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
   function accept(next: UploadSelection[], name?: string) {
     if (!next.length) { setError("This folder has no files. Choose a folder containing files."); return; }
     if (next.some(item => !item.relativePath.includes("/"))) { setError("Choose or drop a folder, rather than individual files."); return; }
-    setFiles(next);
+    setFiles(current => multipleFolders ? [...new Map([...current, ...next].map(item => [item.relativePath, item])).values()] : next);
     setFolderName(name || (next.every(item => item.relativePath.startsWith(`${next[0].relativePath.split('/')[0]}/`)) ? next[0].relativePath.split('/')[0] : ""));
     setError("");
   }
@@ -55,11 +57,11 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
     }
   }}>
     <Modal title={title} className="folder-upload-dialog" onClose={onCancel} actions={<>
-      <button type="button" className="btn ghost" disabled={reading} onClick={onCancel}>Cancel</button>
+      <button type="button" className="btn ghost" data-folder-initial-focus={dropOnly ? true : undefined} disabled={reading} onClick={onCancel}>Cancel</button>
       <button type="button" className="btn solid" disabled={reading || !files.length || tooLarge} onClick={() => {
         try {
           const selection = files;
-          onConfirm(stripRoot ? withoutUploadRoot(selection) : selection, folderName || undefined);
+          onConfirm(stripRoot ? withoutUploadRoot(selection) : selection, reviewName || undefined);
         } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare this folder."); }
       }}>{confirmLabel}{files.length ? ` (${files.length})` : ""}</button>
     </>}>
@@ -71,22 +73,23 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
         catch (e) { setError(e instanceof Error ? e.message : "Could not read the dropped folder."); }
         finally { setReading(false); }
       }}>
-        <Icon name="folder" size={32} /><strong>{reading ? "Reading folder…" : "Drop your folder here"}</strong>
-        <span>Or choose a folder from your computer.</span>
-        <button type="button" className="btn ghost" data-folder-initial-focus disabled={reading} onClick={() => { choosing.current = true; input.current?.click(); }}>Choose folder</button>
+        <Icon name="folder" size={32} /><strong>{reading ? "Reading folder…" : multipleFolders ? "Drop your folders here" : "Drop your folder here"}</strong>
+        <span>{multipleFolders ? 'Drag one or more folders from File Explorer. Drop more folders here to add them before uploading.' : dropOnly ? 'Drag a folder from File Explorer, then review and confirm below.' : 'Or choose a folder from your computer.'}</span>
+        {!dropOnly && <button type="button" className="btn ghost" data-folder-initial-focus disabled={reading} onClick={() => { choosing.current = true; input.current?.click(); }}>Choose folder</button>}
       </div>
-      <input ref={input} type="file" {...{ webkitdirectory: "", directory: "" }} multiple hidden aria-label="Choose folder contents" onChange={event => {
+      {!dropOnly && <input ref={input} type="file" {...{ webkitdirectory: "", directory: "" }} multiple hidden aria-label="Choose folder contents" onChange={event => {
         choosing.current = false; ignoreEscapeUntil.current = Date.now() + 300;
         try { accept(selectedFiles(Array.from(event.target.files ?? []))); }
         catch (e) { setError(e instanceof Error ? e.message : "Could not read the selected folder."); }
         event.target.value = "";
-      }} />
+      }} />}
       {!!files.length && <section className="folder-upload-review" aria-label="Review folder files">
-        <strong>{folderName || "Selected files"}</strong><p>{files.length} {files.length === 1 ? "file" : "files"} · {size(total)}</p>
+        <strong>{reviewName || (multipleFolders ? `${folderNames.length} folders selected` : "Selected files")}</strong><p>{files.length} {files.length === 1 ? "file" : "files"} · {size(total)}</p>
+        {multipleFolders && <ul aria-label="Selected folders">{folderNames.map(name => <li key={name}><span>{name}</span><button type="button" className="btn ghost" disabled={reading} aria-label={`Remove folder ${name}`} onClick={() => setFiles(current => current.filter(item => item.relativePath.split('/')[0] !== name))}>Remove</button></li>)}</ul>}
         <ul aria-label="Selected file preview" tabIndex={0}>{files.slice(0, 8).map((item, index) => {
           const parts = item.relativePath.split("/");
           const filename = parts.pop();
-          if (parts[0] === folderName) parts.shift();
+          if (parts[0] === reviewName) parts.shift();
           return <li key={index} title={item.relativePath}><span className="folder-upload-filename">{filename}</span>{!!parts.length && <span className="folder-upload-filepath">{parts.join(" / ")}</span>}</li>;
         })}</ul>
         {files.length > 8 && <p>And {files.length - 8} more files.</p>}
