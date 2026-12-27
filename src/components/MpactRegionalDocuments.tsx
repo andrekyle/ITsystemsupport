@@ -1,6 +1,7 @@
 import { LoadingIndicator } from "./LoadingIndicator";
 import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
 import { isRegionalLearnerFolder, resolveRegionalLearnerFolder } from '../lib/regionalLearnerFolder';
+import { regionalDeletionTargets } from '../lib/regionalDeletionTargets';
 import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionDocumentMatch';
 import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
@@ -37,8 +38,10 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     if (assigningFile) document.getElementById(`mpact-category-${assigningFile}`)?.focus();
   }, [assigningFile]);
   const [clearItem, setClearItem] = useState('');
+  const [deleteMode, setDeleteMode] = useState<'files' | 'folder' | ''>('');
   const [folderId, setFolderId] = useState(initialMap ? EMPLOYED_GROUP.id : '');
   const [selectedFolder, setSelectedFolder] = useState('');
+  useEffect(() => { setDeleteMode(''); }, [folderId, selectedFolder]);
   const drawer = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<{ url: string; name: string; kind: 'pdf' | 'image' | 'other'; document: ClientDocument } | null>(null);
   const [showUpload, setShowUpload] = useState(false);
@@ -167,18 +170,29 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   async function refresh() {
     if (!supabase) { setLoading(false); setError('Enable cloud access to load and upload learner documents.'); return; }
     const current = ++revision.current;
-    setLoading(true); setCanUpload(false); setError('');
+    setLoading(true); setCanUpload(false); setDocumentsReady(false); setFoldersReady(false); setError('');
     try {
       const permission = await supabase.rpc('can_manage_mpact_documents');
       if (permission.error) throw new Error(portalError(permission.error));
-      const result = await supabase.from('client_portal_documents').select('*').eq('tenant_id', 'mpact').like('storage_path', 'mpact/regional/%').order('created_at', { ascending: false });
-      if (result.error) throw new Error(portalError(result.error));
+      const allDocuments: ClientDocument[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const result = await supabase.from('client_portal_documents').select('*').eq('tenant_id', 'mpact').like('storage_path', 'mpact/regional/%').order('id').range(offset, offset + 499);
+        if (result.error) throw new Error(portalError(result.error));
+        allDocuments.push(...(result.data ?? []));
+        if ((result.data?.length ?? 0) < 500) break;
+      }
+      allDocuments.sort((a, b) => b.created_at.localeCompare(a.created_at));
       if (current !== revision.current) return;
-      setCanUpload(permission.data === true); setDocuments(result.data ?? []); setDocumentsReady(true);
-      const savedFolders = await supabase.from('mpact_regional_folders').select('*').order('path');
+      setCanUpload(permission.data === true); setDocuments(allDocuments); setDocumentsReady(true);
+      const allFolders: RegionalFolder[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const savedFolders = await supabase.from('mpact_regional_folders').select('*').order('path').order('id').range(offset, offset + 499);
+        if (savedFolders.error) throw new Error('Regional folder management is unavailable. Apply the regional folders database migration and refresh.');
+        allFolders.push(...(savedFolders.data ?? []));
+        if ((savedFolders.data?.length ?? 0) < 500) break;
+      }
       if (current !== revision.current) return;
-      if (savedFolders.error) { setFoldersReady(false); throw new Error('Regional folder management is unavailable. Apply the regional folders database migration and refresh.'); }
-      setFolders(savedFolders.data ?? []); setFoldersReady(true);
+      setFolders(allFolders); setFoldersReady(true);
     } catch (cause) { if (current === revision.current) setError(cause instanceof Error ? cause.message : 'Could not load regional documents.'); }
     finally { if (current === revision.current) setLoading(false); }
   }
@@ -281,11 +295,13 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
           {!selectedFolder && (!folderId || folderId === EMPLOYED_GROUP.id) && <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('region'); setNewName(''); }}><Icon name="globe" size={12} />New region</button>}
           <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('folder'); setNewName(''); }}><Icon name="folder" size={12} />New folder</button>
           <button type="button" title="Checks only the top half of page 1 for checklist assignment. Maximum 50 MB per file." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
+          {folder && <><button type="button" disabled={busy || loading || !documentsReady || !!pendingFolder} onClick={() => setDeleteMode('files')}>Delete all files</button><button type="button" disabled={busy || loading || !documentsReady || !!pendingFolder} onClick={() => setDeleteMode('folder')}>Delete folder</button></>}
         </div>
       </details>
       {openFolderDocuments}
       {selectedFolder && <span className="mpact-toolbar-count">{visibleDocuments.length} document{visibleDocuments.length === 1 ? '' : 's'}</span>}
     </div>
+    {deleteMode && folder && <div className="mpact-item-clear" role="alert" aria-label="Confirm deletion"><div><strong>{deleteMode === 'folder' ? 'Delete folder' : 'Delete all files'}: {folder.name}?</strong><p>This permanently deletes {deletionTargets().files.length} files{deleteMode === 'folder' ? ` and ${deletionTargets().folders.length} folders` : ''}, including contents of subfolders.{deleteMode === 'files' ? ' The folders will remain.' : ''}</p></div><button type="button" disabled={busy} onClick={() => void deleteFolderContents()}>{busy ? 'Deleting…' : deleteMode === 'folder' ? 'Delete folder and files' : 'Delete all files'}</button><button type="button" disabled={busy} onClick={() => setDeleteMode('')}>Cancel</button></div>}
     {folderDialogOpen && <FolderUploadDialog title="Upload regional folder" description={folder && selectedFolder && showLearnerChecklist ? "Only the top half of page 1 of each PDF or image will be checked for assignment to the learner checklist. Unmatched files will appear below the checklist, where you can assign them manually." : undefined} maxFileBytes={50 * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)} onConfirm={selection => {
       const plan = planRegionalFolderUpload(selection, selectedFolder || folderId, folders, folder && selectedFolder && showLearnerChecklist ? folder : undefined);
       setFolderDialogOpen(false); void importFolder(plan);
@@ -348,6 +364,38 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       else { setSelectedFiles(current => current.slice(completed)); if (input.current) input.current.value = ''; }
       setBusy(false); setFolderProgress('');
     }
+  }
+  function deletionTargets() {
+    return regionalDeletionTargets(folder?.id ?? '', folders, documents);
+  }
+  async function deleteFolderContents() {
+    if (!supabase || busy || !canUpload || !folder || !deleteMode || !foldersReady || !documentsReady || pendingFolder) return;
+    const target = folder;
+    const mode = deleteMode;
+    const targets = deletionTargets();
+    setBusy(true); setError(''); setNotice('');
+    let deleted = 0;
+    try {
+      for (const doc of targets.files) {
+        const stored = await supabase.storage.from('client-evidence').remove([doc.storage_path]);
+        if (stored.error) throw new Error(portalError(stored.error));
+        const result = await supabase.from('client_portal_documents').delete().eq('tenant_id', 'mpact').eq('id', doc.id).select('id').single();
+        if (result.error) throw new Error(portalError(result.error));
+        deleted++;
+        setDocuments(current => current.filter(entry => entry.id !== doc.id));
+        if (preview?.document.id === doc.id) setPreview(null);
+      }
+      if (mode === 'folder') {
+        const result = await supabase.from('mpact_regional_folders').delete().in('id', targets.folders.map(entry => entry.id)).select('id');
+        if (result.error) throw new Error(portalError(result.error));
+        const removed = new Set(result.data.map(entry => entry.id));
+        setFolders(current => current.filter(entry => !removed.has(entry.id)));
+        if (removed.size !== targets.folders.length) throw new Error('Some folders could not be deleted. Check folder deletion permissions and retry.');
+        setSelectedFolder(''); setFolderId(target.parent); setPreview(null);
+      }
+      setDeleteMode(''); setNotice(mode === 'folder' ? `${target.name} and its contents deleted.` : `${deleted} files deleted. Folders kept.`);
+    } catch (cause) { setError(`${deleted} files deleted. ${cause instanceof Error ? cause.message : 'Deletion failed.'} Retry to remove the remaining items.`); }
+    finally { setBusy(false); }
   }
   async function deleteDocument(document: ClientDocument) {
     if (!supabase || busy || !canUpload || !document.storage_path.startsWith(prefix)) return;
