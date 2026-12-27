@@ -23,7 +23,8 @@ const modes: { id: Mode; label: string; icon: string }[] = [
   { id: 'density', label: 'Learner density', icon: 'people' },
 ];
 
-export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView, folders = MPACT_REGIONAL_FOLDERS, initialOperationId = '' }: {
+export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView, folders = MPACT_REGIONAL_FOLDERS, initialOperationId = '', groupId }: {
+  groupId?: string;
   initialOperationId?: string; folders?: RegionalFolder[]; documents: ClientDocument[]; documentsReady: boolean; search: string; disabled: boolean;
   onOpen: (id: string) => void; onFolderView: () => void;
 }) {
@@ -32,7 +33,7 @@ export default function RegionalOperationsMap({ documents, documentsReady, searc
   const [mode, setMode] = useState<Mode>('operations');
   const [selected, setSelected] = useState('');
   const [tileError, setTileError] = useState(false);
-  const operations = useMemo(() => regionalMapOperations(documents, search, folders), [documents, search, folders]);
+  const operations = useMemo(() => regionalMapOperations(documents, search, folders, groupId), [documents, search, folders, groupId]);
   const active = operations.find(operation => operation.id === selected);
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fit = (items = operations) => {

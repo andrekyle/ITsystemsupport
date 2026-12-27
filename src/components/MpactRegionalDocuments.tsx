@@ -6,7 +6,7 @@ import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionD
 import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
-import { EMPLOYED_GROUP, OPERATION_LOCATIONS } from '../lib/regionalMap';
+import { EMPLOYED_GROUP, OPERATION_LOCATIONS, isRegionalMapGroup } from '../lib/regionalMap';
 import { supabase } from '../lib/supabase';
 import { readClientDocument } from '../lib/clientDocumentRead';
 import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegionalFolders';
@@ -93,6 +93,9 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }, [selectedFolder, showUpload, canUpload]);
   const revision = useRef(0);
   const folder = folders.find(item => item.id === (selectedFolder || folderId));
+  const mapGroup = folders.find(entry => entry.id === folderId && isRegionalMapGroup(entry, folders));
+  const availableMapGroup = mapGroup ?? folders.find(entry => isRegionalMapGroup(entry, folders));
+  const showMap = !!mapGroup && operationView === 'map' && !search.trim();
   const children = folders.filter(item => item.parent === folderId || (!folderId && !!item.parent && !folders.some(parent => parent.id === item.parent)));
   const matchingFolders = search.trim() ? folders.filter(item => item.name.toLowerCase().includes(search.trim().toLowerCase())) : children;
   const isGroup = (id: string) => folders.find(item => item.id === id)?.kind === 'region' || folders.some(child => child.parent === id);
@@ -203,13 +206,14 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       if (current !== revision.current) return;
       setDocuments(allDocuments); setDocumentsReady(true); setCanUpload(permission.data === true);
       setFolders(allFolders); setFoldersReady(true);
-      setFolderId(currentId => allFolders.some(entry => entry.id === currentId) ? currentId : '');
+      setFolderId(currentId => allFolders.some(entry => entry.id === currentId) ? currentId : initialMap ? allFolders.find(entry => isRegionalMapGroup(entry, allFolders))?.id ?? '' : '');
       setSelectedFolder(currentId => allFolders.some(entry => entry.id === currentId) ? currentId : '');
     } catch (cause) { if (current === revision.current) setError(cause instanceof Error ? cause.message : 'Could not load regional documents.'); }
     finally { if (current === revision.current) setLoading(false); }
   }
   useEffect(() => { void refresh(); return () => { revision.current++; }; }, []);
   function navigate(id: string) {
+    if (folders.some(entry => entry.id === id && isRegionalMapGroup(entry, folders))) { setOperationView('map'); setMapOperationId(''); }
     const destination = resolveRegionalLearnerFolder(id, folders, documents)?.id ?? id;
     const leaf = !!destination && !isGroup(destination);
     setSelectedFolder(leaf ? destination : ''); setPreview(null); setShowUpload(false); setExpandedItem(''); setAssigningFile(''); setClearItem('');
@@ -224,13 +228,13 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     let ancestor: RegionalFolder | undefined = item;
     while (ancestor && !visited.has(ancestor.id)) {
       visited.add(ancestor.id);
-      if (ancestor.parent === EMPLOYED_GROUP.id && OPERATION_LOCATIONS[ancestor.name]) return ancestor;
+      if (folders.some(entry => entry.id === ancestor?.parent && isRegionalMapGroup(entry, folders)) && OPERATION_LOCATIONS[ancestor.name]) return ancestor;
       ancestor = folders.find(candidate => candidate.id === ancestor?.parent);
     }
     return undefined;
   }
   function showOperationOnMap(operation: RegionalFolder) {
-    navigate(EMPLOYED_GROUP.id);
+    navigate(operation.parent);
     setResultType('all'); setOperationView('map'); setMapOperationId(operation.id);
   }
   async function createFolder(event: FormEvent) {
@@ -469,16 +473,17 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }
   const searchField = <input className="mpact-folder-search" type="search" aria-label="Find a learner or operation" placeholder="Find a learner or operation" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} />;
   if (loading && !documentsReady) return <LoadingIndicator page label="Loading learner documents…" />;
-  return <section className={`client-panel mpact-regional-panel${selectedFolder ? ' learner-open' : ''}${folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? ' mpact-map-view' : ''}`} aria-label="Regional learner documents">
+  return <section className={`client-panel mpact-regional-panel${selectedFolder ? ' learner-open' : ''}${showMap ? ' mpact-map-view' : ''}`} aria-label="Regional learner documents">
     <div className="mpact-regional-heading"><img className="mpact-cohort-heading-art" src="/images/learning-activities/cohorts-beige.svg" alt="" width="64" height="64" /><div><h2>{selectedFolder && learnerList ? 'Your cohort' : folders.find(item => item.id === folderId)?.name || 'Regional Groups'}</h2>{!selectedFolder && <p>Browse operations and learner folders to find their documents.</p>}</div><button type="button" disabled={busy || loading} onClick={() => void refresh()}>Refresh</button></div>
     {!folderId && <header className="regional-groups-image-heading"><img src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="64" height="64" /><div><span>Learner documents</span><h2>Regional groups</h2><p>Browse groups, operations and learner folders.</p></div></header>}
     <nav className="mpact-folder-trail" aria-label="Folder location"><button disabled={busy} onClick={() => navigate('')}>Regional groups</button>{trail.map(item => <span key={item.id}><span aria-hidden="true"> / </span><button disabled={busy} aria-current={item.id === folderId ? 'page' : undefined} onClick={() => navigate(item.id)}>{item.name}</button></span>)}</nav>
     <div className="mpact-results-toolbar"><label className="mpact-results-search"><Icon name="search" size={18} />{searchField}</label><div className="mpact-results-filter"><Select buttonLabel={<><Icon name="filter" size={15} /><span>{resultType === "all" ? "Type" : resultType === "groups" ? "Groups" : "Learners"}</span></>} className="mpact-type-select" ariaLabel="Filter result type" value={resultType} onChange={setResultType} options={[{value: "all", label: "All types"}, {value: "groups", label: "Groups & operations"}, {value: "learners", label: "Learners"}]} /></div><span className="mpact-results-count">{visibleFolders.length} results</span></div>
+    {!selectedFolder && availableMapGroup && <div className="mpact-folder-actions mpact-view-switch" aria-label="Regional view"><button type="button" disabled={busy || loading} aria-pressed={showMap} onClick={() => { navigate(availableMapGroup.id); setSearch(''); setOperationView('map'); }}>Map view</button>{mapGroup && <button type="button" disabled={busy || loading} aria-pressed={!showMap} onClick={() => setOperationView('folders')}>Folder view</button>}</div>}
     {!selectedFolder && folderControls}
     {!canUpload && openFolderDocuments && <div className="mpact-folder-documents-toolbar">{openFolderDocuments}</div>}
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <LoadingIndicator label="Loading documents…" />}
     {folderId === EMPLOYED_GROUP.id && operationView === 'folders' && <button type="button" className="btn mpact-map-toggle" disabled={busy} onClick={() => setOperationView('map')}><Icon name="globe" />Map view</button>}
-    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
+    {showMap ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap groupId={folderId} initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);
@@ -490,7 +495,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       const group = !learnerFolder;
       return <tr key={item.id}><td><div className="mpact-selectable-folder">{folderCheckbox(item.id, item.name)}<button type="button" className="mpact-result-name" disabled={busy} onClick={() => navigate(item.id)}><span className="mpact-result-icon"><Icon name={group ? 'folder' : 'person'} size={20} /></span><strong>{item.name}</strong></button></div></td><td><span className="mpact-result-location" title={item.path.split('/').slice(0, -1).join(' / ')}>{item.path.split('/').slice(0, -1).join(' / ') || 'Regional groups'}</span></td><td><span className="mpact-result-type">{item.kind === 'region' ? 'Region' : group ? 'Group' : 'Learner'}</span></td><td>{group && nested.length ? `${nested.length} folders` : `${count} documents`}</td><td><button type="button" className="mpact-result-open" disabled={busy} aria-label={`Open ${item.name}`} data-app-tooltip={`Open ${item.name}`} onClick={() => navigate(item.id)}><Icon name="chevronRight" size={16} /></button></td></tr>;
     })}</tbody></table></div>}
-    {!(folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim()) && <footer className="mpact-results-pagination"><label>Rows per page <Select className="mpact-page-size" ariaLabel="Rows per page" value={String(pageSize)} onChange={value => setPageSize(Number(value))} options={[5, 10, 25, 50].map(size => ({value: String(size), label: String(size)}))} /></label><span>{visibleFolders.length ? currentPage * pageSize + 1 : 0} - {Math.min((currentPage + 1) * pageSize, visibleFolders.length)} of {visibleFolders.length}</span><button type="button" aria-label="Previous page" disabled={!currentPage} onClick={() => setResultPage(currentPage - 1)}><Icon name="chevronLeft" size={14} /></button><nav className="mpact-page-numbers" aria-label="Result pages">{numberedPages.map(page => <button type="button" key={page} aria-label={`Page ${page + 1}`} aria-current={currentPage === page ? "page" : undefined} onClick={() => setResultPage(page)}>{page + 1}</button>)}</nav><button type="button" aria-label="Next page" disabled={currentPage + 1 >= pageCount} onClick={() => setResultPage(currentPage + 1)}><Icon name="chevronRight" size={14} /></button></footer>}
+    {!(showMap) && <footer className="mpact-results-pagination"><label>Rows per page <Select className="mpact-page-size" ariaLabel="Rows per page" value={String(pageSize)} onChange={value => setPageSize(Number(value))} options={[5, 10, 25, 50].map(size => ({value: String(size), label: String(size)}))} /></label><span>{visibleFolders.length ? currentPage * pageSize + 1 : 0} - {Math.min((currentPage + 1) * pageSize, visibleFolders.length)} of {visibleFolders.length}</span><button type="button" aria-label="Previous page" disabled={!currentPage} onClick={() => setResultPage(currentPage - 1)}><Icon name="chevronLeft" size={14} /></button><nav className="mpact-page-numbers" aria-label="Result pages">{numberedPages.map(page => <button type="button" key={page} aria-label={`Page ${page + 1}`} aria-current={currentPage === page ? "page" : undefined} onClick={() => setResultPage(page)}>{page + 1}</button>)}</nav><button type="button" aria-label="Next page" disabled={currentPage + 1 >= pageCount} onClick={() => setResultPage(currentPage + 1)}><Icon name="chevronRight" size={14} /></button></footer>}
     {search && !visibleFolders.length && <p>No matching learners or operations.</p>}
     {selectedFolder && folder && <dialog ref={drawer} className={`mpact-learner-drawer${preview ? ' has-preview' : ''}`} aria-labelledby="mpact-learner-title" onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); if (!busy && !pickerOpen.current && Date.now() >= ignoreEscapeUntil.current) { setSelectedFolder(''); setPreview(null); } }}><div className="mpact-document-sidebar"><header className="mpact-drawer-header"><h2>{showLearnerChecklist ? 'Learner documents' : 'Folder documents'}</h2><button type="button" className="mpact-download-all-icon" disabled={busy || !visibleDocuments.length} aria-label="Download all (ZIP)" data-app-tooltip="Download all (ZIP)" onClick={() => void downloadAll()}><Icon name="download" size={18} /><span className="mpact-sr-only">Download all (ZIP)</span></button><button type="button" disabled={busy} onClick={() => { setSelectedFolder(''); setPreview(null); }}>Close</button></header><div className="mpact-candidate-name"><img src="/images/learning-activities/profile-gold.svg" alt="" width="64" height="64" /><div className="mpact-candidate-copy"><span>{showLearnerChecklist ? 'Candidate full name' : 'Folder name'}</span><h3 id="mpact-learner-title">{folder.name}</h3></div></div>{folderControls}{zipProgress && <p role="status">{zipProgress}</p>}{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{!canUpload && <div className="mpact-doc-toolbar"><span>{visibleDocuments.length} document{visibleDocuments.length === 1 ? '' : 's'}</span></div>}
 

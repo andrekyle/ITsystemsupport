@@ -7,6 +7,7 @@ import { runBrowserTest } from './browser-test-runner.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'regional-folder-upload-'));
 const mock = `
 const savedFolders = [...MPACT_REGIONAL_FOLDERS.map(item => ({...item})), {id:'orphan-import',parent:'deleted-parent',name:'Recovered upload',path:'Deleted/Recovered upload',kind:'folder'}];
+savedFolders.push({id:'uploaded-group',parent:'',name:'Employed Learners_Mpact Operations',path:'Uploaded',kind:'folder'},{id:'uploaded-atlantis',parent:'uploaded-group',name:'Atlantis',path:'Uploaded/Atlantis',kind:'folder'});
 const records = []; const paths = [];
 window.folderTest = {savedFolders, records, paths, canUpload:true, failName:'B.pdf'};
 const save = (rows, record) => { const i=rows.findIndex(r=>r.id===record.id); if(i<0)rows.push({...record});else rows[i]={...record};return {...record}; };
@@ -33,7 +34,7 @@ await build({
     function value(input,text){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,text);input.dispatchEvent(new Event('input',{bubbles:true}));}
     async function test(){
       root.render(<MpactRegionalDocuments/>);await tick();await tick();assert(document.body.textContent.includes('Recovered upload'),'Uploads with a missing parent remain visible at the root');
-      window.folderTest.folderReadDelay=250;await click('Refresh');assert(document.body.textContent.includes('Recovered upload'),'Refresh keeps existing folders visible while loading');await tick();await tick();await tick();window.folderTest.folderReadDelay=0;await click('New region');value(document.querySelector('#mpact-new-folder'),'Test Region');await tick();await click('Create region');
+      window.folderTest.folderReadDelay=250;await click('Refresh');assert(document.body.textContent.includes('Recovered upload'),'Refresh keeps existing folders visible while loading');await tick();await tick();await tick();window.folderTest.folderReadDelay=0;await click('Employed Learners_Mpact Operations');assert(document.querySelector('[data-map-group]')?.getAttribute('data-map-group')==='uploaded-group','Uploaded group opens its map');await click('Folder view');assert(!document.querySelector('[data-map-group]'),'Can switch to folder list');await click('Map view');assert(document.querySelector('[data-map-group]'),'Can return to map');await click('Regional groups');await click('New region');value(document.querySelector('#mpact-new-folder'),'Test Region');await tick();await click('Create region');
       assert(window.folderTest.savedFolders.some(f=>f.name==='Test Region'&&f.kind==='region'),'Region persisted');
       await click('Test Region');assert(!document.querySelector('dialog[open]'),'Empty region opens as a container');
       await click('New folder');value(document.querySelector('#mpact-new-folder'),'Manual folder');await tick();await click('Create folder');
@@ -67,7 +68,7 @@ await build({
   plugins:[{name:'mock',setup(b){
     b.onLoad({filter:/MpactRegionalDocuments\.tsx$/},args=>({loader:'tsx',contents:readFileSync(args.path,'utf8').replace("import { supabase } from '../lib/supabase';",mock)}));
     b.onLoad({filter:/scanInductionDocument\.ts$/},()=>({loader:'ts',contents:"export async function scanInductionDocument(){return {index:-1}}"}));
-    b.onLoad({filter:/RegionalOperationsMap\.tsx$/},()=>({loader:'tsx',contents:"export default function Map({initialOperationId,folders,onOpen}){return <div data-map-operation={initialOperationId}><button onClick={()=>onOpen(folders.find(f=>f.name==='Brakpan').id)}>Browse Brakpan</button></div>}"}));
+    b.onLoad({filter:/RegionalOperationsMap\.tsx$/},()=>({loader:'tsx',contents:"export default function Map({initialOperationId,folders,onOpen,groupId}){return <div data-map-group={groupId} data-map-operation={initialOperationId}><button onClick={()=>onOpen(folders.find(f=>f.name==='Brakpan').id)}>Browse Brakpan</button></div>}"}));
   }}]
 });
 writeFileSync(join(dir,'app.css'),['src/styles.css','src/pages/client-portal.css','src/pages/client-mpact.css','src/components/mpact-apple-workspace.css'].map(p=>readFileSync(p,'utf8')).join('\n'));

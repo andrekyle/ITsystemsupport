@@ -201,6 +201,9 @@
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-item-uploaded { color: var(--success); }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-item-clear { padding: 8px; background: var(--bg-grouped); color: var(--danger); font-size: .75rem; border-radius: 6px; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-folder-management { gap: 6px; margin: 8px 0; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-view-switch { margin: 8px 0; }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-view-switch button { min-height: 28px; padding: 3px 9px; border: 1px solid var(--separator); border-radius: 5px; background: var(--bg-cell); color: var(--label); font: 400 12px/20px var(--client-font); }
+.client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-view-switch button[aria-pressed="true"] { background: var(--fill-2); }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-delete-confirmation {
   display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
   padding: 12px; border: 1px solid var(--separator); border-radius: 6px;

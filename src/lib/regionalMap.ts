@@ -16,9 +16,16 @@ export const OPERATION_LOCATIONS: Record<string, { lat: number; lng: number; pro
 };
 export const EMPLOYED_GROUP = MPACT_REGIONAL_FOLDERS.find(folder => folder.name === 'Employed learners')!;
 
-export function regionalMapOperations(documents: ClientDocument[], search = '', folders: RegionalFolder[] = MPACT_REGIONAL_FOLDERS) {
+export function isRegionalMapGroup(folder: RegionalFolder, folders: RegionalFolder[]) {
+  const name = folder.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return folder.id === EMPLOYED_GROUP.id || name === 'employed learners' || name === 'employed learners mpact operations'
+    || folders.some(child => child.parent === folder.id && !!OPERATION_LOCATIONS[child.name]);
+}
+
+export function regionalMapOperations(documents: ClientDocument[], search = '', folders: RegionalFolder[] = MPACT_REGIONAL_FOLDERS, groupId?: string) {
   const query = search.trim().toLowerCase();
-  return folders.filter(folder => folder.parent === EMPLOYED_GROUP.id).flatMap(folder => {
+  const groups = new Set(folders.filter(folder => isRegionalMapGroup(folder, folders) && (!groupId || folder.id === groupId)).map(folder => folder.id));
+  return folders.filter(folder => groups.has(folder.parent)).flatMap(folder => {
     const location = OPERATION_LOCATIONS[folder.name];
     if (!location) return [];
     const descendants = folders.filter(candidate => candidate.path.startsWith(`${folder.path}/`));
