@@ -4,7 +4,7 @@ import { isRegionalLearnerFolder } from '../lib/regionalLearnerFolder';
 import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionDocumentMatch';
 import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { EMPLOYED_GROUP, OPERATION_LOCATIONS } from '../lib/regionalMap';
 import { supabase } from '../lib/supabase';
 import { readClientDocument } from '../lib/clientDocumentRead';
@@ -129,13 +129,16 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   function documentFileRow(doc: ClientDocument) {
     return <div className="mpact-assignment-file" key={doc.id}>
       <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={`View ${doc.filename}`}>{doc.filename}</button>
+      <div className="mpact-assignment-controls">
       {canUpload && showLearnerChecklist && <label className="mpact-assignment-field"><span className="mpact-sr-only">Assign {doc.filename}</span>
         <select aria-label={`Assign ${doc.filename}`} disabled={busy} value={inductionDocumentIndex(doc.storage_path, prefix)} onChange={event => void assignDocument(doc, Number(event.target.value))}>
           <option value={-1}>Unassigned</option>{INDUCTION_CHECKLIST_ITEMS.map((item, index) => <option key={item} value={index}>{item}</option>)}
         </select>
       </label>}
+      <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
       <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
       <button type="button" className="mpact-checklist-icon" aria-label={`Download ${doc.filename}`} disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}><Icon name="download" size={15} /></button>
+      </div></div>
     </div>;
   }
   function chooseItemFiles(item: string) {
@@ -428,11 +431,21 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       {pendingChecklist && <div role="status"><p>{pendingChecklist.files.length} file{pendingChecklist.files.length === 1 ? '' : 's'} waiting to upload for {pendingChecklist.item}.</p><button type="button" disabled={busy || !canUpload} onClick={() => void uploadFiles(pendingChecklist.files, pendingChecklist.item)}>Retry remaining files</button></div>}
       {showLearnerChecklist && <section className="mpact-induction-checklist" aria-label="Learner document checklist"><table><thead><tr><th>Document</th><th aria-label="Uploaded"><Icon name="check" size={14} /></th><th>View</th><th>Clear</th></tr></thead><tbody>{INDUCTION_CHECKLIST_ITEMS.map(item => {
         const files = itemDocuments(item);
-        return <tr key={item}><td><button type="button" className="mpact-checklist-upload" disabled={!canUpload || busy || !!pendingChecklist} onClick={() => chooseItemFiles(item)}>{item}</button>
-          {files.length > 0 && canUpload && <button type="button" className="mpact-manage-assignment" aria-expanded={expandedItem === item} disabled={busy} onClick={() => setExpandedItem(expandedItem === item ? '' : item)}>Manage ({files.length})</button>}
-          {expandedItem === item && files.length > 0 && <div className="mpact-assignment-files">{files.map(documentFileRow)}</div>}
-          {clearItem === item && <div className="mpact-item-clear" role="alert"><span>Delete {files.length} file{files.length === 1 ? '' : 's'} for this item?</span><button type="button" disabled={busy} onClick={() => void clearItemFiles(item)}>Clear files</button><button type="button" disabled={busy} onClick={() => setClearItem('')}>Cancel</button></div>}
-        </td><td className="mpact-item-uploaded" aria-label={files.length ? `${item} uploaded` : `${item} not uploaded`}>{files.length > 0 && <Icon name="check" size={16} />}</td><td><button type="button" className="mpact-checklist-icon" aria-label={`View ${item}`} disabled={busy || !files.length} onClick={() => files.length === 1 ? void viewDocument(files[0]) : setExpandedItem(expandedItem === item ? '' : item)}><Icon name="eye" size={16} /></button></td><td><button type="button" className="mpact-checklist-icon" aria-label={`Clear ${item}`} disabled={!canUpload || busy || !files.length} onClick={() => setClearItem(item)}><Icon name="close" size={16} /></button></td></tr>;
+        const expanded = expandedItem === item;
+        const detailsId = `mpact-checklist-files-${INDUCTION_CHECKLIST_ITEMS.indexOf(item)}`;
+        return <Fragment key={item}>
+          <tr className={expanded ? "mpact-checklist-expanded" : undefined}>
+            <td><div className="mpact-checklist-heading">
+              <button type="button" className="mpact-checklist-upload" disabled={!canUpload || busy || !!pendingChecklist} onClick={() => chooseItemFiles(item)}>{item}</button>
+              {files.length > 0 && <button type="button" className="mpact-manage-assignment" aria-label={`${expanded ? 'Hide' : 'Show'} files for ${item}`} aria-expanded={expanded} aria-controls={detailsId} disabled={busy} onClick={() => setExpandedItem(expanded ? '' : item)}>{files.length} {files.length === 1 ? 'file' : 'files'}<Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={12} /></button>}
+            </div></td>
+            <td className="mpact-item-uploaded" aria-label={files.length ? `${item} uploaded` : `${item} not uploaded`}>{files.length > 0 && <Icon name="check" size={16} />}</td>
+            <td>{!expanded && <button type="button" className="mpact-checklist-icon" aria-label={`View ${item}`} disabled={busy || !files.length} onClick={() => files.length === 1 ? void viewDocument(files[0]) : setExpandedItem(item)}><Icon name="eye" size={16} /></button>}</td>
+            <td><button type="button" className="mpact-checklist-icon" aria-label={`Clear ${item}`} disabled={!canUpload || busy || !files.length} onClick={() => setClearItem(item)}><Icon name="close" size={16} /></button></td>
+          </tr>
+          {expanded && files.length > 0 && <tr className="mpact-checklist-detail"><td colSpan={4}><div id={detailsId} className="mpact-assignment-files">{files.map(documentFileRow)}</div></td></tr>}
+          {clearItem === item && <tr className="mpact-checklist-detail"><td colSpan={4}><div className="mpact-item-clear" role="alert"><span>Delete {files.length} file{files.length === 1 ? '' : 's'} for this item?</span><button type="button" disabled={busy} onClick={() => void clearItemFiles(item)}>Clear files</button><button type="button" disabled={busy} onClick={() => setClearItem('')}>Cancel</button></div></td></tr>}
+        </Fragment>;
       })}</tbody></table></section>}
       {unassignedDocuments.length > 0 && <section className="mpact-unassigned-documents" aria-label="Unassigned documents">
         <h3>{showLearnerChecklist ? 'Unassigned documents' : 'Documents'} <span>({unassignedDocuments.length})</span></h3>
