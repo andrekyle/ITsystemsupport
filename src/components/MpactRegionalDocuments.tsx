@@ -32,6 +32,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const itemInput = useRef<HTMLInputElement>(null);
   const uploadItem = useRef('');
   const [expandedItem, setExpandedItem] = useState('');
+  const [assigningFile, setAssigningFile] = useState('');
   const [clearItem, setClearItem] = useState('');
   const [folderId, setFolderId] = useState(initialMap ? EMPLOYED_GROUP.id : '');
   const [selectedFolder, setSelectedFolder] = useState('');
@@ -121,24 +122,28 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       setDocuments(current => current.map(item => item.id === doc.id ? saved.data : item));
       if (preview?.document.id === doc.id) setPreview(current => current ? { ...current, document: saved.data } : null);
       await storage.remove([doc.storage_path]).catch(() => undefined);
+      setAssigningFile('');
+      window.document.getElementById(`mpact-assign-${doc.id}`)?.focus();
       setNotice(`${doc.filename} ${index < 0 ? 'moved to Unassigned documents' : `assigned to ${INDUCTION_CHECKLIST_ITEMS[index]}`}.`);
     } catch (cause) {
       setError(`Could not save the assignment. Refresh and retry. ${portalError({ message: String((cause as { message?: string })?.message || cause) })}`);
     } finally { setBusy(false); }
   }
   function documentFileRow(doc: ClientDocument) {
+    const assigning = assigningFile === doc.id;
     return <div className="mpact-assignment-file" key={doc.id}>
-      <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={`View ${doc.filename}`}>{doc.filename}</button>
-      <div className="mpact-assignment-controls">
-      {canUpload && showLearnerChecklist && <label className="mpact-assignment-field"><span className="mpact-sr-only">Assign {doc.filename}</span>
-        <select aria-label={`Assign ${doc.filename}`} disabled={busy} value={inductionDocumentIndex(doc.storage_path, prefix)} onChange={event => void assignDocument(doc, Number(event.target.value))}>
+      <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={doc.filename}>{doc.filename}</button>
+      <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
+        {canUpload && showLearnerChecklist && <button type="button" id={`mpact-assign-${doc.id}`} className="mpact-assign-toggle" disabled={busy} aria-label={`Assign ${doc.filename}`} aria-expanded={assigning} onClick={() => setAssigningFile(assigning ? '' : doc.id)}>Assign</button>}
+        <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
+        <button type="button" className="mpact-checklist-icon" aria-label={`Download ${doc.filename}`} disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}><Icon name="download" size={15} /></button>
+      </div>
+      {canUpload && showLearnerChecklist && assigning && <label className="mpact-assignment-field"><span className="mpact-sr-only">Category for {doc.filename}</span>
+        <select autoFocus aria-label={`Category for ${doc.filename}`} disabled={busy} value={inductionDocumentIndex(doc.storage_path, prefix)} onChange={event => void assignDocument(doc, Number(event.target.value))}
+          onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setAssigningFile(''); window.document.getElementById(`mpact-assign-${doc.id}`)?.focus(); } }}>
           <option value={-1}>Unassigned</option>{INDUCTION_CHECKLIST_ITEMS.map((item, index) => <option key={item} value={index}>{item}</option>)}
         </select>
       </label>}
-      <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
-      <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
-      <button type="button" className="mpact-checklist-icon" aria-label={`Download ${doc.filename}`} disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}><Icon name="download" size={15} /></button>
-      </div></div>
     </div>;
   }
   function chooseItemFiles(item: string) {
@@ -174,7 +179,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   useEffect(() => { void refresh(); return () => { revision.current++; }; }, []);
   function navigate(id: string) {
     const leaf = !!id && !isGroup(id);
-    setSelectedFolder(leaf ? id : ''); setPreview(null); setShowUpload(false); setExpandedItem(''); setClearItem('');
+    setSelectedFolder(leaf ? id : ''); setPreview(null); setShowUpload(false); setExpandedItem(''); setAssigningFile(''); setClearItem('');
     if (!leaf) setFolderId(id);
     setNewKind(''); setNewName('');
     setSearch(''); setSelectedFiles([]); setPendingChecklist(null); setNotice(''); setError('');

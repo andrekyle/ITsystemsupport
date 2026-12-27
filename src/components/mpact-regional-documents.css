@@ -202,14 +202,15 @@
 .client-portal .mpact-manage-assignment:hover { color: var(--ink); }
 .mpact-induction-checklist .mpact-checklist-expanded > td { border-bottom-color: transparent; }
 .mpact-induction-checklist .mpact-checklist-detail > td { height: auto; padding: 0 8px 12px; white-space: normal; }
-.mpact-assignment-files { padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-3); }
-.mpact-assignment-file { display: grid; gap: 6px; padding: 10px 0; min-width: 0; border-bottom: 1px solid var(--border); }
+.mpact-assignment-files { padding: 0; border: 0; background: transparent; }
+.mpact-assignment-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; border-bottom: 1px solid var(--border); }
 .mpact-assignment-file:last-child { border-bottom: 0; }
-.client-portal .mpact-assignment-name { display: block; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 400; line-height: 1.5; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-.mpact-assignment-controls { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mpact-assignment-field { flex: 1; min-width: 0; margin: 0; }
+.client-portal .mpact-assignment-name { display: block; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 400; line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpact-assignment-field { grid-column: 1 / -1; min-width: 0; margin: 0; }
 .client-portal .mpact-assignment-field select { display: block; box-sizing: border-box; width: 100%; height: 30px; min-height: 30px; padding: 4px 24px 4px 8px; border: 1px solid var(--border-2); border-radius: 5px; background-color: var(--app-canvas); color: var(--ink-2); font: inherit; font-size: 12px; text-overflow: ellipsis; }
-.mpact-assignment-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-left: auto; }
+.mpact-assignment-actions { display: flex; align-items: center; gap: 4px; }
+.client-portal .mpact-assign-toggle { min-height: 30px; padding: 0 6px; border: 0; background: transparent; color: var(--ink-3); font-size: 11px; font-weight: 400; }
+.client-portal .mpact-assign-toggle:hover, .client-portal .mpact-assign-toggle[aria-expanded="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .client-portal .mpact-assignment-actions .mpact-checklist-icon { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; padding: 6px; border-radius: 5px; color: var(--ink-3); }
 .client-portal .mpact-assignment-actions .mpact-checklist-icon:hover { color: var(--ink); background: var(--surface-2); }
 .mpact-assignment-file :is(button, select):focus-visible, .mpact-manage-assignment:focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; }
