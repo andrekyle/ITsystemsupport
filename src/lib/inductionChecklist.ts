@@ -12,4 +12,6 @@ export const INDUCTION_CHECKLIST_ITEMS = [
   'Identity Document',
   'SARS document',
   'Proof of disability',
+  'Cancellation Policy',
+  'Induction Checklist',
 ];
