@@ -1,4 +1,4 @@
-import { LoadingCircle } from "../components/LoadingCircle";
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { DashboardPlot } from "../components/DashboardPlot";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
@@ -127,7 +127,7 @@ export function Dashboard({
       </div></header>
       {evidenceError && <p className="auth-error" role="alert">{isSuperUserDashboard ? "Could not load learner records from the cloud. Aggregate dashboard figures are unavailable; reload to retry." : "Could not verify all saved XP evidence. The displayed XP may be incomplete; reload to retry."}</p>}
       {isSuperUserDashboard && !cloudEnabled && <p className="muted" role="status">Showing learner records saved on this device only.</p>}
-      {aggregateLoading && <p className="muted" role="status">Connecting to learner records...</p>}
+      {aggregateLoading && <LoadingIndicator label="Connecting to learner records…" />}
 
       <div className="dashboard-workspace">
       <div className="card-grid dashboard-stats">
@@ -137,7 +137,7 @@ export function Dashboard({
             <div className="lbl">Overall completion</div>
             <small>{isSuperUserDashboard ? `Average · ${learnerScopeLabel}` : "Course progress across all modules"}</small>
           </div>
-          <div className="num">{aggregateLoading ? <LoadingCircle value={loadingPercent} /> : <>{isSuperUserDashboard ? learnerRollup ? `${Math.round(learnerRollup.overall * 100)}%` : "—" : `${Math.round(s.overall * 100)}%`}</>}</div>
+          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>{isSuperUserDashboard ? learnerRollup ? `${Math.round(learnerRollup.overall * 100)}%` : "—" : `${Math.round(s.overall * 100)}%`}</>}</div>
         </div>
         <div className="card stat-card">
           <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="certificate" size={19} /></span>
@@ -145,7 +145,7 @@ export function Dashboard({
             <div className="lbl">Credits earned</div>
             <small>{isSuperUserDashboard ? learnerRollup ? `${learnerScopeLabel} · ${Math.max(0, learnerRollup.creditsTotal - learnerRollup.creditsEarned)} credits remaining` : learnerScopeLabel : `${Math.max(0, COURSE_META.credits - s.creditsEarned)} credits remaining`}</small>
           </div>
-          <div className="num">{aggregateLoading ? <LoadingCircle value={loadingPercent} /> : <>
+          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
             {isSuperUserDashboard ? learnerRollup?.creditsEarned ?? "—" : s.creditsEarned}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.creditsTotal ?? "—" : COURSE_META.credits}</span>
           </>}</div>
         </div>
@@ -155,7 +155,7 @@ export function Dashboard({
             <div className="lbl">Unit standards completed</div>
             <small>{isSuperUserDashboard ? learnerScopeLabel : `${Math.max(0, TOTAL_UNITS - s.unitsCompleted)} unit standards remaining`}</small>
           </div>
-          <div className="num">{aggregateLoading ? <LoadingCircle value={loadingPercent} /> : <>
+          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
             {isSuperUserDashboard ? learnerRollup?.unitsCompleted ?? "—" : s.unitsCompleted}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.unitsTotal ?? "—" : TOTAL_UNITS}</span>
           </>}</div>
         </div>
@@ -165,7 +165,7 @@ export function Dashboard({
             <div className="lbl">Modules completed</div>
             <small>{isSuperUserDashboard ? learnerScopeLabel : `${Math.max(0, MODULES.length - s.modulesCompleted)} modules remaining`}</small>
           </div>
-          <div className="num">{aggregateLoading ? <LoadingCircle value={loadingPercent} /> : <>
+          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
             {isSuperUserDashboard ? learnerRollup?.modulesCompleted ?? "—" : s.modulesCompleted}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.modulesTotal ?? "—" : MODULES.length}</span>
           </>}</div>
         </div>
@@ -175,7 +175,7 @@ export function Dashboard({
             <div className="lbl">Classes attended</div>
             <small>{isSuperUserDashboard ? learnerScopeLabel : "Signed attendance registers"}</small>
           </div>
-          <div className="num">{aggregateLoading ? <LoadingCircle value={loadingPercent} /> : <>{classesAttended ?? "—"}</>}</div>
+          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>{classesAttended ?? "—"}</>}</div>
         </div>
         <div
           className="card stat-card clickable"
@@ -195,7 +195,7 @@ export function Dashboard({
             <div className="lbl">POE items complete</div>
             <small>{isSuperUserDashboard ? learnerRollup ? `${learnerScopeLabel} · ${Math.max(0, learnerRollup.poeItemsTotal - learnerRollup.poeItemsComplete)} evidence items remaining` : learnerScopeLabel : `${Math.max(0, POE_TOTAL - (poeDone ?? 0))} evidence items remaining`}</small>
           </div>
-          <div className="num">{aggregateLoading ? <LoadingCircle value={loadingPercent} /> : <>
+          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
             {poeDone ?? "—"}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.poeItemsTotal ?? "—" : POE_TOTAL}</span>
           </>}</div>
         </div>
@@ -282,9 +282,9 @@ export function Dashboard({
         </span>
         Module progress
       </h2>
-      <div className="card dashboard-module-progress">
+      <div className={aggregateLoading ? "dashboard-module-progress" : "card dashboard-module-progress"}>
         {isSuperUserDashboard && !learnerRollup
-          ? <p role={aggregateUnavailable ? "alert" : "status"}>{aggregateUnavailable ? "Learner module progress is unavailable." : "Loading learner module progress..."}</p>
+          ? (aggregateUnavailable ? <p role="alert">Learner module progress is unavailable.</p> : <LoadingIndicator page label="Loading learner module progress…" />)
           : isSuperUserDashboard && learnerRollup?.learnerCount === 0
             ? <p role="status">No enrolled learner records are available.</p>
             : MODULES.map((m, i) => {

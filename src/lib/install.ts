@@ -72,13 +72,13 @@ export function installHelpMessage(): string {
   const ua = navigator.userAgent;
   const here = window.location.host;
   if (isIos()) {
-    return "On iPhone or iPad: open this site in Safari, tap the Share button and choose “Add to Home Screen”. ITSS Learn then opens as its own app.";
+    return "On iPhone or iPad: open this site in Safari, tap the Share button and choose “Add to Home Screen”. Eruditio eLearning then opens as its own app.";
   }
   const oemBrowser =
     /(miuibrowser|vivobrowser|heytapbrowser|oppobrowser|ucbrowser|huaweibrowser|puffin|baidubrowser)/i.test(ua) ||
     !/chrome\/\d+/i.test(ua);
   if (oemBrowser) {
-    return `This browser cannot install apps. Open Google Chrome, type ${here} in the address bar, then tap the ⋮ menu → “Add to Home screen” → “Install”. That creates the ITSS Learn icon on your phone.`;
+    return `This browser cannot install apps. Open Google Chrome, type ${here} in the address bar, then tap the ⋮ menu → “Add to Home screen” → “Install”. That creates the Eruditio eLearning icon on your phone.`;
   }
-  return "Tap Chrome's menu (⋮ top right) and choose “Add to Home screen”, then “Install”. That creates the ITSS Learn icon on your phone. If the option says “Open ITSS Learn”, the app is already installed — find its icon in your app drawer.";
+  return "Tap Chrome's menu (⋮ top right) and choose “Add to Home screen”, then “Install”. That creates the Eruditio eLearning icon on your phone. If the option says “Open Eruditio eLearning”, the app is already installed — find its icon in your app drawer.";
 }

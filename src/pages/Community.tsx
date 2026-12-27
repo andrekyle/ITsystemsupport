@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import "./community-image-tiles.css";
 import { canSeeProfile, useAssignments } from "../lib/assignments";
 import { isAdminRole } from "../types";
@@ -681,7 +682,7 @@ function Leaderboard({ profile, navigate }: { profile: Profile; navigate: (r: Ro
         {rows.length === 0 ? (
           <p className="mini-note">
             {classScoresLoading
-              ? "Loading class XP…"
+              ? <LoadingIndicator label="Loading class XP…" />
               : classScoresError
               ? "The leaderboard is unavailable right now."
               : "No learners yet — the leaderboard fills up as the class works."}

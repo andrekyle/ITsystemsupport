@@ -858,6 +858,20 @@ export function useUnitTabLabels(us: string) {
   return useSharedState<Record<string, string>>(`itss.unittabs.${courseScopedUnit(us)}.shared`, {});
 }
 
+/** Staff feedback is shared independently of the learner's answer progress. */
+export function useSummativeFeedback(learnerId: string, us: string) {
+  const key = `itss.summative-feedback.${courseScopedUnit(us)}.${learnerId}.shared`;
+  const [fields, update] = useSharedState<Record<string, string | boolean>>(key, {});
+  return { fields, update, save: () => flushKey(key, cloudEnabled) };
+}
+
+/** Unit logbook entries shared by the learner and their assigned reviewers. */
+export function useUnitLogbookEntries(learnerId: string, us: string) {
+  const key = `itss.logbook-entries.${courseScopedUnit(us)}.${learnerId}.shared`;
+  const [fields, update] = useSharedState<Record<string, string | boolean>>(key, {});
+  return { fields, update, save: () => flushKey(key, cloudEnabled) };
+}
+
 export interface UnitTabLayout {
   hidden: string[];
   custom: { id: string; title: string; text: string }[];

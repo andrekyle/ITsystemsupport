@@ -1,3 +1,6 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
+import { SummativeSubmissions } from "../components/SummativeSubmissions";
+import { UnitLogbookPreview } from "../components/UnitLogbookPreview";
 import { handwrittenNoteImage } from "../lib/handwrittenNote";
 import "./poe-layout.css";
 import {
@@ -39,7 +42,6 @@ import { logAudit } from "../lib/audit";
 import { Avatar } from "../components/Avatar";
 import { FitSheet } from "../components/FitSheet";
 import { Ring } from "../components/Ring";
-import { LoadingCircle } from "../components/LoadingCircle";
 import { Select } from "../components/Select";
 import { VerdictSwitch } from "../components/VerdictSwitch";
 import { ConfirmModal, Modal, PromptModal } from "../components/Modal";
@@ -85,16 +87,27 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   const [workbookProgress, setWorkbookProgress] = useState("");
   const workbookRef = useRef<HTMLDivElement>(null);
   const [workbookSelection, setWorkbookSelection] = useState<string | null>(null);
+  const [logbookPreviewUnit, setLogbookPreviewUnit] = useState<string | null>(null);
   const [pendingWorkbook, setPendingWorkbook] = useState(false);
   const replaceWorkbookSource = useRef(false);
   const [guideLoad, setGuideLoad] = useState<{ learnerId: string; progress: ProgressState; loading: boolean; error?: string } | null>(null);
+  const workplaceSections = POE_SECTIONS.filter(section =>
+    section.heading === "Unit logbooks" || /^\d+\.\s*Workplace evidence$/i.test(section.heading));
+  const workplaceHeading = workplaceSections.find(section => section.heading !== "Unit logbooks")?.heading
+    ?? workplaceSections[0]?.heading;
   const sections = logbookUnit
     ? POE_SECTIONS.filter(section => section.items.some(item => item.id === `unit-logbook-${logbookUnit}`))
       .map(section => ({ ...section, items: section.items.filter(item => item.id === `unit-logbook-${logbookUnit}`) }))
-    : POE_SECTIONS;
-  const [selectedSection, setSelectedSection] = useState(initialLearnerId
-    ? "Assessment Instrument"
-    : sections[0]?.heading ?? "");
+    : POE_SECTIONS
+      .filter(section => (section.heading !== "Unit logbooks" || section.heading === workplaceHeading) && !/^\d+\.\s*(?:Knowledge assessments$|Formative assignments\b)/i.test(section.heading))
+      .map(section => section.heading === workplaceHeading
+        ? { ...section, heading: "Workplace Evidence", items: workplaceSections.flatMap(workplace => workplace.items) }
+        : /^\d+\.\s*Summative\b/i.test(section.heading)
+          ? { ...section, heading: "Summative Assessment" }
+          : section);
+  const [selectedSection, setSelectedSection] = useState(logbookUnit
+    ? sections[0]?.heading ?? ""
+    : sections.find(section => section.heading === "Summative Assessment")?.heading ?? sections[0]?.heading ?? "");
   const guideOpen = selectedSection === "Assessment Instrument";
   const assignments = useAssignments();
   const { records: deliveryRecords, transition: transitionDelivery, notify: notifyWorkflow, reopenModeration } = useDeliveryWorkflow();
@@ -106,17 +119,13 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   // along with their POE document indexes — exactly like the People page.
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [directoryLoading, setDirectoryLoading] = useState(canBrowse && !!supabase);
-  const [directoryProgress, setDirectoryProgress] = useState(0);
   const [directoryError, setDirectoryError] = useState(false);
   useEffect(() => {
     if (!canBrowse || !supabase) { setDirectoryLoading(false); return; }
     let alive = true;
     setDirectoryLoading(true);
-    setDirectoryProgress(0);
     setDirectoryError(false);
-    void fetchCloudLearnerData(percent => {
-      if (alive) setDirectoryProgress(percent);
-    }).then((d) => {
+    void fetchCloudLearnerData().then((d) => {
       if (!alive) return;
       if (d) setCloud(d);
       else setDirectoryError(true);
@@ -235,7 +244,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   const staffEvidenceUpload = canEdit && safeViewId !== profile.id;
   const readOnly = !canEdit;
   useEffect(() => {
-    if (!guideOpen || viewing.role !== "Learner" || !(safeViewId === profile.id || isSuper || assignedToViewing)) return;
+    if ((!guideOpen && selectedSection !== "Summative Assessment" && !logbookPreviewUnit) || viewing.role !== "Learner" || !(safeViewId === profile.id || isSuper || assignedToViewing)) return;
     let alive = true;
     const baseline = bestProgress(viewing, cloud);
     setGuideLoad({ learnerId: safeViewId, progress: baseline, loading: !!supabase });
@@ -249,7 +258,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
         error: error instanceof Error ? error.message : "The learner's saved workbook could not be loaded." });
     });
     return () => { alive = false; };
-  }, [guideOpen, safeViewId, profile.id, cloud, isSuper, assignedToViewing, guideRefresh]);
+  }, [guideOpen, selectedSection, logbookPreviewUnit, safeViewId, profile.id, cloud, isSuper, assignedToViewing, guideRefresh]);
   const docs: Record<string, PoeDoc> = { ...sourceDocs, ...Object.fromEntries(Object.entries(viewReviews).flatMap(([key, review]) => [...(review.evidence ? [[key, review.evidence]] : []), ...Object.entries(review.evidenceFiles ?? {})])) };
   const reviewedCount = Object.values(viewReviews).filter((r) => !!r.status).length;
   const competentCount = Object.values(viewReviews).filter((r) => r.status === "competent").length;
@@ -932,7 +941,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   );
 
   if (canBrowse && profiles.length === 0) {
-    if (directoryLoading) return <div className="card" aria-busy="true"><LoadingCircle value={directoryProgress} label="Loading learner profiles" /></div>;
+    if (directoryLoading) return <LoadingIndicator page label="Loading learner profiles…" />;
     if (directoryError) return <div className="card"><p role="alert">Learner profiles could not be loaded. Refresh the page to try again.</p></div>;
     const emptyMessage = isSuper
       ? "No learner profiles are available for this course."
@@ -1112,7 +1121,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
             }}
           >
             <Icon name={sec.icon} size={14} />
-            {sec.heading === "Assessment Instrument" ? "Assessment Instrument" : sec.heading === "Unit logbooks" ? "Logbooks" : sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
+            {sec.heading === "Assessment Instrument" ? "Assessment Instrument" : sec.heading === "Summative Assessment" ? "Summative Assessment" : sec.heading === "Workplace Evidence" ? "Workplace Evidence" : sec.heading === "Unit logbooks" ? "Logbooks" : sec.heading.replace(/^\d+\.\s*/, "").split(/\s+/)[0]}
             {sec.items.filter(item => filesFor(item.id).length > 0).length > 0 && (
               <span className="poe-tab-count poe-tooltip" data-tooltip={`${sec.items.filter(item => filesFor(item.id).length > 0).length} uploaded items in this section`}>
                 {sec.items.filter(item => filesFor(item.id).length > 0).length}
@@ -1137,6 +1146,11 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
             </span>
             {sec.heading}
           </h2>
+          {sec.heading === "Summative Assessment" && selectedSection === sec.heading && <>
+            {guideLoad?.loading && <LoadingIndicator label="Loading summative responses…" />}
+            {guideLoad?.error && <p role="alert">{guideLoad.error}</p>}
+            {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <SummativeSubmissions learner={viewing} progress={guideLoad.progress} editable={isSuper || canReview || (canEdit && effectiveRole === "Facilitator")} />}
+          </>}
           <div className="card poe-table-card">
             <table className={`data poe-table${sec.heading === "Assessment Instrument" ? " workbook-table" : ""}${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
               <thead>
@@ -1150,7 +1164,8 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
               <tbody>
                 {sec.items.map((item) => {
             const files = filesFor(item.id);
-            const max = sec.multi ? MAX_POE_FILES : 1;
+            const sourceSection = POE_SECTIONS.find(section => section.items.some(sourceItem => sourceItem.id === item.id));
+            const max = sourceSection?.multi ? MAX_POE_FILES : 1;
             const uploadingThis =
               uploadPct !== null &&
               pendingItem !== null &&
@@ -1159,7 +1174,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
             let nextKey = item.id;
             for (let n = 2; used.has(nextKey); n++) nextKey = `${item.id}__${n}`;
             return (
-              <tr key={item.id} className={item.id === `unit-workbook-${workbookSelection}` ? "workbook-selected-row" : undefined}>
+              <tr key={item.id} className={[item.id === `unit-workbook-${workbookSelection}` ? "workbook-selected-row" : "", item.id.startsWith("unit-logbook-") ? "poe-logbook-row" : ""].filter(Boolean).join(" ")}>
                 <td className="poe-item-cell">
                 <div className="poe-item">
                   <span className={`status ${files.length ? "done" : "none"}`}>
@@ -1277,7 +1292,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                       <button className="btn ghost poe-upload" onClick={() => pickFor(nextKey)}>
                         <Icon name="folder" size={15} />
                         {files.length === 0
-                          ? logbookUnit || item.id.startsWith("unit-logbook-") ? "Upload completed logbook PDF" : "Upload document"
+                          ? logbookUnit || item.id.startsWith("unit-logbook-") ? "Upload PDF" : "Upload document"
                           : `Add another (${files.length}/${max})`}
                       </button>
                     )
@@ -1286,7 +1301,9 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                     disabled={workbookBusy || stampBusy || guideLoad?.loading}
                     aria-label={`View workbook US ${item.id.slice("unit-workbook-".length)}`} data-tooltip="Open completed workbook"
                     onClick={() => void selectWorkbook(item.id.slice("unit-workbook-".length))}><Icon name="eye" size={17} /></button></span>}
-                  {files.length === 0 && !item.id.startsWith("unit-workbook-") && !(canEdit && !readOnly) && (
+                  {files.length === 0 && item.id.startsWith("unit-logbook-") && canDownload && <span className="poe-file-actions"><button type="button" className="poe-view" aria-label={`View logbook US ${item.id.slice("unit-logbook-".length)}`} data-tooltip="View unit logbook" onClick={() => setLogbookPreviewUnit(item.id.slice("unit-logbook-".length))}><Icon name="eye" size={17} /></button></span>}
+                  {files.length > 0 && item.id.startsWith("unit-logbook-") && canDownload && <span className="poe-file-actions"><button type="button" className="poe-view" aria-label={`Open logbook form US ${item.id.slice("unit-logbook-".length)}`} data-tooltip="Open logbook form" onClick={() => setLogbookPreviewUnit(item.id.slice("unit-logbook-".length))}><Icon name="pencil" size={17} /></button></span>}
+                  {files.length === 0 && !item.id.startsWith("unit-workbook-") && !(item.id.startsWith("unit-logbook-") && canDownload) && !(canEdit && !readOnly) && (
                     <span className="muted">No document uploaded</span>
                   )}
                   {canReview && (files.length > 0 || item.id.startsWith("unit-workbook-")) && (
@@ -1367,6 +1384,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
 
       <input ref={fileRef} type="file" aria-label={logbookUnit ? "Upload completed logbook PDF" : "Upload portfolio evidence"} accept={logbookUnit || pendingItem?.startsWith("unit-logbook-") ? ".pdf,application/pdf" : ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
 
+      {logbookPreviewUnit && <UnitLogbookPreview key={`${safeViewId}:${logbookPreviewUnit}`} unitId={logbookPreviewUnit} learner={viewing} actor={{ ...profile, role: effectiveRole }} editable={isSuper || canEdit || canReview} progress={guideLoad?.learnerId === safeViewId ? guideLoad.progress : undefined} loading={!guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading} error={guideLoad?.learnerId === safeViewId ? guideLoad.error : undefined} onClose={() => setLogbookPreviewUnit(null)} />}
       {((guideOpen && workbookSelection) || preview?.itemId.startsWith("unit-workbook-")) && <div className="workbook-review-backdrop" aria-hidden="true" />}
       {guideOpen && workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel workbook-preview learner-unit-evidence" aria-label="Completed workbook preview">
         <header><strong>US {evidenceUnit} - Assessment Instrument</strong>
@@ -1374,7 +1392,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
         </header>
         {(workbookBusy || guideLoad?.loading) && <p role="status">{workbookProgress || "Loading saved workbook..."}</p>}
         {error && <p role="alert">{error}</p>}
-        {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <div ref={workbookRef}><FitSheet width={980}><Suspense fallback={<p role="status">Loading workbook...</p>}>
+        {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <div ref={workbookRef}><FitSheet width={980}><Suspense fallback={<LoadingIndicator label="Loading workbook…" />}>
           <AssessmentGuideReview key={`${safeViewId}:${evidenceUnit}`} learner={viewing} progress={guideLoad.progress} unitId={evidenceUnit}
             onReady={() => { if (pendingWorkbook && !workbookBusy) { setPendingWorkbook(false); const replace = replaceWorkbookSource.current; replaceWorkbookSource.current = false; void openWorkbookAssessment(replace); } }} />
         </Suspense></FitSheet></div>}

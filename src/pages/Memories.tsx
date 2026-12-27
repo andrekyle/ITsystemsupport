@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import type { Profile } from "../types";
@@ -108,7 +109,7 @@ export function MemoriesPage({ profile }: { profile: Profile }) {
       {wall.length === 0 && !busy ? (
         <div className="mem-empty">
           <img src="/images/learning-activities/gallery.svg" alt="" width="96" height="96" />
-          <p role={loading ? "status" : undefined}>{loading ? "Loading gallery photos…" : loadError ? "Photos are temporarily unavailable. Use Refresh gallery to retry." : "No pictures yet — be the first to add a class memory."}</p>
+          <p role={loading ? "status" : undefined}>{loading ? <LoadingIndicator label="Loading gallery photos…" /> : loadError ? "Photos are temporarily unavailable. Use Refresh gallery to retry." : "No pictures yet — be the first to add a class memory."}</p>
         </div>
       ) : (
         <div className="mem-grid">

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import { courseScopedUnit } from "../lib/courseScope";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Icon } from "../icons";
@@ -360,7 +361,7 @@ export function VideoMetrics() {
         </div>
         <VideoPerformanceChart videos={chartOrderedVideos} metric={chartMetric} />
         <p className="video-chart-help"><strong>How to read this:</strong> A taller bar means a higher result. Hover over a bar to see the full video name and exact value.</p>
-        </> : <p className="empty-state">{loading ? "Loading video activity…" : "No video activity recorded yet. Metrics appear here once learners watch, like, comment on or complete videos."}</p>}
+        </> : <p className="empty-state">{loading ? <LoadingIndicator label="Loading video activity…" /> : "No video activity recorded yet. Metrics appear here once learners watch, like, comment on or complete videos."}</p>}
       </section>
       {videos.length > 0 && <div className="video-performance-cards" aria-label="Video performance details">
         {chartOrderedVideos.map((video, index) => {

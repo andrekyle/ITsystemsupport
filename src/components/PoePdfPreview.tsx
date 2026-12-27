@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import { Icon } from "../icons";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -127,7 +128,7 @@ function PoePdfDocument({
   return (
     <div className={`poe-pdf-viewer${placementEnabled ? " placing-checkmark" : ""}${commentPlacementEnabled ? " placing-comment" : ""}`}>
       {error && <div className="poe-pdf-error" role="alert">Could not display this PDF: {error}</div>}
-      {!document && !error && <div className="poe-pdf-loading" role="status">Loading PDF…</div>}
+      {!document && !error && <div className="poe-pdf-loading"><LoadingIndicator label="Loading PDF…" /></div>}
       {document && Array.from({ length: document.numPages }, (_, index) => (
         <PoePdfPage
           key={index + 1}

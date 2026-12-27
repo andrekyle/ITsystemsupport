@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { canSeeProfile, useAssignments } from "../lib/assignments";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
@@ -438,7 +439,7 @@ export function CompliancePage({
       <div className="card" style={{ overflowX: "auto" }}>
         {records.length === 0 ? (
           <p className="mini-note">
-            {staff && supabase && !cloud ? "Loading learners from the cloud…" : "No learners enrolled yet."}
+            {staff && supabase && !cloud ? <LoadingIndicator label="Loading learners from the cloud…" /> : "No learners enrolled yet."}
           </p>
         ) : (
           <table className="data compliance-table">

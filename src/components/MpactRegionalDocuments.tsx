@@ -1,4 +1,7 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
+import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionDocumentMatch';
+import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { EMPLOYED_GROUP, OPERATION_LOCATIONS } from '../lib/regionalMap';
@@ -63,6 +66,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const [category, setCategory] = useState('Evidence');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [pendingChecklist, setPendingChecklist] = useState<{ files: File[]; item: string } | null>(null);
+  const scanResults = useRef(new WeakMap<File, Promise<InductionScan>>());
   const uploadIds = useRef(new WeakMap<File, { target: string; id: string }>());
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -91,7 +95,46 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const uploadTarget = !!selectedFolder;
 
   const itemPath = (item: string) => `${prefix}checklist-${INDUCTION_CHECKLIST_ITEMS.indexOf(item)}/`;
-  const itemDocuments = (item: string) => visibleDocuments.filter(doc => doc.storage_path.startsWith(itemPath(item)));
+  const itemDocuments = (item: string) => visibleDocuments.filter(doc => inductionDocumentIndex(doc.storage_path, prefix) === INDUCTION_CHECKLIST_ITEMS.indexOf(item));
+  const unassignedDocuments = visibleDocuments.filter(doc => inductionDocumentIndex(doc.storage_path, prefix) < 0);
+  function scanFile(file: File) {
+    let result = scanResults.current.get(file);
+    if (!result) { result = scanInductionDocument(file); scanResults.current.set(file, result); }
+    return result;
+  }
+  async function assignDocument(doc: ClientDocument, index: number) {
+    if (!supabase || !canUpload || busy || !folder || !doc.storage_path.startsWith(prefix)) return;
+    if (inductionDocumentIndex(doc.storage_path, prefix) === index) return;
+    setBusy(true); setError(''); setNotice('');
+    const storage = supabase.storage.from('client-evidence');
+    try {
+      const path = inductionDocumentPath(prefix, index, crypto.randomUUID(), doc.filename);
+      // Copy first so a failed listing update never breaks the existing file.
+      const copied = await storage.copy(doc.storage_path, path);
+      if (copied.error) throw copied.error;
+      const saved = await supabase.from('client_portal_documents').update({ storage_path: path,
+        title: `${folder.name} - ${index < 0 ? '' : `${INDUCTION_CHECKLIST_ITEMS[index]} - `}${doc.filename}`,
+      }).eq('id', doc.id).eq('tenant_id', 'mpact').eq('storage_path', doc.storage_path).select('*').single();
+      if (saved.error) throw saved.error;
+      setDocuments(current => current.map(item => item.id === doc.id ? saved.data : item));
+      if (preview?.document.id === doc.id) setPreview(current => current ? { ...current, document: saved.data } : null);
+      await storage.remove([doc.storage_path]).catch(() => undefined);
+      setNotice(`${doc.filename} ${index < 0 ? 'moved to Unassigned documents' : `assigned to ${INDUCTION_CHECKLIST_ITEMS[index]}`}.`);
+    } catch (cause) {
+      setError(`Could not save the assignment. Refresh and retry. ${portalError({ message: String((cause as { message?: string })?.message || cause) })}`);
+    } finally { setBusy(false); }
+  }
+  function documentFileRow(doc: ClientDocument) {
+    return <div className="mpact-assignment-file" key={doc.id}>
+      <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={`View ${doc.filename}`}>{doc.filename}</button>
+      {canUpload && !folder?.kind && <label className="mpact-assignment-field"><span className="mpact-sr-only">Assign {doc.filename}</span>
+        <select aria-label={`Assign ${doc.filename}`} disabled={busy} value={inductionDocumentIndex(doc.storage_path, prefix)} onChange={event => void assignDocument(doc, Number(event.target.value))}>
+          <option value={-1}>Unassigned</option>{INDUCTION_CHECKLIST_ITEMS.map((item, index) => <option key={item} value={index}>{item}</option>)}
+        </select>
+      </label>}
+      <button type="button" className="mpact-checklist-icon" aria-label={`Download ${doc.filename}`} disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}><Icon name="download" size={15} /></button>
+    </div>;
+  }
   function chooseItemFiles(item: string) {
     if (!canUpload || busy || pendingChecklist) return;
     uploadItem.current = item;
@@ -180,20 +223,27 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         setFolders(current => [...current.filter(item => item.id !== entry.id), entry]);
         remainingFolders = remainingFolders.slice(1);
       }
+      let needsReview = 0;
       for (const [index, upload] of plan.uploads.entries()) {
+        let scan: InductionScan | undefined;
+        if (!upload.folder.kind && !isGroup(upload.folder.id) && !/register/i.test(upload.folder.name)) {
+          setFolderProgress(`Scanning ${index + 1} of ${plan.uploads.length}: ${upload.file.name}`);
+          scan = await scanFile(upload.file);
+          if (scan.warning) needsReview++;
+        }
         setFolderProgress(`Uploading ${index + 1} of ${plan.uploads.length}: ${upload.file.name}`);
-        await saveFolderFile(upload);
+        await saveFolderFile(upload, scan?.index ?? -1);
         remainingFiles = remainingFiles.slice(1);
       }
-      setPendingFolder(null); setNotice(`${plan.uploads.length} files uploaded. Folder structure preserved.`);
+      setPendingFolder(null); setNotice(`${plan.uploads.length} files uploaded. Matching documents were assigned to the checklist; other files are listed below it.${needsReview ? ` ${needsReview} could not be fully scanned; review their assignments.` : ''}`);
     } catch (cause) {
       setPendingFolder({ folders: remainingFolders, uploads: remainingFiles });
       setError(`${portalError({ message: String((cause as { message?: string })?.message || 'Folder upload failed.') })} Retry the remaining files below.`);
     } finally { setBusy(false); setFolderProgress(''); setOperationView('folders'); }
   }
-  async function saveFolderFile({ file, folder: target, id }: RegionalUploadFile) {
+  async function saveFolderFile({ file, folder: target, id }: RegionalUploadFile, checklistIndex = -1) {
     const storage = supabase!.storage.from('client-evidence');
-    const path = `mpact/regional/${target.id}/${id}/${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_')}`;
+    const path = inductionDocumentPath(`mpact/regional/${target.id}/`, checklistIndex, id, file.name);
     const stored = await retryUpload(() => storage.upload(path, file, { upsert: true }));
     if (stored.error) throw stored.error;
     const result = await retryUpload(async () => await supabase!.from('client_portal_documents').upsert({ id, tenant_id: 'mpact', title: `${target.name} - ${file.name}`, category: 'Evidence', filename: file.name, storage_path: path, file_size: file.size, published: true }, { onConflict: 'id' }).select('*').single());
@@ -212,14 +262,14 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         <div className="mpact-folder-menu-panel" onClick={event => { if ((event.target as HTMLElement).closest('button:not(:disabled)')) event.currentTarget.closest('details')?.removeAttribute('open'); }}>
           {!selectedFolder && (!folderId || folderId === EMPLOYED_GROUP.id) && <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('region'); setNewName(''); }}><Icon name="globe" size={12} />New region</button>}
           <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('folder'); setNewName(''); }}><Icon name="folder" size={12} />New folder</button>
-          <button type="button" title="Preserves subfolders. Maximum 50 MB per file; empty folders are excluded." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
+          <button type="button" title="Scans documents into the learner checklist when opened inside a learner folder. Maximum 50 MB per file." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
         </div>
       </details>
       {openFolderDocuments}
       {selectedFolder && <span className="mpact-toolbar-count">{visibleDocuments.length} document{visibleDocuments.length === 1 ? '' : 's'}</span>}
     </div>
-    {folderDialogOpen && <FolderUploadDialog title="Upload regional folder" maxFileBytes={50 * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)} onConfirm={selection => {
-      const plan = planRegionalFolderUpload(selection, selectedFolder || folderId, folders);
+    {folderDialogOpen && <FolderUploadDialog title="Upload regional folder" description={folder && selectedFolder && !folder.kind && !isGroup(folder.id) && !/register/i.test(folder.name) ? "Documents in this folder and its subfolders will be scanned and assigned to this learner?s checklist. Unmatched files will appear below the checklist, where you can assign them manually." : undefined} maxFileBytes={50 * 1024 * 1024} onCancel={() => setFolderDialogOpen(false)} onConfirm={selection => {
+      const plan = planRegionalFolderUpload(selection, selectedFolder || folderId, folders, folder && selectedFolder && !folder.kind && !isGroup(folder.id) && !/register/i.test(folder.name) ? folder : undefined);
       setFolderDialogOpen(false); void importFolder(plan);
     }} />}
     {newKind && <form onSubmit={createFolder} className="mpact-folder-create">
@@ -240,9 +290,17 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     if (files.some(file => file.size > 50 * 1024 * 1024)) { setError('Each document must be 50 MB or smaller.'); return; }
     setBusy(true); setError(''); setNotice('');
     let completed = 0;
+    let needsReview = 0;
     try {
       for (const file of files) {
-        const target = item ? itemPath(item) : prefix;
+        let matchedItem = item;
+        if (!item && !folder.kind && !isGroup(folder.id) && !/register/i.test(folder.name)) {
+          setFolderProgress(`Scanning ${completed + 1} of ${files.length}: ${file.name}`);
+          const scan = await scanFile(file);
+          matchedItem = INDUCTION_CHECKLIST_ITEMS[scan.index] ?? '';
+          if (scan.warning) needsReview++;
+        }
+        const target = matchedItem ? itemPath(matchedItem) : prefix;
         const previous = uploadIds.current.get(file);
         const id = previous?.target === target ? previous.id : crypto.randomUUID();
         uploadIds.current.set(file, { target, id });
@@ -252,7 +310,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         const stored = await retryUpload(() => storage.upload(path, file, { upsert: true }));
         if (stored.error) throw stored.error;
         const client = supabase;
-        const saved = await retryUpload(async () => await client.from('client_portal_documents').upsert({ id, tenant_id: 'mpact', title: `${folder.name} - ${item ? `${item} - ` : ''}${file.name}`, category: item ? 'Evidence' : category, filename: file.name, storage_path: path, file_size: file.size, published: true }, { onConflict: 'id' }).select('*').single());
+        const saved = await retryUpload(async () => await client.from('client_portal_documents').upsert({ id, tenant_id: 'mpact', title: `${folder.name} - ${matchedItem ? `${matchedItem} - ` : ''}${file.name}`, category: matchedItem ? 'Evidence' : category, filename: file.name, storage_path: path, file_size: file.size, published: true }, { onConflict: 'id' }).select('*').single());
         if (saved.error) {
           // A gateway error can arrive after the database committed. Keep the
           // object and stable ID so retry can reconcile that uncertain result.
@@ -262,7 +320,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         setDocuments(current => [saved.data, ...current.filter(doc => doc.id !== saved.data.id)]);
         uploadIds.current.delete(file); completed++;
       }
-      setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded and shared with this portal.`);
+      setNotice(`${completed} document${completed === 1 ? '' : 's'} uploaded.${needsReview ? ` ${needsReview} could not be fully scanned; review their assignments.` : ''}`);
     } catch (cause) {
       const message = cause && typeof cause === 'object' && 'message' in cause ? portalError({ message: String(cause.message) }) : 'Upload failed.';
       setError(`${completed ? `${completed} uploaded. ` : ''}${isTemporaryUploadError(cause) ? 'The document service is temporarily unavailable. Keep this panel open and retry the remaining files.' : `${message} Remaining files can be retried.`}`);
@@ -270,7 +328,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     finally {
       if (item) setPendingChecklist(completed < files.length ? { files: files.slice(completed), item } : null);
       else { setSelectedFiles(current => current.slice(completed)); if (input.current) input.current.value = ''; }
-      setBusy(false);
+      setBusy(false); setFolderProgress('');
     }
   }
   async function deleteDocument(document: ClientDocument) {
@@ -324,7 +382,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     finally { setBusy(false); }
   }
   const searchField = <input className="mpact-folder-search" type="search" aria-label="Find a learner or operation" placeholder="Find a learner or operation" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} />;
-  if (loading && !documentsReady) return <section className="client-panel mpact-regional-panel mpact-regional-loading" aria-label="Regional learner documents" aria-busy="true"><div role="status"><span className="mpact-regional-spinner" aria-hidden="true" />Loading learner documents…</div></section>;
+  if (loading && !documentsReady) return <LoadingIndicator page label="Loading learner documents…" />;
   return <section className={`client-panel mpact-regional-panel${selectedFolder ? ' learner-open' : ''}${folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? ' mpact-map-view' : ''}`} aria-label="Regional learner documents">
     <div className="mpact-regional-heading"><img className="mpact-cohort-heading-art" src="/images/learning-activities/cohorts-beige.svg" alt="" width="64" height="64" /><div><h2>{selectedFolder && learnerList ? 'Your cohort' : folders.find(item => item.id === folderId)?.name || 'Regional Groups'}</h2>{!selectedFolder && <p>Browse operations and learner folders to find their documents.</p>}</div><button type="button" disabled={busy || loading} onClick={() => void refresh()}>Refresh</button></div>
     {!folderId && <header className="regional-groups-image-heading"><img src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="64" height="64" /><div><span>Learner documents</span><h2>Regional groups</h2><p>Browse groups, operations and learner folders.</p></div></header>}
@@ -332,9 +390,9 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     <div className="mpact-results-toolbar"><label className="mpact-results-search"><Icon name="search" size={18} />{searchField}</label><div className="mpact-results-filter"><Select buttonLabel={<><Icon name="filter" size={15} /><span>{resultType === "all" ? "Type" : resultType === "groups" ? "Groups" : "Learners"}</span></>} className="mpact-type-select" ariaLabel="Filter result type" value={resultType} onChange={setResultType} options={[{value: "all", label: "All types"}, {value: "groups", label: "Groups & operations"}, {value: "learners", label: "Learners"}]} /></div><span className="mpact-results-count">{visibleFolders.length} results</span></div>
     {!selectedFolder && folderControls}
     {!canUpload && openFolderDocuments && <div className="mpact-folder-documents-toolbar">{openFolderDocuments}</div>}
-    {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <p role="status">Loading documents...</p>}
+    {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <LoadingIndicator label="Loading documents…" />}
     {folderId === EMPLOYED_GROUP.id && operationView === 'folders' && <button type="button" className="btn mpact-map-toggle" disabled={busy} onClick={() => setOperationView('map')}><Icon name="globe" />Map view</button>}
-    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<p role="status">Loading regional map…</p>}><RegionalOperationsMap initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
+    {folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim() ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);
@@ -365,14 +423,19 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       </form>}
       <input type="file" ref={itemInput} hidden multiple aria-label="Upload checklist documents" onChange={event => { finishFilePicker(); const files = Array.from(event.target.files ?? []); event.target.value = ''; void uploadFiles(files, uploadItem.current); }} />
       {pendingChecklist && <div role="status"><p>{pendingChecklist.files.length} file{pendingChecklist.files.length === 1 ? '' : 's'} waiting to upload for {pendingChecklist.item}.</p><button type="button" disabled={busy || !canUpload} onClick={() => void uploadFiles(pendingChecklist.files, pendingChecklist.item)}>Retry remaining files</button></div>}
-      {visibleDocuments.some(doc => !doc.storage_path.slice(prefix.length).startsWith('checklist-')) && <ul className="mpact-regional-files">{visibleDocuments.filter(doc => !doc.storage_path.slice(prefix.length).startsWith('checklist-')).map(doc => <li key={doc.id}><div><strong>{doc.filename}</strong><small>{doc.category}</small></div><button type="button" disabled={busy} onClick={() => void viewDocument(doc)}>View</button><button type="button" disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}>Download</button></li>)}</ul>}
       {!folder.kind && <section className="mpact-induction-checklist" aria-label="Learner document checklist"><table><thead><tr><th>Document</th><th aria-label="Uploaded"><Icon name="check" size={14} /></th><th>View</th><th>Clear</th></tr></thead><tbody>{INDUCTION_CHECKLIST_ITEMS.map(item => {
         const files = itemDocuments(item);
         return <tr key={item}><td><button type="button" className="mpact-checklist-upload" disabled={!canUpload || busy || !!pendingChecklist} onClick={() => chooseItemFiles(item)}>{item}</button>
-          {expandedItem === item && files.length > 1 && <div className="mpact-item-files">{files.map(file => <button type="button" key={file.id} disabled={busy} onClick={() => void viewDocument(file)}>{file.filename}</button>)}</div>}
+          {files.length > 0 && canUpload && <button type="button" className="mpact-manage-assignment" aria-expanded={expandedItem === item} disabled={busy} onClick={() => setExpandedItem(expandedItem === item ? '' : item)}>Manage ({files.length})</button>}
+          {expandedItem === item && files.length > 0 && <div className="mpact-assignment-files">{files.map(documentFileRow)}</div>}
           {clearItem === item && <div className="mpact-item-clear" role="alert"><span>Delete {files.length} file{files.length === 1 ? '' : 's'} for this item?</span><button type="button" disabled={busy} onClick={() => void clearItemFiles(item)}>Clear files</button><button type="button" disabled={busy} onClick={() => setClearItem('')}>Cancel</button></div>}
         </td><td className="mpact-item-uploaded" aria-label={files.length ? `${item} uploaded` : `${item} not uploaded`}>{files.length > 0 && <Icon name="check" size={16} />}</td><td><button type="button" className="mpact-checklist-icon" aria-label={`View ${item}`} disabled={busy || !files.length} onClick={() => files.length === 1 ? void viewDocument(files[0]) : setExpandedItem(expandedItem === item ? '' : item)}><Icon name="eye" size={16} /></button></td><td><button type="button" className="mpact-checklist-icon" aria-label={`Clear ${item}`} disabled={!canUpload || busy || !files.length} onClick={() => setClearItem(item)}><Icon name="close" size={16} /></button></td></tr>;
       })}</tbody></table></section>}
+      {unassignedDocuments.length > 0 && <section className="mpact-unassigned-documents" aria-label="Unassigned documents">
+        <h3>{!folder.kind ? 'Unassigned documents' : 'Documents'} <span>({unassignedDocuments.length})</span></h3>
+        {!folder.kind && <p>These files have no checklist category. Choose a category to assign them.</p>}
+        {unassignedDocuments.map(documentFileRow)}
+      </section>}
 
       </div>{preview ? <section className="mpact-document-preview" aria-label="Document preview"><header><strong title={preview.name}>{preview.name}</strong><button type="button" onClick={() => void downloadClientDocument(preview.document).catch(cause => setError(cause.message))} aria-label="Download document"><Icon name="download" size={18} /></button><button type="button" onClick={() => setPreview(null)}>Close preview</button></header>{preview.kind === 'pdf' ? <iframe title={`Preview ${preview.name}`} src={`${preview.url}#view=FitH`} /> : preview.kind === 'image' ? <img src={preview.url} alt={preview.name} /> : <p>This file format cannot be previewed. Use Download to open it.</p>}</section> : null}
     </dialog>}

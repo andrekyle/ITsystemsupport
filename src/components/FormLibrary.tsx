@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import { isAdminRole } from "../types";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Profile } from "../types";
@@ -88,7 +89,7 @@ export function FormLibrary({ profile, children }: { profile: Profile; children:
           {notice && <p role="status" className="fb-field-note">{notice}</p>}
           {error && <p role="alert" className="auth-error">{error}</p>}
           {actionError && !confirmDelete && <p role="alert" className="auth-error">{actionError}</p>}
-          {loading && <p role="status" className="fb-field-note">Loading forms...</p>}
+          {loading && <LoadingIndicator label="Loading forms…" />}
           <section className="forms-tile-section" aria-label="Available forms">
             <div className="forms-list-heading"><h2>Available forms</h2><span>{visibleForms.length + Number(showRegistration)} shown</span></div>
             <ul className="forms-image-grid">
@@ -172,7 +173,7 @@ function SavedFormView({ template, profile, onClose }: { template: SavedForm; pr
   return (
     <>
       {dirty || saving ? <EditingTools active title={`${template.title} answers`}>{tools}</EditingTools> : tools}
-      {loading && <p role="status">Loading saved answers...</p>}
+      {loading && <LoadingIndicator label="Loading saved answers…" />}
       {loadError && <div className="fb-message"><p className="auth-error" role="alert">{loadError}</p><button type="button" className="btn" onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
       <fieldset className="fb-response-controls" disabled={loading || saving || !!loadError}>
         <PaperForm definition={template.definition} answers={answers} disabled={loading || saving || !!loadError} errors={fieldErrors} annotations={readAnnotations(answers)} onAnnotationsChange={list => { setAnswers(current => writeAnnotations(current, list)); setDirty(true); }} onChange={(fieldId, value) => {

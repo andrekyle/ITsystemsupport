@@ -1,5 +1,5 @@
 import { Icon } from "../icons";
-import { LoadingCircle } from './LoadingCircle';
+import { LoadingIndicator } from './LoadingIndicator';
 
 export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", action, onAction, unavailable, loadingProgress }: {
   title: string;
@@ -18,7 +18,7 @@ export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", act
       <span><span className="dashboard-live-dot" />Current</span>
     </header>
     <p className="dashboard-plot-subtitle">{subtitle}</p>
-    {loadingProgress !== undefined ? <div className="dashboard-plot-empty"><LoadingCircle value={loadingProgress} label="Loading learner module progress" /></div> : unavailable ? <p className="dashboard-plot-empty" role="status">{unavailable}</p> : <div className="dashboard-dot-chart">
+    {loadingProgress !== undefined ? <LoadingIndicator page label="Loading learner module progress…" /> : unavailable ? <p className="dashboard-plot-empty" role="status">{unavailable}</p> : <div className="dashboard-dot-chart">
       {rows.map((row, index) => {
         const filled = Math.round(Math.max(0, Math.min(1, row.value / Math.max(1, maximum))) * 20);
         return <div className="dashboard-dot-column" key={row.label} title={row.detail ?? row.label}

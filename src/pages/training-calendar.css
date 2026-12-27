@@ -5,9 +5,18 @@
 .calendar-page > .cal-toolbar { margin: 20px 0 24px; gap: 8px; }
 .calendar-page .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.4; }
 .calendar-page .btn:hover:not(:disabled) { background: var(--surface-2); }
-.calendar-page > .calendar-tabs { display: flex; flex-wrap: nowrap; gap: 4px; margin: 0 0 24px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); overflow-x: auto; }
-.calendar-page .calendar-tabs .tab { display: inline-flex; align-items: center; flex-shrink: 0; gap: 7px; min-height: 36px; margin: 0; padding: 8px 12px; border: 1px solid transparent; border-radius: 7px; color: var(--ink-3); font-size: 13px; font-weight: 400; }
-.calendar-page .calendar-tabs .tab.active { background: var(--surface); border-color: var(--border); color: var(--ink); font-weight: 500; }
+.calendar-page > .calendar-tabs { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; margin: 0 0 24px; padding: 12px 18px; border: 0; border-radius: 14px; background: var(--surface-2); overflow-x: auto; scroll-padding-inline: 18px; }
+.calendar-page .calendar-tabs .tab { display: inline-flex; align-items: center; flex-shrink: 0; gap: 10px; box-sizing: border-box; min-height: 44px; margin: 0; padding: 10px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-3); font-size: 16px; line-height: 24px; font-weight: 500; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
+.calendar-page .calendar-tabs .tab svg { width: 20px; height: 20px; flex-shrink: 0; stroke-width: 1.5; }
+.calendar-page .calendar-tabs .tab:hover { background: var(--surface); color: var(--ink); }
+.calendar-page .calendar-tabs .tab.active { background: var(--surface); color: var(--ink); box-shadow: none; font-weight: 500; }
+.calendar-page .calendar-tabs .tab:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+@media (max-width: 540px) {
+  .calendar-page > .calendar-tabs { padding: 10px; scroll-padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-page .calendar-tabs .tab { transition: none; }
+}
 .calendar-page [role="tabpanel"] > .section-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; font-size: 18px; font-weight: 500; line-height: 1.4; }
 .calendar-page .section-title .btn { margin-left: auto; }
 .calendar-page :is(.training-table, .milestone-table) { width: 100%; font-size: 14px; line-height: 1.5; }
@@ -48,7 +57,21 @@
   html[data-theme] .calendar-page .training-table { table-layout: auto; font-size: 12px; line-height: 1.5; }
   html[data-theme] .calendar-page .training-table :is(.text-link, .us-link, .us-code) { font-size: 12px; font-weight: 400; color: var(--ink-2); }
   html[data-theme] .calendar-page .training-table .done-row :is(.text-link, td) { color: var(--ink-2); }
+  html[data-theme] .calendar-page #calendar-panel-milestones > .section-title { color: var(--ink); font-weight: 500; }
+  html[data-theme] .calendar-page #calendar-panel-milestones > .section-title .ico { color: var(--ink-3); }
+  html[data-theme] .calendar-page #calendar-panel-milestones > .section-title svg { width: 18px; height: 18px; stroke-width: 1.5; }
+  html[data-theme] .calendar-page .milestone-table { font-size: 12px; line-height: 1.5; }
+  html[data-theme] .calendar-page .milestone-table td { color: var(--ink-2); font-size: 12px; }
+  html[data-theme] .calendar-page .milestone-table .with-ico { gap: 8px; }
+  html[data-theme] .calendar-page .milestone-table strong { font-weight: 500; }
+  html[data-theme] .calendar-page .milestone-table .ico { color: var(--ink-3); }
+  html[data-theme] .calendar-page .milestone-table .ico svg { width: 16px; height: 16px; stroke-width: 1.5; }
   @media (min-width: 861px) {
+    html[data-theme] .calendar-page .milestone-table :is(th, td) { padding: 10px 12px; border-right: 0; }
+    html[data-theme] .calendar-page .milestone-table th { font-size: 11px; font-weight: 500; }
+    html[data-theme] .calendar-page .milestone-table th:nth-child(2) { width: 190px; }
+    html[data-theme] .calendar-page .milestone-table th:nth-child(3) { width: 130px; }
+    html[data-theme] .calendar-page .milestone-table td:nth-child(n+2) { white-space: nowrap; }
     html[data-theme] .calendar-page .training-table :is(th, td) { padding: 9px 12px; border-right: 0; }
     html[data-theme] .calendar-page .training-table th { font-size: 11px; }
     html[data-theme] .calendar-page .training-table td { font-size: 12px; }

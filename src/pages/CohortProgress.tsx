@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { useEffect, useState } from 'react';
 import type { Profile, Route } from '../types';
 import { isAdminRole, isAssessmentRole } from '../types';
@@ -92,7 +93,7 @@ export function CohortProgressPage({ profile, navigate }: { profile: Profile; na
     </div>
     {error && <p role="alert">{error}{cloud ? ' Showing the last loaded records.' : ''}</p>}
     {!allowed ? <div className="card">{qualifications.length ? 'Select an assigned qualification to view cohort progress.' : 'No qualifications have been assigned to this account.'}</div>
-      : unavailable ? <div className="card" role="status">{error ? 'Cohort progress is unavailable until learner records can be loaded.' : 'Loading cohort progress…'}</div>
+      : unavailable ? (error ? <p role="status">Cohort progress is unavailable until learner records can be loaded.</p> : <LoadingIndicator page label="Loading cohort progress…" />)
       : !visible.length ? <div className="cohort-progress-empty" role="status"><img src="/images/learning-activities/cohorts.svg" alt="" width="64" height="64" /><p>{isAdminRole(profile.role) ? 'No learners are enrolled in this qualification.' : 'No enrolled learners are assigned to you in this qualification.'}</p></div>
       : <>
         <div className="card cohort-progress-summary" aria-label="Cohort progress summary">

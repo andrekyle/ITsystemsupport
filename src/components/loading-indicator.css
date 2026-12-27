@@ -1,0 +1,9 @@
+.loading-indicator { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; color: var(--ink-2); font-size: 14px; font-weight: 400; line-height: 1.5; letter-spacing: normal; text-align: left; vertical-align: middle; }
+.loading-indicator-page { display: flex; min-height: 96px; padding: 24px 0; box-sizing: border-box; }
+.loading-indicator-dots { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--azure, currentColor); }
+.loading-indicator-dots > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; animation: loading-indicator-pulse 1.2s ease-in-out infinite; }
+.loading-indicator-dots > span:nth-child(2) { animation-delay: 150ms; }
+.loading-indicator-dots > span:nth-child(3) { animation-delay: 300ms; }
+.loading-indicator-compact { min-height: 24px; }
+@keyframes loading-indicator-pulse { 0%, 80%, 100% { opacity: .35; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loading-indicator-dots > span { animation: none; opacity: .7; } }

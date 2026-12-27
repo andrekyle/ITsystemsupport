@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import "./unit-assessment-empty.css";
 import "./notes-upload-tile.css";
 import "./lesson-evaluation.css";
@@ -61,6 +62,7 @@ import { ActivityQuestionEditor } from "../components/ActivityQuestionEditor";
 import { applyActivityOverrides } from "../lib/activityOverrides";
 import { UnitContentEditor } from "../components/UnitContentEditor";
 import { PracticalTask } from "../components/PracticalTask";
+import { UnitAssessmentDocument } from "../components/UnitAssessmentDocument";
 import { LearnerWorkbook, WORKBOOK_114046_BLUEPRINT } from "../components/LearnerWorkbook";
 import { TemplateLearnerWorkbook } from "../components/TemplateLearnerWorkbook";
 import { WORKBOOK_MEMO_114076 } from "../data/workbookMemo114076";
@@ -6360,7 +6362,7 @@ function UnitPageContent({
 
       {tab === "logbook" && (
         <>
-          <React.Suspense fallback={<p role="status">Loading logbook PDF tools…</p>}>
+          <React.Suspense fallback={<LoadingIndicator label="Loading logbook PDF tools…" />}>
             <LogbookPdfPage key={`logbook-pdf-${unitId}`} profile={profile} logbookUnit={unitId} embedded />
           </React.Suspense>
           {content?.logbook && <div className="logbook-legacy-entries">
@@ -6809,12 +6811,8 @@ function UnitPageContent({
             if (!isAdminRole(profile.role)) return;
             updateTabLayout(fresh => ({ ...fresh, custom: fresh.custom.map(entry => entry.id === item.id ? { ...entry, text } : entry) }));
           }} />}
-        {content.editableDocuments?.filter(document => document.id === item.id).map(document => document.workbook ? <TemplateLearnerWorkbook key={document.id}
-          workbook={document.workbook} unit={u} profile={profile} memoItems={workbookMemo.items} summative={/\bsummative\b/i.test(item.title)}
-          values={Object.fromEntries(Object.entries(progress.units[u.us]?.logbook ?? {}).filter(([key]) => key.startsWith(`editable-document.${document.id}.`)).map(([key, value]) => [key.slice(`editable-document.${document.id}.`.length), value]))}
-          onChange={(key, value) => setLogbookField(u.us, `editable-document.${document.id}.${key}`, value)}
-          onSave={() => flushProgress(profile.id)} /> : <PracticalTask key={document.id}
-          document={document.document} unitId={u.us} storagePrefix={`editable-document.${document.id}.`} profile={profile}
+        {content.editableDocuments?.filter(document => document.id === item.id).map(document => <UnitAssessmentDocument key={document.id}
+          document={document} unit={u} profile={profile} memoItems={workbookMemo.items} summative={/\bsummative\b/i.test(item.title)}
           values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)}
           onSave={() => flushProgress(profile.id)} />)}
       </section>})}
@@ -6841,7 +6839,7 @@ function UnitPageContent({
       {tab === "guide" && content?.learnerGuide && <DocumentActionsTargetContext.Provider value={assessmentActionsTarget}><PracticalTask document={content.learnerGuide} unitId={u.us} profile={profile} storagePrefix="learner-guide." values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} /></DocumentActionsTargetContext.Provider>}
       {tab === "guide" && !content?.learnerGuide && unitId === "114076" && <LearnerGuide114076 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
       {tab === "guide" && !content?.learnerGuide && unitId === "114046" && <LearnerGuide114046 values={progress.units[u.us]?.logbook ?? {}} onChange={(key, value) => setLogbookField(u.us, key, value)} onSave={() => flushProgress(profile.id)} />}
-      {content?.editableDocuments?.filter(item => `pdf-${item.id}` === tab).map(item => <PracticalTask key={item.id} document={item.document} unitId={u.us} presentation={/workbook/i.test(item.title) ? "workbook" : undefined} storagePrefix={`editable-document.${item.id}.`} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key,value)=>setLogbookField(u.us,key,value)} onSave={() => flushProgress(profile.id)} />)}
+      {content?.editableDocuments?.filter(item => `pdf-${item.id}` === tab).map(item => <UnitAssessmentDocument key={item.id} document={item} unit={u} customTab={false} profile={profile} values={progress.units[u.us]?.logbook ?? {}} onChange={(key,value)=>setLogbookField(u.us,key,value)} onSave={() => flushProgress(profile.id)} />)}
       {tab === "evaluation" && content?.evaluation && <section className="unit-evaluation"><h2>Lesson evaluation</h2><p>{unitText(content.evaluation.intro, (d, v) => { d.evaluation!.intro = v; })}</p>{content.evaluation.questions.map((question, i) => <label className="field" key={`${builtUnit?.revision}:${i}`}>{unitText(question, (d, v) => { d.evaluation!.questions[i] = v; })}<textarea rows={3} defaultValue={String(progress.units[u.us]?.logbook?.[`unit-evaluation.${builtUnit?.revision}.${i}`] ?? "")} onBlur={e => setLogbookField(u.us, `unit-evaluation.${builtUnit?.revision}.${i}`, e.target.value)} /></label>)}<p className="muted">Your responses save when you leave each field.</p></section>}
       {tab === "evaluation" && !content?.evaluation && (
         <section className="lesson-evaluation-panel">
@@ -6887,7 +6885,7 @@ function UnitPageContent({
         </div>}
         {planError && <p role="alert" className="auth-error">{planError}</p>}
         {deckReplaceError && <p role="alert" className="auth-error">{deckReplaceError}</p>}
-        {activeDeck ? (deckUrl ? <SlideViewer key={activeDeck.id} src={deckUrl} allowDownload={canDownloadShared} /> : deckError ? <p role="alert">{deckError}</p> : <p role="status">Loading presentation...</p>) : <PresentationEmptyState staff={isPrivileged} />}
+        {activeDeck ? (deckUrl ? <SlideViewer key={activeDeck.id} src={deckUrl} allowDownload={canDownloadShared} /> : deckError ? <p role="alert">{deckError}</p> : <LoadingIndicator label="Loading presentation…" />) : <PresentationEmptyState staff={isPrivileged} />}
       </PresentationPanel>}
 
       {tab === "plan" && content?.lessonPlan && planData && (

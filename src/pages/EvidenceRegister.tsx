@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { useEffect, useState } from "react";
 import { loadProfiles } from "../store";
 import { isAdminRole, type Profile } from "../types";
@@ -26,7 +27,7 @@ function ClientRegister() {
   const learners = [...local.map(p => mergeProfileWithCloud(p, cloud)), ...(cloud ? remoteOnlyProfiles(local, cloud.profiles) : [])].filter(p => p.role === "Learner").sort((a, b) => a.name.localeCompare(b.name));
   return <div className="admin-overview evidence-register-page">
     <div className="evidence-register-shell">
-      {loading && <p role="status">Loading learners...</p>}
+      {loading && <LoadingIndicator label="Loading learners…" />}
       {error && <div className="card" role="alert"><p>{error}</p><button type="button" className="btn" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Retry</button></div>}
       {!loading && !error && <ClientAccessPanel learners={learners} cloud={cloud} />}
     </div>

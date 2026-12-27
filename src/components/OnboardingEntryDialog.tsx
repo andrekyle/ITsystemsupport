@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import { useEffect, useState } from "react";
 import type { OnboardingFile, OnboardingPack } from "../store";
 import { entryFiles, renameOnboardingEntry, type OnboardingEntry } from "../lib/onboardingFiles";
@@ -100,7 +101,7 @@ export function OnboardingEntryDialog({ pack, action, onUpdate, onClose, onSaved
     {action.mode === "delete" && <p>Delete “{originalName}”{kind === "folder" ? ` and all ${files.length} files inside it` : ""}? This removes access for everyone using this pack. This cannot be undone.</p>}
     {action.mode === "edit" && <>
       <p className="ob-edit-filename"><Icon name="document" size={18} /><span>{originalName}</span></p>
-      {loading && <p role="status">Loading file…</p>}
+      {loading && <LoadingIndicator label="Loading file…" />}
       {isText && loaded && !replacement && <div className="field"><label htmlFor="ob-entry-content">File contents</label>
         <textarea id="ob-entry-content" value={text} disabled={busy} onChange={event => setText(event.target.value)} rows={18} spellCheck={false} />
       </div>}

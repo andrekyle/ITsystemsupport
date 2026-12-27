@@ -41,8 +41,15 @@ html[data-theme] .poe-page-content > .poe-progress > span { flex-shrink: 0; }
 .poe-page-content .poe-progress-help { margin: 3px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 html[data-theme] .poe-page-content > .poe-viewer.card { padding: 8px 0; gap: 8px; margin-bottom: 12px; }
 html[data-theme] .poe-page-content > .poe-workflow-card.card { padding: 10px 12px; gap: 5px; margin-bottom: 12px; }
-html[data-theme] .poe-page-content > .poe-section-tabs { margin: 0 0 12px; gap: 4px; }
-html[data-theme] .poe-page-content .poe-section-tabs .tab { padding: 6px 9px; min-height: 32px; }
+html[data-theme] .poe-page-content > .poe-section-tabs { display: flex; align-items: center; flex-wrap: nowrap; margin: 0 0 14px; gap: 4px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--surface-2); overflow-x: auto; scroll-padding-inline: 8px; }
+html[data-theme] .poe-page-content .poe-section-tabs .tab { display: inline-flex; align-items: center; flex: 0 0 auto; box-sizing: border-box; gap: 7px; margin: 0; padding: 6px 10px; min-height: 32px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3) !important; font-size: 12px !important; line-height: 20px; font-weight: 500; white-space: nowrap; }
+html[data-theme] .poe-page-content .poe-section-tabs .tab:is(:hover, .active) { background: var(--surface); color: var(--ink) !important; box-shadow: none; }
+html[data-theme] .poe-page-content .poe-section-tabs .tab svg { width: 16px; height: 16px; flex-shrink: 0; color: inherit; stroke-width: 1.5; }
+html[data-theme] .poe-page-content .poe-section-tabs .poe-tab-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: inherit; font-size: 11px; font-weight: 500; line-height: 1; }
+html[data-theme] .poe-page-content .poe-section-tabs .tab:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+@media (max-width: 540px) {
+  html[data-theme] .poe-page-content > .poe-section-tabs { padding: 6px; scroll-padding-inline: 6px; }
+}
 @layer ui-consistency {
   html[data-theme] .poe-page-content .poe-viewer :is(.nice-select-btn, .nice-select-btn > span, .nice-select-opt),
   html[data-theme] .poe-page-content .poe-section-tabs .tab,
@@ -58,4 +65,68 @@ html[data-theme] .poe-page-content .poe-section-tabs .tab { padding: 6px 9px; mi
   html[data-theme] .poe-page-content > .poe-progress.card { flex-wrap: wrap; gap: 10px; }
   .poe-page-content .poe-progress > div[style] { min-width: 150px; }
   .poe-page-content .poe-download-all-wrap { margin-left: auto; }
+}
+/* Keep the assessment list beside an open workbook on desktop. */
+.logbook-preview .summative-preview-body { background: var(--surface-2); }
+/* Date pickers are portalled to body and must sit above the document panel. */
+body:has(.poe-preview-panel) > .dtp-panel { z-index: 1210; }
+html[data-theme] .poe-page-content .poe-logbook-row .poe-upload { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 9px; margin: 0 6px 0 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap; }
+html[data-theme] .poe-page-content .poe-logbook-row .poe-upload:hover { background: var(--surface-2); }
+html[data-theme] .poe-page-content .poe-logbook-row .poe-view { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); }
+html[data-theme] .poe-page-content .poe-logbook-row .poe-view:hover { background: var(--surface-2); color: var(--ink); }
+html[data-theme] .poe-page-content .poe-logbook-row :is(.poe-view, .poe-upload):focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+html[data-theme] .poe-page-content .summative-submissions > table > :is(thead, tbody) > tr > .summative-saved-status { width: 90px; white-space: nowrap; }
+html[data-theme] .poe-page-content .summative-submissions > table > :is(thead, tbody) > tr > :is(th, td):first-child { width: auto; }
+html[data-theme] .poe-page-content .summative-submissions > table > :is(thead, tbody) > tr > :is(th, td):last-child { width: 70px; }
+html[data-theme] .poe-page-content .summative-submissions .summative-view { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); box-shadow: none; }
+html[data-theme] .poe-page-content .summative-submissions .summative-view:hover { background: var(--surface-2); color: var(--ink); }
+html[data-theme] .poe-page-content .summative-submissions .summative-view:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 1px; }
+.summative-document-heading { display: flex; align-items: center; gap: 12px; padding: 14px 18px 24px; }
+.summative-document-heading img { flex-shrink: 0; }
+.summative-document-heading small { display: block; font-size: 10px; color: var(--ink-3); }
+.summative-document-heading strong { display: block; margin-top: 4px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.summative-document-heading p { margin: 4px 0 0; font-size: 11px; color: var(--ink-3); }
+html[data-theme] .summative-preview > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; box-sizing: border-box; min-height: 52px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+html[data-theme] .summative-preview > header > strong { flex: 1; min-width: 160px; font-size: 13px; font-weight: 500; line-height: 20px; }
+.summative-preview-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+html[data-theme] .summative-preview > header .summative-save-status { max-width: 240px; font-size: 11px; line-height: 16px; color: var(--ink-3); }
+html[data-theme] .summative-preview .summative-save-button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
+html[data-theme] .summative-preview .summative-save-button:hover:not(:disabled) { background: var(--surface); }
+html[data-theme] .summative-preview .poe-preview-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; }
+html[data-theme] .summative-preview .poe-preview-close:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-close):focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-close):disabled { opacity: .55; cursor: wait; }
+.summative-preview-body { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 24px; }
+.summative-preview .learner-assessment-readonly { min-width: 0; margin: 0; padding: 0; border: 0; }
+@media screen {
+  html[data-theme] body:has(.summative-preview) .content-inner { padding: 16px 18px 24px; }
+  html[data-theme] body:has(.summative-preview) .poe-page-content > section > .section-title { margin: 0 0 16px; font-size: 17px !important; line-height: 24px; }
+}
+@media screen {
+  html[data-theme] body:has(.workbook-preview) .poe-page-content > :is(.poe-illustrated-heading, .poe-viewer, .poe-workflow-card, .poe-progress, .poe-section-tabs, .workbook-list-heading) {
+    display: none;
+  }
+}
+@media screen and (min-width: 761px) {
+  html[data-theme] body:has(.workbook-preview) .workbook-review-backdrop { display: none; }
+  html[data-theme] body:has(.workbook-preview) .app > :is(.body, .editing-layout) {
+    visibility: visible;
+    width: clamp(320px, 34vw, 560px);
+    max-width: clamp(320px, 34vw, 560px);
+  }
+  html[data-theme] body:has(.workbook-preview) .sidebar { display: none; }
+  html[data-theme] body:has(.workbook-preview) .content { min-width: 0; width: 100%; }
+  html[data-theme] body:has(.workbook-preview) .poe-preview-panel.workbook-preview {
+    left: clamp(320px, 34vw, 560px);
+    right: 0;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    border-left: 1px solid var(--border);
+    box-shadow: none;
+  }
+  html[data-theme] body:has(.workbook-preview) .workbook-table :is(th, td):first-child { display: table-cell; width: auto; }
+  html[data-theme] body:has(.workbook-preview) .workbook-table:not(.moderator-view) :is(th:nth-child(2), td.poe-doc-cell) { width: 64px; }
+  html[data-theme] body:has(.workbook-preview) .workbook-table .poe-workbook-unit { display: none; }
+  html[data-theme] body:has(.workbook-preview) .workbook-table:not(.moderator-view) .poe-doc { display: flex; flex-wrap: wrap; justify-content: center; }
 }

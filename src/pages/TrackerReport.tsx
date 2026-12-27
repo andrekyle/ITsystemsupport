@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import "./tracker-compact.css";
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
@@ -463,7 +464,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
           </div>
         </div>}
       </td></tr>}</Fragment>;
-    })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? "Loading learner records…" : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : queueTab === "completed" ? "No completed submissions to display." : staffRolesForProfile(profile, assignments, knownProfiles).has("Moderator") && !isAdminRole(profile.role) ? "No learners have been sent for moderation." : "No learner profiles are available for this account."}</div>}</div>
+    })}</tbody></table>{!visible.length && <div className="delivery-empty">{loadingLearners ? <LoadingIndicator label="Loading learner records…" /> : rows.length ? <><p>No learners match these filters.</p><button className="btn ghost" onClick={() => { setQuery(""); setCohort("all"); setFacilitator("all"); setStatus("all"); }}>Clear filters</button></> : queueTab === "completed" ? "No completed submissions to display." : staffRolesForProfile(profile, assignments, knownProfiles).has("Moderator") && !isAdminRole(profile.role) ? "No learners have been sent for moderation." : "No learner profiles are available for this account."}</div>}</div>
     {!assessmentOnly && <section className="delivery-documents" aria-labelledby="delivery-documents-title">
       <div className="delivery-documents-copy"><h2 id="delivery-documents-title">Workflow documents</h2><p>Open the programme reports and supporting documents.</p></div>
       <div className="delivery-document-links">
@@ -478,7 +479,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     </section>}
     {evidenceFor && <Modal title="Learner assessment evidence" className="learner-evidence-modal"
       onClose={() => setEvidenceFor(null)} actions={<button type="button" className="btn ghost" onClick={() => setEvidenceFor(null)}>Close evidence</button>}>
-      <Suspense fallback={<p role="status">Loading learner evidence…</p>}>
+      <Suspense fallback={<LoadingIndicator label="Loading learner evidence…" />}>
         <LearnerEvidencePage key={evidenceFor} profile={profile} initialLearnerId={evidenceFor} />
       </Suspense>
     </Modal>}

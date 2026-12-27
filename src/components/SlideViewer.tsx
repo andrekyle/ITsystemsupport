@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -208,7 +209,7 @@ function Presenter({ src, onClose }: { src: string; onClose: () => void }) {
         else setPage((p) => Math.min(p + 1, pagesRef.current || p));
       }}
     >
-      {pages === 0 && <div className="loading">Loading presentation…</div>}
+      {pages === 0 && <div className="loading"><LoadingIndicator label="Loading presentation…" /></div>}
       <button
         type="button"
         className="presenter-close"
@@ -373,7 +374,7 @@ function InlineDeck({ src, allowDownload }: { src: string; allowDownload: boolea
           }
         }}
       >
-        {pages === 0 && <div className="deck-loading">Loading slides…</div>}
+        {pages === 0 && <div className="deck-loading"><LoadingIndicator label="Loading slides…" /></div>}
         <canvas ref={canvasRef} />
       </div>
       {pages > 0 && (

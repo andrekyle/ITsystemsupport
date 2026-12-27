@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { canSeeCourse, canSeeProfile, useAssignments } from "../lib/assignments";
 import "./chat-sidebar.css";
 import { activeCourseId } from "../data/courses";
@@ -549,7 +550,7 @@ function ChatSidebar({
             {q
               ? "No matching people."
               : peopleLoading
-                ? "Loading classmates…"
+                ? <LoadingIndicator label="Loading classmates…" />
                 : peopleError || (viewer.role === "Learner" ? "No classmates found in this cohort." : "No matching people.")}
           </p>
         ) : (

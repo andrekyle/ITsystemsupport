@@ -5,8 +5,8 @@ import { Icon } from "../icons";
 import "./folder-upload-dialog.css";
 
 /** Folder contents are provided by drop, with review and consent inside the app. */
-export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Upload files", stripRoot = false, maxBytes = Infinity, maxFileBytes = Infinity, onConfirm, onCancel }: {
-  title?: string; confirmLabel?: string; stripRoot?: boolean; maxBytes?: number; maxFileBytes?: number;
+export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Upload files", stripRoot = false, description = "Drag a folder from your computer into the area below. Its subfolders and file locations will be preserved.", maxBytes = Infinity, maxFileBytes = Infinity, onConfirm, onCancel }: {
+  title?: string; confirmLabel?: string; stripRoot?: boolean; description?: string; maxBytes?: number; maxFileBytes?: number;
   onConfirm: (files: UploadSelection[], folderName?: string) => void;
   onCancel: () => void;
 }) {
@@ -63,7 +63,7 @@ export function FolderUploadDialog({ title = "Upload folder", confirmLabel = "Up
         } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare this folder."); }
       }}>{confirmLabel}{files.length ? ` (${files.length})` : ""}</button>
     </>}>
-      <p>Drag a folder from your computer into the area below. Its subfolders and file locations will be preserved.</p>
+      <p>{description}</p>
       <div className="folder-upload-drop" aria-label="Drop folder here" aria-busy={reading} onDragOver={event => event.preventDefault()} onDrop={async event => {
         event.preventDefault(); event.stopPropagation(); if (reading) return;
         setReading(true); setError("");

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "./LoadingIndicator";
 import "./assessment-upload-tile.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -1191,7 +1192,7 @@ export function BuiltUnitDownloads({us,staff,onSaveChanges,savingChanges=false}:
     <input ref={pdfRef} type="file" hidden accept=".pdf,application/pdf" onChange={e=>{const file=e.target.files?.[0];e.target.value="";void onPdf(file);}}/>
     <input ref={editableRef} type="file" hidden accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={e=>{const file=e.target.files?.[0];e.target.value="";void onEditable(file);}}/>
     {uploadPct!==null&&<div className="upload-progress plan-upload-progress" role="progressbar" aria-label="Presentation upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct}><div className="track"><div className="fill" style={{width:`${uploadPct}%`}}/></div><span className="pct">Uploading {uploadPct}%</span></div>}
-    {displayMaterial?(materialUrl?<SlideViewer src={materialUrl} allowDownload={staff}/>:materialError?<p role="alert">{materialError}</p>:<p role="status">Loading presentation...</p>):<PresentationEmptyState staff={staff} hasSource={!!editableMaterial}/>}
+    {displayMaterial?(materialUrl?<SlideViewer src={materialUrl} allowDownload={staff}/>:materialError?<p role="alert">{materialError}</p>:<LoadingIndicator label="Loading presentation…" />):<PresentationEmptyState staff={staff} hasSource={!!editableMaterial}/>}
     {(staff||editableMaterial)&&<PresentationSource>
       {editableMaterial&&<><span>{editableMaterial.name}</span><button type="button" className="btn ghost sm" onClick={()=>void downloadDoc(editableMaterial).catch(()=>setError("The PowerPoint could not be downloaded. Please retry."))}><Icon name="download" size={15}/>Download PowerPoint</button></>}
       {staff&&<button type="button" className="btn ghost sm" disabled={!!busy} onClick={()=>editableRef.current?.click()}><Icon name="upload" size={15}/>{editableMaterial?"Replace source (.pptx)":"Add source (.pptx)"}</button>}

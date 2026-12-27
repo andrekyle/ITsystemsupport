@@ -1,4 +1,4 @@
-import { LoadingCircle } from '../components/LoadingCircle';
+import { LoadingIndicator } from '../components/LoadingIndicator';
 import { CohortLearnerTable } from "../components/CohortLearnerTable";
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
 import "./users-directory.css";
@@ -860,9 +860,9 @@ export function StudentsPage({
   };
   const student = route.studentId ? people.find((p) => p.id === route.studentId) : undefined;
 
-  if (!directoryLoaded || directoryViewer !== profile.id) return <div className="people-page" aria-busy="true"><div className="card" style={{ display: 'grid', placeItems: 'center', minHeight: 220 }}><LoadingCircle value={directoryLoadPercent} label="Loading current user directory…" /></div></div>;
+  if (!directoryLoaded || directoryViewer !== profile.id) return <div className="people-page" aria-busy="true"><LoadingIndicator page label="Loading current user directory…" /></div>;
 
-  if (route.studentId && !student && !directoryLoaded) return <div className="card" role="status" aria-live="polite"><p>Loading student profile…</p></div>;
+  if (route.studentId && !student && !directoryLoaded) return <LoadingIndicator page label="Loading student profile…" />;
   if (route.studentId && !student && directoryError) return <div className="card"><h1>Unable to load student profile</h1><p>Please try loading the student profile again.</p><button className="btn" onClick={refresh}>Try again</button></div>;
   if (route.studentId && !student) return <div className="card"><h1>Student unavailable</h1><p>This student is not assigned to you or is no longer available.</p><button className="btn" onClick={() => navigate({ page: "students" })}>Back to students</button></div>;
 

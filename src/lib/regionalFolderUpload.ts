@@ -8,7 +8,7 @@ export function validRegionalName(name: string) {
 }
 
 /** Plan once so retries reuse the same folder and document IDs. */
-export function planRegionalFolderUpload(files: (File | UploadSelection)[], parent: string, existing: RegionalFolder[]) {
+export function planRegionalFolderUpload(files: (File | UploadSelection)[], parent: string, existing: RegionalFolder[], learnerTarget?: RegionalFolder) {
   if (!files.length) throw new Error('Choose a folder containing files. Empty folders cannot be uploaded.');
   const folders = [...existing];
   const created: RegionalFolder[] = [];
@@ -19,6 +19,10 @@ export function planRegionalFolderUpload(files: (File | UploadSelection)[], pare
     const parts = ('file' in selection ? selection.relativePath : file.webkitRelativePath).split('/');
     if (parts.length < 2 || parts.some(part => !validRegionalName(part))) throw new Error('Choose a folder with valid file and folder names.');
     parts.pop();
+    if (learnerTarget) {
+      uploads.push({ file, folder: learnerTarget, id: crypto.randomUUID() });
+      continue;
+    }
     let current = parent;
     for (const name of parts) {
       let folder = folders.find(item => item.parent === current && item.name.toLowerCase() === name.toLowerCase());

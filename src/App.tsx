@@ -1,5 +1,5 @@
 import { Icon } from "./icons";
-import { LoadingCircle } from "./components/LoadingCircle";
+import { LoadingIndicator } from "./components/LoadingIndicator";
 import { canSeeCourse, isAssignedStaff, staffRolesForProfile, useAssignments } from "./lib/assignments";
 import { activeCourseId, getCourses, setActiveCourse } from "./data/courses";
 import { isAdminRole, isAssessmentRole } from "./types";
@@ -199,11 +199,11 @@ function Shell({
     document.querySelector(".content")?.scrollTo({ top: 0 });
   }, [route]);
 
-  if (!ready) return <main className="content"><section className="card">
+  if (!ready) return <main className="content"><section className={loadError ? "card" : undefined}>
     {loadError ? <>
       <p className="auth-error" role="alert">Your saved work could not be loaded. Editing is disabled to protect it. {loadError}</p>
       <button type="button" className="btn" onClick={() => window.location.reload()}>Reload saved work</button>
-    </> : <p role="status">Loading your saved work...</p>}
+    </> : <LoadingIndicator label="Loading your saved work…" />}
   </section></main>;
 
   return (
@@ -500,9 +500,7 @@ function StaffApp() {
   if (cloudState === "loading") {
     return (
       <div className="gate">
-        <div className="gate-card" style={{ textAlign: "center" }}>
-          <LoadingCircle value={cloudLoadPercent} label="Loading your data…" />
-        </div>
+        <LoadingIndicator label="Loading your data…" />
       </div>
     );
   }
