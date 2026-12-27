@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isRegionalLearnerFolder } from '../src/lib/regionalLearnerFolder';
+import { isRegionalLearnerFolder, resolveRegionalLearnerFolder } from '../src/lib/regionalLearnerFolder';
 import { planRegionalFolderUpload } from '../src/lib/regionalFolderUpload';
 import type { RegionalFolder } from '../src/lib/mpactRegionalFolders';
 
@@ -28,4 +28,37 @@ test('subsequent uploads into an imported learner folder are routed there withou
     isRegionalLearnerFolder(folder, folders) ? folder : undefined);
   assert.equal(plan.folders.length, 0);
   assert.equal(plan.uploads[0].folder.id, folder.id);
+});
+
+test('a learner click skips repeated import folders and opens the checklist directly', () => {
+  const folders: RegionalFolder[] = [
+    { id: 'learner', parent: 'cohort', name: 'Lucky Nkuna', path: 'Cohort/Lucky Nkuna' },
+    { id: 'wrapper', parent: 'learner', name: 'Lucky Nkuna', path: 'Cohort/Lucky Nkuna/Lucky Nkuna', kind: 'folder' },
+    { id: 'documents', parent: 'wrapper', name: 'lucky_nkuna', path: 'Cohort/Lucky Nkuna/Lucky Nkuna/lucky_nkuna', kind: 'folder' },
+  ];
+  assert.equal(resolveRegionalLearnerFolder('learner', folders)?.id, 'documents');
+  assert.equal(resolveRegionalLearnerFolder('documents', folders)?.id, 'documents');
+  assert.equal(resolveRegionalLearnerFolder('missing', folders), undefined);
+  assert.equal(resolveRegionalLearnerFolder('learner', folders, [{ storage_path: 'mpact/regional/other/checklist-2/id/file.pdf' }])?.id, 'documents');
+});
+
+test('does not skip ordinary group levels or hide documents stored in a wrapper', () => {
+  const folders: RegionalFolder[] = [
+    { id: 'region', parent: '', name: 'Atlantis', path: 'Atlantis', kind: 'region' },
+    { id: 'group', parent: 'region', name: 'Trainees Data', path: 'Atlantis/Trainees Data', kind: 'folder' },
+    { id: 'learner', parent: 'group', name: 'Lucky Nkuna', path: 'Atlantis/Trainees Data/Lucky Nkuna' },
+    { id: 'documents', parent: 'learner', name: 'Lucky Nkuna', path: 'Atlantis/Trainees Data/Lucky Nkuna/Lucky Nkuna', kind: 'folder' },
+  ];
+  assert.equal(resolveRegionalLearnerFolder('region', folders), undefined);
+  assert.equal(resolveRegionalLearnerFolder('group', folders), undefined);
+  assert.equal(resolveRegionalLearnerFolder('learner', folders, [{ storage_path: 'mpact/regional/learner/id/file.pdf' }]), undefined);
+  assert.equal(resolveRegionalLearnerFolder('learner', [...folders, { id: 'other', parent: 'learner', name: 'Other', path: 'Other' }]), undefined);
+});
+
+test('stops safely if imported folder data contains a cycle', () => {
+  const folders: RegionalFolder[] = [
+    { id: 'a', parent: 'b', name: 'Learner', path: 'Learner', kind: 'folder' },
+    { id: 'b', parent: 'a', name: 'Learner', path: 'Learner/Learner', kind: 'folder' },
+  ];
+  assert.equal(resolveRegionalLearnerFolder('a', folders), undefined);
 });

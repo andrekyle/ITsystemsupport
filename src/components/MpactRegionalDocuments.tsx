@@ -1,6 +1,6 @@
 import { LoadingIndicator } from "./LoadingIndicator";
 import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
-import { isRegionalLearnerFolder } from '../lib/regionalLearnerFolder';
+import { isRegionalLearnerFolder, resolveRegionalLearnerFolder } from '../lib/regionalLearnerFolder';
 import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionDocumentMatch';
 import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
@@ -85,7 +85,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const children = folders.filter(item => item.parent === folderId);
   const matchingFolders = search.trim() ? folders.filter(item => item.name.toLowerCase().includes(search.trim().toLowerCase())) : children;
   const isGroup = (id: string) => folders.find(item => item.id === id)?.kind === 'region' || folders.some(child => child.parent === id);
-  const isFolder = (item: RegionalFolder) => !isRegionalLearnerFolder(item, folders);
+  const isFolder = (item: RegionalFolder) => !resolveRegionalLearnerFolder(item.id, folders, documents);
   const showLearnerChecklist = isRegionalLearnerFolder(folder, folders);
   const visibleFolders = matchingFolders.filter(item => resultType === 'all' || (resultType === 'groups' ? isFolder(item) : !isFolder(item)));
   const pageCount = Math.max(1, Math.ceil(visibleFolders.length / pageSize));
@@ -93,7 +93,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const firstPageButton = Math.max(0, Math.min(currentPage - 2, pageCount - 5));
   const numberedPages = Array.from({ length: Math.min(5, pageCount) }, (_, index) => firstPageButton + index);
   const pageFolders = visibleFolders.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
-  const learnerList = visibleFolders.length > 0 && visibleFolders.every(item => isRegionalLearnerFolder(item, folders));
+  const learnerList = visibleFolders.length > 0 && visibleFolders.every(item => !isFolder(item));
   const prefix = `mpact/regional/${selectedFolder || folderId}/`;
   const visibleDocuments = documents.filter(doc => doc.storage_path.startsWith(prefix));
   const trail = [];
@@ -184,9 +184,10 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }
   useEffect(() => { void refresh(); return () => { revision.current++; }; }, []);
   function navigate(id: string) {
-    const leaf = !!id && !isGroup(id);
-    setSelectedFolder(leaf ? id : ''); setPreview(null); setShowUpload(false); setExpandedItem(''); setAssigningFile(''); setClearItem('');
-    if (!leaf) setFolderId(id);
+    const destination = resolveRegionalLearnerFolder(id, folders, documents)?.id ?? id;
+    const leaf = !!destination && !isGroup(destination);
+    setSelectedFolder(leaf ? destination : ''); setPreview(null); setShowUpload(false); setExpandedItem(''); setAssigningFile(''); setClearItem('');
+    if (!leaf) setFolderId(destination);
     setNewKind(''); setNewName('');
     setSearch(''); setSelectedFiles([]); setPendingChecklist(null); setNotice(''); setError('');
     if (input.current) input.current.value = '';
@@ -413,12 +414,13 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);
-      return <tr key={item.id} className={selectedFolder === item.id ? 'selected' : ''}><td>{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}><td>{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
     })}</tbody></table></div> : <div className="mpact-results-table-wrap"><table className="mpact-results-table"><thead><tr><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Contents</th><th scope="col"><span className="mpact-sr-only">Open</span></th></tr></thead><tbody>{pageFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
-      const count = documents.filter(doc => doc.storage_path.startsWith(`mpact/regional/${item.id}/`)).length;
-      const group = !isRegionalLearnerFolder(item, folders);
-      return <tr key={item.id}><td><button type="button" className="mpact-result-name" disabled={busy} onClick={() => navigate(item.id)}><span className="mpact-result-icon"><Icon name={group ? 'folder' : 'person'} size={20} /></span><strong>{item.name}</strong></button></td><td><span className="mpact-result-location" title={item.path.split('/').slice(0, -1).join(' / ')}>{item.path.split('/').slice(0, -1).join(' / ') || 'Regional groups'}</span></td><td><span className="mpact-result-type">{item.kind === 'region' ? 'Region' : group ? 'Group' : 'Learner'}</span></td><td>{nested.length ? `${nested.length} folders` : `${count} documents`}</td><td><button type="button" className="mpact-result-open" disabled={busy} aria-label={`Open ${item.name}`} data-app-tooltip={`Open ${item.name}`} onClick={() => navigate(item.id)}><Icon name="chevronRight" size={16} /></button></td></tr>;
+      const learnerFolder = resolveRegionalLearnerFolder(item.id, folders, documents);
+      const count = documents.filter(doc => doc.storage_path.startsWith(`mpact/regional/${learnerFolder?.id ?? item.id}/`)).length;
+      const group = !learnerFolder;
+      return <tr key={item.id}><td><button type="button" className="mpact-result-name" disabled={busy} onClick={() => navigate(item.id)}><span className="mpact-result-icon"><Icon name={group ? 'folder' : 'person'} size={20} /></span><strong>{item.name}</strong></button></td><td><span className="mpact-result-location" title={item.path.split('/').slice(0, -1).join(' / ')}>{item.path.split('/').slice(0, -1).join(' / ') || 'Regional groups'}</span></td><td><span className="mpact-result-type">{item.kind === 'region' ? 'Region' : group ? 'Group' : 'Learner'}</span></td><td>{group && nested.length ? `${nested.length} folders` : `${count} documents`}</td><td><button type="button" className="mpact-result-open" disabled={busy} aria-label={`Open ${item.name}`} data-app-tooltip={`Open ${item.name}`} onClick={() => navigate(item.id)}><Icon name="chevronRight" size={16} /></button></td></tr>;
     })}</tbody></table></div>}
     {!(folderId === EMPLOYED_GROUP.id && operationView === 'map' && !search.trim()) && <footer className="mpact-results-pagination"><label>Rows per page <Select className="mpact-page-size" ariaLabel="Rows per page" value={String(pageSize)} onChange={value => setPageSize(Number(value))} options={[5, 10, 25, 50].map(size => ({value: String(size), label: String(size)}))} /></label><span>{visibleFolders.length ? currentPage * pageSize + 1 : 0} - {Math.min((currentPage + 1) * pageSize, visibleFolders.length)} of {visibleFolders.length}</span><button type="button" aria-label="Previous page" disabled={!currentPage} onClick={() => setResultPage(currentPage - 1)}><Icon name="chevronLeft" size={14} /></button><nav className="mpact-page-numbers" aria-label="Result pages">{numberedPages.map(page => <button type="button" key={page} aria-label={`Page ${page + 1}`} aria-current={currentPage === page ? "page" : undefined} onClick={() => setResultPage(page)}>{page + 1}</button>)}</nav><button type="button" aria-label="Next page" disabled={currentPage + 1 >= pageCount} onClick={() => setResultPage(currentPage + 1)}><Icon name="chevronRight" size={14} /></button></footer>}
     {search && !visibleFolders.length && <p>No matching learners or operations.</p>}
