@@ -17,6 +17,11 @@ const supabase = {
  rpc:async(name,args)=>{
    if(name==='can_manage_mpact_documents')return {data:state.canManage};
    if(state.fail || (state.failCommit && args.file_moves.length))return {error:{message:'Simulated move failure'}};
+   if(name==='move_mpact_regional_items_to_location'){
+     if(args.check_only)return {data:null};
+     const p=folders.find(f=>f.id===args.parent_id);const loc=args.location;
+     folders.push({id:args.destination_id,parent:p.id,name:loc.name,path:p.path+'/'+loc.name,kind:'region',latitude:loc.lat,longitude:loc.lng,province:loc.province,location_label:loc.label});
+   }
    if(args.folder_ids.length||args.file_moves.length)state.moves.push(args);
    for(const id of args.folder_ids){const f=folders.find(f=>f.id===id);f.parent=args.destination_id;f.path=folders.find(f=>f.id===args.destination_id).path+'/'+f.name;}
    for(const move of args.file_moves)docs.find(d=>d.id===move.id).storage_path=move.to_path;
@@ -67,7 +72,17 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   await click('Regional groups');
   document.querySelector('[aria-label="Select folder Region B"]').click();await tick();await click('Move selected to region');
   assert(!document.querySelector('.mpact-move-form [role=option][data-value="learner"]'),'Descendants excluded for bulk folder move');
-  await click('Cancel');
+  await typeLocation('New Town');await click('Find location on map');
+  assert(document.querySelectorAll('.mpact-location-results input').length===2,'Ambiguous places require choosing a result');
+  document.querySelector('.mpact-location-results input').click();await tick();
+  assert(document.querySelector('[aria-label="Map location preview"]'),'Chosen location has a map preview');
+  document.querySelector('#mpact-location-group').click();await tick();
+  [...document.querySelectorAll('[role=option]')].find(o=>o.textContent.trim()==='Region A').click();await tick();
+  await click('Create region and move here');await tick();
+  const created=window.moveTest.folders.find(f=>f.name==='New Town');
+  assert(created?.latitude===-26.1&&created?.longitude===28.2,'Selected map coordinates are persisted');
+  assert(window.moveTest.folders.find(f=>f.id==='b').parent===created.id,'Existing folder assigned to newly created region');
+  assert(document.body.textContent.includes('Created the region on the map'),'Creation and move confirmed');
   assert(document.documentElement.scrollWidth<=innerWidth,'Layout fits viewport');
   root.render(null);await tick();window.moveTest.canManage=false;root.render(<MpactRegionalDocuments/>);await tick();await tick();
   assert(!document.querySelector('.mpact-folder-management'),'Read-only user has no move controls');
@@ -78,6 +93,8 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
  b.onLoad({filter:/MpactRegionalDocuments\.tsx$/},args=>({loader:'tsx',contents:readFileSync(args.path,'utf8').replace("import { supabase } from '../lib/supabase';",mock)}));
  b.onLoad({filter:/scanInductionDocument\.ts$/},()=>({loader:'ts',contents:'export async function scanInductionDocument(){return {index:-1}}'}));
  b.onLoad({filter:/RegionalOperationsMap\.tsx$/},()=>({loader:'tsx',contents:'export default function Map(){return null}'}));
+ b.onLoad({filter:/RegionalLocationPreview\.tsx$/},()=>({loader:'tsx',contents:'export default function Preview(){return <div aria-label="Map location preview"/>}'}));
+ b.onLoad({filter:/regionalLocationSearch\.ts$/},()=>({loader:'ts',contents:'export async function searchRegionalLocations(){return [{name:"New Town",label:"New Town, Gauteng, South Africa",province:"Gauteng",lat:-26.1,lng:28.2},{name:"New Town",label:"New Town, Western Cape, South Africa",province:"Western Cape",lat:-33.1,lng:18.2}]}'}));
 }}]});
 writeFileSync(join(dir,'app.css'),['src/styles.css','src/pages/client-portal.css','src/pages/client-mpact.css','src/components/mpact-apple-workspace.css'].map(p=>readFileSync(p,'utf8')).join('\n'));
 writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body><main class="client-portal client-mpact client-tab-regional"><div id="fixture"></div></main><pre id="result"></pre><script src="test.js"></script></body></html>');

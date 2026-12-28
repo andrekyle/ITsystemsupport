@@ -7,7 +7,8 @@ import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionD
 import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
-import { EMPLOYED_GROUP, OPERATION_LOCATIONS, isRegionalMapGroup } from '../lib/regionalMap';
+import { EMPLOYED_GROUP, regionalFolderLocation, isRegionalMapGroup } from '../lib/regionalMap';
+import { searchRegionalLocations, type RegionalLocation } from '../lib/regionalLocationSearch';
 import { supabase } from '../lib/supabase';
 import { readClientDocument } from '../lib/clientDocumentRead';
 import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegionalFolders';
@@ -20,6 +21,7 @@ import { planRegionalFolderUpload, validRegionalName, type RegionalUploadFile } 
 import { isTemporaryUploadError, retryUpload } from '../lib/uploadRetry';
 import './mpact-regional-documents.css';
 const RegionalOperationsMap = lazy(() => import('./RegionalOperationsMap'));
+const RegionalLocationPreview = lazy(() => import('./RegionalLocationPreview'));
 
 export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { cohort?: ClientLearner[]; initialMap?: boolean }) {
   const [folders, setFolders] = useState<RegionalFolder[]>(MPACT_REGIONAL_FOLDERS);
@@ -46,8 +48,20 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const [moveDestination, setMoveDestination] = useState('');
   const [moveError, setMoveError] = useState('');
   const [moveProgress, setMoveProgress] = useState('');
+  const [locationQuery, setLocationQuery] = useState('');
+  const [locationResults, setLocationResults] = useState<RegionalLocation[]>([]);
+  const [locationSearching, setLocationSearching] = useState(false);
+  const [newLocation, setNewLocation] = useState<{ id: string; location: RegionalLocation } | null>(null);
+  const [locationGroup, setLocationGroup] = useState('');
+  const [locationRegionName, setLocationRegionName] = useState('');
+  const locationSearchVersion = useRef(0);
   function startMove(selection: string[]) {
     setMoveSelection([...selection]); setMoveDestination(''); setMoveError(''); setDeleteMode('');
+    setLocationQuery(''); setLocationResults([]); setNewLocation(null); locationSearchVersion.current++;
+    let group = folder;
+    const visited = new Set<string>();
+    while (group?.parent && !visited.has(group.id)) { visited.add(group.id); group = folders.find(entry => entry.id === group!.parent); }
+    setLocationGroup(group?.id ?? availableMapGroup?.id ?? '');
   }
   function toggleDeletion(key: string) {
     setDeleteMode('');
@@ -240,7 +254,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     while (ancestor && !visited.has(ancestor.id)) {
       visited.add(ancestor.id);
       if (!region && ancestor.kind === 'region') region = ancestor;
-      if (folders.some(entry => entry.id === ancestor?.parent && isRegionalMapGroup(entry, folders)) && OPERATION_LOCATIONS[ancestor.name]) return ancestor;
+      if (folders.some(entry => entry.id === ancestor?.parent && isRegionalMapGroup(entry, folders)) && regionalFolderLocation(ancestor)) return ancestor;
       ancestor = folders.find(candidate => candidate.id === ancestor?.parent);
     }
     return region;
@@ -315,10 +329,27 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }
   const moveItems = regionalMoveSelection(moveSelection ?? [], folders, documents);
   const moveDestinations = folders.filter(entry => !moveItems.excluded.has(entry.id)).sort((a, b) => a.path.localeCompare(b.path));
+  const locationGroups = moveDestinations.filter(entry => !entry.parent || isRegionalMapGroup(entry, folders));
+  async function findMoveLocation() {
+    if (locationSearching || busy || locationQuery.trim().length < 2) return;
+    const version = ++locationSearchVersion.current;
+    setLocationSearching(true); setMoveError(''); setLocationResults([]); setNewLocation(null);
+    try {
+      const results = await searchRegionalLocations(locationQuery.trim());
+      if (version !== locationSearchVersion.current) return;
+      setLocationResults(results);
+      if (!results.length) setMoveError('No map locations found. Try the town, province and country.');
+    } catch (cause) { if (version === locationSearchVersion.current) setMoveError(cause instanceof Error ? cause.message : 'Location search failed.'); }
+    finally { setLocationSearching(false); }
+  }
   async function moveSelectedItems(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || busy || !canUpload || !moveSelection || !moveDestination) return;
-    const destination = folders.find(entry => entry.id === moveDestination);
+    if (!supabase || busy || locationSearching || !canUpload || !moveSelection || (!moveDestination && !newLocation)) return;
+    const group = locationGroups.find(entry => entry.id === locationGroup);
+    if (newLocation && (!group || !validRegionalName(locationRegionName.trim()))) { setMoveError('Choose a regional group and a valid region name.'); return; }
+    const destination: RegionalFolder | undefined = newLocation && group
+      ? { id: newLocation.id, parent: group.id, name: locationRegionName.trim(), path: `${group.path}/${locationRegionName.trim()}`, kind: 'region' }
+      : folders.find(entry => entry.id === moveDestination);
     if (!destination) return;
     const roots = moveItems.folders.filter(entry => entry.parent !== destination.id);
     const files = moveItems.files.filter(doc => !doc.storage_path.startsWith(`mpact/regional/${destination.id}/`));
@@ -334,7 +365,10 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     try {
       // Check migration availability before copying any objects.
       // An empty transaction also validates destination and current permissions.
-      const ready = await supabase.rpc('move_mpact_regional_items', { destination_id: destination.id, folder_ids: [], file_moves: [] });
+      const locationArgs = newLocation ? { parent_id: destination.parent, location: { ...newLocation.location, name: destination.name } } : null;
+      const ready = locationArgs
+        ? await supabase.rpc('move_mpact_regional_items_to_location', { destination_id: destination.id, ...locationArgs, folder_ids: roots.map(entry => entry.id), file_moves: [], check_only: true })
+        : await supabase.rpc('move_mpact_regional_items', { destination_id: destination.id, folder_ids: [], file_moves: [] });
       if (ready.error) throw ready.error;
       for (const [index, doc] of files.entries()) {
         setMoveProgress(`Preparing file ${index + 1} of ${files.length}: ${doc.filename}`);
@@ -344,8 +378,9 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         moves.push({ id: doc.id, from_path: doc.storage_path, to_path: path });
       }
       setMoveProgress('Saving new location…');
-      const saved = await supabase.rpc('move_mpact_regional_items', {
+      const saved = await supabase.rpc(locationArgs ? 'move_mpact_regional_items_to_location' : 'move_mpact_regional_items', {
         destination_id: destination.id, folder_ids: roots.map(entry => entry.id), file_moves: moves,
+        ...(locationArgs ? { ...locationArgs, check_only: false } : {}),
       });
       if (saved.error) throw saved.error;
       // Only remove old objects after the database confirms the new links.
@@ -353,11 +388,12 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       for (const move of moves) await storage.remove([move.from_path]).catch(() => undefined);
       setMoveSelection(null); setDeletionSelection([]); setPreview(null);
       await refresh();
-      setNotice(`Moved ${roots.length + files.length} item${roots.length + files.length === 1 ? '' : 's'} to ${destination.path}. Folder contents moved with them.`);
+      if (newLocation) { setFolderId(destination.parent); setSelectedFolder(''); setSearch(''); setOperationView('map'); setMapOperationId(destination.id); }
+      setNotice(`${newLocation ? 'Created the region on the map. ' : ''}Moved ${roots.length + files.length} item${roots.length + files.length === 1 ? '' : 's'} to ${destination.path}. Folder contents moved with them.`);
     } catch (cause) {
       const message = String((cause as { message?: string })?.message || cause);
       setMoveError(/move_mpact_regional_items|schema cache|could not find/i.test(message)
-        ? 'Moving is not configured yet. Apply the regional move database migration, then retry.'
+        ? 'Moving is not configured yet. Apply the regional move and regional locations database migrations, then retry.'
         : `${message} Refresh before retrying if the connection was interrupted.`);
     } finally { setBusy(false); setMoveProgress(''); }
   }
@@ -395,12 +431,27 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       <strong id="mpact-move-title">Move to region</strong>
       <p>{moveItems.folders.length} folder{moveItems.folders.length === 1 ? '' : 's'} / learner{moveItems.folders.length === 1 ? '' : 's'}, {moveItems.files.length} separate file{moveItems.files.length === 1 ? '' : 's'}. All contents of selected folders move with them.</p>
       <label htmlFor="mpact-move-destination">Destination region or folder</label>
-      <SearchableSelect id="mpact-move-destination" autoFocus required disabled={busy} value={moveDestination}
+      <SearchableSelect id="mpact-move-destination" autoFocus required={!newLocation} disabled={busy || locationSearching} value={moveDestination}
         options={moveDestinations.map(entry => ({ value: entry.id, label: entry.path }))}
-        onChange={value => { setMoveDestination(value); setMoveError(''); }} />
+        onQueryChange={query => { setLocationQuery(query); setNewLocation(null); setLocationResults([]); locationSearchVersion.current++; }}
+        emptyMessage="No saved destinations match. Use Find location on map to add a new region."
+        onChange={value => { setMoveDestination(value); setMoveError(''); if (value) { setNewLocation(null); setLocationResults([]); } }} />
+      <button type="button" disabled={busy || locationSearching || locationQuery.trim().length < 2} onClick={() => void findMoveLocation()}>{locationSearching ? 'Finding location…' : 'Find location on map'}</button>
+      {locationResults.length > 0 && <fieldset className="mpact-location-results"><legend>Choose the correct map location</legend>{locationResults.map((location, index) => <label key={`${location.lat}-${location.lng}-${index}`}>
+        <input type="radio" name="mpact-map-location" checked={newLocation?.location === location} disabled={busy} onChange={() => {
+          setNewLocation({ id: crypto.randomUUID(), location }); setLocationRegionName(location.name.replace(/[\\/\x00-\x1f]/g, ' ').trim().slice(0, 200)); setMoveDestination(''); setMoveError('');
+        }} /><span>{location.label}</span>
+      </label>)}</fieldset>}
+      {newLocation && <>
+        <label htmlFor="mpact-location-group">Create region in</label><Select id="mpact-location-group" ariaLabel="Create region in" fitViewport disabled={busy} value={locationGroup} onChange={setLocationGroup} options={locationGroups.map(entry => ({ value: entry.id, label: entry.path }))} placeholder="Choose a regional group" />
+        <label htmlFor="mpact-location-name">New region name</label><input id="mpact-location-name" value={locationRegionName} maxLength={200} disabled={busy} required onChange={event => setLocationRegionName(event.target.value)} />
+        <Suspense fallback={<p role="status">Loading location preview…</p>}><RegionalLocationPreview location={newLocation.location} /></Suspense>
+        <p>{newLocation.location.label} · {newLocation.location.lat.toFixed(4)}, {newLocation.location.lng.toFixed(4)}</p>
+      </>}
+      {locationResults.length > 0 && <small>Location search: Photon · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small>}
       {moveError && <p role="alert">{moveError}</p>}
       {moveProgress && <p role="status">{moveProgress}</p>}
-      <div className="mpact-folder-actions"><button type="submit" disabled={busy || !moveDestination}>{busy ? 'Moving…' : 'Move here'}</button><button type="button" disabled={busy} onClick={() => setMoveSelection(null)}>Cancel</button></div>
+      <div className="mpact-folder-actions"><button type="submit" disabled={busy || locationSearching || (!moveDestination && !(newLocation && locationGroup && validRegionalName(locationRegionName.trim())))}>{busy ? 'Moving…' : newLocation ? 'Create region and move here' : 'Move here'}</button><button type="button" disabled={busy} onClick={() => { locationSearchVersion.current++; setMoveSelection(null); }}>Cancel</button></div>
     </form>}
     {newKind && <form onSubmit={createFolder} className="mpact-folder-create">
       <label htmlFor="mpact-new-folder">{newKind === 'region' ? 'Region name' : 'Folder name'}</label>
@@ -562,7 +613,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);
-      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}><td>{folderCheckbox(item.id, item.name)}{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation && OPERATION_LOCATIONS[operation.name] ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : operation?.name || 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}><td>{folderCheckbox(item.id, item.name)}{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation && regionalFolderLocation(operation) ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : operation?.name || 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
     })}</tbody></table></div> : <div className="mpact-results-table-wrap"><table className="mpact-results-table"><thead><tr><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Contents</th><th scope="col"><span className="mpact-sr-only">Open</span></th></tr></thead><tbody>{pageFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
       const learnerFolder = resolveRegionalLearnerFolder(item.id, folders, documents);

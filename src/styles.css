@@ -22195,10 +22195,19 @@ select:hover, select:focus { border-color: var(--border-2, var(--border)) !impor
   border-top: 1px solid var(--border);
 }
 
-[data-theme="light"] .sidebar .side-item .badge {
-  border-color: var(--border-2);
-  background: #ffffff;
-  color: var(--ink-3);
+[data-theme] .sidebar .side-item .badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--side-ink, #f5f3ee) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--side-ink, #f5f3ee) 6%, transparent);
+  color: color-mix(in srgb, var(--side-ink, #f5f3ee) 78%, var(--side-bg, #262626));
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
 }
 
 [data-theme="light"] .side-scrim {

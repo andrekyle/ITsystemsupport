@@ -4,9 +4,10 @@ import './Select.css';
 import './SearchableSelect.css';
 
 /** Editable app combobox. Typed text filters locations; only a picked ID is saved. */
-export function SearchableSelect({ id, value, options, onChange, disabled = false, autoFocus = false, required = false }: {
+export function SearchableSelect({ id, value, options, onChange, onQueryChange, emptyMessage, disabled = false, autoFocus = false, required = false }: {
   id: string; value: string; options: { value: string; label: string }[];
   onChange: (value: string) => void; disabled?: boolean; autoFocus?: boolean; required?: boolean;
+  onQueryChange?: (query: string) => void; emptyMessage?: string;
 }) {
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -62,7 +63,7 @@ export function SearchableSelect({ id, value, options, onChange, disabled = fals
       placeholder="Type a location or choose from the list…" aria-autocomplete="list" aria-expanded={expanded}
       aria-controls={listId} aria-activedescendant={expanded && matches[activeIndex] ? `${listId}-${activeIndex}` : undefined}
       onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-      onChange={event => { setQuery(event.target.value); onChange(''); setActive(0); setOpen(true); }}
+      onChange={event => { setQuery(event.target.value); onChange(''); onQueryChange?.(event.target.value); setActive(0); setOpen(true); }}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -83,7 +84,7 @@ export function SearchableSelect({ id, value, options, onChange, disabled = fals
         <span className="nice-select-opt-label">{option.label}</span>
         {value === option.value && <Icon name="check" size={13} />}
       </div>)}
-      {!matches.length && <div className="searchable-select-empty" role="status">No matching locations. Create a region or folder first if it does not exist.</div>}
+      {!matches.length && <div className="searchable-select-empty" role="status">{emptyMessage || 'No matching locations. Create a region or folder first if it does not exist.'}</div>}
     </div>}
   </div>;
 }

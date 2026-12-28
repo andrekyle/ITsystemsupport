@@ -1,4 +1,4 @@
-export interface RegionalFolder { id: string; parent: string; name: string; path: string; kind?: 'region' | 'folder' }
+export interface RegionalFolder { id: string; parent: string; name: string; path: string; kind?: 'region' | 'folder'; latitude?: number | null; longitude?: number | null; province?: string | null; location_label?: string | null }
 export const MPACT_REGIONAL_FOLDERS: RegionalFolder[] = [
   {
     "id": "b0b7dec4bfe3df0e",
