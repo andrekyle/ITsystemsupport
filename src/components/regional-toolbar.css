@@ -13,6 +13,12 @@
 .client-portal .mpact-move-form .searchable-select > input { min-height: 36px; height: 36px; padding: 7px 30px 7px 10px; font-size: 12px; }
 .client-portal .mpact-move-form .searchable-select-chevron { top: 18px; }
 .client-portal .mpact-move-form button { min-height: 32px; padding: 6px 10px; font-size: 12px; line-height: 18px; }
+.client-portal .mpact-move-form > .nice-select { position: relative; width: 100%; min-width: 0; font-size: 12px; line-height: 18px; }
+.client-portal .mpact-move-form .nice-select-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid var(--separator, #ddd); border-radius: 6px; background: var(--bg-cell, #fff); color: var(--label, #202733); font-size: 12px; line-height: 18px; font-weight: 400; text-align: left; }
+.client-portal .mpact-move-form .nice-select-value { min-width: 0; overflow-wrap: anywhere; }
+.client-portal .mpact-move-form .nice-select-panel { position: absolute; left: 0; z-index: 100; box-sizing: border-box; width: 100%; min-width: 0; max-height: 220px; padding: 4px; border: 1px solid var(--separator, #ddd); border-radius: 8px; background: var(--bg-cell, #fff); color: var(--label, #202733); box-shadow: 0 6px 20px #00000014; }
+.client-portal .mpact-move-form .nice-select-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; min-height: 34px; padding: 7px 8px; border-radius: 5px; font-size: 12px; line-height: 18px; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.client-portal .mpact-move-form .nice-select-opt:is(:hover, .active, .selected) { background: var(--fill-2, #f2f2f2); }
 html[data-theme] .client-portal .mpact-move-form .searchable-select { font-size: 12px; line-height: 18px; }
 html[data-theme] .client-portal .mpact-move-form .searchable-select > .nice-select-panel { padding: 4px; border-radius: 8px; }
 html[data-theme] .client-portal .mpact-move-form .searchable-select .nice-select-opt { box-sizing: border-box; align-items: center; min-height: 34px; padding: 7px 8px; font-size: 12px; line-height: 18px; }

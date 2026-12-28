@@ -93,6 +93,9 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   document.querySelector('.mpact-location-results input').click();await tick();
   assert(document.querySelector('[aria-label="Map location preview"]'),'Chosen location has a map preview');
   document.querySelector('#mpact-location-group').click();await tick();
+  const groupPanel=document.querySelector('#mpact-location-group').parentElement.querySelector('[role=listbox]');
+  assert(getComputedStyle(groupPanel).position==='absolute','Group dropdown floats above the next field');
+  assert(groupPanel.getBoundingClientRect().height>=34,'Group options have a readable popup height');
   [...document.querySelectorAll('[role=option]')].find(o=>o.textContent.trim()==='Region A').click();await tick();
   await click('Create region and move here');await tick();
   const created=window.moveTest.folders.find(f=>f.name==='Lansdowne');
