@@ -3,9 +3,9 @@
 .mpact-move-form label { font-size: 12px; }
 .mpact-location-results { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--separator, #ddd); border-radius: 6px; }
 .mpact-location-results legend { font-size: 12px; padding: 0 4px; }
-.mpact-location-results label { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; padding: 6px 0; cursor: pointer; }
-.mpact-location-results input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; }
-.mpact-location-results span { min-width: 0; overflow-wrap: anywhere; }
+.client-portal .mpact-location-results > label { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 8px; min-width: 0; min-height: 32px; padding: 6px 0; cursor: pointer; }
+.client-portal .mpact-location-results input[type="radio"] { box-sizing: border-box; appearance: auto; width: 16px; min-width: 16px; max-width: 16px; height: 16px; min-height: 16px; max-height: 16px; padding: 0; margin: 2px 0 0; }
+.client-portal .mpact-location-results > label > span { min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 20px; }
 .mpact-location-preview { height: 220px; width: 100%; min-width: 0; border-radius: 6px; z-index: 0; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; font-size: 12px; line-height: 20px; }
 .client-portal.client-mpact:not(.client-login, .client-login-discovery-demo) .mpact-regional-panel .mpact-folder-trail button { min-height: 28px; padding: 4px; border: 0; background: transparent; font-size: 12px; color: var(--label-2); }

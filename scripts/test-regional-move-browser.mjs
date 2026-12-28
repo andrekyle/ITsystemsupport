@@ -77,6 +77,10 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   document.querySelector('#mpact-move-destination').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await tick();await tick();
   assert(window.moveTest.searchQuery==='Lansdowne','Enter searches the typed location');
   assert(document.querySelectorAll('.mpact-location-results input').length===2,'Ambiguous places require choosing a result');
+  const radioBounds=document.querySelector('.mpact-location-results input').getBoundingClientRect();
+  const locationTextBounds=document.querySelector('.mpact-location-results label > span').getBoundingClientRect();
+  assert(radioBounds.width<=20&&radioBounds.height<=20,'Location radio stays compact despite portal input styles');
+  assert(locationTextBounds.width>100&&locationTextBounds.height<100,'Location text has room to wrap naturally');
   document.querySelector('.mpact-location-results input').click();await tick();
   assert(document.querySelector('[aria-label="Map location preview"]'),'Chosen location has a map preview');
   document.querySelector('#mpact-location-group').click();await tick();
