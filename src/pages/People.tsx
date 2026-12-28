@@ -8,7 +8,8 @@ import { combineLessonQuizEvidence, hasSavedAcademicWork, localLessonQuizEvidenc
 import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
 import type { SavedLessonAnswer } from "../lib/academicEvidence";
 import { WORKBOOK_SPECS } from "../data/workbookSpecs";
-import { canSeeCourse, canSeeProfile, staffRolesForCohort, staffRolesForProfile, useAssignments } from "../lib/assignments";
+import { ASSIGNMENTS_KEY, assignmentFor, readAssignments, saveStaffAssignment, canSeeCourse, canSeeProfile, staffRolesForCohort, staffRolesForProfile, useAssignments } from "../lib/assignments";
+import { flushKey } from '../lib/sync';
 import { StaffAssignmentsPanel } from "../components/StaffAssignments";
 import { StaffRoleFields } from "../components/StaffRoleFields";
 import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, profileRoleLabel, type DeliveryRole } from "../types";
@@ -1308,12 +1309,16 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
 
 function AdminPanel({
   student,
+  viewer,
+  accountOwner,
   onPatch,
   onLogin,
   onDelete,
   onRemoveLocal,
 }: {
   student: Profile;
+  viewer: Profile;
+  accountOwner?: string;
   onPatch: (patch: Partial<Profile>) => Promise<boolean>;
   onLogin: (change: { email?: string; password?: string }) => Promise<boolean>;
   onDelete: () => void;
@@ -1323,6 +1328,11 @@ function AdminPanel({
   const [name, setName] = useState(student.name);
   const [role, setRole] = useState<Role>(student.role);
   const [staffRoles, setStaffRoles] = useState<DeliveryRole[]>(() => availableStaffRoles(student));
+  const assignments = useAssignments();
+  const assignmentProfile = { ...student, cloudUserId: accountOwner ?? student.cloudUserId };
+  const currentAssignment = assignmentFor(assignmentProfile, assignments);
+  const [allCohorts, setAllCohorts] = useState(currentAssignment.allCohorts === true);
+  useEffect(() => { setAllCohorts(currentAssignment.allCohorts === true); }, [student.id, currentAssignment.allCohorts]);
   const [pw, setPw] = useState("");
   const [email, setEmail] = useState(student.enrolment?.email ?? "");
   const [msg, setMsg] = useState("");
@@ -1335,6 +1345,7 @@ function AdminPanel({
     setName(student.name);
     setRole(student.role);
     setStaffRoles(availableStaffRoles(student));
+    setAllCohorts(currentAssignment.allCohorts === true);
     setEmail(student.enrolment?.email ?? "");
     setPw("");
     setMsg("");
@@ -1361,7 +1372,18 @@ function AdminPanel({
           if (busy || !name.trim() || (deliveryStaff && !staffRoles.length)) return;
           void detailsAction.run(async () => {
             setMsg("");
-            if (await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff || isAdminRole(role) ? staffRoles : undefined })) setMsg("Account changes saved.");
+            const grantAllCohorts = role !== 'Learner' && allCohorts;
+            const accessChanged = grantAllCohorts !== (currentAssignment.allCohorts === true);
+            if (accessChanged && cloudEnabled && !assignmentProfile.cloudUserId) throw new Error('Link this user to a sign-in account before changing cohort access.');
+            if (!await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff || isAdminRole(role) ? staffRoles : undefined })) return;
+            if (accessChanged) {
+              saveStaffAssignment(viewer, assignmentProfile, { ...assignmentFor(assignmentProfile, readAssignments()), allCohorts: grantAllCohorts });
+            }
+            if (cloudEnabled && (accessChanged || currentAssignment.allCohorts !== undefined)) await flushKey(ASSIGNMENTS_KEY, true);
+            if (accessChanged) {
+              logAudit(viewer, 'account.cohort', grantAllCohorts ? 'Enabled access to all cohorts in assigned qualifications' : 'Restored assigned-cohort access', { id: student.id, name: student.name });
+            }
+            setMsg("Account changes saved.");
           });
         }}>
           {row("person", "Full name", "The name displayed on this user's profile.",
@@ -1377,6 +1399,8 @@ function AdminPanel({
               { value: "Admin", label: "Admin" },
               ...(student.role === "Super User" ? [{ value: "Super User", label: "Super User" }] : []),
             ]} />)}
+          {(deliveryStaff || isAdminRole(role)) && row('people', 'Access all cohorts', 'Allow access to all current and future cohorts in assigned qualifications. Delivery duties still follow staff assignments.',
+            <input id="ad-all-cohorts" className="account-role-switch" type="checkbox" role="switch" aria-label="Access all cohorts" checked={allCohorts} disabled={busy} onChange={event => setAllCohorts(event.target.checked)} />, 'ad-all-cohorts')}
           {(deliveryStaff || isAdminRole(role)) && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
             {row("shield", staffRole, {
               Facilitator: "Enable facilitation duties for assigned qualifications and cohorts.",
@@ -3191,6 +3215,8 @@ function StudentDetail({
         <AdminPanel
           key={student.id}
           student={student}
+          viewer={viewer}
+          accountOwner={owner}
           onPatch={patchStudent}
           onLogin={updateLogin}
           onDelete={() => setConfirmDelete(true)}

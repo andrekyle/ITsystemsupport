@@ -2,6 +2,7 @@ import { LoadingIndicator } from "./LoadingIndicator";
 import { INDUCTION_CHECKLIST_ITEMS } from '../lib/inductionChecklist';
 import { isRegionalLearnerFolder, resolveRegionalLearnerFolder } from '../lib/regionalLearnerFolder';
 import { regionalDeletionTargets, selectedRegionalDeletionTargets } from '../lib/regionalDeletionTargets';
+import { regionalMoveSelection, regionalMoveFilePath } from '../lib/regionalMove';
 import { inductionDocumentIndex, inductionDocumentPath } from '../lib/inductionDocumentMatch';
 import { scanInductionDocument, type InductionScan } from '../lib/scanInductionDocument';
 import './regional-toolbar.css';
@@ -40,6 +41,15 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const [clearItem, setClearItem] = useState('');
   const [deleteMode, setDeleteMode] = useState<'files' | 'folder' | 'selected' | ''>('');
   const [deletionSelection, setDeletionSelection] = useState<string[]>([]);
+  const [moveSelection, setMoveSelection] = useState<string[] | null>(null);
+  const [moveDestination, setMoveDestination] = useState('');
+  const [moveError, setMoveError] = useState('');
+  const [moveProgress, setMoveProgress] = useState('');
+  const moveTarget = useRef<HTMLSelectElement>(null);
+  useEffect(() => { if (moveSelection) moveTarget.current?.focus(); }, [moveSelection]);
+  function startMove(selection: string[]) {
+    setMoveSelection([...selection]); setMoveDestination(''); setMoveError(''); setDeleteMode('');
+  }
   function toggleDeletion(key: string) {
     setDeleteMode('');
     setDeletionSelection(current => current.includes(key) ? current.filter(item => item !== key) : [...current, key]);
@@ -49,7 +59,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }
   const [folderId, setFolderId] = useState(initialMap ? EMPLOYED_GROUP.id : '');
   const [selectedFolder, setSelectedFolder] = useState('');
-  useEffect(() => { setDeleteMode(''); setDeletionSelection([]); }, [folderId, selectedFolder]);
+  useEffect(() => { setDeleteMode(''); setDeletionSelection([]); setMoveSelection(null); }, [folderId, selectedFolder]);
   const drawer = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<{ url: string; name: string; kind: 'pdf' | 'image' | 'other'; document: ClientDocument } | null>(null);
   const [showUpload, setShowUpload] = useState(false);
@@ -152,6 +162,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     return <div className="mpact-assignment-file" key={doc.id}>
       <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={doc.filename}>{doc.filename}</button>
       <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
+        {canUpload && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => startMove([`file:${doc.id}`])} aria-label={`Move ${doc.filename} to region`}>Move</button>}
         {canUpload && <input className="mpact-delete-checkbox" type="checkbox" aria-label={`Select file ${doc.filename}`} checked={deletionSelection.includes(`file:${doc.id}`)} disabled={busy} onChange={() => toggleDeletion(`file:${doc.id}`)} />}
         {canUpload && showLearnerChecklist && <button type="button" id={`mpact-assign-${doc.id}`} className="mpact-assign-toggle" disabled={busy} aria-label={`Assign ${doc.filename}`} aria-expanded={assigning} onClick={() => setAssigningFile(assigning ? '' : doc.id)}>Assign</button>}
         <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
@@ -226,12 +237,14 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   function learnerOperation(item: RegionalFolder) {
     const visited = new Set<string>();
     let ancestor: RegionalFolder | undefined = item;
+    let region: RegionalFolder | undefined;
     while (ancestor && !visited.has(ancestor.id)) {
       visited.add(ancestor.id);
+      if (!region && ancestor.kind === 'region') region = ancestor;
       if (folders.some(entry => entry.id === ancestor?.parent && isRegionalMapGroup(entry, folders)) && OPERATION_LOCATIONS[ancestor.name]) return ancestor;
       ancestor = folders.find(candidate => candidate.id === ancestor?.parent);
     }
-    return undefined;
+    return region;
   }
   function showOperationOnMap(operation: RegionalFolder) {
     navigate(operation.parent);
@@ -301,6 +314,54 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     }
     setDocuments(current => [result.data, ...current.filter(doc => doc.id !== id)]);
   }
+  const moveItems = regionalMoveSelection(moveSelection ?? [], folders, documents);
+  const moveDestinations = folders.filter(entry => !moveItems.excluded.has(entry.id)).sort((a, b) => a.path.localeCompare(b.path));
+  async function moveSelectedItems(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || busy || !canUpload || !moveSelection || !moveDestination) return;
+    const destination = folders.find(entry => entry.id === moveDestination);
+    if (!destination) return;
+    const roots = moveItems.folders.filter(entry => entry.parent !== destination.id);
+    const files = moveItems.files.filter(doc => !doc.storage_path.startsWith(`mpact/regional/${destination.id}/`));
+    if (!roots.length && !files.length) { setMoveError('These items are already at this destination.'); return; }
+    if (moveItems.excluded.has(destination.id)) { setMoveError('Choose a destination outside the selected folders.'); return; }
+    if (roots.some(root => folders.some(entry => entry.parent === destination.id && entry.name.toLowerCase() === root.name.toLowerCase() && entry.id !== root.id))
+      || new Set(roots.map(root => root.name.toLowerCase())).size !== roots.length) {
+      setMoveError('The destination would contain duplicate folder names. Move these folders separately or choose another destination.'); return;
+    }
+    setBusy(true); setMoveError(''); setError(''); setNotice('');
+    const storage = supabase.storage.from('client-evidence');
+    const moves: { id: string; from_path: string; to_path: string }[] = [];
+    try {
+      // Check migration availability before copying any objects.
+      // An empty transaction also validates destination and current permissions.
+      const ready = await supabase.rpc('move_mpact_regional_items', { destination_id: destination.id, folder_ids: [], file_moves: [] });
+      if (ready.error) throw ready.error;
+      for (const [index, doc] of files.entries()) {
+        setMoveProgress(`Preparing file ${index + 1} of ${files.length}: ${doc.filename}`);
+        const path = regionalMoveFilePath(doc.storage_path, destination.id, crypto.randomUUID());
+        const copied = await storage.copy(doc.storage_path, path);
+        if (copied.error) throw copied.error;
+        moves.push({ id: doc.id, from_path: doc.storage_path, to_path: path });
+      }
+      setMoveProgress('Saving new location…');
+      const saved = await supabase.rpc('move_mpact_regional_items', {
+        destination_id: destination.id, folder_ids: roots.map(entry => entry.id), file_moves: moves,
+      });
+      if (saved.error) throw saved.error;
+      // Only remove old objects after the database confirms the new links.
+      // Leave prepared copies on uncertain failures so committed files stay readable.
+      for (const move of moves) await storage.remove([move.from_path]).catch(() => undefined);
+      setMoveSelection(null); setDeletionSelection([]); setPreview(null);
+      await refresh();
+      setNotice(`Moved ${roots.length + files.length} item${roots.length + files.length === 1 ? '' : 's'} to ${destination.path}. Folder contents moved with them.`);
+    } catch (cause) {
+      const message = String((cause as { message?: string })?.message || cause);
+      setMoveError(/move_mpact_regional_items|schema cache|could not find/i.test(message)
+        ? 'Moving is not configured yet. Apply the regional move database migration, then retry.'
+        : `${message} Refresh before retrying if the connection was interrupted.`);
+    } finally { setBusy(false); setMoveProgress(''); }
+  }
   const openFolderDocuments = !selectedFolder && folderId && (canUpload || visibleDocuments.length > 0) && <button type="button" className="mpact-open-folder-documents" aria-label="Open documents in this folder" disabled={busy} onClick={() => setSelectedFolder(folderId)}><Icon name="document" size={12} />Documents</button>;
   const folderControls = canUpload && <div className="mpact-folder-management">
     <div className="mpact-folder-actions">
@@ -315,6 +376,8 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         </div>
       </details>
       {openFolderDocuments}
+      {folder && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove([`folder:${folder.id}`])}>Move {showLearnerChecklist ? 'learner' : 'folder'} to region</button>}
+      {deletionSelection.length > 0 && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove(deletionSelection)}>Move selected to region</button>}
       {(selectedFolder ? visibleDocuments.length > 0 : pageFolders.length > 0) && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => {
         const keys = selectedFolder ? visibleDocuments.map(doc => `file:${doc.id}`) : pageFolders.map(entry => `folder:${entry.id}`);
         setDeletionSelection(current => [...new Set([...current, ...keys])]); setDeleteMode('');
@@ -327,6 +390,20 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       const plan = planRegionalFolderUpload(selection, selectedFolder || folderId, folders, folder && selectedFolder && showLearnerChecklist ? folder : undefined);
       setFolderDialogOpen(false); void importFolder(plan);
     }} />}
+    {moveSelection && <form className="mpact-move-form" onSubmit={moveSelectedItems} aria-labelledby="mpact-move-title" onKeyDown={event => {
+      if (event.key === 'Escape') { event.stopPropagation(); if (!busy) setMoveSelection(null); }
+    }}>
+      <strong id="mpact-move-title">Move to region</strong>
+      <p>{moveItems.folders.length} folder{moveItems.folders.length === 1 ? '' : 's'} / learner{moveItems.folders.length === 1 ? '' : 's'}, {moveItems.files.length} separate file{moveItems.files.length === 1 ? '' : 's'}. All contents of selected folders move with them.</p>
+      <label htmlFor="mpact-move-destination">Destination region or folder</label>
+      <select id="mpact-move-destination" ref={moveTarget} required disabled={busy} value={moveDestination} onChange={event => { setMoveDestination(event.target.value); setMoveError(''); }}>
+        <option value="">Choose a destination…</option>
+        {moveDestinations.map(entry => <option key={entry.id} value={entry.id}>{entry.path}</option>)}
+      </select>
+      {moveError && <p role="alert">{moveError}</p>}
+      {moveProgress && <p role="status">{moveProgress}</p>}
+      <div className="mpact-folder-actions"><button type="submit" disabled={busy || !moveDestination}>{busy ? 'Moving…' : 'Move here'}</button><button type="button" disabled={busy} onClick={() => setMoveSelection(null)}>Cancel</button></div>
+    </form>}
     {newKind && <form onSubmit={createFolder} className="mpact-folder-create">
       <label htmlFor="mpact-new-folder">{newKind === 'region' ? 'Region name' : 'Folder name'}</label>
       <input id="mpact-new-folder" autoFocus required maxLength={200} value={newName} disabled={busy} onChange={event => setNewName(event.target.value)} />
@@ -487,7 +564,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);
-      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}><td>{folderCheckbox(item.id, item.name)}{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}><td>{folderCheckbox(item.id, item.name)}{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation && OPERATION_LOCATIONS[operation.name] ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : operation?.name || 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
     })}</tbody></table></div> : <div className="mpact-results-table-wrap"><table className="mpact-results-table"><thead><tr><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Contents</th><th scope="col"><span className="mpact-sr-only">Open</span></th></tr></thead><tbody>{pageFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
       const learnerFolder = resolveRegionalLearnerFolder(item.id, folders, documents);
@@ -533,10 +610,10 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
           {clearItem === item && <tr className="mpact-checklist-detail"><td colSpan={4}><div className="mpact-item-clear" role="alert"><span>Delete {files.length} file{files.length === 1 ? '' : 's'} for this item?</span><button type="button" disabled={busy} onClick={() => void clearItemFiles(item)}>Clear files</button><button type="button" disabled={busy} onClick={() => setClearItem('')}>Cancel</button></div></td></tr>}
         </Fragment>;
       })}</tbody></table></section>}
-      {unassignedDocuments.length > 0 && <section className="mpact-unassigned-documents" aria-label="Unassigned documents">
-        <h3>{showLearnerChecklist ? 'Unassigned documents' : 'Documents'} <span>({unassignedDocuments.length})</span></h3>
+      {(showLearnerChecklist ? unassignedDocuments : visibleDocuments).length > 0 && <section className="mpact-unassigned-documents" aria-label={showLearnerChecklist ? 'Unassigned documents' : 'Documents'}>
+        <h3>{showLearnerChecklist ? 'Unassigned documents' : 'Documents'} <span>({(showLearnerChecklist ? unassignedDocuments : visibleDocuments).length})</span></h3>
         {showLearnerChecklist && <p>These files have no checklist category. Choose a category to assign them.</p>}
-        {unassignedDocuments.map(documentFileRow)}
+        {(showLearnerChecklist ? unassignedDocuments : visibleDocuments).map(documentFileRow)}
       </section>}
 
       </div>{preview ? <section className="mpact-document-preview" aria-label="Document preview"><header><strong title={preview.name}>{preview.name}</strong><button type="button" onClick={() => void downloadClientDocument(preview.document).catch(cause => setError(cause.message))} aria-label="Download document"><Icon name="download" size={18} /></button><button type="button" onClick={() => setPreview(null)}>Close preview</button></header>{preview.kind === 'pdf' ? <iframe title={`Preview ${preview.name}`} src={`${preview.url}#view=FitH`} /> : preview.kind === 'image' ? <img src={preview.url} alt={preview.name} /> : <p>This file format cannot be previewed. Use Download to open it.</p>}</section> : null}

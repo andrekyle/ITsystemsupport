@@ -18,7 +18,7 @@ export function cohortProgressRecords(viewer: Profile, local: Profile[], cloud: 
     ...remoteOnlyProfiles(local, cloud?.profiles ?? []),
   ]);
   return profiles.filter(person => person.role === 'Learner' && isEnrolledInCourse(person, courseId) &&
-    (isAdminRole(viewer.role) || [...cloudProfileIds(person, cloud), person.id, person.cloudUserId]
+    (isAdminRole(viewer.role) || assignment.allCohorts === true || [...cloudProfileIds(person, cloud), person.id, person.cloudUserId]
       .some(id => !!id && assignment.learnerIds.includes(id))))
     .map(person => {
       const progress = bestProgress(person, cloud);

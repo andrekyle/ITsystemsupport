@@ -87,6 +87,9 @@ const { StudentsPage } = compile("src/pages/People.tsx", {
   "../lib/directory": { identityKeys: p => [p.id], resolveCloudLink: () => null, mergeProfileWithCloud: p => p, fetchCloudLearnerData: () => loadDirectory() },
   "../icons": {}, "../components/EditingSidebar": {}, "../components/Select": {},
   "../components/StaffAssignments": {}, "../data/content": {}, "../data/workbook114074": {},
+  "../components/CohortLearnerTable": { CohortLearnerTable: 'CohortLearnerTable' },
+  "../components/ManagementSetting": { ManagementSetting: 'ManagementSetting' },
+  "../components/LoadingIndicator": { LoadingIndicator: 'LoadingIndicator' },
   "../lib/audit": {}, "../lib/onboarding": {}, "../lib/integrations": {},
   "../components/VerdictSwitch": {}, "../components/Avatar": {}, "../components/ProfilePortfolio": {},
   "../components/EnrolmentForm": {}, "../components/CourseEnrolment": { CourseEnrolment: () => null }, "../components/Modal": {}, "../lib/files": {},
@@ -102,6 +105,7 @@ function directoryIds(tree) {
   function walk(node) {
     if (!node) return;
     if (Array.isArray(node)) return node.forEach(walk);
+    if (node.type === 'CohortLearnerTable') ids.push(...node.props.rows.map(row => row.profile.id));
     if (node.props?.className?.includes("people-directory-row")) {
       // Profile rows carry the actual navigation callback; use their child Avatar's profile.
       const avatar = node.props.children[0].props.children[0];
@@ -131,7 +135,7 @@ async function testProfileLoading() {
     let resolve, reject;
     loadDirectory = () => new Promise((yes, no) => { resolve = yes; reject = no; });
     const initial = JSON.stringify(page(admin, remoteStudent.id));
-    assert(initial.includes('Loading student profile'), 'A pending lookup must show loading');
+    assert(initial.includes('Loading current user directory'), 'A pending lookup must show loading');
     assert(!initial.includes('Student unavailable'), 'A pending lookup must not flash access denial');
     const cleanup = pageEffects[0](); pageEffects = undefined;
     if (outcome === 'error') reject(new Error('Offline'));

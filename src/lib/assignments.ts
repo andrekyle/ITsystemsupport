@@ -11,6 +11,8 @@ const CHANGE_EVENT = "itss:staff-assignments";
 export const STAFF_ASSIGNMENT_ROLES = DELIVERY_ROLES;
 export type StaffAssignmentRole = typeof STAFF_ASSIGNMENT_ROLES[number];
 export interface StaffAssignment {
+  /** All current and future cohorts within explicitly assigned qualifications. */
+  allCohorts?: boolean;
   courseIds: string[];
   learnerIds: string[];
   cohortRoles?: Record<string, StaffAssignmentRole[]>;
@@ -63,6 +65,7 @@ function parseAssignments(value: string): StaffAssignments {
         }))
         : undefined;
       return [[id, {
+        ...(typeof raw.allCohorts === 'boolean' ? { allCohorts: raw.allCohorts } : {}),
         courseIds: raw.courseIds as string[],
         learnerIds: raw.learnerIds as string[],
         ...(cohortRoles ? { cohortRoles } : {}),
@@ -85,6 +88,7 @@ export function assignmentFor(viewer: Profile, assignments: StaffAssignments): S
   const cloud = viewer.cloudUserId ? assignments[viewer.cloudUserId] : undefined;
   if (!local && !cloud) return { courseIds: [], learnerIds: [] };
   return {
+    ...((cloud?.allCohorts ?? local?.allCohorts) !== undefined ? { allCohorts: cloud?.allCohorts ?? local?.allCohorts } : {}),
     courseIds: [...new Set([...(local?.courseIds ?? []), ...(cloud?.courseIds ?? [])])],
     learnerIds: [...new Set([...(local?.learnerIds ?? []), ...(cloud?.learnerIds ?? [])])],
     cohortRoles: { ...(local?.cohortRoles ?? {}), ...(cloud?.cohortRoles ?? {}) },
@@ -135,6 +139,7 @@ export function assignmentForKnownProfiles(
   knownProfiles: Profile[]
 ): StaffAssignment {
   const aliases = [viewer, ...knownProfiles.filter(candidate => sameAssignedPerson(viewer, candidate))];
+  const direct = assignmentFor(viewer, assignments);
   const resolved = aliases.map(alias => assignmentFor(alias, assignments));
   const cohortRoles: Record<string, StaffAssignmentRole[]> = {};
   for (const assignment of resolved) {
@@ -144,6 +149,8 @@ export function assignmentForKnownProfiles(
     }
   }
   return {
+    // Broad access uses account identifiers, never display-name aliases.
+    ...(direct.allCohorts !== undefined ? { allCohorts: direct.allCohorts } : {}),
     courseIds: [...new Set(resolved.flatMap(item => item.courseIds))],
     learnerIds: [...new Set(resolved.flatMap(item => item.learnerIds))],
     cohortRoles,
@@ -159,7 +166,11 @@ export function assignmentForCourse(
 ): StaffAssignment {
   const assignment = assignmentForKnownProfiles(viewer, assignments, knownProfiles);
   const scoped = assignment.courseAssignments?.[courseId];
-  if (scoped) return { courseIds: [courseId], learnerIds: scoped.learnerIds, cohortRoles: scoped.cohortRoles ?? {}, courseAssignments: assignment.courseAssignments };
+  const direct = assignmentFor(viewer, assignments);
+  if (scoped) return {
+    ...(viewer.role !== 'Learner' && direct.allCohorts === true && direct.courseAssignments?.[courseId] ? { allCohorts: true } : {}),
+    courseIds: [courseId], learnerIds: scoped.learnerIds, cohortRoles: scoped.cohortRoles ?? {}, courseAssignments: assignment.courseAssignments,
+  };
   // Legacy global assignments cannot be safely mapped to one qualification.
   // Require an explicit per-course assignment to avoid carrying learners or
   // cohort roles across qualifications.
@@ -224,16 +235,17 @@ export function canSeeProfile(viewer: Profile, target: Profile, assignments: Sta
     const facilitatorAssignment = assignmentForCourse(target, assignments, courseId, knownProfiles);
     const viewerIds = [viewer.id, viewer.cloudUserId].filter((id): id is string => !!id);
     return facilitatorAssignment.courseIds.includes(courseId) &&
-      viewerIds.some(id => facilitatorAssignment.learnerIds.includes(id));
+      (facilitatorAssignment.allCohorts === true || viewerIds.some(id => facilitatorAssignment.learnerIds.includes(id)));
   }
   if (!isAssignedStaff(viewer)) return target.role === "Learner";
   const viewerAssignment = assignmentForCourse(viewer, assignments, courseId, knownProfiles);
+  if (target.role === 'Learner' && viewerAssignment.allCohorts === true) return true;
   if (isAssignedStaff(target)) {
     const targetAssignment = assignmentForCourse(target, assignments, courseId, knownProfiles);
     const sharesCourse = viewerAssignment.courseIds.includes(courseId) &&
       targetAssignment.courseIds.includes(courseId);
     const viewerLearners = new Set(viewerAssignment.learnerIds);
-    return sharesCourse && targetAssignment.learnerIds.some(id => viewerLearners.has(id));
+    return sharesCourse && (viewerAssignment.allCohorts === true || targetAssignment.allCohorts === true || targetAssignment.learnerIds.some(id => viewerLearners.has(id)));
   }
   const ids = viewerAssignment.learnerIds;
   return target.role === "Learner" && (ids.includes(target.id) || (!!target.cloudUserId && ids.includes(target.cloudUserId)));

@@ -149,7 +149,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     if (!isEnrolledInCourse(learner, activeCourseId())) return false;
     const ids = [...new Set([...profileAliasesFor(learner), learner.cloudUserId].filter((id): id is string => !!id))];
     return staffAssignment.courseIds.includes(activeCourseId()) &&
-      ids.some(id => staffAssignment.learnerIds.includes(id));
+      (staffAssignment.allCohorts === true || ids.some(id => staffAssignment.learnerIds.includes(id)));
   };
   const profiles = [...localProfiles, ...remoteProfiles].filter(p => {
     // POEs belong to learners; administrator visibility must not add staff.
@@ -167,6 +167,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     if (!canSeeProfile(profile, p, assignments, knownProfiles) && !(p.role === "Learner" && assignedToLearner(p))) return false;
     if (isSuper || !isAssignedStaff(profile)) return true;
     if (p.role !== "Learner" || !assignedToLearner(p)) return false;
+    if (staffAssignment.allCohorts === true) return true;
     const roles = staffRolesForCohort(profile, p.cohortId, assignments, knownProfiles);
     if (roles.has("Facilitator")) return true;
     if (roles.has("Moderator")) return sentToRole("Moderator");
@@ -188,7 +189,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   const viewingIds = [...new Set([...profileAliases, viewing.cloudUserId].filter((id): id is string => !!id))];
   const assignedToViewing = (isAssignedStaff(profile) || isSuper) &&
     staffAssignment.courseIds.includes(activeCourseId()) &&
-    viewingIds.some(id => staffAssignment.learnerIds.includes(id));
+    (staffAssignment.allCohorts === true || viewingIds.some(id => staffAssignment.learnerIds.includes(id)));
   const viewingRoles = staffRolesForCohort(profile, viewing.cohortId, assignments, knownProfiles);
   const effectiveRole = viewing.role === "Learner" && assignedToViewing
     ? viewingRoles.has(profile.role) && (profile.role === "Assessor" || profile.role === "Moderator")
@@ -730,7 +731,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
       if (!roles.has("Facilitator") && !roles.has("Assessor")) return false;
       const assigned = assignmentForCourse(person, assignments, activeCourseId(), knownProfiles);
       const ids = [person.id, person.cloudUserId].filter((id): id is string => !!id);
-      return assigned.courseIds.includes(activeCourseId()) && viewingIds.some(id => assigned.learnerIds.includes(id)) && ids.length > 0;
+      return assigned.courseIds.includes(activeCourseId()) && (assigned.allCohorts === true || viewingIds.some(id => assigned.learnerIds.includes(id))) && ids.length > 0;
     });
     const recipients = [...new Set(completionRecipients.flatMap(person => [person.id, person.cloudUserId].filter((id): id is string => !!id)))];
     let clearedExistingDecision = false;

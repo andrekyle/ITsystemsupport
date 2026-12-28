@@ -82,7 +82,9 @@ assert(all(fields.StaffRoleFields({ value: ["Assessor"], onChange() {} }), node 
 const Select = () => null;
 let created, profilePatch;
 const forms = compile("src/pages/People.tsx", {
-  "../types": types, react, "react/jsx-runtime": { jsx, jsxs: jsx },
+  "../types": types, react: { ...react, useEffect() {} }, "react/jsx-runtime": { jsx, jsxs: jsx },
+  "../lib/assignments": { ...access, useAssignments: () => saved },
+  "../components/BusyAction": { useBusyAction: () => ({ busy: false, run: action => action() }) },
   "../components/Select": { Select }, "../components/StaffRoleFields": fields,
   "../lib/cohorts": { cohortIds: () => [] }, "../lib/directory": { fetchCloudDirectory: async () => null },
   "../lib/audit": { logAudit() {} }, "../store": {
@@ -92,14 +94,16 @@ const forms = compile("src/pages/People.tsx", {
   },
 }, "\nexports.TestAdminPanel = AdminPanel; exports.TestAddUser = AddUser;");
 async function testForms() {
-  const props = { student: person, onPatch: async patch => { profilePatch = patch; return true; } };
+  const props = { student: person, viewer: admin, onPatch: async patch => { profilePatch = patch; return true; } };
   states = [];
   const edit = render(forms.TestAdminPanel, props);
-  const roleField = all(edit, node => node.type === fields.StaffRoleFields)[0];
-  assert.deepEqual(roleField.props.value, [...types.DELIVERY_ROLES]);
+  const roleSwitches = tree => all(tree, node => node.type === 'input' && types.DELIVERY_ROLES.includes(node.props['aria-label']));
+  assert.deepEqual(roleSwitches(edit).filter(node => node.props.checked).map(node => node.props['aria-label']), [...types.DELIVERY_ROLES]);
   await all(edit, node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
   assert.deepEqual(profilePatch.staffRoles, [...types.DELIVERY_ROLES], "Edit saves all three roles on one profile");
-  roleField.props.onChange(["Moderator"]);
+  for (const role of ['Facilitator','Assessor']) {
+    roleSwitches(render(forms.TestAdminPanel, props)).find(node => node.props['aria-label'] === role).props.onChange({ target: { checked: false } });
+  }
   await all(render(forms.TestAdminPanel, props), node => node.type === "form")[0].props.onSubmit({ preventDefault() {} });
   assert.equal(profilePatch.role, "Moderator");
   assert.deepEqual(profilePatch.staffRoles, ["Moderator"]);
@@ -158,7 +162,7 @@ function testTracker() {
 async function testEmptyQualification() {
   const component = compile('src/components/StaffAssignments.tsx', {
     '../types': types, react, 'react/jsx-runtime': { jsx, jsxs: jsx },
-    '../data/courses': { getCourses: () => ['empty', 'second', 'itss', 'genman'].map(id => ({ id, label: `${id} qualification` })) },
+    '../data/courses': { getCourses: () => ['empty', 'second', 'itss', 'genman'].map(id => ({ id, label: `${id} qualification`, meta: { saqaId: id } })) },
     './Select': { Select },
     '../lib/assignments': access,
     '../lib/courseEnrolment': { isEnrolledInCourse: (profile, id) => profile.qualificationId === id },

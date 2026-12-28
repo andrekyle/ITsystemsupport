@@ -9,7 +9,7 @@ function compile(file, dependencies, expose = '') {
 }
 const types = compile('src/types.ts', {});
 let states = [], index = 0;
-const react = { useState(initial) {
+const react = { useEffect() {}, useState(initial) {
   const key = index++;
   if (!(key in states)) states[key] = typeof initial === 'function' ? initial() : initial;
   return [states[key], value => { states[key] = typeof value === 'function' ? value(states[key]) : value; }];
@@ -30,6 +30,7 @@ const forms = compile('src/pages/People.tsx', {
   '../components/StaffRoleFields': fields,
   '../components/BusyAction': { useBusyAction: () => ({ busy: false, run(action) { const result = action(); pending.push(result); return result; } }) },
   '../lib/cohorts': { cohortIds: () => [] }, '../lib/directory': { fetchCloudDirectory: async () => null },
+  '../lib/assignments': { useAssignments: () => ({}), assignmentFor: () => ({ courseIds: [], learnerIds: [] }) },
   '../lib/audit': { logAudit() {} }, '../store': {
     loadProfiles: () => [], assertNoDuplicateProfile() {},
     createProfile(name, role) { created = { id: 'created', name, role }; return created; },
@@ -43,7 +44,7 @@ async function test() {
     const person = { id: accountRole, name: accountRole, role: accountRole, staffRoles: [] };
     const props = { student: person, onPatch: async value => { patch = value; return true; } };
     let tree = render(forms.AdminPanel, props);
-    const switches = () => all(tree, node => node.type === 'input' && node.props.role === 'switch');
+    const switches = () => all(tree, node => node.type === 'input' && types.DELIVERY_ROLES.includes(node.props['aria-label']));
     assert.equal(switches().length, 3, `${accountRole} exposes three delivery-role switches`);
     assert(switches().every(node => !node.props.checked));
     for (const role of types.DELIVERY_ROLES) {

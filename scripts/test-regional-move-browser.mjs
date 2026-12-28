@@ -1,0 +1,78 @@
+import { build } from 'esbuild';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { runBrowserTest } from './browser-test-runner.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'regional-move-'));
+const mock = `
+const folders = [
+ {id:'a',parent:'',name:'Region A',path:'Region A',kind:'region'},
+ {id:'b',parent:'',name:'Region B',path:'Region B',kind:'region'},
+ {id:'learner',parent:'a',name:'Test Learner',path:'Region A/Test Learner',kind:'folder'}
+];
+const docs = [{id:'file',filename:'Affidavit.pdf',title:'Affidavit',storage_path:'mpact/regional/learner/checklist-3/old/Affidavit.pdf',created_at:new Date().toISOString()}];
+const state = window.moveTest = {folders,docs,copies:[],removed:[],moves:[],canManage:true,fail:false};
+const supabase = {
+ rpc:async(name,args)=>{
+   if(name==='can_manage_mpact_documents')return {data:state.canManage};
+   if(state.fail || (state.failCommit && args.file_moves.length))return {error:{message:'Simulated move failure'}};
+   if(args.folder_ids.length||args.file_moves.length)state.moves.push(args);
+   for(const id of args.folder_ids){const f=folders.find(f=>f.id===id);f.parent=args.destination_id;f.path=folders.find(f=>f.id===args.destination_id).path+'/'+f.name;}
+   for(const move of args.file_moves)docs.find(d=>d.id===move.id).storage_path=move.to_path;
+   return {data:null};
+ },
+ from:table=>({select:()=>{const q={eq:()=>q,like:()=>q,order:()=>q,range:async()=>({data:(table==='mpact_regional_folders'?folders:docs).map(row=>({...row}))})};return q}}),
+ storage:{from:()=>({copy:async(from,to)=>{state.copies.push([from,to]);return {}},remove:async paths=>{state.removed.push(...paths);return {}}})}
+};`;
+await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
+ import {createRoot} from 'react-dom/client';
+ import {MpactRegionalDocuments} from './src/components/MpactRegionalDocuments';
+ const root=createRoot(document.getElementById('fixture'));
+ const tick=()=>new Promise(r=>setTimeout(r,100));
+ const assert=(ok,message)=>{if(!ok)throw Error(message)};
+ async function click(text){const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(b,'Missing '+text);assert(!b.disabled,'Disabled '+text);b.click();await tick();}
+ async function destination(id){const select=document.querySelector('#mpact-move-destination');select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));await tick();}
+ async function run(){
+  // Use the checklist expansion to reach its individual file action.
+  root.render(<MpactRegionalDocuments/>);await tick();await tick();
+  await click('Region A');await click('Test Learner');await click('Move learner to region');
+  assert(document.activeElement.id==='mpact-move-destination','Destination receives keyboard focus');
+  assert(![...document.querySelectorAll('#mpact-move-destination option')].some(o=>o.value==='learner'),'Self excluded');
+  await destination('b');await click('Move here');await tick();
+  assert(window.moveTest.folders.find(f=>f.id==='learner').parent==='b','Learner moved');
+  assert(window.moveTest.copies.length===0,'Whole learner does not copy storage');
+  assert(window.moveTest.docs[0].storage_path.includes('/learner/'),'Learner file remains linked');
+  await click('1 file');await click('Move');await destination('a');
+  window.moveTest.fail=true;await click('Move here');
+  assert(document.querySelector('.mpact-move-form [role=alert]').textContent.includes('Simulated'),'Failure shown inside form');
+  assert(document.querySelector('#mpact-move-destination').value==='a','Destination retained on failure');
+  assert(window.moveTest.removed.length===0,'Failure preserves originals');
+  window.moveTest.fail=false;window.moveTest.failCommit=true;await click('Move here');
+  assert(window.moveTest.copies.length===1 && window.moveTest.removed.length===0,'Failed commit after copy preserves originals');
+  window.moveTest.failCommit=false;await click('Move here');await tick();
+  assert(window.moveTest.docs[0].storage_path.startsWith('mpact/regional/a/checklist-3/'),'File moved with checklist assignment');
+  assert(window.moveTest.removed[0]==='mpact/regional/learner/checklist-3/old/Affidavit.pdf','Old file removed after commit');
+  await click('Close');await click('Regional groups');await click('Region A');await click('Documents');
+  assert(document.querySelector('.mpact-document-sidebar').textContent.includes('Affidavit.pdf'),'Assigned file visible directly in region');
+  await click('Close');await click('Regional groups');await click('Region B');
+  assert(document.querySelector('.mpact-learner-table').textContent.includes('Region B'),'Learner location reflects custom region');
+  await click('Regional groups');
+  document.querySelector('[aria-label="Select folder Region B"]').click();await tick();await click('Move selected to region');
+  assert(![...document.querySelectorAll('#mpact-move-destination option')].some(o=>o.value==='learner'),'Descendants excluded for bulk folder move');
+  await click('Cancel');
+  assert(document.documentElement.scrollWidth<=innerWidth,'Layout fits viewport');
+  root.render(null);await tick();window.moveTest.canManage=false;root.render(<MpactRegionalDocuments/>);await tick();await tick();
+  assert(!document.querySelector('.mpact-folder-management'),'Read-only user has no move controls');
+  document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: learner move, individual file move, destination focus, failure recovery, checklist visibility, bulk selection, permissions and responsive layout.';
+ }
+ run().catch(e=>{document.body.dataset.result='failed';document.getElementById('result').textContent=String(e.stack||e)});
+`},bundle:true,jsx:'automatic',outfile:join(dir,'test.js'),define:{'import.meta.env':'{}'},plugins:[{name:'mock',setup(b){
+ b.onLoad({filter:/MpactRegionalDocuments\.tsx$/},args=>({loader:'tsx',contents:readFileSync(args.path,'utf8').replace("import { supabase } from '../lib/supabase';",mock)}));
+ b.onLoad({filter:/scanInductionDocument\.ts$/},()=>({loader:'ts',contents:'export async function scanInductionDocument(){return {index:-1}}'}));
+ b.onLoad({filter:/RegionalOperationsMap\.tsx$/},()=>({loader:'tsx',contents:'export default function Map(){return null}'}));
+}}]});
+writeFileSync(join(dir,'app.css'),['src/styles.css','src/pages/client-portal.css','src/pages/client-mpact.css','src/components/mpact-apple-workspace.css'].map(p=>readFileSync(p,'utf8')).join('\n'));
+writeFileSync(join(dir,'index.html'),'<!doctype html><html data-theme="light"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="test.css"></head><body><main class="client-portal client-mpact client-tab-regional"><div id="fixture"></div></main><pre id="result"></pre><script src="test.js"></script></body></html>');
+await runBrowserTest(dir,{width:1400,height:900});
+await runBrowserTest(dir,{width:390,height:844});
