@@ -1,6 +1,13 @@
 .mpact-move-form { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--separator, #ddd); border-radius: 8px; background: var(--bg-cell, #fff); }
 .mpact-move-form p { margin: 0; font-size: 12px; line-height: 1.5; }
 .mpact-move-form label { font-size: 12px; }
+.client-portal .mpact-move-form { gap: 8px; padding: 12px; min-width: 0; }
+.client-portal .mpact-move-form > strong { font-size: 13px; line-height: 20px; }
+.client-portal .mpact-move-form p { font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.client-portal .mpact-move-form label { font-size: 12px; }
+.client-portal .mpact-move-form .searchable-select > input { min-height: 36px; height: 36px; padding: 7px 30px 7px 10px; font-size: 12px; }
+.client-portal .mpact-move-form .searchable-select-chevron { top: 18px; }
+.client-portal .mpact-move-form button { min-height: 32px; padding: 6px 10px; font-size: 12px; line-height: 18px; }
 .mpact-location-results { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--separator, #ddd); border-radius: 6px; }
 .mpact-location-results legend { font-size: 12px; padding: 0 4px; }
 .client-portal .mpact-location-results > label { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 8px; min-width: 0; min-height: 32px; padding: 6px 0; cursor: pointer; }

@@ -27,7 +27,7 @@ const supabase = {
    for(const move of args.file_moves)docs.find(d=>d.id===move.id).storage_path=move.to_path;
    return {data:null};
  },
- from:table=>({select:()=>{const q={eq:()=>q,like:()=>q,order:()=>q,range:async()=>({data:(table==='mpact_regional_folders'?folders:docs).map(row=>({...row}))})};return q}}),
+ from:table=>({update:changes=>{let id;const q={eq:(key,value)=>{if(key==='id')id=value;return q},select:()=>q,single:async()=>{if(state.fail)return {error:{message:'Simulated publish failure'}};const doc=docs.find(d=>d.id===id);Object.assign(doc,changes);return {data:{...doc}}}};return q},select:()=>{const q={eq:()=>q,like:()=>q,order:()=>q,range:async()=>({data:(table==='mpact_regional_folders'?folders:docs).map(row=>({...row}))})};return q}}),
  storage:{from:()=>({copy:async(from,to)=>{state.copies.push([from,to]);return {}},remove:async paths=>{state.removed.push(...paths);return {}}})}
 };`;
 await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
@@ -41,7 +41,7 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
  async function destination(id){await typeLocation(window.moveTest.folders.find(f=>f.id===id).name);const option=document.querySelector('.mpact-move-form [role=option][data-value="'+id+'"]');assert(option,'Matching location option');option.click();await tick();}
  async function run(){
   // Use the checklist expansion to reach its individual file action.
-  root.render(<MpactRegionalDocuments/>);await tick();await tick();
+  root.render(<MpactRegionalDocuments onDocumentPublished={doc=>{window.moveTest.published=doc}}/>);await tick();await tick();
   await click('Region A');await click('Test Learner');await click('Move learner to region');
   assert(document.activeElement.id==='mpact-move-destination','Destination receives keyboard focus');
   assert(!document.querySelector('.mpact-move-form select'),'Location uses app UI, not a native dropdown');
@@ -55,7 +55,13 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   assert(window.moveTest.folders.find(f=>f.id==='learner').parent==='b','Learner moved');
   assert(window.moveTest.copies.length===0,'Whole learner does not copy storage');
   assert(window.moveTest.docs[0].storage_path.includes('/learner/'),'Learner file remains linked');
-  await click('1 file');await click('Move');await destination('a');
+  await click('1 file');
+  window.moveTest.fail=true;await click('Publish to Registers');
+  assert(!window.moveTest.published,'Failed publication does not update portal');
+  window.moveTest.fail=false;await click('Publish to Registers');
+  assert(window.moveTest.published.category==='Registers'&&window.moveTest.published.published,'Register published and portal updated');
+  assert(document.body.textContent.includes('Evidence and reports → Registers'),'Register destination confirmed');
+  await click('Assign location');await destination('a');
   window.moveTest.fail=true;await click('Move here');
   assert(document.querySelector('.mpact-move-form [role=alert]').textContent.includes('Simulated'),'Failure shown inside form');
   assert(document.querySelector('#mpact-move-destination').value==='Region A','Destination retained on failure');

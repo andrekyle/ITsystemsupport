@@ -23,7 +23,7 @@ import './mpact-regional-documents.css';
 const RegionalOperationsMap = lazy(() => import('./RegionalOperationsMap'));
 const RegionalLocationPreview = lazy(() => import('./RegionalLocationPreview'));
 
-export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { cohort?: ClientLearner[]; initialMap?: boolean }) {
+export function MpactRegionalDocuments({ cohort = [], initialMap = false, onDocumentPublished }: { cohort?: ClientLearner[]; initialMap?: boolean; onDocumentPublished?: (document: ClientDocument) => void }) {
   const [folders, setFolders] = useState<RegionalFolder[]>(MPACT_REGIONAL_FOLDERS);
   const [foldersReady, setFoldersReady] = useState(false);
   const [newKind, setNewKind] = useState<'region' | 'folder' | ''>('');
@@ -171,12 +171,28 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       setError(`Could not save the assignment. Refresh and retry. ${portalError({ message: String((cause as { message?: string })?.message || cause) })}`);
     } finally { setBusy(false); }
   }
+  async function publishRegister(doc: ClientDocument) {
+    if (!supabase || !canUpload || busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await supabase.from('client_portal_documents')
+        .update({ category: 'Registers', published: true }).eq('tenant_id', 'mpact').eq('id', doc.id).select('*').single();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('The register could not be published. Refresh and retry.');
+      setDocuments(current => current.map(entry => entry.id === doc.id ? result.data : entry));
+      onDocumentPublished?.(result.data);
+      setNotice(`${doc.filename} is now available in Evidence and reports → Registers.`);
+    } catch (cause) {
+      setError(`Could not publish the register. ${(cause as { message?: string })?.message || 'Please retry.'}`);
+    } finally { setBusy(false); }
+  }
   function documentFileRow(doc: ClientDocument) {
     const assigning = assigningFile === doc.id;
     return <div className="mpact-assignment-file" key={doc.id}>
       <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={doc.filename}>{doc.filename}</button>
       <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
-        {canUpload && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => startMove([`file:${doc.id}`])} aria-label={`Move ${doc.filename} to region`}>Move</button>}
+        {canUpload && <button type="button" disabled={busy || (doc.category === 'Registers' && doc.published)} onClick={() => void publishRegister(doc)} aria-label={`Publish ${doc.filename} to Registers`}>{doc.category === 'Registers' && doc.published ? 'Published in Registers' : 'Publish to Registers'}</button>}
+        {canUpload && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => startMove([`file:${doc.id}`])} aria-label={`Assign location for ${doc.filename}`}>Assign location</button>}
         {canUpload && <input className="mpact-delete-checkbox" type="checkbox" aria-label={`Select file ${doc.filename}`} checked={deletionSelection.includes(`file:${doc.id}`)} disabled={busy} onChange={() => toggleDeletion(`file:${doc.id}`)} />}
         {canUpload && showLearnerChecklist && <button type="button" id={`mpact-assign-${doc.id}`} className="mpact-assign-toggle" disabled={busy} aria-label={`Assign ${doc.filename}`} aria-expanded={assigning} onClick={() => setAssigningFile(assigning ? '' : doc.id)}>Assign</button>}
         <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
@@ -446,16 +462,17 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     {moveSelection && <form className="mpact-move-form" onSubmit={moveSelectedItems} aria-labelledby="mpact-move-title" onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); if (!busy) setMoveSelection(null); }
     }}>
-      <strong id="mpact-move-title">Move to region</strong>
-      <p>{moveItems.folders.length} folder{moveItems.folders.length === 1 ? '' : 's'} / learner{moveItems.folders.length === 1 ? '' : 's'}, {moveItems.files.length} separate file{moveItems.files.length === 1 ? '' : 's'}. All contents of selected folders move with them.</p>
-      <label htmlFor="mpact-move-destination">Destination region or folder</label>
+      <strong id="mpact-move-title">{moveItems.folders.length ? 'Move to region' : 'Assign document location'}</strong>
+      <p hidden={!moveItems.folders.length}>{moveItems.folders.length} folder{moveItems.folders.length === 1 ? '' : 's'} / learner{moveItems.folders.length === 1 ? '' : 's'}, {moveItems.files.length} separate file{moveItems.files.length === 1 ? '' : 's'}. All contents of selected folders move with them.</p>
+      {!moveItems.folders.length && <p>{moveItems.files.map(file => file.filename).join(', ')}</p>}
+      <label htmlFor="mpact-move-destination">Choose a region, folder or learner</label>
       <SearchableSelect id="mpact-move-destination" autoFocus required={!newLocation} disabled={busy || locationSearching} value={moveDestination}
         options={moveDestinations.map(entry => ({ value: entry.id, label: entry.path }))}
         onQueryChange={query => { setLocationQuery(query); setNewLocation(null); setLocationResults([]); locationSearchVersion.current++; }}
         onSearch={query => void findMoveLocation(query)}
         emptyMessage="No saved destinations match. Find this place on the map to create a new region."
         onChange={value => { setMoveDestination(value); setMoveError(''); if (value) { setNewLocation(null); setLocationResults([]); } }} />
-      <button type="button" disabled={busy || locationSearching || locationQuery.trim().length < 2} onClick={() => void findMoveLocation()}>{locationSearching ? 'Finding location…' : 'Find location on map'}</button>
+      {locationQuery.trim().length >= 2 && !moveDestination && <button type="button" disabled={busy || locationSearching} onClick={() => void findMoveLocation()}>{locationSearching ? 'Finding location…' : 'Find location on map'}</button>}
       {locationResults.length > 0 && <fieldset className="mpact-location-results"><legend>Choose the correct map location</legend>{locationResults.map((location, index) => <label key={`${location.lat}-${location.lng}-${index}`}>
         <input type="radio" name="mpact-map-location" checked={newLocation?.location === location} disabled={busy} onChange={() => {
           setNewLocation({ id: crypto.randomUUID(), location }); setLocationRegionName(location.name.replace(/[\\/\x00-\x1f]/g, ' ').trim().slice(0, 200)); setMoveDestination(''); setMoveError('');
