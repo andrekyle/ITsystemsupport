@@ -20,7 +20,11 @@ async function test() {
   first.drawRectangle({ x: 0, y: 200, width: 200, height: 200, color: rgb(0, 0, 1) });
   first.drawRectangle({ x: 0, y: 0, width: 200, height: 200, color: rgb(1, 0, 0) });
   pdf.addPage([200, 400]).drawRectangle({ x: 0, y: 0, width: 200, height: 400, color: rgb(0, 1, 0) });
-  await checkBlueCrop(await inductionPdfCover(new File([await pdf.save()], 'two-pages.pdf', { type: 'application/pdf' })), 'PDF');
+  const requestFrame = window.requestAnimationFrame;
+  window.requestAnimationFrame = () => { throw new Error('Background scanning must not depend on animation frames'); };
+  try {
+    await checkBlueCrop(await inductionPdfCover(new File([await pdf.save()], 'two-pages.pdf', { type: 'application/pdf' })), 'Background PDF');
+  } finally { window.requestAnimationFrame = requestFrame; }
   const source = document.createElement('canvas'); source.width = 200; source.height = 400;
   const context = source.getContext('2d')!;
   context.fillStyle = 'blue'; context.fillRect(0, 0, 200, 200);

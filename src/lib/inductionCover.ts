@@ -21,7 +21,9 @@ export async function inductionPdfCover(file: File): Promise<string> {
     const canvas = document.createElement('canvas');
     canvas.width = crop.width; canvas.height = crop.height;
     try {
-      await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise;
+      // PDF.js schedules display rendering with requestAnimationFrame, which
+      // pauses in hidden tabs. This offscreen scan must keep uploads moving.
+      await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport, intent: 'print' }).promise;
       return canvas.toDataURL('image/jpeg', .85);
     } finally { canvas.width = canvas.height = 0; page.cleanup(); }
   } finally { await task.destroy(); }
