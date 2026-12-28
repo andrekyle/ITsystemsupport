@@ -7,7 +7,7 @@ import { runBrowserTest } from './browser-test-runner.mjs';
 
 const portal = readFileSync('src/pages/ClientPortal.tsx', 'utf8');
 assert.match(portal, /data-client-help-nav/, 'Portal sidebar exposes How to');
-assert.match(portal, /canManage=\{canManageRegional\}/, 'Management guides use the loaded permission');
+assert.match(portal, /canManage=\{canManageRegional \|\| canManagePublications\}/, 'Management guides use the loaded permissions');
 assert.match(portal, /visible=\{portalTab === 'help'\}/, 'Help is wired to its own portal tab');
 const dir = mkdtempSync(join(tmpdir(), 'client-howto-'));
 await build({ stdin: { resolveDir: resolve('.'), loader: 'tsx', contents: `

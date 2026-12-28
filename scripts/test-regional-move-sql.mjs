@@ -27,9 +27,13 @@ await db.exec(`
 await db.exec(readFileSync('supabase/migrations/20261228_mpact_regional_move.sql', 'utf8'));
 await db.exec(readFileSync('supabase/migrations/20261228_mpact_regional_locations.sql', 'utf8'));
 await db.exec(readFileSync('supabase/migrations/20261228_mpact_regional_location_delete.sql', 'utf8'));
+await db.exec(readFileSync('supabase/migrations/20261228_client_register_metadata.sql', 'utf8'));
 await db.exec('grant delete on public.mpact_regional_folders to authenticated');
 await db.exec('set role authenticated');
 const move = (destination, folders = [], files = []) => db.query('select public.move_mpact_regional_items($1, $2, $3::jsonb)', [destination, folders, JSON.stringify(files)]);
+await db.exec("update public.client_portal_documents set title='Atlantis register', register_date='2026-12-15' where tenant_id='mpact'");
+assert.equal((await db.query("select register_date::text from public.client_portal_documents where tenant_id='mpact'")).rows[0].register_date, '2026-12-15');
+await assert.rejects(db.exec("update public.client_portal_documents set register_date='2026-02-30' where tenant_id='mpact'"), /date|range/i);
 await assert.rejects(move('nested', ['learner']), /itself or its contents/);
 await assert.rejects(move('b', ['duplicate']), /already exists/);
 await assert.rejects(move('b', ['missing']), /no longer exists/);

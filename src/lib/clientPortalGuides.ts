@@ -12,6 +12,12 @@ export type PortalGuide = {
 };
 
 export const CLIENT_PORTAL_GUIDES: PortalGuide[] = [
+  { id: 'edit-register', title: 'Edit a register name and date', group: 'Documents and reports', tab: 'documents', management: true, summary: 'Rename a published register and record its attendance date.', steps: [
+    'Open Evidence and reports and select Registers.',
+    'Find the register and click Edit register. This action is available for documents you can manage.',
+    'Change Register name and choose Register date. Leave the date blank to remove a previously saved date.',
+    'Click Save details and wait for confirmation. Check the updated name and date in the register list.'
+  ], note: 'The register date is the attendance date, not the upload date. Changing these details does not rename the original file or create attendance records on the dashboard.' },
   { id: 'team', title: 'Find a team member on the dashboard', group: 'Learners and progress', tab: 'dashboard', summary: 'Search the team by learner name or programme.', steps: [
     'Open Dashboard and find the Team section.',
     'Type a learner name or programme in Search by name or programme.',
@@ -207,5 +213,5 @@ export const CLIENT_PORTAL_GUIDES: PortalGuide[] = [
 ];
 
 export function availablePortalGuides(regional: boolean, canManage: boolean, assistant: boolean) {
-  return CLIENT_PORTAL_GUIDES.filter(guide => (!guide.regional || regional) && (!guide.management || regional && canManage) && (!guide.assistant || assistant));
+  return CLIENT_PORTAL_GUIDES.filter(guide => (!guide.regional || regional) && (!guide.management || canManage) && (!guide.assistant || assistant));
 }
