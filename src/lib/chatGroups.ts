@@ -13,7 +13,7 @@ export async function loadChatGroups(course: string): Promise<{ groups: ChatGrou
   const sb = client();
   const [result, admin] = await Promise.all([
     sb.from('chat_groups').select('*').eq('tenant_id', TENANT_ID).order('created_at', { ascending: false }),
-    sb.rpc('is_admin'),
+    sb.rpc('can_manage_company_administration'),
   ]);
   if (result.error) throw result.error;
   return { groups: ((result.data ?? []) as ChatGroup[]).filter(group => group.kind === 'admin' || group.course_id === groupCourseKey(course)), admin: !admin.error && admin.data === true };

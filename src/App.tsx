@@ -2,7 +2,7 @@ import { Icon } from "./icons";
 import { LoadingIndicator } from "./components/LoadingIndicator";
 import { canSeeCourse, isAssignedStaff, staffRolesForProfile, useAssignments } from "./lib/assignments";
 import { activeCourseId, getCourses, setActiveCourse } from "./data/courses";
-import { isAdminRole, isAssessmentRole } from "./types";
+import { isAdminRole, isAssessmentRole, isCompanyAdministrator, companyAdministratorRoute } from "./types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FluentProvider, webDarkTheme, webLightTheme } from "@fluentui/react-components";
 import type { Profile, Route } from "./types";
@@ -117,7 +117,8 @@ function loadRoute(): Route {
   return { page: "dashboard" };
 }
 
-function restrictRouteForRole(role: Profile["role"], route: Route): Route {
+function restrictRouteForRole(role: Profile["role"], route: Route, companyAdmin = false): Route {
+  if (companyAdmin) return companyAdministratorRoute(route);
   if (isAssessmentRole(role) && !["poe", "trackerReport", "profile", "progress"].includes(route.page)) {
     return { page: "poe" };
   }
@@ -141,13 +142,15 @@ function Shell({
   const MOBILE_BP = 860;
   const [collapsed, setCollapsed] = useState(true);
   const assignments = useAssignments();
+  const companyAdmin = isCompanyAdministrator(profile);
   const catalogue = useCourseCatalogue();
   const courseRoles = staffRolesForProfile(profile, assignments, loadProfiles());
   const routeRole = !isAssignedStaff(profile) ? profile.role
     : courseRoles.has("Facilitator") ? "Facilitator"
     : courseRoles.has("Assessor") ? "Assessor"
     : courseRoles.has("Moderator") ? "Moderator" : profile.role;
-  const [route, setRoute] = useState<Route>(() => restrictRouteForRole(routeRole, loadRoute()));
+  const [storedRoute, setRoute] = useState<Route>(() => restrictRouteForRole(routeRole, loadRoute(), companyAdmin));
+  const route = restrictRouteForRole(routeRole, storedRoute, companyAdmin);
   const { state, ready, loadError, toggleActivity, saveQuizResult, setLogbookField, setLogbookFields, saveExerciseResult } = useProgress(profile.id);
   const [, refreshCourseAccess] = useState(0);
   useEffect(() => {
@@ -170,27 +173,27 @@ function Shell({
   // in-app navigation pushes a browser history entry so back/forward work;
   // on mobile the navigation drawer closes so the destination page is visible
   const navigate = useCallback((r: Route) => {
-    const safeRoute = restrictRouteForRole(routeRole, r);
+    const safeRoute = restrictRouteForRole(routeRole, r, companyAdmin);
     window.history.pushState(safeRoute, "", routeUrl(safeRoute));
     setRoute(safeRoute);
     if (window.innerWidth < MOBILE_BP) setCollapsed(true);
-  }, [routeRole]);
+  }, [routeRole, companyAdmin]);
   useEffect(() => {
     // seed the current history entry with the initial route
-    const initialRoute = restrictRouteForRole(routeRole, loadRoute());
+    const initialRoute = restrictRouteForRole(routeRole, loadRoute(), companyAdmin);
     window.history.replaceState(initialRoute, "", routeUrl(initialRoute));
     setRoute(initialRoute);
     const onPop = (e: PopStateEvent) => {
       const r = parseRoute(e.state) ?? routeFromUrl();
       if (r) {
-        const safeRoute = restrictRouteForRole(routeRole, r);
+        const safeRoute = restrictRouteForRole(routeRole, r, companyAdmin);
         if (safeRoute.page !== r.page) window.history.replaceState(safeRoute, "", routeUrl(safeRoute));
         setRoute(safeRoute);
       }
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [routeRole]);
+  }, [routeRole, companyAdmin]);
 
   useEffect(() => {
     try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); }
@@ -316,7 +319,7 @@ function Shell({
         </main>
       </div>
       </EditingProvider>
-      {isAdminRole(profile.role) && route.page !== "reports" && (
+      {!companyAdmin && isAdminRole(profile.role) && route.page !== "reports" && (
         <button
           type="button"
           className="ai-fab"

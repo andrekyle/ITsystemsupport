@@ -8,6 +8,7 @@ import "./styles.css";
 import "./pages/dashboard-appearance.css";
 import "./design-system.css";
 import "./pages/unit-content-layout.css";
+import "./pages/dashboard-floating.css";
 import "./lib/appTooltips";
 import "./lib/install"; // capture the PWA install prompt before React mounts
 

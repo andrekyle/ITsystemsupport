@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
 import type { Profile, Route } from "../types";
-import { isAdminRole, isStaff } from "../types";
+import { isAdminRole, isStaff, isCompanyAdministrator, profileRoleLabel, COMPANY_ADMIN_PAGES } from "../types";
 import type { ProgressState } from "../types";
 import { isInstalled, installHelpMessage, onInstallChange, promptInstall } from "../lib/install";
 import { AlertModal } from "./Modal";
@@ -108,13 +108,15 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
     ...(staffRoles.has("Assessor") ? [assessorNav] : []),
     ...(staffRoles.has("Moderator") ? [moderatorNav] : []),
   ];
-  const nav = isAssignedStaff(profile) && navGroups.length
+  const defaultNav = isAssignedStaff(profile) && navGroups.length
       ? navGroups.flat().filter((item, index, items) => items.findIndex(candidate => candidate.page === item.page) === index)
       : learningNav;
+  const companyAdmin = isCompanyAdministrator(profile);
+  const nav = companyAdmin ? learningNav.filter(item => COMPANY_ADMIN_PAGES.includes(item.page) && item.page !== 'adminDashboard').map(item => ({ ...item, label: item.page === 'students' ? 'Users and cohorts' : item.label })) : defaultNav;
 
   const navigationSections = [
-    { label: "Workspace", pages: ["dashboard", "adminDashboard", "attendance", "calendar"] },
-    { label: "Learning", pages: ["course", "progress", "poe", "onboarding", "checklist", "sectiond", "forms"] },
+    { label: "Workspace", pages: ["dashboard", "adminDashboard", ...(companyAdmin ? ['progress'] : []), "attendance", "calendar"] },
+    { label: "Learning", pages: companyAdmin ? [] : ["course", "progress", "poe", "onboarding", "checklist", "sectiond", "forms"] },
     { label: "Connect", pages: ["community", "chat", "memories", "voting"] },
     { label: "Management", pages: ["students", "evidenceRegister", "trackerReport", "reports"] },
   ].map(section => ({ ...section, items: section.pages.flatMap(page => nav.filter(item => item.page === page)) }))
@@ -163,14 +165,14 @@ export function Sidebar({ collapsed, route, profile, navigate }: Props) {
           className={`side-item${route.page === "profile" ? " active" : ""}`}
           aria-label={`${profile.name}, view profile`}
           aria-current={route.page === "profile" ? "page" : undefined}
-          data-app-tooltip={`${profile.name} · ${profile.role} — view profile`}
+          data-app-tooltip={`${profile.name} · ${profileRoleLabel(profile)} — view profile`}
           onClick={() => navigate({ page: "profile" })}
         >
           <span className="ico">
             <Icon name="person" />
           </span>
           {!collapsed && <span className="txt">{profile.name}</span>}
-          {!collapsed && <span className="badge">{profile.role}</span>}
+          {!collapsed && <span className="badge">{profileRoleLabel(profile)}</span>}
         </button>
       </div>
       {installMsg && <AlertModal message={installMsg} onClose={() => setInstallMsg(null)} />}

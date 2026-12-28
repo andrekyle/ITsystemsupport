@@ -18,7 +18,7 @@ export default async function handler(request: Request): Promise<Response> {
   try {
     const { data: identity, error: identityError } = await caller.auth.getUser(authorization.replace(/^Bearer\s+/i, ''));
     if (identityError || !identity.user) return Response.json({ error: 'Your session has expired.' }, { status: 401 });
-    const [permission, client, tenant] = await Promise.all([caller.rpc('is_admin'), caller.rpc('is_client_portal'), caller.rpc('current_tenant')]);
+    const [permission, client, tenant] = await Promise.all([caller.rpc('can_manage_company_administration'), caller.rpc('is_client_portal'), caller.rpc('current_tenant')]);
     if (permission.error || client.error || tenant.error || permission.data !== true || client.data !== false || !['investec', 'discovery'].includes(tenant.data)) return Response.json({ error: 'Provider administrator access is required.' }, { status: 403 });
     const raw = await request.text();
     if (raw.length > 2000) return Response.json({ error: 'Request is too large.' }, { status: 413 });

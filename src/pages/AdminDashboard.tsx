@@ -3,6 +3,8 @@ import { Icon } from "../icons";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile, Route } from "../types";
+import { isCompanyAdministrator } from '../types';
+import { CompanyAdminDashboard } from '../components/CompanyAdminDashboard';
 import { loadProfiles } from "../store";
 import { TENANT } from "../lib/tenant";
 import { cloudEnabled } from "../lib/supabase";
@@ -30,6 +32,7 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
 }
 
 export function AdminDashboardPage({ profile, navigate }: { profile: Profile; navigate: (route: Route) => void }) {
+  const companyAdmin = isCompanyAdministrator(profile);
   const [dashboardView, setDashboardView] = useState("overview");
   const [cloud, setCloud] = useState<CloudLearnerData | null>(null);
   const [loading, setLoading] = useState(cloudEnabled);
@@ -67,9 +70,9 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     return dedupeProfiles([
       ...local.map((p) => mergeProfileWithCloud(p, cloud)),
       ...remoteOnlyProfiles(local, cloud?.profiles ?? []),
-    ]).filter(profile => isEnrolledInCourse(profile));
-  }, [cloud, revision]);
-  const learners = useMemo(() => users.filter((p) => p.role === "Learner").map((p) => analyse(p, cloud)), [users, cloud]);
+    ]).filter(profile => companyAdmin || isEnrolledInCourse(profile));
+  }, [cloud, revision, companyAdmin]);
+  const learners = useMemo(() => users.filter((p) => p.role === "Learner" && isEnrolledInCourse(p)).map((p) => analyse(p, cloud)), [users, cloud]);
   const staff = users.length - learners.length;
   const active7 = users.filter((p) => { const d = daysAgo(p.lastLogin); return d !== null && d >= 0 && d < 7; }).length;
   const active30 = users.filter((p) => { const d = daysAgo(p.lastLogin); return d !== null && d >= 0 && d < 30; }).length;
@@ -125,6 +128,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     </button>;
   }
 
+  if (companyAdmin) return <CompanyAdminDashboard users={users} learners={learners} loading={loading} error={error} updated={updated} onRefresh={() => void refresh()} navigate={navigate} />;
   return <div className="admin-overview dashboard-surface">
     <div className="admin-overview-head">
       <div className="admin-image-heading"><img src="/images/learning-activities/platform-overview.svg" alt="" width="80" height="80" /><div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div></div>

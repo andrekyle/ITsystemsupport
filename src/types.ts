@@ -2,6 +2,16 @@ export type Role = "Learner" | "Facilitator" | "Assessor" | "Moderator" | "Admin
 export const DELIVERY_ROLES = ["Facilitator", "Assessor", "Moderator"] as const;
 export type DeliveryRole = typeof DELIVERY_ROLES[number];
 
+/** Administration workspace with no delivery duties. Server permissions use a
+ * protected company-administration grant, never this editable profile label. */
+export function isCompanyAdministrator(profile: Pick<Profile, 'role' | 'staffRoles'>): boolean {
+  return profile.role === 'Admin' && Array.isArray(profile.staffRoles) && profile.staffRoles.length === 0;
+}
+export const COMPANY_ADMIN_PAGES: readonly PageId[] = ['dashboard', 'adminDashboard', 'students', 'profile', 'progress', 'attendance', 'calendar', 'evidenceRegister', 'trackerReport', 'reports', 'chat'];
+export function companyAdministratorRoute(route: Route): Route {
+  return COMPANY_ADMIN_PAGES.includes(route.page) ? route : { page: 'dashboard' };
+}
+
 /** Account capabilities; actual duties are assigned by qualification and cohort. */
 export function availableStaffRoles(profile: Pick<Profile, "role" | "staffRoles">): DeliveryRole[] {
   if (!DELIVERY_ROLES.some(role => role === profile.role) && !isAdminRole(profile.role)) return [];
@@ -10,6 +20,7 @@ export function availableStaffRoles(profile: Pick<Profile, "role" | "staffRoles"
 }
 
 export function profileRoleLabel(profile: Pick<Profile, "role" | "staffRoles">): string {
+  if (isCompanyAdministrator(profile)) return 'Company Administrator';
   return profile.staffRoles?.length && DELIVERY_ROLES.some(role => role === profile.role)
     ? profile.staffRoles.join(", ") : profile.role;
 }

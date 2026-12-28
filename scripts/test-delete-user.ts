@@ -6,6 +6,7 @@ process.env.SUPABASE_ANON_KEY = 'anon';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
 const uid = '11111111-1111-4111-8111-111111111111';
 let allowed = true, protectedUser = false, storageFailure = false;
+let superUser = true, administrator = false;
 let email = 'learner@example.com', tenant = 'investec';
 let callerId = 'admin';
 let lookupStatus = 200;
@@ -17,7 +18,9 @@ const saved = JSON.stringify([profile, { id: 'keep', name: 'Same Name' }]);
 globalThis.fetch = async (input, init) => {
   const url = String(input), method = init?.method ?? 'GET';
   if (url.endsWith('/auth/v1/user')) return Response.json({ id: callerId });
-  if (url.endsWith('/rpc/is_admin')) return Response.json(allowed);
+  if (url.endsWith('/rpc/can_manage_company_administration')) return Response.json(allowed);
+  if (url.endsWith('/rpc/is_admin')) return Response.json(superUser);
+  if (url.includes('/rest/v1/qualification_administrators')) return Response.json(administrator ? [{user_id:uid}] : []);
   if (url.endsWith('/rpc/is_client_portal')) return Response.json(false);
   if (url.endsWith('/rpc/current_tenant')) return Response.json('investec');
   if (url.includes('/rest/v1/deleted_profiles')) return Response.json([]);
@@ -63,6 +66,9 @@ try {
   email = 'admin@example.com'; assert.equal((await send()).status, 409); email = 'learner@example.com';
   callerId = uid; assert.equal((await send()).status, 409); callerId = 'admin';
   protectedUser = true; assert.equal((await send()).status, 409); protectedUser = false;
+  superUser = false; administrator = true;
+  assert.equal((await send()).status,403,'Company admin cannot delete another administrator');
+  administrator = false;
   storageFailure = true; assert.equal((await send()).status, 500); storageFailure = false;
   assert.deepEqual(writes, []);
   const response = await send();

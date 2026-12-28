@@ -2,7 +2,7 @@ import { canSeeCourse, staffRolesForProfile, useAssignments } from "../lib/assig
 import "./profile-qualification-select.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
-import { profileRoleLabel, type Profile, type Route } from "../types";
+import { profileRoleLabel, isCompanyAdministrator, type Profile, type Route } from "../types";
 import { getContent } from "../data/content";
 import { MODULES, usLabel } from "../data/course";
 import { loadProfiles, useChatThreads, useWorkflowNotifications } from "../store";
@@ -180,8 +180,8 @@ export function Header({
 }: Props) {
   const assignments = useAssignments();
   const staffRoles = staffRolesForProfile(profile, assignments);
-  const hideLearningHeader = !staffRoles.has("Facilitator") &&
-    (staffRoles.has("Assessor") || staffRoles.has("Moderator"));
+  const hideLearningHeader = isCompanyAdministrator(profile) || (!staffRoles.has("Facilitator") &&
+    (staffRoles.has("Assessor") || staffRoles.has("Moderator")));
   const headerCourse = getCourses().find(course => course.id === activeCourseId());
   const headerModuleIndex = route?.page === "unit"
     ? headerCourse?.modules.findIndex(module => module.units.some(unit => unit.us === route.unitId)) ?? -1

@@ -7,6 +7,7 @@ import { hasVerifiedLegacyQuizContext, recoverLegacyQuizContext, verifyLegacyQui
 import type { LessonQuizEvidence } from "./academicEvidence";
 import { supabase } from "./supabase";
 import type { EnrolmentInfo, PoeDoc, Profile, ProgressState } from "../types";
+import { isCompanyAdministrator } from "../types";
 import { getSession, loadProfiles, loadChecklistTicks, loadPoeDocs, loadProgress } from "../store";
 import { TENANT_ID } from "./tenant";
 import { mergeProgressEvidence } from "./progressEvidence";
@@ -792,12 +793,18 @@ export async function updateCloudProfile(
   profileId: string,
   patch: Partial<Profile>
 ): Promise<string | null> {
+  const viewer = loadProfiles().find(p => p.id === getSession());
+  if (viewer && isCompanyAdministrator(viewer)) {
+    if (!supabase) return 'Cloud sync is not configured.';
+    const result = await supabase.rpc('update_company_user_profile', { profile_owner: owner, profile_id: profileId, patch });
+    return result.error?.message ?? null;
+  }
   const profiles = await readOwnerProfiles(owner);
   if (!profiles) return RLS_HINT;
   if (!profiles.some(p => p.id === profileId)) return "The saved profile was not found. Refresh the user list and try again.";
   const next = profiles.map((p) => (p.id === profileId ? { ...p, ...patch } : p));
   const error = await writeOwnerProfiles(owner, next);
-  if (error || patch.role === undefined) return error;
+  if (error || (patch.role === undefined && patch.staffRoles === undefined)) return error;
   const permission = await supabase!.rpc("sync_qualification_administrator", {
     profile_owner: owner, profile_id: profileId,
   });

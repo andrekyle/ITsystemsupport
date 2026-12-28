@@ -42,14 +42,22 @@ async function test() {
   for (const accountRole of ['Admin', 'Super User']) {
     states = [];
     const person = { id: accountRole, name: accountRole, role: accountRole, staffRoles: [] };
-    const props = { student: person, onPatch: async value => { patch = value; return true; } };
+    const props = { viewer: { id: 'super', role: 'Super User' }, student: person, onPatch: async value => { patch = value; return true; } };
     let tree = render(forms.AdminPanel, props);
     const switches = () => all(tree, node => node.type === 'input' && types.DELIVERY_ROLES.includes(node.props['aria-label']));
-    assert.equal(switches().length, 3, `${accountRole} exposes three delivery-role switches`);
-    assert(switches().every(node => !node.props.checked));
-    for (const role of types.DELIVERY_ROLES) {
-      switches().find(node => node.props['aria-label'] === role).props.onChange({ target: { checked: true } });
+    if (accountRole === 'Admin') {
+      assert.equal(switches().length, 0, 'Company administrators do not see delivery-duty switches');
+      const accountType = all(tree, node => node.type === Select && node.props.ariaLabel === 'Account type')[0];
+      assert.equal(accountType.props.value, 'CompanyAdmin');
+      accountType.props.onChange('Admin');
       tree = render(forms.AdminPanel, props);
+    } else {
+      assert.equal(switches().length, 3);
+      assert(switches().every(node => !node.props.checked));
+      for (const role of types.DELIVERY_ROLES) {
+        switches().find(node => node.props['aria-label'] === role).props.onChange({ target: { checked: true } });
+        tree = render(forms.AdminPanel, props);
+      }
     }
     const save = async () => { all(tree, node => node.type === 'form' && node.props.id === 'admin-account-details')[0].props.onSubmit({ preventDefault() {} }); await Promise.all(pending.splice(0)); };
     await save();
@@ -69,10 +77,9 @@ async function test() {
   render(forms.AddUser, addProps).props.onClick();
   let tree = render(forms.AddUser, addProps);
   all(tree, node => node.props?.id === 'au-nm')[0].props.onChange({ target: { value: 'New Admin' } });
-  all(tree, node => node.type === Select && node.props.ariaLabel === 'Account type')[0].props.onChange('Admin');
+  all(tree, node => node.type === Select && node.props.ariaLabel === 'Account type')[0].props.onChange('CompanyAdmin');
   tree = render(forms.AddUser, addProps);
-  const roleFields = all(tree, node => node.type === fields.StaffRoleFields)[0];
-  assert.equal(roleFields.props.allowEmpty, true); assert.deepEqual(roleFields.props.value, []);
+  assert.equal(all(tree, node => node.type === fields.StaffRoleFields).length, 0, 'Company admin creation hides delivery duties');
   await tree.props.onSubmit({ preventDefault() {} });
   assert.equal(created.role, 'Admin'); assert.deepEqual(patch.staffRoles, [], 'New admins start with no delivery duties');
 
@@ -86,6 +93,11 @@ async function test() {
   for (const [cohort, role] of [['A', 'Facilitator'], ['B', 'Assessor'], ['C', 'Moderator']]) assert(access.staffRolesForCohort(admin, cohort, assignments).has(role));
   assert.equal(access.staffRolesForProfile({ ...admin, staffRoles: [] }, assignments).size, 0, 'Disabled roles suppress stale assignments');
   assert.equal(access.canSeeCourse({ ...admin, staffRoles: [] }, 'another-course', assignments), true, 'Admin access is independent of delivery duties');
+  assert(types.isCompanyAdministrator({...admin,staffRoles:[]}));
+  assert(!types.isCompanyAdministrator({...admin,staffRoles:undefined}), 'Existing unspecified-duty admins keep their workspace');
+  assert.equal(types.profileRoleLabel({...admin,staffRoles:[]}), 'Company Administrator');
+  for (const page of ['course','module','unit','poe','onboarding','checklist','sectiond','forms']) assert.equal(types.companyAdministratorRoute({page}).page,'dashboard');
+  for (const page of types.COMPANY_ADMIN_PAGES) assert.equal(types.companyAdministratorRoute({page}).page,page);
   states = [];
   const panel = compile('src/components/StaffAssignments.tsx', {
     react, '../types': types, 'react/jsx-runtime': { jsx, jsxs: jsx }, './Select': { Select },

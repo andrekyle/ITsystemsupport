@@ -161,7 +161,7 @@ export function activeCourse(): CourseData {
 }
 
 /** Course data is read once at module init across the app, so switching reloads. */
-export function setActiveCourse(id: string, landingPage: "course" | "progress" = "course") {
+export function setActiveCourse(id: string, landingPage: "course" | "progress" | "dashboard" = "course") {
   if (id === activeCourseId()) return;
   try {
     // Unit/module IDs belong to the previous qualification. Reset both route

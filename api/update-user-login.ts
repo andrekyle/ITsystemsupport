@@ -18,7 +18,7 @@ export default async function handler(request: Request): Promise<Response> {
   try {
     const [identity, permission, portal, tenant] = await Promise.all([
       caller.auth.getUser(authorization.replace(/^Bearer\s+/i, '')),
-      caller.rpc('is_admin'), caller.rpc('is_client_portal'), caller.rpc('current_tenant'),
+      caller.rpc('can_manage_company_administration'), caller.rpc('is_client_portal'), caller.rpc('current_tenant'),
     ]);
     if (identity.error || !identity.data.user || permission.error || permission.data !== true || portal.error || portal.data !== false || tenant.error || !tenant.data) return fail('Administrator or super user access is required.', 403);
     const body = await request.json();
@@ -35,6 +35,16 @@ export default async function handler(request: Request): Promise<Response> {
     const targetId = profile.cloudUserId || owner;
     const target = await admin.auth.admin.getUserById(targetId);
     const user = target.data.user;
+    const superPermission = await caller.rpc('is_admin');
+    if (superPermission.error) return fail('Could not verify account protection.', 500);
+    if (superPermission.data !== true) {
+      const [protectedUser, administrator] = await Promise.all([
+        admin.from('admins').select('user_id').eq('user_id', targetId).limit(1),
+        admin.from('qualification_administrators').select('user_id').eq('user_id', targetId).limit(1),
+      ]);
+      if (protectedUser.error || administrator.error) return fail('Could not verify account protection.', 500);
+      if (protectedUser.data?.length || administrator.data?.length || ['Admin', 'Super User'].includes(profile.role)) return fail('Only the Super User can change administrator logins.', 403);
+    }
     const targetTenant = user?.app_metadata?.tenant_id || user?.user_metadata?.tenant_id || 'investec';
     // Seeded profiles can live in an administrator's storage; do not reset that administrator.
     if (target.error || !user || targetTenant !== tenant.data || !profile.enrolment?.email || user.email?.toLowerCase() !== profile.enrolment.email.trim().toLowerCase()) return fail('This profile is not linked to a matching login account. Check its saved email and cloud account link first.', 409);

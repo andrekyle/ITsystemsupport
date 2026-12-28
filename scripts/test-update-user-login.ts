@@ -5,6 +5,7 @@ process.env.SUPABASE_URL = 'https://login-test.invalid';
 process.env.SUPABASE_ANON_KEY = 'test-anon';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service';
 let allowed = true;
+let superUser = true, protectedUser = false, administrator = false;
 let targetTenant = 'investec';
 let targetEmail = 'learner@example.com';
 let writes: unknown[] = [];
@@ -13,7 +14,10 @@ globalThis.fetch = async (input, init) => {
   const url = String(input);
   let body: unknown;
   if (url.endsWith('/auth/v1/user')) body = { id: 'admin' };
-  else if (url.endsWith('/rpc/is_admin')) body = allowed;
+  else if (url.endsWith('/rpc/can_manage_company_administration')) body = allowed;
+  else if (url.endsWith('/rpc/is_admin')) body = superUser;
+  else if (url.includes('/rest/v1/admins')) body = protectedUser ? [{user_id:'target'}] : [];
+  else if (url.includes('/rest/v1/qualification_administrators')) body = administrator ? [{user_id:'target'}] : [];
   else if (url.endsWith('/rpc/is_client_portal')) body = false;
   else if (url.endsWith('/rpc/current_tenant')) body = 'investec';
   else if (url.includes('/rest/v1/app_state')) {
@@ -48,5 +52,14 @@ try {
   assert.deepEqual(writes.pop(), { password: change.password });
   assert.equal((await send({ owner: 'owner', profileId: 'profile', email: 'New@Example.com' })).status, 200);
   assert.deepEqual(writes.pop(), { email: 'new@example.com', email_confirm: true });
+  superUser = false;
+  protectedUser = true;
+  assert.equal((await send(change)).status,403,'Company admin cannot reset a Super User');
+  protectedUser = false; administrator = true;
+  assert.equal((await send(change)).status,403,'Company admin cannot reset another administrator');
+  administrator = false;
+  assert.equal((await send(change)).status,200,'Company admin can manage ordinary user logins');
+  assert.deepEqual(writes.pop(),{password:change.password});
+  assert.equal(writes.length,0);
   console.log('Login management: authentication, admin permission, tenant isolation, identity checks, password and email updates passed.');
 } finally { globalThis.fetch = originalFetch; }

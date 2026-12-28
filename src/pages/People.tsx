@@ -12,7 +12,7 @@ import { ASSIGNMENTS_KEY, assignmentFor, readAssignments, saveStaffAssignment, c
 import { flushKey } from '../lib/sync';
 import { StaffAssignmentsPanel } from "../components/StaffAssignments";
 import { StaffRoleFields } from "../components/StaffRoleFields";
-import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, profileRoleLabel, type DeliveryRole } from "../types";
+import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, isCompanyAdministrator, profileRoleLabel, type DeliveryRole } from "../types";
 import { cohortIds } from "../lib/cohorts";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
@@ -77,6 +77,16 @@ import {
 } from "../lib/directory";
 import { fetchPresence, type PresenceEntry } from "../lib/presence";
 import { mergeProgressEvidence } from "../lib/progressEvidence";
+
+async function saveLocalAdministratorAccess(profileId: string) {
+  if (!cloudEnabled || !supabase) return;
+  await flushKey('itss.profiles', true);
+  const session = await supabase.auth.getSession();
+  const owner = session.data.session?.user.id;
+  if (!owner) throw new Error('Sign in again before assigning administrator access.');
+  const result = await supabase.rpc('sync_qualification_administrator', { profile_owner: owner, profile_id: profileId });
+  if (result.error) throw new Error(`Administrator access could not be saved: ${result.error.message}`);
+}
 
 function fmtSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -1182,6 +1192,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
         ...(cloudUserId ? { cloudUserId } : {}),
         ...(DELIVERY_ROLES.some(item => item === role) ? { role: staffRoles[0], staffRoles } : isAdminRole(role) ? { staffRoles } : {}),
       });
+      if (isAdminRole(role)) await saveLocalAdministratorAccess(created.id);
       logAudit(viewer, "account.create", `Added ${role} account via People → Add User`, {
         id: created.id,
         name: created.name,
@@ -1197,6 +1208,8 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
       if (cloudNotice) setNotice(cloudNotice.trim());
       else setOpen(false);
       onAdded();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The account could not be saved.');
     } finally {
       setBusy(false);
     }
@@ -1232,17 +1245,21 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
         <div className="field" style={{ flex: 1, marginBottom: 0 }}>
           <label htmlFor="au-rl">Account type</label>
           <Select
-            value={DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
+            value={role === 'Admin' && !staffRoles.length ? 'CompanyAdmin' : DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
             onChange={v => {
-              setRole(v as Role);
-              if (isAdminRole(v as Role)) setStaffRoles([]);
+              setRole(v === 'CompanyAdmin' ? 'Admin' : v as Role);
+              if (v === 'CompanyAdmin') setStaffRoles([]);
+              else if (isAdminRole(v as Role)) setStaffRoles([...DELIVERY_ROLES]);
               else if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
             }}
             ariaLabel="Account type"
             options={[
               { value: "Learner", label: "Learner" },
               { value: "Facilitator", label: "Delivery staff" },
-              { value: "Admin", label: "Admin — platform administration" },
+              ...(!isCompanyAdministrator(viewer) ? [
+                { value: "Admin", label: "Admin with delivery duties" },
+                { value: "CompanyAdmin", label: "Company Administrator" },
+              ] : []),
             ]}
           />
         </div>
@@ -1288,7 +1305,8 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
         </button>
         </div>
       </div>
-      {(DELIVERY_ROLES.some(item => item === role) || isAdminRole(role)) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} allowEmpty={isAdminRole(role)} />}
+      {role === 'Admin' && !staffRoles.length && <p className="mini-note">Company-wide cohort oversight and administration. No facilitator, assessor or moderator duties.</p>}
+      {(DELIVERY_ROLES.some(item => item === role) || isAdminRole(role)) && !(role === 'Admin' && !staffRoles.length) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} allowEmpty={isAdminRole(role)} />}
       <p className="muted" style={{ margin: "8px 0 0" }}>
         {cloudEnabled
           ? "A sign-in account is created with this email and initial password. Give the password to the account holder; email confirmation may be required."
@@ -1389,19 +1407,25 @@ function AdminPanel({
           {row("person", "Full name", "The name displayed on this user's profile.",
             <input id="ad-nm" value={name} onChange={e => setName(e.target.value)} required disabled={busy} />, "ad-nm")}
           {row("shield", "Account type", "Choose the level of access for this account.",
-            <Select disabled={busy} value={deliveryStaff ? "Facilitator" : role} onChange={v => {
+            <Select disabled={busy} value={role === 'Admin' && !staffRoles.length ? 'CompanyAdmin' : deliveryStaff ? "Facilitator" : role} onChange={v => {
               if (busy) return;
-              setRole(v as Role);
+              setRole(v === 'CompanyAdmin' ? 'Admin' : v as Role);
+              if (v === 'CompanyAdmin') setStaffRoles([]);
+              else if (v === 'Admin' && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
               if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
             }} ariaLabel="Account type" options={[
               { value: "Learner", label: "Learner" },
               { value: "Facilitator", label: "Delivery staff" },
-              { value: "Admin", label: "Admin" },
+              ...(!isCompanyAdministrator(viewer) ? [
+                { value: "Admin", label: "Admin with delivery duties" },
+                { value: "CompanyAdmin", label: "Company Administrator" },
+              ] : []),
               ...(student.role === "Super User" ? [{ value: "Super User", label: "Super User" }] : []),
             ]} />)}
-          {(deliveryStaff || isAdminRole(role)) && row('people', 'Access all cohorts', 'Allow access to all current and future cohorts in assigned qualifications. Delivery duties still follow staff assignments.',
+          {role === 'Admin' && !staffRoles.length && <p className="mini-note">Company Administrator: access to all company cohorts, with a focused administration dashboard. No facilitation, assessment or moderation duties.</p>}
+          {(deliveryStaff || isAdminRole(role)) && !(role === 'Admin' && !staffRoles.length) && row('people', 'Access all cohorts', 'Allow access to all current and future cohorts in assigned qualifications. Delivery duties still follow staff assignments.',
             <input id="ad-all-cohorts" className="account-role-switch" type="checkbox" role="switch" aria-label="Access all cohorts" checked={allCohorts} disabled={busy} onChange={event => setAllCohorts(event.target.checked)} />, 'ad-all-cohorts')}
-          {(deliveryStaff || isAdminRole(role)) && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
+          {(deliveryStaff || isAdminRole(role)) && !(role === 'Admin' && !staffRoles.length) && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
             {row("shield", staffRole, {
               Facilitator: "Enable facilitation duties for assigned qualifications and cohorts.",
               Assessor: "Enable assessment duties for assigned qualifications and cohorts.",
@@ -2893,8 +2917,8 @@ function StudentDetail({
   const staffViewer = isStaff(viewer.role);
   const assignments = useAssignments();
   const cohortRoles = staffRolesForCohort(viewer, student.cohortId, assignments, [...loadProfiles(), ...(cloud?.profiles ?? [])]);
-  const canRecordOutcomes =
-    isSuper || cohortRoles.has("Assessor") || cohortRoles.has("Moderator");
+  const canRecordOutcomes = !isCompanyAdministrator(viewer) &&
+    (isSuper || cohortRoles.has("Assessor") || cohortRoles.has("Moderator"));
   const [sharedSettings] = useSharedSettings();
   const { docs: localDocs } = usePoe(student.id);
   // For remote profiles cloudDocs is authoritative; for locally-seeded copies
@@ -2910,7 +2934,7 @@ function StudentDetail({
   const [detailTab, setDetailTab] = useState("enrolment");
   const detailTabs = [
     { id: "enrolment", label: student.role === "Learner" ? "Enrolment" : "Profile details" },
-    ...(staffViewer && student.role === "Learner" ? [{ id: "academic", label: "Academic record" }] : []),
+    ...(staffViewer && !isCompanyAdministrator(viewer) && student.role === "Learner" ? [{ id: "academic", label: "Academic record" }] : []),
     ...(student.role === "Learner" && canRecordOutcomes ? [{ id: "outcomes", label: "Assessment outcomes" }] : []),
     ...(staffViewer && student.role === "Learner" ? [{ id: "documents", label: "Documents" }] : []),
     ...(canManage ? [{ id: "account", label: "Account settings" }] : []),
@@ -3016,6 +3040,13 @@ function StudentDetail({
         setAlertMsg("The local profile could not be found. Refresh the user list and try again.");
         return false;
       }
+      if (!owner && !isCompanyAdministrator(viewer) && (patch.role !== undefined || patch.staffRoles !== undefined)) {
+        try { await saveLocalAdministratorAccess(student.id); }
+        catch (cause) {
+          setAlertMsg(cause instanceof Error ? cause.message : 'Administrator access could not be saved.');
+          return false;
+        }
+      }
     }
     // audit trail for account administration
     const target = { id: student.id, name: student.name };
@@ -3023,7 +3054,7 @@ function StudentDetail({
       logAudit(viewer, "account.role", `Changed role from ${student.role} to ${patch.role}`, target);
     }
     if (patch.staffRoles && JSON.stringify(patch.staffRoles) !== JSON.stringify(student.staffRoles)) {
-      logAudit(viewer, "account.role", `Enabled staff roles: ${patch.staffRoles.join(", ")}`, target);
+      logAudit(viewer, "account.role", patch.staffRoles.length ? `Enabled staff roles: ${patch.staffRoles.join(", ")}` : 'Disabled all delivery duties (administration only)', target);
     }
     if ("passwordHash" in patch) {
       logAudit(

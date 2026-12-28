@@ -17,7 +17,7 @@ export default async function handler(request: Request): Promise<Response> {
   try {
     const [identity, permission, portal, tenant] = await Promise.all([
       caller.auth.getUser(authorization.replace(/^Bearer\s+/i, '')),
-      caller.rpc('is_admin'), caller.rpc('is_client_portal'), caller.rpc('current_tenant'),
+      caller.rpc('can_manage_company_administration'), caller.rpc('is_client_portal'), caller.rpc('current_tenant'),
     ]);
     if (identity.error || !identity.data.user || permission.error || permission.data !== true || portal.error || portal.data !== false || tenant.error || !tenant.data) return fail('Provider administrator access is required.', 403);
     const { owner, profileId } = await request.json();
@@ -39,6 +39,10 @@ export default async function handler(request: Request): Promise<Response> {
     const protectedAccount = await admin.from('admins').select('user_id').eq('user_id', targetId).limit(1);
     if (protectedAccount.error) return fail('Could not verify account protection.', 500);
     if (protectedAccount.data?.length || profile.role === 'Super User') return fail('Protected administrator accounts cannot be deleted here.', 409);
+    const superPermission = await caller.rpc('is_admin');
+    const administrator = await admin.from('qualification_administrators').select('user_id').eq('user_id', targetId).limit(1);
+    if (superPermission.error || administrator.error) return fail('Could not verify administrator protection.', 500);
+    if (superPermission.data !== true && (administrator.data?.length || profile.role === 'Admin')) return fail('Only the Super User can delete administrator accounts.', 403);
     const otherTenant = await admin.from('app_state').select('tenant_id').eq('user_id', targetId).neq('tenant_id', tenant.data).limit(1);
     if (otherTenant.error) return fail('Could not verify account ownership.', 500);
     if (otherTenant.data?.length) return fail('This login has records in another tenant and cannot be deleted here.', 409);
