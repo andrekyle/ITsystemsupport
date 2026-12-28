@@ -46,6 +46,9 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   assert(document.activeElement.id==='mpact-move-destination','Destination receives keyboard focus');
   assert(!document.querySelector('.mpact-move-form select'),'Location uses app UI, not a native dropdown');
   assert(!document.querySelector('.mpact-move-form [role=option][data-value="learner"]'),'Self excluded');
+  await typeLocation('Sandton');await new Promise(resolve=>setTimeout(resolve,1500));
+  assert(window.moveTest.searchQuery==='Sandton','Unsaved location searches the map after typing pauses');
+  assert(document.querySelectorAll('.mpact-location-results input').length===2,'Automatic map lookup presents selectable places');
   await typeLocation('no-such-location');assert(document.querySelector('.searchable-select-empty'),'No-match feedback');
   assert([...document.querySelectorAll('button')].find(b=>b.textContent==='Move here').disabled,'Typed text alone cannot move files');
   await typeLocation('region b');assert(document.querySelectorAll('.mpact-move-form [role=option][data-value]').length===1,'Typing filters by location');

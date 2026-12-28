@@ -8,6 +8,10 @@
 .client-portal .mpact-move-form .searchable-select > input { min-height: 36px; height: 36px; padding: 7px 30px 7px 10px; font-size: 12px; }
 .client-portal .mpact-move-form .searchable-select-chevron { top: 18px; }
 .client-portal .mpact-move-form button { min-height: 32px; padding: 6px 10px; font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal .mpact-move-form .searchable-select { font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal .mpact-move-form .searchable-select > .nice-select-panel { padding: 4px; border-radius: 8px; }
+html[data-theme] .client-portal .mpact-move-form .searchable-select .nice-select-opt { box-sizing: border-box; align-items: center; min-height: 34px; padding: 7px 8px; font-size: 12px; line-height: 18px; }
+html[data-theme] .client-portal .mpact-move-form .searchable-select-empty { padding: 8px; font-size: 12px; line-height: 18px; }
 .mpact-location-results { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--separator, #ddd); border-radius: 6px; }
 .mpact-location-results legend { font-size: 12px; padding: 0 4px; }
 .client-portal .mpact-location-results > label { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 8px; min-width: 0; min-height: 32px; padding: 6px 0; cursor: pointer; }

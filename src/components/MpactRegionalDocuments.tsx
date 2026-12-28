@@ -466,11 +466,11 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false, onDocu
       <p hidden={!moveItems.folders.length}>{moveItems.folders.length} folder{moveItems.folders.length === 1 ? '' : 's'} / learner{moveItems.folders.length === 1 ? '' : 's'}, {moveItems.files.length} separate file{moveItems.files.length === 1 ? '' : 's'}. All contents of selected folders move with them.</p>
       {!moveItems.folders.length && <p>{moveItems.files.map(file => file.filename).join(', ')}</p>}
       <label htmlFor="mpact-move-destination">Choose a region, folder or learner</label>
-      <SearchableSelect id="mpact-move-destination" autoFocus required={!newLocation} disabled={busy || locationSearching} value={moveDestination}
+      <SearchableSelect id="mpact-move-destination" autoFocus autoSearch required={!newLocation} disabled={busy || locationSearching} value={moveDestination}
         options={moveDestinations.map(entry => ({ value: entry.id, label: entry.path }))}
         onQueryChange={query => { setLocationQuery(query); setNewLocation(null); setLocationResults([]); locationSearchVersion.current++; }}
         onSearch={query => void findMoveLocation(query)}
-        emptyMessage="No saved destinations match. Find this place on the map to create a new region."
+        emptyMessage="No saved destination matches. Searching the map shortly…"
         onChange={value => { setMoveDestination(value); setMoveError(''); if (value) { setNewLocation(null); setLocationResults([]); } }} />
       {locationQuery.trim().length >= 2 && !moveDestination && <button type="button" disabled={busy || locationSearching} onClick={() => void findMoveLocation()}>{locationSearching ? 'Finding location…' : 'Find location on map'}</button>}
       {locationResults.length > 0 && <fieldset className="mpact-location-results"><legend>Choose the correct map location</legend>{locationResults.map((location, index) => <label key={`${location.lat}-${location.lng}-${index}`}>

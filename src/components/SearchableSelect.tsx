@@ -4,11 +4,12 @@ import './Select.css';
 import './SearchableSelect.css';
 
 /** Editable app combobox. Typed text filters locations; only a picked ID is saved. */
-export function SearchableSelect({ id, value, options, onChange, onQueryChange, onSearch, emptyMessage, disabled = false, autoFocus = false, required = false }: {
+export function SearchableSelect({ id, value, options, onChange, onQueryChange, onSearch, autoSearch = false, emptyMessage, disabled = false, autoFocus = false, required = false }: {
   id: string; value: string; options: { value: string; label: string }[];
   onChange: (value: string) => void; disabled?: boolean; autoFocus?: boolean; required?: boolean;
   onQueryChange?: (query: string) => void; emptyMessage?: string;
   onSearch?: (query: string) => void;
+  autoSearch?: boolean;
 }) {
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -24,6 +25,14 @@ export function SearchableSelect({ id, value, options, onChange, onQueryChange, 
   const canSearch = !!onSearch && !!query && query.trim().length >= 2;
   const search = () => { if (canSearch) { setOpen(false); onSearch!(query!.trim()); } };
   const pick = (next: string) => { onChange(next); setQuery(null); setOpen(false); };
+  const searchHandler = useRef(onSearch);
+  searchHandler.current = onSearch;
+  useEffect(() => {
+    if (!autoSearch || !expanded || !query || query.trim().length < 2 || matches.length || !searchHandler.current) return;
+    // Pause before remote lookup, and cancel when typing, picking, or closing.
+    const timer = window.setTimeout(() => { setOpen(false); searchHandler.current?.(query.trim()); }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [autoSearch, expanded, query, matches.length]);
 
   useEffect(() => { input.current?.setCustomValidity(required && !value ? 'Choose a location from the list.' : ''); }, [required, value]);
   useLayoutEffect(() => {
