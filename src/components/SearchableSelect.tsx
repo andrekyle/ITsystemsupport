@@ -21,7 +21,7 @@ export function SearchableSelect({ id, value, options, onChange, onQueryChange, 
   const terms = (query ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = options.filter(option => terms.every(term => option.label.toLowerCase().includes(term)));
   const activeIndex = Math.min(active, matches.length - 1);
-  const expanded = open && !disabled;
+  const expanded = open && !disabled && (matches.length > 0 || !!query?.trim());
   const canSearch = !!onSearch && !!query && query.trim().length >= 2;
   const search = () => { if (canSearch) { setOpen(false); onSearch!(query!.trim()); } };
   const pick = (next: string) => { onChange(next); setQuery(null); setOpen(false); };

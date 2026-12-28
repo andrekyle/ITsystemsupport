@@ -1,10 +1,15 @@
 .mpact-move-form { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--separator, #ddd); border-radius: 8px; background: var(--bg-cell, #fff); }
 .mpact-move-form p { margin: 0; font-size: 12px; line-height: 1.5; }
 .mpact-move-form label { font-size: 12px; }
-.client-portal .mpact-move-form { gap: 8px; padding: 12px; min-width: 0; }
+.client-portal .mpact-move-form { box-sizing: border-box; width: 100%; max-width: 560px; gap: 8px; padding: 14px; min-width: 0; border-color: var(--separator, #e5e7eb); border-radius: 10px; }
 .client-portal .mpact-move-form > strong { font-size: 13px; line-height: 20px; }
 .client-portal .mpact-move-form p { font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 .client-portal .mpact-move-form label { font-size: 12px; }
+.client-portal .mpact-move-form > p { color: var(--label-2, #667085); }
+.client-portal .mpact-move-form > label { margin-top: 4px; color: var(--label, #202733); font-weight: 500; }
+.client-portal .mpact-move-form > .mpact-folder-actions { margin-top: 6px; }
+.client-portal .mpact-move-form > .mpact-folder-actions button[type="submit"] { background: var(--label, #242424); color: var(--bg-cell, #fff); border-color: transparent; }
+.client-portal .mpact-move-form > .mpact-folder-actions button:disabled { opacity: .45; }
 .client-portal .mpact-move-form .searchable-select > input { min-height: 36px; height: 36px; padding: 7px 30px 7px 10px; font-size: 12px; }
 .client-portal .mpact-move-form .searchable-select-chevron { top: 18px; }
 .client-portal .mpact-move-form button { min-height: 32px; padding: 6px 10px; font-size: 12px; line-height: 18px; }

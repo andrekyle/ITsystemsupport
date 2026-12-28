@@ -470,7 +470,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false, onDocu
         options={moveDestinations.map(entry => ({ value: entry.id, label: entry.path }))}
         onQueryChange={query => { setLocationQuery(query); setNewLocation(null); setLocationResults([]); locationSearchVersion.current++; }}
         onSearch={query => void findMoveLocation(query)}
-        emptyMessage="No saved destination matches. Searching the map shortly…"
+        emptyMessage={locationQuery.trim().length < 2 ? 'Type at least two letters to find a location.' : 'No saved match. Looking up this place on the map…'}
         onChange={value => { setMoveDestination(value); setMoveError(''); if (value) { setNewLocation(null); setLocationResults([]); } }} />
       {locationQuery.trim().length >= 2 && !moveDestination && <button type="button" disabled={busy || locationSearching} onClick={() => void findMoveLocation()}>{locationSearching ? 'Finding location…' : 'Find location on map'}</button>}
       {locationResults.length > 0 && <fieldset className="mpact-location-results"><legend>Choose the correct map location</legend>{locationResults.map((location, index) => <label key={`${location.lat}-${location.lng}-${index}`}>
