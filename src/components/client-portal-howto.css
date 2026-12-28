@@ -1,0 +1,57 @@
+main.client-portal.client-tab-help .client-main-panels > :not(.client-howto-page) { display: none !important; }
+.client-tab-help .client-page-heading, .client-tab-help .client-preview-notice { display: none; }
+.client-portal .client-howto-page { min-width: 0; width: 100%; max-width: 1100px; box-sizing: border-box; color: var(--label, #202733); }
+.client-portal .client-howto-header { display: flex; align-items: center; gap: 16px; margin-bottom: 26px; }
+.client-portal .client-howto-header img { flex: none; }
+.client-portal .client-howto-header span, .client-portal .client-howto-eyebrow { display: block; color: var(--label-2, #667085); font-size: 11px; line-height: 18px; }
+.client-portal .client-howto-header h1 { margin: 2px 0 5px; font-size: 27px; line-height: 34px; font-weight: 600; letter-spacing: -.025em; }
+.client-portal .client-howto-header p { margin: 0; font-size: 13px; line-height: 20px; color: var(--label-2, #667085); }
+.client-portal .client-howto-search { position: relative; display: block; max-width: 520px; }
+.client-portal .client-howto-search > svg { position: absolute; left: 12px; top: 13px; color: var(--label-2, #667085); pointer-events: none; }
+.client-portal .client-howto-search input { box-sizing: border-box; width: 100%; height: 44px; min-height: 44px; padding: 10px 12px 10px 38px; font-size: 13px; border: 1px solid var(--separator, #e5e7eb); border-radius: 8px; background: var(--bg-cell, #fff); }
+.client-portal .client-howto-categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.client-portal .client-howto-categories button { min-height: 36px; padding: 7px 12px; border: 1px solid var(--separator, #e5e7eb); border-radius: 7px; background: var(--bg-cell, #fff); color: var(--label-2, #667085); font-size: 12px; line-height: 20px; }
+.client-portal .client-howto-categories button[aria-pressed="true"] { color: var(--bg-cell, #fff); background: var(--label, #242424); border-color: transparent; }
+.client-portal .client-howto-results { margin-bottom: 12px; color: var(--label-2, #667085); font-size: 12px; }
+.client-portal .client-howto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 12px; }
+.client-portal .client-howto-task { display: flex; flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; padding: 18px; border: 1px solid var(--separator, #e5e7eb); border-radius: 10px; background: var(--bg-cell, #fff); color: inherit; text-align: left; box-shadow: none; }
+.client-portal .client-howto-task:hover { border-color: var(--label-2, #667085); }
+.client-portal .client-howto-task strong { font-size: 14px; line-height: 21px; font-weight: 600; }
+.client-portal .client-howto-task > span:not(.client-howto-eyebrow) { font-size: 12px; line-height: 19px; color: var(--label-2, #667085); }
+.client-portal .client-howto-task small { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 9px; font-size: 11px; line-height: 18px; color: var(--label-2, #667085); }
+.client-portal .client-howto-task small svg { margin-left: auto; flex: none; }
+.client-portal .client-howto-article { max-width: 760px; padding: 22px; background: var(--bg-cell, #fff); border: 1px solid var(--separator, #e5e7eb); border-radius: 12px; }
+.client-portal .client-howto-article h2 { margin: 6px 0 10px; padding: 0; border: 0; font-size: 22px; line-height: 30px; font-weight: 600; }
+.client-portal .client-howto-article > p { font-size: 13px; line-height: 21px; color: var(--label-2, #667085); }
+.client-portal .client-howto-back { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-bottom: 18px; padding: 6px 0; border: 0; background: transparent; font-size: 12px; }
+.client-portal .client-howto-primary, .client-howto-dock .client-howto-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 9px 13px; border: 1px solid transparent; border-radius: 7px; background: #242424; color: #fff; font-size: 12px; line-height: 18px; cursor: pointer; }
+.client-portal .client-howto-steps { list-style: none; margin: 24px 0; padding: 0; display: grid; gap: 18px; }
+.client-portal .client-howto-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 12px; }
+.client-portal .client-howto-steps li > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--fill-2, #f2f3f5); color: var(--label-2, #667085); font-size: 12px; }
+.client-portal .client-howto-steps p { margin: 2px 0 0; font-size: 13px; line-height: 22px; }
+.client-portal .client-howto-note { padding: 14px; border: 1px solid var(--separator, #e5e7eb); border-radius: 8px; background: var(--bg-grouped, #fafafa); font-size: 12px; line-height: 20px; }
+.client-portal .client-howto-note p { margin: 5px 0 0; }
+.client-portal .client-howto-footnote { margin: 20px 0 0; color: var(--label-2, #667085); font-size: 12px; line-height: 20px; }
+.client-portal .client-howto-empty { padding: 24px 0; font-size: 13px; }
+.client-howto-dock { position: fixed; z-index: 4000; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 24px)); box-sizing: border-box; max-height: calc(100dvh - 36px); overflow-y: auto; border: 1px solid #dfe3e8; border-radius: 12px; background: #fff; color: #202733; box-shadow: 0 8px 32px #00000020; font: 400 13px/1.6 var(--client-font, system-ui, sans-serif); }
+.client-howto-dock * { box-sizing: border-box; }
+.client-howto-dock > header { display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-bottom: 1px solid #eceef1; }
+.client-howto-dock button { font: inherit; cursor: pointer; }
+.client-howto-dock button:focus-visible { outline: 2px solid #216bd6; outline-offset: 2px; }
+.client-howto-dock-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 36px; padding: 5px; border: 0; background: transparent; color: #475467; font-size: 12px !important; text-align: left; }
+.client-howto-dock-toggle > svg:last-child { margin-left: auto; }
+.client-howto-close { display: grid; place-items: center; min-width: 36px; min-height: 36px; padding: 6px; border: 0; border-radius: 6px; background: transparent; color: #667085; }
+.client-howto-dock-content { padding: 14px 16px; }
+.client-howto-dock-content > strong { display: block; font-size: 13px; font-weight: 600; }
+.client-howto-dock-content > p { min-height: 44px; margin: 9px 0 14px; font-size: 13px; line-height: 21px; }
+.client-howto-dock-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.client-howto-dock-actions > button:not(.client-howto-primary) { min-height: 38px; padding: 8px 10px; border: 1px solid #dfe3e8; border-radius: 7px; background: #fff; color: #475467; font-size: 12px; }
+.client-howto-dock button:disabled { opacity: .4; cursor: default; }
+.client-howto-all-steps { margin-top: 8px; min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: #667085; font-size: 12px !important; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) {
+  .client-portal .client-howto-header { gap: 12px; }
+  .client-portal .client-howto-header h1 { font-size: 24px; }
+  .client-portal .client-howto-article { padding: 16px; }
+  .client-portal .client-howto-categories button { min-height: 40px; }
+  .client-howto-dock { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
