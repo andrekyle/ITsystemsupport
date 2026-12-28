@@ -32,13 +32,20 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
  const tick=()=>new Promise(r=>setTimeout(r,100));
  const assert=(ok,message)=>{if(!ok)throw Error(message)};
  async function click(text){const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text);assert(b,'Missing '+text);assert(!b.disabled,'Disabled '+text);b.click();await tick();}
- async function destination(id){const select=document.querySelector('#mpact-move-destination');select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));await tick();}
+ async function typeLocation(text){const input=document.querySelector('#mpact-move-destination');input.focus();input.click();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,text);input.dispatchEvent(new Event('input',{bubbles:true}));await tick();}
+ async function destination(id){await typeLocation(window.moveTest.folders.find(f=>f.id===id).name);const option=document.querySelector('.mpact-move-form [role=option][data-value="'+id+'"]');assert(option,'Matching location option');option.click();await tick();}
  async function run(){
   // Use the checklist expansion to reach its individual file action.
   root.render(<MpactRegionalDocuments/>);await tick();await tick();
   await click('Region A');await click('Test Learner');await click('Move learner to region');
   assert(document.activeElement.id==='mpact-move-destination','Destination receives keyboard focus');
-  assert(![...document.querySelectorAll('#mpact-move-destination option')].some(o=>o.value==='learner'),'Self excluded');
+  assert(!document.querySelector('.mpact-move-form select'),'Location uses app UI, not a native dropdown');
+  assert(!document.querySelector('.mpact-move-form [role=option][data-value="learner"]'),'Self excluded');
+  await typeLocation('no-such-location');assert(document.querySelector('.searchable-select-empty'),'No-match feedback');
+  assert([...document.querySelectorAll('button')].find(b=>b.textContent==='Move here').disabled,'Typed text alone cannot move files');
+  await typeLocation('region b');assert(document.querySelectorAll('.mpact-move-form [role=option]').length===1,'Typing filters by location');
+  document.querySelector('#mpact-move-destination').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await tick();
+  assert(document.querySelector('#mpact-move-destination').value==='Region B','Keyboard selects typed location');
   await destination('b');await click('Move here');await tick();
   assert(window.moveTest.folders.find(f=>f.id==='learner').parent==='b','Learner moved');
   assert(window.moveTest.copies.length===0,'Whole learner does not copy storage');
@@ -46,7 +53,7 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   await click('1 file');await click('Move');await destination('a');
   window.moveTest.fail=true;await click('Move here');
   assert(document.querySelector('.mpact-move-form [role=alert]').textContent.includes('Simulated'),'Failure shown inside form');
-  assert(document.querySelector('#mpact-move-destination').value==='a','Destination retained on failure');
+  assert(document.querySelector('#mpact-move-destination').value==='Region A','Destination retained on failure');
   assert(window.moveTest.removed.length===0,'Failure preserves originals');
   window.moveTest.fail=false;window.moveTest.failCommit=true;await click('Move here');
   assert(window.moveTest.copies.length===1 && window.moveTest.removed.length===0,'Failed commit after copy preserves originals');
@@ -59,7 +66,7 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   assert(document.querySelector('.mpact-learner-table').textContent.includes('Region B'),'Learner location reflects custom region');
   await click('Regional groups');
   document.querySelector('[aria-label="Select folder Region B"]').click();await tick();await click('Move selected to region');
-  assert(![...document.querySelectorAll('#mpact-move-destination option')].some(o=>o.value==='learner'),'Descendants excluded for bulk folder move');
+  assert(!document.querySelector('.mpact-move-form [role=option][data-value="learner"]'),'Descendants excluded for bulk folder move');
   await click('Cancel');
   assert(document.documentElement.scrollWidth<=innerWidth,'Layout fits viewport');
   root.render(null);await tick();window.moveTest.canManage=false;root.render(<MpactRegionalDocuments/>);await tick();await tick();

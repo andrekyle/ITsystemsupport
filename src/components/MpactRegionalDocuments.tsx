@@ -14,6 +14,7 @@ import { MPACT_REGIONAL_FOLDERS, type RegionalFolder } from '../lib/mpactRegiona
 import { CLIENT_CATEGORIES, downloadClientDocument, portalError, type ClientDocument, type ClientLearner } from '../lib/clientPortal';
 import { Icon } from '../icons';
 import { Select } from './Select';
+import { SearchableSelect } from './SearchableSelect';
 import { FolderUploadDialog } from './FolderUploadDialog';
 import { planRegionalFolderUpload, validRegionalName, type RegionalUploadFile } from '../lib/regionalFolderUpload';
 import { isTemporaryUploadError, retryUpload } from '../lib/uploadRetry';
@@ -45,8 +46,6 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const [moveDestination, setMoveDestination] = useState('');
   const [moveError, setMoveError] = useState('');
   const [moveProgress, setMoveProgress] = useState('');
-  const moveTarget = useRef<HTMLSelectElement>(null);
-  useEffect(() => { if (moveSelection) moveTarget.current?.focus(); }, [moveSelection]);
   function startMove(selection: string[]) {
     setMoveSelection([...selection]); setMoveDestination(''); setMoveError(''); setDeleteMode('');
   }
@@ -396,10 +395,9 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       <strong id="mpact-move-title">Move to region</strong>
       <p>{moveItems.folders.length} folder{moveItems.folders.length === 1 ? '' : 's'} / learner{moveItems.folders.length === 1 ? '' : 's'}, {moveItems.files.length} separate file{moveItems.files.length === 1 ? '' : 's'}. All contents of selected folders move with them.</p>
       <label htmlFor="mpact-move-destination">Destination region or folder</label>
-      <select id="mpact-move-destination" ref={moveTarget} required disabled={busy} value={moveDestination} onChange={event => { setMoveDestination(event.target.value); setMoveError(''); }}>
-        <option value="">Choose a destination…</option>
-        {moveDestinations.map(entry => <option key={entry.id} value={entry.id}>{entry.path}</option>)}
-      </select>
+      <SearchableSelect id="mpact-move-destination" autoFocus required disabled={busy} value={moveDestination}
+        options={moveDestinations.map(entry => ({ value: entry.id, label: entry.path }))}
+        onChange={value => { setMoveDestination(value); setMoveError(''); }} />
       {moveError && <p role="alert">{moveError}</p>}
       {moveProgress && <p role="status">{moveProgress}</p>}
       <div className="mpact-folder-actions"><button type="submit" disabled={busy || !moveDestination}>{busy ? 'Moving…' : 'Move here'}</button><button type="button" disabled={busy} onClick={() => setMoveSelection(null)}>Cancel</button></div>

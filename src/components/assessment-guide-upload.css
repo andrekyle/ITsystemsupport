@@ -5,7 +5,7 @@ section.unit-workbook-publish.card { padding: 16px 0 20px; margin: 0 0 24px; min
 .unit-guide-replace-toolbar .learner-guide-upload { margin: 0; padding: 0; }
 .unit-guide-replace-toolbar .learner-guide-upload-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
 .unit-guide-replace-toolbar .learner-guide-replace-icon,
-.assessment-upload-action-host .learner-guide-replace-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.assessment-upload-action-host .learner-guide-replace-icon { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; height: 30px; min-height: 30px; padding: 0 9px; border: 1px solid var(--border-2); border-radius: 5px; background: var(--app-canvas,var(--surface-3)); color: var(--ink-2); font-size: 12px; white-space: nowrap; cursor: pointer; }
 .unit-guide-replace-toolbar .learner-guide-replace-icon:hover:not(:disabled),
 .assessment-upload-action-host .learner-guide-replace-icon:hover:not(:disabled) { background: var(--surface-2); }
 .assessment-upload-action-host .document-actions { position: static; display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; }
@@ -114,7 +114,7 @@ section.unit-guide-publish.card.assessment-empty-state:not([hidden]) {
 .assessment-upload-table td:last-child input { min-width: 76px; }
 .assessment-upload-table td:nth-child(2) { width: 100%; min-width: 280px; }
 
-.assessment-upload-action-host { display: inline-flex; align-items: center; }
+.assessment-upload-action-host { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; }
 .assessment-upload-action-host:empty { display: none; }
 .assessment-upload-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; color: var(--ink-3); background: transparent; cursor: pointer; }
 .assessment-upload-icon:hover:not(:disabled) { color: var(--ink); background: var(--surface-2); }
