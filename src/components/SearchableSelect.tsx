@@ -4,10 +4,11 @@ import './Select.css';
 import './SearchableSelect.css';
 
 /** Editable app combobox. Typed text filters locations; only a picked ID is saved. */
-export function SearchableSelect({ id, value, options, onChange, onQueryChange, emptyMessage, disabled = false, autoFocus = false, required = false }: {
+export function SearchableSelect({ id, value, options, onChange, onQueryChange, onSearch, emptyMessage, disabled = false, autoFocus = false, required = false }: {
   id: string; value: string; options: { value: string; label: string }[];
   onChange: (value: string) => void; disabled?: boolean; autoFocus?: boolean; required?: boolean;
   onQueryChange?: (query: string) => void; emptyMessage?: string;
+  onSearch?: (query: string) => void;
 }) {
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -20,6 +21,8 @@ export function SearchableSelect({ id, value, options, onChange, onQueryChange, 
   const matches = options.filter(option => terms.every(term => option.label.toLowerCase().includes(term)));
   const activeIndex = Math.min(active, matches.length - 1);
   const expanded = open && !disabled;
+  const canSearch = !!onSearch && !!query && query.trim().length >= 2;
+  const search = () => { if (canSearch) { setOpen(false); onSearch!(query!.trim()); } };
   const pick = (next: string) => { onChange(next); setQuery(null); setOpen(false); };
 
   useEffect(() => { input.current?.setCustomValidity(required && !value ? 'Choose a location from the list.' : ''); }, [required, value]);
@@ -61,7 +64,7 @@ export function SearchableSelect({ id, value, options, onChange, onQueryChange, 
     <input ref={input} id={id} role="combobox" type="text" autoComplete="off" spellCheck={false}
       autoFocus={autoFocus} disabled={disabled} required={required} value={query ?? selected?.label ?? ''}
       placeholder="Type a location or choose from the list…" aria-autocomplete="list" aria-expanded={expanded}
-      aria-controls={listId} aria-activedescendant={expanded && matches[activeIndex] ? `${listId}-${activeIndex}` : undefined}
+      aria-controls={listId} aria-activedescendant={expanded ? matches[activeIndex] ? `${listId}-${activeIndex}` : canSearch ? `${listId}-search` : undefined : undefined}
       onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
       onChange={event => { setQuery(event.target.value); onChange(''); onQueryChange?.(event.target.value); setActive(0); setOpen(true); }}
       onKeyDown={event => {
@@ -70,7 +73,7 @@ export function SearchableSelect({ id, value, options, onChange, onQueryChange, 
           event.preventDefault(); setOpen(true);
           setActive(index => !expanded ? 0 : Math.max(0, Math.min(matches.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1))));
         } else if (event.key === 'Enter' && expanded) {
-          event.preventDefault(); if (matches[activeIndex]) pick(matches[activeIndex].value);
+          event.preventDefault(); if (matches[activeIndex]) pick(matches[activeIndex].value); else search();
         } else if (event.key === 'Escape' && expanded) {
           event.preventDefault(); event.stopPropagation(); setOpen(false);
         } else if (event.key === 'Tab') setOpen(false);
@@ -85,6 +88,10 @@ export function SearchableSelect({ id, value, options, onChange, onQueryChange, 
         {value === option.value && <Icon name="check" size={13} />}
       </div>)}
       {!matches.length && <div className="searchable-select-empty" role="status">{emptyMessage || 'No matching locations. Create a region or folder first if it does not exist.'}</div>}
+      {canSearch && <div id={`${listId}-search`} role="option" aria-selected={false} className="nice-select-opt searchable-select-search"
+        onMouseDown={event => event.preventDefault()} onClick={search}>
+        <span>Find “{query!.trim()}” on map</span><Icon name="globe" size={15} />
+      </div>}
     </div>}
   </div>;
 }

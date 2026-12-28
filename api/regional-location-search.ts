@@ -24,7 +24,7 @@ export default async function handler(request: Request): Promise<Response> {
     const body = JSON.parse(raw);
     const query = typeof body.query === 'string' ? body.query.trim().replace(/\s+/g, ' ') : '';
     if (query.length < 2 || query.length > 200) return json({ error: 'Enter a location of 2–200 characters.' }, 400);
-    const key = query.toLowerCase();
+    const key = `za-first:${query.toLowerCase()}`;
     const saved = cache.get(key);
     if (saved && saved.until > Date.now()) return json({ locations: saved.locations });
     if (Date.now() - lastSearch < 1000) return json({ error: 'Please wait a moment before searching again.' }, 429);
@@ -34,9 +34,18 @@ export default async function handler(request: Request): Promise<Response> {
     const endpoint = new URL(env.PHOTON_GEOCODING_URL || 'https://photon.komoot.io/api/');
     endpoint.searchParams.set('q', query); endpoint.searchParams.set('limit', '5'); endpoint.searchParams.set('lang', 'en');
     endpoint.searchParams.set('lat', '-29.5'); endpoint.searchParams.set('lon', '25.5');
-    const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
+    // A global proximity hint still ranks overseas namesakes first (Lansdowne,
+    // for example). Search South Africa first, then broaden only if needed.
+    endpoint.searchParams.set('countrycode', 'ZA');
+    let response = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) return json({ error: 'Map search is temporarily unavailable. Please retry.' }, 502);
-    const result = await response.json();
+    let result = await response.json();
+    if (Array.isArray(result.features) && !result.features.length) {
+      endpoint.searchParams.delete('countrycode');
+      response = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+      if (!response.ok) return json({ error: 'Map search is temporarily unavailable. Please retry.' }, 502);
+      result = await response.json();
+    }
     const locations = (Array.isArray(result.features) ? result.features : []).flatMap((feature: {
       geometry?: { type?: string; coordinates?: unknown[] }; properties?: Record<string, unknown>;
     }) => {
@@ -48,7 +57,7 @@ export default async function handler(request: Request): Promise<Response> {
       const province = typeof props.state === 'string' ? props.state : typeof props.country === 'string' ? props.country : 'Other locations';
       const label = [...new Set([name, props.city, props.state, props.country].filter((item): item is string => typeof item === 'string' && !!item))].join(', ');
       return [{ name: name.trim(), label, province, lat, lng }];
-    }).slice(0, 5);
+    }).filter((place: { label: string }, index: number, all: { label: string }[]) => all.findIndex(other => other.label === place.label) === index).slice(0, 5);
     if (cache.size >= 128) cache.delete(cache.keys().next().value!);
     cache.set(key, { until: Date.now() + 86_400_000, locations });
     return json({ locations });

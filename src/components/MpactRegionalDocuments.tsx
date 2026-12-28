@@ -330,12 +330,12 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   const moveItems = regionalMoveSelection(moveSelection ?? [], folders, documents);
   const moveDestinations = folders.filter(entry => !moveItems.excluded.has(entry.id)).sort((a, b) => a.path.localeCompare(b.path));
   const locationGroups = moveDestinations.filter(entry => !entry.parent || isRegionalMapGroup(entry, folders));
-  async function findMoveLocation() {
-    if (locationSearching || busy || locationQuery.trim().length < 2) return;
+  async function findMoveLocation(query = locationQuery) {
+    if (locationSearching || busy || query.trim().length < 2) return;
     const version = ++locationSearchVersion.current;
     setLocationSearching(true); setMoveError(''); setLocationResults([]); setNewLocation(null);
     try {
-      const results = await searchRegionalLocations(locationQuery.trim());
+      const results = await searchRegionalLocations(query.trim());
       if (version !== locationSearchVersion.current) return;
       setLocationResults(results);
       if (!results.length) setMoveError('No map locations found. Try the town, province and country.');
@@ -434,7 +434,8 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
       <SearchableSelect id="mpact-move-destination" autoFocus required={!newLocation} disabled={busy || locationSearching} value={moveDestination}
         options={moveDestinations.map(entry => ({ value: entry.id, label: entry.path }))}
         onQueryChange={query => { setLocationQuery(query); setNewLocation(null); setLocationResults([]); locationSearchVersion.current++; }}
-        emptyMessage="No saved destinations match. Use Find location on map to add a new region."
+        onSearch={query => void findMoveLocation(query)}
+        emptyMessage="No saved destinations match. Find this place on the map to create a new region."
         onChange={value => { setMoveDestination(value); setMoveError(''); if (value) { setNewLocation(null); setLocationResults([]); } }} />
       <button type="button" disabled={busy || locationSearching || locationQuery.trim().length < 2} onClick={() => void findMoveLocation()}>{locationSearching ? 'Finding location…' : 'Find location on map'}</button>
       {locationResults.length > 0 && <fieldset className="mpact-location-results"><legend>Choose the correct map location</legend>{locationResults.map((location, index) => <label key={`${location.lat}-${location.lng}-${index}`}>
@@ -609,11 +610,11 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     {!canUpload && openFolderDocuments && <div className="mpact-folder-documents-toolbar">{openFolderDocuments}</div>}
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <LoadingIndicator label="Loading documents…" />}
     {folderId === EMPLOYED_GROUP.id && operationView === 'folders' && <button type="button" className="btn mpact-map-toggle" disabled={busy} onClick={() => setOperationView('map')}><Icon name="globe" />Map view</button>}
-    {showMap ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap groupId={folderId} initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr><th scope="col">No.</th><th>Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
+    {showMap ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap groupId={folderId} initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr>{canUpload && <th scope="col" className="mpact-selection-column"><span className="mpact-sr-only">Select learner</span></th>}<th scope="col" className="mpact-row-number">No.</th><th className="mpact-learner-column">Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);
-      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}><td>{folderCheckbox(item.id, item.name)}{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation && regionalFolderLocation(operation) ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : operation?.name || 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
+      return <tr key={item.id} className={selectedFolder === (resolveRegionalLearnerFolder(item.id, folders, documents)?.id ?? item.id) ? 'selected' : ''}>{canUpload && <td className="mpact-selection-column">{folderCheckbox(item.id, item.name)}</td>}<td className="mpact-row-number">{currentPage * pageSize + index + 1}</td><td><button type="button" className="mpact-learner-open" disabled={busy} onClick={() => navigate(item.id)}>{item.name}</button></td><td>{operation && regionalFolderLocation(operation) ? <button type="button" className="mpact-learner-location" disabled={busy} aria-label={`View ${operation.name} on the map`} onClick={() => showOperationOnMap(operation)}>{operation.name}</button> : operation?.name || 'Not recorded'}</td><td>{learner?.programme || 'Not assigned'}</td><td>{learner ? `${learner.start_date || 'Not recorded'} ? ${learner.end_date || 'Not recorded'}` : 'Not recorded'}</td><td>{learner?.status || 'Not recorded'}</td></tr>;
     })}</tbody></table></div> : <div className="mpact-results-table-wrap"><table className="mpact-results-table"><thead><tr><th scope="col">Name</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Contents</th><th scope="col"><span className="mpact-sr-only">Open</span></th></tr></thead><tbody>{pageFolders.map(item => {
       const nested = folders.filter(child => child.parent === item.id);
       const learnerFolder = resolveRegionalLearnerFolder(item.id, folders, documents);

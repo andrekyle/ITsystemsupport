@@ -13,6 +13,7 @@ global.fetch = async (url, init) => {
   calls.push(String(url));
   if (String(url).includes('/rpc/')) return Response.json(permitted);
   assert.equal(new URL(url).searchParams.get('q'), 'New Town');
+  assert.equal(new URL(url).searchParams.get('countrycode'), 'ZA', 'South Africa is searched before global namesakes');
   return Response.json({ features: [
     { geometry: { type:'Point',coordinates:[28.2,-26.1] }, properties:{ name:'New Town',state:'Gauteng',country:'South Africa' } },
     { geometry: { type:'Point',coordinates:[999,999] }, properties:{ name:'Invalid' } },

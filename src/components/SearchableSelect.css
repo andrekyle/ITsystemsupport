@@ -6,3 +6,4 @@
 .searchable-select .nice-select-opt { display: flex; justify-content: space-between; gap: 8px; min-height: 36px; padding: 8px; border-radius: 5px; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 .searchable-select .nice-select-opt:is(.active, :hover) { background: var(--fill-2, var(--surface-2, #f2f2f2)); }
 .searchable-select-empty { padding: 10px; font-size: 12px; line-height: 1.5; }
+.searchable-select .searchable-select-search { border-top: 1px solid var(--separator, #ddd); color: var(--accent, #216bd6); }
