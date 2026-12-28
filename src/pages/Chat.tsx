@@ -25,6 +25,8 @@ import { logAudit } from "../lib/audit";
 import { ensureNotifyPermission } from "../lib/notify";
 import { autoGrowTextarea } from "../lib/autoGrow";
 import { Em, emojiText } from "../lib/emoji";
+import { ChatGroupSidebar, ChatGroupConversation } from '../components/ChatGroups';
+import type { ChatGroup } from '../lib/chatGroups';
 
 /** quick-pick emojis for the composer — kept professional for a learning platform */
 const COMPOSER_EMOJIS = [
@@ -34,7 +36,8 @@ const COMPOSER_EMOJIS = [
 ];
 
 /**
- * Direct messages: 1-to-1 chat between any two people on the course.
+ * Direct messages and private groups for authorized course contacts, with a
+ * separate administrator room whose membership is enforced by the server.
  *
  * All identities are cloud identities: the sidebar lists every account that
  * has signed in to Supabase (via `cloud.profiles`) and the sender of every
@@ -223,6 +226,8 @@ export function ChatPage({
   };
   /** thread key of a third-party conversation the super user is monitoring */
   const [monitorKey, setMonitorKey] = useState<string | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<ChatGroup | null>(null);
+  useEffect(() => { setSelectedGroup(null); }, [courseId, profile.id]);
   const monitorThread = useMemo(
     () => (monitorKey ? visibleThreads.find((t) => t.key === monitorKey) ?? null : null),
     [monitorKey, visibleThreads]
@@ -280,7 +285,7 @@ export function ChatPage({
   }, []);
 
   /** WhatsApp-style mobile navigation: list OR conversation, never both. */
-  const hasOpen = !!(monitorThread || safeOpenWith);
+  const hasOpen = !!(selectedGroup || monitorThread || safeOpenWith);
   const activeThread = safeOpenWith
     ? visibleThreads.find((thread) =>
         (isViewerId(thread.aId) && peopleByAny.get(thread.bId) === peopleByAny.get(safeOpenWith)) ||
@@ -290,6 +295,7 @@ export function ChatPage({
     ? (isViewerId(activeThread.aId) ? activeThread.bId : activeThread.aId)
     : undefined;
   const closeThread = () => {
+    setSelectedGroup(null);
     setMonitorKey(null);
     setOpenWith(null);
     navigate({ page: "chat" });
@@ -299,6 +305,7 @@ export function ChatPage({
     <div className={`chat-page${hasOpen ? " has-open" : ""}`}>
       <div className={`chat-layout${hasOpen ? " has-open" : ""}`}>
         <aside className="chat-side card">
+          <ChatGroupSidebar me={profile} people={people} course={courseId} selectedId={selectedGroup?.id} onSelect={group => { setMonitorKey(null); setOpenWith(null); setSelectedGroup(group); }} />
           <ChatSidebar
             viewer={profile}
             people={people}
@@ -313,11 +320,13 @@ export function ChatPage({
             }
             broadcastCount={broadcastRecipients.length}
             onSelect={(id) => {
+              setSelectedGroup(null);
               setMonitorKey(null);
               setOpenWith(id);
               navigate({ page: "chat", studentId: id });
             }}
             onMonitor={(key) => {
+              setSelectedGroup(null);
               setOpenWith(null);
               setMonitorKey(key);
             }}
@@ -328,7 +337,7 @@ export function ChatPage({
           />
         </aside>
         <section className="chat-main card">
-          {monitorThread ? (
+          {selectedGroup ? <ChatGroupConversation key={`${selectedGroup.id}:${profile.id}`} group={selectedGroup} me={profile} people={people} onBack={closeThread} /> : monitorThread ? (
             <MonitorThread thread={monitorThread} me={profile} nameFor={nameFor} peopleByAny={peopleByAny} onOpenProfile={openProfile} onBack={closeThread} />
           ) : safeOpenWith ? (
             <ChatThread

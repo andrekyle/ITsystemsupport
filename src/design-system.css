@@ -58,6 +58,32 @@
 /* Solid blue controls always carry white text and currentColor icons. */
 @layer blue-foreground {
   @media screen {
+    .chat-compose .btn.ghost.sm,
+    .client-portal .client-chat-composer-tools button {
+      background: var(--ui-charcoal, #303030) !important;
+      border: 1px solid var(--ui-charcoal, #303030) !important;
+      opacity: 1 !important;
+    }
+    .chat-compose .btn.ghost.sm {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex: 0 0 42px !important;
+      width: 42px !important;
+      height: 42px !important;
+      min-height: 42px !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      border-radius: 50% !important;
+      font-size: 0 !important;
+    }
+    .chat-compose .btn.ghost.sm svg { width: 20px !important; height: 20px !important; flex-shrink: 0; }
+    .chat-compose .btn.ghost.sm:hover:not(:disabled),
+    .client-portal .client-chat-composer-tools button:hover:not(:disabled) { background: var(--ui-charcoal-hover, #424242) !important; }
+    .chat-compose .btn.ghost.sm:disabled,
+    .client-portal .client-chat-composer-tools button:disabled { opacity: .55 !important; cursor: not-allowed; }
+  }
+  @media screen {
     .client-portal.client-mpact .client-tile-legend :is(i.is-complete, i.is-behind) {
       background: #a58d73 !important;
     }
@@ -272,6 +298,8 @@
     :is(.btn.primary, .btn.solid) :is(span, svg) { color: inherit !important; }
     :is(.btn, .icon-btn, .profile-settings-save, .profile-save-action, .att-sign-button,
       .client-primary, .lesson-video-complete, .management-setting-action):disabled { opacity: .45 !important; cursor: not-allowed !important; transform: none !important; }
+    .chat-compose .btn.ghost.sm:disabled,
+    .client-portal .client-chat-composer-tools button:disabled { opacity: .55 !important; }
     :is(button, a[href], [role="button"]):focus-visible {
       outline: 2px solid var(--azure) !important; outline-offset: 3px !important;
     }
