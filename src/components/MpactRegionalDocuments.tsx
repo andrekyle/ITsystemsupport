@@ -43,6 +43,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
   }, [assigningFile]);
   const [clearItem, setClearItem] = useState('');
   const [deleteMode, setDeleteMode] = useState<'files' | 'folder' | 'selected' | ''>('');
+  const [removeLocation, setRemoveLocation] = useState<RegionalFolder | null>(null);
   const [deletionSelection, setDeletionSelection] = useState<string[]>([]);
   const [moveSelection, setMoveSelection] = useState<string[] | null>(null);
   const [moveDestination, setMoveDestination] = useState('');
@@ -263,6 +264,22 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     navigate(operation.parent);
     setResultType('all'); setOperationView('map'); setMapOperationId(operation.id);
   }
+  async function confirmRemoveLocation() {
+    if (!supabase || !canUpload || busy || !removeLocation) return;
+    const target = removeLocation;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await supabase.rpc('remove_mpact_regional_location', { location_id: target.id });
+      if (result.error) throw result.error;
+      setFolders(current => current.filter(entry => entry.id !== target.id));
+      if (folderId === target.id) { setFolderId(target.parent); setSelectedFolder(''); }
+      setRemoveLocation(null); setDeletionSelection([]);
+      setNotice(`${target.name} location removed.`);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : (cause as { message?: string })?.message || 'Could not remove location.';
+      setError(/schema cache|could not find.*function/i.test(message) ? 'Apply the regional location deletion database migration, then retry.' : message);
+    } finally { setBusy(false); }
+  }
   async function createFolder(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !canUpload || !foldersReady || busy || !newKind) return;
@@ -411,6 +428,7 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
         </div>
       </details>
       {openFolderDocuments}
+      {folder?.kind === 'region' && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => setRemoveLocation(folder)}>Remove location</button>}
       {folder && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove([`folder:${folder.id}`])}>Move {showLearnerChecklist ? 'learner' : 'folder'} to region</button>}
       {deletionSelection.length > 0 && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove(deletionSelection)}>Move selected to region</button>}
       {(selectedFolder ? visibleDocuments.length > 0 : pageFolders.length > 0) && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => {
@@ -607,10 +625,11 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false }: { co
     <div className="mpact-results-toolbar"><label className="mpact-results-search"><Icon name="search" size={18} />{searchField}</label><div className="mpact-results-filter"><Select buttonLabel={<><Icon name="filter" size={15} /><span>{resultType === "all" ? "Type" : resultType === "groups" ? "Groups" : "Learners"}</span></>} className="mpact-type-select" ariaLabel="Filter result type" value={resultType} onChange={setResultType} options={[{value: "all", label: "All types"}, {value: "groups", label: "Groups & operations"}, {value: "learners", label: "Learners"}]} /></div><span className="mpact-results-count">{visibleFolders.length} results</span></div>
     {!selectedFolder && availableMapGroup && <div className="mpact-folder-actions mpact-view-switch" aria-label="Regional view"><button type="button" disabled={busy || loading} aria-pressed={showMap} onClick={() => { navigate(availableMapGroup.id); setSearch(''); setOperationView('map'); }}>Map view</button>{mapGroup && <button type="button" disabled={busy || loading} aria-pressed={!showMap} onClick={() => setOperationView('folders')}>Folder view</button>}</div>}
     {!selectedFolder && folderControls}
+    {canUpload && removeLocation && <div className="mpact-delete-confirmation" role="alert" aria-label="Confirm location removal"><div><strong>Remove location: {removeLocation.name}?</strong><p>Move any learners, folders and files elsewhere first. Only empty locations can be removed.</p></div><div className="mpact-delete-actions"><button type="button" disabled={busy} onClick={() => setRemoveLocation(null)}>Cancel</button><button type="button" className="mpact-delete-confirm" disabled={busy} onClick={() => void confirmRemoveLocation()}>{busy ? 'Removing…' : 'Confirm removal'}</button></div></div>}
     {!canUpload && openFolderDocuments && <div className="mpact-folder-documents-toolbar">{openFolderDocuments}</div>}
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{loading && <LoadingIndicator label="Loading documents…" />}
     {folderId === EMPLOYED_GROUP.id && operationView === 'folders' && <button type="button" className="btn mpact-map-toggle" disabled={busy} onClick={() => setOperationView('map')}><Icon name="globe" />Map view</button>}
-    {showMap ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap groupId={folderId} initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr>{canUpload && <th scope="col" className="mpact-selection-column"><span className="mpact-sr-only">Select learner</span></th>}<th scope="col" className="mpact-row-number">No.</th><th className="mpact-learner-column">Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
+    {showMap ? <Suspense fallback={<LoadingIndicator label="Loading regional map…" />}><RegionalOperationsMap groupId={folderId} initialOperationId={mapOperationId} folders={folders} documents={documents} documentsReady={documentsReady} search={search} disabled={busy} onOpen={navigate} onRemove={canUpload ? id => { const target = folders.find(entry => entry.id === id); if (target) setRemoveLocation(target); } : undefined} onFolderView={() => setOperationView('folders')} /></Suspense> : learnerList ? <div className="mpact-learner-table-wrap"><table className="mpact-learner-table"><thead><tr>{canUpload && <th scope="col" className="mpact-selection-column"><span className="mpact-sr-only">Select learner</span></th>}<th scope="col" className="mpact-row-number">No.</th><th className="mpact-learner-column">Learner</th><th scope="col">Location</th><th>Programme</th><th>Period</th><th>Status</th></tr></thead><tbody>{pageFolders.map((item, index) => {
       const matches = cohort.filter(learner => learner.name.trim().toLowerCase() === item.name.trim().toLowerCase());
       const learner = matches.length === 1 ? matches[0] : undefined;
       const operation = learnerOperation(item);

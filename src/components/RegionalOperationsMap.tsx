@@ -23,10 +23,11 @@ const modes: { id: Mode; label: string; icon: string }[] = [
   { id: 'density', label: 'Learner density', icon: 'people' },
 ];
 
-export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onFolderView, folders = MPACT_REGIONAL_FOLDERS, initialOperationId = '', groupId }: {
+export default function RegionalOperationsMap({ documents, documentsReady, search, disabled, onOpen, onRemove, onFolderView, folders = MPACT_REGIONAL_FOLDERS, initialOperationId = '', groupId }: {
   groupId?: string;
   initialOperationId?: string; folders?: RegionalFolder[]; documents: ClientDocument[]; documentsReady: boolean; search: string; disabled: boolean;
   onOpen: (id: string) => void; onFolderView: () => void;
+  onRemove?: (id: string) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -191,6 +192,7 @@ export default function RegionalOperationsMap({ documents, documentsReady, searc
           <small>{active.province}</small><h3>{active.name}</h3>
           <p>{active.learners} learner folders · {documentsReady ? `${active.documents} documents` : 'Documents not loaded'}</p>
           <button className="btn primary" disabled={disabled} onClick={() => onOpen(active.id)}><Icon name="folder" />Open folders<Icon name="chevronRight" /></button>
+          {onRemove && <button className="btn" disabled={disabled || !documentsReady} onClick={() => onRemove(active.id)}>Remove location</button>}
         </aside>}
       </div>
       {tileError && <p className="regional-map-notice" role="status">The base map is unavailable. You can still select an operation below or use Folder view.</p>}
