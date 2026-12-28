@@ -37,11 +37,17 @@
 .regional-pin:focus-visible { outline: 3px solid #008f83; outline-offset: 4px; border-radius: 50%; }
 .client-portal .regional-map-reset { position: absolute; top: 14px; left: 14px; z-index: 1; box-shadow: 0 3px 12px #554d6012; }
 .regional-map-detail { position: absolute; left: 16px; bottom: 32px; z-index: 1; width: min(300px, calc(100% - 80px)); padding: 18px; box-sizing: border-box; background: #fffffff5; border: 1px solid var(--map-line); border-radius: 16px; box-shadow: 0 8px 28px #554d601a; }
-.regional-map-detail > .icon-btn { float: right; }
+.client-portal .regional-map-detail > .icon-btn { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 6px; border: 0; border-radius: 6px; background: transparent; }
 .regional-map-detail small { color: var(--map-muted); font-size: 12px; }
+.client-portal .regional-map-detail { background: var(--bg-cell, #fff); }
+.client-portal .regional-map-detail > small { display: block; padding-right: 28px; overflow-wrap: anywhere; }
 .client-portal .regional-map-detail h3 { margin: 6px 0; padding: 0; border: 0; font-size: 20px; line-height: 1.3; color: var(--map-ink); }
 .regional-map-detail p { margin: 8px 0 16px; color: var(--map-muted); font-size: 12px; }
-.regional-map-detail .btn { width: 100%; }
+.client-portal .regional-map-detail h3 { padding-right: 28px; font-size: 18px; }
+.regional-map-detail-actions { display: grid; gap: 8px; }
+.client-portal .regional-map-detail-actions > .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 18px; font-weight: 500; }
+.client-portal .regional-map-detail-actions > .regional-map-remove { min-height: 32px; padding: 6px 10px; border-color: transparent; background: transparent; color: var(--map-muted); font-size: 11px; font-weight: 400; }
+.client-portal .regional-map-detail-actions > .regional-map-remove:hover:not(:disabled) { background: var(--fill-2, #f5f5f5); color: var(--danger, #b42318); }
 .regional-map-locations-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 20px 0 10px; }
 .regional-map-locations-heading strong { color: #333; font-size: 13px; font-weight: 500; }
 .regional-map-locations-heading > span { color: #737373; font-size: 12px; }

@@ -191,8 +191,10 @@ export default function RegionalOperationsMap({ documents, documentsReady, searc
           <button className="icon-btn" aria-label="Close operation details" onClick={() => setSelected('')}><Icon name="close" /></button>
           <small>{active.province}</small><h3>{active.name}</h3>
           <p>{active.learners} learner folders · {documentsReady ? `${active.documents} documents` : 'Documents not loaded'}</p>
-          <button className="btn primary" disabled={disabled} onClick={() => onOpen(active.id)}><Icon name="folder" />Open folders<Icon name="chevronRight" /></button>
-          {onRemove && <button className="btn" disabled={disabled || !documentsReady} onClick={() => onRemove(active.id)}>Remove location</button>}
+          <div className="regional-map-detail-actions">
+            <button className="btn primary" disabled={disabled} onClick={() => onOpen(active.id)}><Icon name="folder" size={15} />Open folders<Icon name="chevronRight" size={14} /></button>
+            {onRemove && <button className="btn regional-map-remove" disabled={disabled || !documentsReady} onClick={() => onRemove(active.id)}>Remove location</button>}
+          </div>
         </aside>}
       </div>
       {tileError && <p className="regional-map-notice" role="status">The base map is unavailable. You can still select an operation below or use Folder view.</p>}
