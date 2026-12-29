@@ -4,7 +4,7 @@ import { Icon } from "../icons";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile, Route } from "../types";
-import { isCompanyAdministrator } from '../types';
+import { isCompanyAdministrator, isDeliveryAdmin } from '../types';
 import { CompanyAdminDashboard } from '../components/CompanyAdminDashboard';
 import { loadProfiles } from "../store";
 import { TENANT } from "../lib/tenant";
@@ -129,7 +129,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     </button>;
   }
 
-  if (companyAdmin) return <CompanyAdminDashboard users={users} learners={learners} loading={loading} error={error} updated={updated} onRefresh={() => void refresh()} navigate={navigate} />;
+  if (companyAdmin) return <CompanyAdminDashboard users={users} learners={learners} loading={loading} error={error} updated={updated} onRefresh={() => void refresh()} navigate={navigate} deliveryAdmin={isDeliveryAdmin(profile)} />;
   return <div className="admin-overview dashboard-surface">
     <div className="cockpit-page-heading"><div><span>Company workspace</span><h1>Welcome back, {profile.name.split(" ")[0]}</h1></div><button className="admin-refresh" onClick={()=>void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh data"}</button></div>
     <div className="dashboard-section-heading"><h2 id="admin-overview-heading">{dashboardView === 'overview' ? 'Overview' : 'Learning details'}</h2>{dashboardView !== 'overview' && <button type="button" onClick={() => setDashboardView('overview')}>Back to overview</button>}</div>

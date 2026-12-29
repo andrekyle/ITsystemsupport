@@ -1,11 +1,11 @@
 /* Shared learner, administrator and company dashboard layout. */
-html[data-theme] :is(.dashboard-surface,.company-admin-dashboard) {
+html[data-theme] :is(.dashboard-surface,.company-admin-dashboard,.calendar-page .calendar-tabs,.cohort-progress-page .tabs) {
   --dash-paper: #fff; --dash-track: #eef1f5; --dash-line: #e1e6ed;
   --dash-ink: #202b3b; --dash-muted: #606d7f; --dash-accent: #1765c1;
   --dash-feature: var(--dash-paper); --dash-feature-ink: var(--dash-ink);
   color-scheme: light; color: var(--dash-ink);
 }
-html[data-theme="dark"] :is(.dashboard-surface,.company-admin-dashboard) {
+html[data-theme="dark"] :is(.dashboard-surface,.company-admin-dashboard,.calendar-page .calendar-tabs,.cohort-progress-page .tabs) {
   --dash-paper: #202731; --dash-track: #303a48; --dash-line: #3b4655;
   --dash-ink: #edf1f7; --dash-muted: #aab7c8; --dash-accent: #75b5ff;
   color-scheme: dark;
@@ -119,20 +119,34 @@ html[data-theme] .dashboard-section-heading button { min-height:32px; padding:6p
 @media(pointer:coarse) { html[data-theme] :is(.cockpit-actions,.dashboard-section-heading) button { min-height:44px; } }
 
 /* Compact secondary navigation, table tools and utility actions. */
-html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs {
-  gap:6px; margin:14px 0 18px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none;
-}
-html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab {
-  flex:0 0 auto; gap:7px; min-height:34px; padding:7px 10px; border:0; border-radius:6px; background:transparent; color:var(--dash-muted); font-size:11px; line-height:16px; font-weight:400; box-shadow:none;
-}
-html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab.active {
-  background:var(--dash-track) !important; color:var(--dash-accent); font-weight:400; box-shadow:none;
-}
-html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab:hover { background:var(--dash-track); color:var(--dash-accent); }
 @layer ui-consistency {
-  html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab { font-size:11px !important; font-weight:400 !important; }
+  @media screen {
+    /* One quiet navigation treatment for dashboards, calendar modules and their inner tabs. */
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) {
+      display:flex !important; align-items:center; flex-wrap:wrap !important; gap:3px !important;
+      box-sizing:border-box; width:fit-content; max-width:100%; padding:4px !important;
+      border:0 !important; border-radius:9px !important;
+      background:color-mix(in srgb, var(--dash-track) 55%, var(--dash-paper)) !important; box-shadow:none !important;
+    }
+    html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs { margin:14px 0 18px; }
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) > :is(button, .tab) {
+      display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px;
+      min-height:30px !important; height:auto !important; margin:0; padding:5px 10px !important;
+      border:0 !important; border-radius:6px !important; background:transparent !important;
+      color:var(--dash-muted) !important; font-size:12px !important; line-height:20px !important; font-weight:400 !important;
+      white-space:normal; box-shadow:none !important; cursor:pointer;
+    }
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) > :is(button, .tab):is(.active, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
+      background:var(--dash-paper) !important; color:var(--dash-ink) !important; box-shadow:0 1px 2px #00000004 !important;
+    }
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) > :is(button, .tab):hover { color:var(--dash-ink) !important; }
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) > :is(button, .tab):focus-visible { outline:2px solid var(--dash-muted); outline-offset:-2px; }
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) > :is(button, .tab) > svg { display:none; }
+  }
+  @media screen and (pointer:coarse) {
+    html[data-theme] :is(.dashboard-surface, .calendar-page, .cohort-progress-page) :is(.tabs, .tabs.dashboard-section-tabs, .admin-dashboard-tabs, .cockpit-actions, .video-metrics-switch, .video-chart-metrics) > :is(button, .tab) { min-height:44px !important; }
+  }
 }
-html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab svg { width:13px; height:13px; }
 html[data-theme] .dashboard-plot-footer button,
 html[data-theme] .company-admin-cohorts > header > button {
   min-height:32px; gap:6px; padding:6px 8px; border:0; border-radius:5px; background:transparent; color:var(--dash-accent); font-size:12px; line-height:18px; box-shadow:none;

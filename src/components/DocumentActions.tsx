@@ -11,7 +11,7 @@ export function DocumentToolbar({ children, className }: { children: ReactNode; 
   return target ? createPortal(controls, target) : controls;
 }
 
-export function DocumentActions({ name, labelled = true, editing = false, originalPages }: { name: string; labelled?: boolean; onSave?: () => Promise<void>; editing?: boolean; originalPages?: string[] }) {
+export function DocumentActions({ name, labelled = true, editing = false, originalPages, className = '' }: { name: string; labelled?: boolean; onSave?: () => Promise<void>; editing?: boolean; originalPages?: string[]; className?: string }) {
   const actionsTarget = useContext(DocumentActionsTargetContext);
   const downloadHtml = () => {
     const source = document.querySelector<HTMLElement>(".document-print-target");
@@ -117,7 +117,7 @@ export function DocumentActions({ name, labelled = true, editing = false, origin
   };
 
   const tools = (
-    <div className={`document-actions no-print${labelled ? " is-labelled" : ""}`} role="group" aria-label={`${name} actions`}>
+    <div className={`document-actions no-print${labelled ? " is-labelled" : ""}${className ? ` ${className}` : ''}`} role="group" aria-label={`${name} actions`}>
       {labelled && <span className="document-actions-label">{name}</span>}
       {/workbook/i.test(name) && <button type="button" data-app-tooltip="Back to workbook top" aria-label="Back to workbook top" onClick={() => document.querySelector('.document-print-target')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Icon name="home" size={18} />{labelled && <span>Top</span>}</button>}
       <button type="button" className="document-action-pdf" onClick={downloadPdf} data-app-tooltip={`Download ${name} as PDF`} aria-label={`Download ${name} as PDF`}>

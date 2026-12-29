@@ -19,10 +19,17 @@ export function availableStaffRoles(profile: Pick<Profile, "role" | "staffRoles"
   return profile.staffRoles === undefined ? [...DELIVERY_ROLES] : DELIVERY_ROLES.filter(role => profile.staffRoles?.includes(role));
 }
 
-export function profileRoleLabel(profile: Pick<Profile, "role" | "staffRoles">): string {
+export function profileRoleLabel(profile: Pick<Profile, "role" | "staffRoles" | "adminProfile">): string {
+  if (isDeliveryAdmin(profile)) return 'Admin';
   if (isCompanyAdministrator(profile)) return 'Company Administrator';
+  if (profile.role === 'Admin') return 'Administrator';
   return profile.staffRoles?.length && DELIVERY_ROLES.some(role => role === profile.role)
     ? profile.staffRoles.join(", ") : profile.role;
+}
+
+/** Business operations profile; uses the focused management workspace. */
+export function isDeliveryAdmin(profile: Pick<Profile, 'role' | 'staffRoles' | 'adminProfile'>): boolean {
+  return isCompanyAdministrator(profile) && profile.adminProfile === 'delivery';
 }
 
 /** Roles treated as staff accounts for assignment and navigation checks. */
@@ -149,6 +156,8 @@ export interface Profile {
   id: string;
   name: string;
   role: Role;
+  /** Business Admin profile for managers, owners and finance in Delivery. */
+  adminProfile?: 'delivery' | null;
   /** Roles the admin may assign to this person for an individual cohort. */
   staffRoles?: DeliveryRole[];
   /** Admin-assigned intake/group identifier used to isolate course chat. */

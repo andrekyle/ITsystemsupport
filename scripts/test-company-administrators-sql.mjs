@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const db = new PGlite();
-const ids = Object.fromEntries(['super','company','learner','foreign','staff','regular'].map((name,i) => [name, `00000000-0000-0000-0000-${String(i+1).padStart(12,'0')}`]));
+const ids = Object.fromEntries(['super','company','learner','foreign','staff','regular','delivery'].map((name,i) => [name, `00000000-0000-0000-0000-${String(i+1).padStart(12,'0')}`]));
 try {
   await db.exec(`
     create role authenticated; create role anon; create schema auth;
@@ -42,9 +42,10 @@ try {
   const company = {id:'company',name:'Company Admin',role:'Admin',staffRoles:[],cloudUserId:ids.company};
   const learner = {id:'learner',name:'Learner',role:'Learner',cohortId:'A',cloudUserId:ids.learner};
   const regular = {id:'regular',name:'Admin',role:'Admin',cloudUserId:ids.regular};
+  const delivery = {...company,id:'delivery',name:'Finance manager',adminProfile:'delivery',cloudUserId:ids.delivery};
   await db.query('insert into admins values($1,$2)',[ids.super,'investec']);
   await db.query('insert into qualification_administrators values($1,$2,$3)', ['investec',ids.company,ids.super]);
-  for (const [owner,people,tenant] of [[ids.super,[company,regular],'investec'],[ids.learner,[learner],'investec'],[ids.company,[company],'investec'],[ids.foreign,[learner],'other']]) {
+  for (const [owner,people,tenant] of [[ids.super,[company,regular,delivery],'investec'],[ids.learner,[learner],'investec'],[ids.company,[company],'investec'],[ids.foreign,[learner],'other']]) {
     await db.query('insert into app_state(user_id,tenant_id,key,value) values($1,$2,$3,$4)',[owner,tenant,'itss.profiles',JSON.stringify(people)]);
   }
   await db.query('insert into app_state(user_id,tenant_id,key,value) values($1,$2,$3,$4)',[ids.learner,'investec','itss.progress.course.learner','{}']);
@@ -56,6 +57,17 @@ try {
   }
   const allowed = async fn => (await db.query(`select public.${fn}() as allowed`)).rows[0].allowed;
   const patch = (owner, id, value) => db.query('select update_company_user_profile($1,$2,$3)',[owner,id,JSON.stringify(value)]);
+  await as('super',async()=>{await db.query('select sync_qualification_administrator($1,$2)',[ids.super,'delivery']);});
+  await as('delivery',async()=>{
+    assert.equal(await allowed('can_manage_company_administration'),true,'Business Admin can manage delivery records');
+    assert.equal(await allowed('can_view_qualification_dashboards'),true,'Business Admin can view reporting');
+    assert.equal(await allowed('is_admin'),false,'Business Admin has no Super User authority');
+    await patch(ids.learner,'learner',{cohortId:'Finance-reviewed'});
+    await assert.rejects(patch(ids.learner,'learner',{role:'Admin'}),/Super User/);
+    await assert.rejects(patch(ids.super,'company',{name:'Changed administrator'}),/Super User/);
+    await assert.rejects(patch(ids.foreign,'learner',{name:'Other tenant'}),/could not be found/);
+    await assert.rejects(db.query('select sync_qualification_administrator($1,$2)',[ids.learner,'learner']),/Super User/);
+  });
   await as('company',async()=>{
     assert.equal(await allowed('is_company_administrator'),true,'Trusted backfill enables company admin');
     assert.equal(await allowed('is_admin'),false,'Company admin never gains Super User authority');

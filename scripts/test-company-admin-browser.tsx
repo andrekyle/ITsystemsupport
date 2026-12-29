@@ -61,6 +61,14 @@ async function test() {
   assert(sidebar.textContent?.includes('Users and cohorts'),'Company navigation includes management');
   for(const unwanted of ['My course','Portfolio of evidence','Appendix C','Qualification packs','Moderation queue']) assert(!sidebar.textContent?.toLowerCase().includes(unwanted.toLowerCase()),`Company navigation hides ${unwanted}`);
   assert(sidebar.textContent?.includes('Company Administrator'),'Account badge identifies the assigned role');
+  const deliveryAdmin: Profile = {...admin, adminProfile:'delivery'};
+  root.render(<Sidebar collapsed={false} profile={deliveryAdmin} route={{page:'dashboard'}} navigate={()=>{}}/>); await tick();
+  assert(document.querySelector('nav .badge')?.textContent === 'Admin','Business profile badge says Admin');
+  assert(document.querySelector('nav')?.textContent?.includes('Users and cohorts'),'Business Admin can manage users and cohorts');
+  assert(!document.querySelector('nav')?.textContent?.includes('Company Administrator'),'Business Admin is separate from Company Administrator');
+  root.render(<CompanyAdminDashboard {...props} deliveryAdmin/>); await tick();
+  assert(document.querySelector('.cockpit-page-heading')?.textContent?.includes('Delivery · Admin'),'Business dashboard is a delivery workspace');
+  assert(document.getElementById('company-admin-tools-heading')?.textContent==='Delivery tools','Business Admin has descriptive delivery tools');
   root.render(<Sidebar collapsed={false} profile={{...admin,staffRoles:['Facilitator']}} route={{page:'dashboard'}} navigate={()=>{}}/>); await tick();
   assert(document.querySelector('nav')?.textContent?.toLowerCase().includes('my course'),'Existing delivery admin navigation is retained');
   root.render(<CompanyAdminDashboard {...props}/>); await tick();

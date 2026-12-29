@@ -13,7 +13,7 @@ import { ASSIGNMENTS_KEY, assignmentFor, readAssignments, saveStaffAssignment, c
 import { flushKey } from '../lib/sync';
 import { StaffAssignmentsPanel } from "../components/StaffAssignments";
 import { StaffRoleFields } from "../components/StaffRoleFields";
-import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, isCompanyAdministrator, profileRoleLabel, type DeliveryRole } from "../types";
+import { availableStaffRoles, DELIVERY_ROLES, isAdminRole, isCompanyAdministrator, isDeliveryAdmin, profileRoleLabel, type DeliveryRole } from "../types";
 import { cohortIds } from "../lib/cohorts";
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
@@ -815,8 +815,8 @@ export function StudentsPage({
       : all.filter((p) => p.role === "Learner" && canSeeProfile(profile, p, assignments))
   ).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   const directoryLearners = people.filter(person => person.role === "Learner");
-  const directoryStaff = people.filter(person => person.role !== "Learner" && !isAdminRole(person.role));
-  const directoryAdmins = people.filter(person => isAdminRole(person.role));
+  const directoryStaff = people.filter(person => person.role !== "Learner" && (!isAdminRole(person.role) || isDeliveryAdmin(person)));
+  const directoryAdmins = people.filter(person => isAdminRole(person.role) && !isDeliveryAdmin(person));
   const learnerCohorts = [
     ...cohortIds(directoryLearners),
     ...(directoryLearners.some(person => !person.cohortId?.trim()) ? ["Unassigned"] : []),
@@ -979,15 +979,15 @@ export function StudentsPage({
         </details>
       )}
       {directoryStaff.length > 0 && (
-        <details className="people-directory-group" aria-label="Staff">
-          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="person" size={22} /></span><span className="directory-tile-copy"><strong>Staff</strong><small>View teaching and assessment staff</small></span><span className="directory-tile-count">{directoryStaff.length}</span></summary>
+        <details className="people-directory-group" aria-label="Delivery">
+          <summary className="people-directory-group-title"><span className="directory-tile-icon"><Icon name="person" size={22} /></span><span className="directory-tile-copy"><strong>Delivery</strong><small>Teaching, assessment, managers, owners and finance</small></span><span className="directory-tile-count">{directoryStaff.length}</span></summary>
           {directoryStaff.map(renderDirectoryPerson)}
         </details>
       )}
       {directoryAdmins.length > 0 && (
-        <details className="people-directory-group directory-admins" aria-label="Admins">
-          <summary className="people-directory-group-title directory-image-summary"><img className="directory-summary-art" src="/images/learning-activities/admins.svg" alt="" width="84" height="84" /><span className="directory-tile-copy"><strong>Admins</strong></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
-          <CohortLearnerTable cohort="Admins" personLabel="Administrator" peopleLabel="administrators" destinationLabel="profile" compactHeader
+        <details className="people-directory-group directory-admins" aria-label="Administrators">
+          <summary className="people-directory-group-title directory-image-summary"><img className="directory-summary-art" src="/images/learning-activities/admins.svg" alt="" width="84" height="84" /><span className="directory-tile-copy"><strong>Administrators</strong></span><span className="directory-tile-count">{directoryAdmins.length}</span></summary>
+          <CohortLearnerTable cohort="Administrators" personLabel="Administrator" peopleLabel="administrators" destinationLabel="profile" compactHeader
             evidenceTotal={0} showEvidence={false}
             rows={directoryAdmins.map(person => {
               const {displayed, online} = directoryPersonData(person);
@@ -1086,6 +1086,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("Learner");
+  const [adminProfile, setAdminProfile] = useState<Profile['adminProfile']>(null);
   const [staffRoles, setStaffRoles] = useState<DeliveryRole[]>([...DELIVERY_ROLES]);
   const [cohortId, setCohortId] = useState("");
   const [creatingCohort, setCreatingCohort] = useState(false);
@@ -1190,6 +1191,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
       // stamp the resolved auth uid on the profile so chat can address them
       // immediately even before they sign in for the first time
       updateProfile(created.id, {
+        ...(adminProfile === 'delivery' ? { adminProfile } : {}),
         ...(cloudUserId ? { cloudUserId } : {}),
         ...(DELIVERY_ROLES.some(item => item === role) ? { role: staffRoles[0], staffRoles } : isAdminRole(role) ? { staffRoles } : {}),
       });
@@ -1202,6 +1204,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
       setName("");
       setEmail("");
       setRole("Learner");
+      setAdminProfile(null);
       setStaffRoles([...DELIVERY_ROLES]);
       setCohortId("");
       setCreatingCohort(false);
@@ -1246,10 +1249,11 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
         <div className="field" style={{ flex: 1, marginBottom: 0 }}>
           <label htmlFor="au-rl">Account type</label>
           <Select
-            value={role === 'Admin' && !staffRoles.length ? 'CompanyAdmin' : DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
+            value={role === 'Admin' && !staffRoles.length ? adminProfile === 'delivery' ? 'DeliveryAdmin' : 'CompanyAdmin' : DELIVERY_ROLES.some(item => item === role) ? "Facilitator" : role}
             onChange={v => {
-              setRole(v === 'CompanyAdmin' ? 'Admin' : v as Role);
-              if (v === 'CompanyAdmin') setStaffRoles([]);
+              setRole(v === 'CompanyAdmin' || v === 'DeliveryAdmin' ? 'Admin' : v as Role);
+              setAdminProfile(v === 'DeliveryAdmin' ? 'delivery' : null);
+              if (v === 'CompanyAdmin' || v === 'DeliveryAdmin') setStaffRoles([]);
               else if (isAdminRole(v as Role)) setStaffRoles([...DELIVERY_ROLES]);
               else if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
             }}
@@ -1258,7 +1262,8 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
               { value: "Learner", label: "Learner" },
               { value: "Facilitator", label: "Delivery staff" },
               ...(!isCompanyAdministrator(viewer) ? [
-                { value: "Admin", label: "Admin with delivery duties" },
+                { value: "DeliveryAdmin", label: "Admin (managers, owners and finance)" },
+                { value: "Admin", label: "Administrator with delivery duties" },
                 { value: "CompanyAdmin", label: "Company Administrator" },
               ] : []),
             ]}
@@ -1306,7 +1311,7 @@ function AddUser({ viewer, profiles, onAdded, initiallyOpen = false }: { viewer:
         </button>
         </div>
       </div>
-      {role === 'Admin' && !staffRoles.length && <p className="mini-note">Company-wide cohort oversight and administration. No facilitator, assessor or moderator duties.</p>}
+      {role === 'Admin' && !staffRoles.length && <p className="mini-note">{adminProfile === 'delivery' ? 'Delivery Admin for managers, owners and finance. View delivery and reports, and manage learners, cohorts and attendance.' : 'Company-wide cohort oversight and administration. No facilitator, assessor or moderator duties.'}</p>}
       {(DELIVERY_ROLES.some(item => item === role) || isAdminRole(role)) && !(role === 'Admin' && !staffRoles.length) && <StaffRoleFields value={staffRoles} onChange={setStaffRoles} allowEmpty={isAdminRole(role)} />}
       <p className="muted" style={{ margin: "8px 0 0" }}>
         {cloudEnabled
@@ -1346,6 +1351,7 @@ function AdminPanel({
 }) {
   const [name, setName] = useState(student.name);
   const [role, setRole] = useState<Role>(student.role);
+  const [adminProfile, setAdminProfile] = useState<Profile['adminProfile']>(student.adminProfile ?? null);
   const [staffRoles, setStaffRoles] = useState<DeliveryRole[]>(() => availableStaffRoles(student));
   const assignments = useAssignments();
   const assignmentProfile = { ...student, cloudUserId: accountOwner ?? student.cloudUserId };
@@ -1363,6 +1369,7 @@ function AdminPanel({
   const resetDraft = () => {
     setName(student.name);
     setRole(student.role);
+    setAdminProfile(student.adminProfile ?? null);
     setStaffRoles(availableStaffRoles(student));
     setAllCohorts(currentAssignment.allCohorts === true);
     setEmail(student.enrolment?.email ?? "");
@@ -1394,7 +1401,7 @@ function AdminPanel({
             const grantAllCohorts = role !== 'Learner' && allCohorts;
             const accessChanged = grantAllCohorts !== (currentAssignment.allCohorts === true);
             if (accessChanged && cloudEnabled && !assignmentProfile.cloudUserId) throw new Error('Link this user to a sign-in account before changing cohort access.');
-            if (!await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff || isAdminRole(role) ? staffRoles : undefined })) return;
+            if (!await onPatch({ name: name.trim(), role: deliveryStaff ? staffRoles[0] : role, staffRoles: deliveryStaff || isAdminRole(role) ? staffRoles : undefined, ...(!isCompanyAdministrator(viewer) ? { adminProfile } : {}) })) return;
             if (accessChanged) {
               saveStaffAssignment(viewer, assignmentProfile, { ...assignmentFor(assignmentProfile, readAssignments()), allCohorts: grantAllCohorts });
             }
@@ -1408,22 +1415,24 @@ function AdminPanel({
           {row("person", "Full name", "The name displayed on this user's profile.",
             <input id="ad-nm" value={name} onChange={e => setName(e.target.value)} required disabled={busy} />, "ad-nm")}
           {row("shield", "Account type", "Choose the level of access for this account.",
-            <Select disabled={busy} value={role === 'Admin' && !staffRoles.length ? 'CompanyAdmin' : deliveryStaff ? "Facilitator" : role} onChange={v => {
+            <Select disabled={busy} value={role === 'Admin' && !staffRoles.length ? adminProfile === 'delivery' ? 'DeliveryAdmin' : 'CompanyAdmin' : deliveryStaff ? "Facilitator" : role} onChange={v => {
               if (busy) return;
-              setRole(v === 'CompanyAdmin' ? 'Admin' : v as Role);
-              if (v === 'CompanyAdmin') setStaffRoles([]);
+              setRole(v === 'CompanyAdmin' || v === 'DeliveryAdmin' ? 'Admin' : v as Role);
+              setAdminProfile(v === 'DeliveryAdmin' ? 'delivery' : null);
+              if (v === 'CompanyAdmin' || v === 'DeliveryAdmin') setStaffRoles([]);
               else if (v === 'Admin' && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
               if (v === "Facilitator" && !staffRoles.length) setStaffRoles([...DELIVERY_ROLES]);
             }} ariaLabel="Account type" options={[
               { value: "Learner", label: "Learner" },
               { value: "Facilitator", label: "Delivery staff" },
               ...(!isCompanyAdministrator(viewer) ? [
-                { value: "Admin", label: "Admin with delivery duties" },
+                { value: "DeliveryAdmin", label: "Admin (managers, owners and finance)" },
+                { value: "Admin", label: "Administrator with delivery duties" },
                 { value: "CompanyAdmin", label: "Company Administrator" },
               ] : []),
               ...(student.role === "Super User" ? [{ value: "Super User", label: "Super User" }] : []),
             ]} />)}
-          {role === 'Admin' && !staffRoles.length && <p className="mini-note">Company Administrator: access to all company cohorts, with a focused administration dashboard. No facilitation, assessment or moderation duties.</p>}
+          {role === 'Admin' && !staffRoles.length && <p className="mini-note">{adminProfile === 'delivery' ? 'Delivery Admin for managers, owners and finance. View delivery and reports, and manage learners, cohorts and attendance.' : 'Company Administrator: access to all company cohorts, with a focused administration dashboard. No facilitation, assessment or moderation duties.'}</p>}
           {(deliveryStaff || isAdminRole(role)) && !(role === 'Admin' && !staffRoles.length) && row('people', 'Access all cohorts', 'Allow access to all current and future cohorts in assigned qualifications. Delivery duties still follow staff assignments.',
             <input id="ad-all-cohorts" className="account-role-switch" type="checkbox" role="switch" aria-label="Access all cohorts" checked={allCohorts} disabled={busy} onChange={event => setAllCohorts(event.target.checked)} />, 'ad-all-cohorts')}
           {(deliveryStaff || isAdminRole(role)) && !(role === 'Admin' && !staffRoles.length) && DELIVERY_ROLES.map(staffRole => <div key={staffRole}>
@@ -1436,7 +1445,7 @@ function AdminPanel({
               disabled={busy || (!isAdminRole(role) && staffRoles.length === 1 && staffRoles.includes(staffRole))}
               onChange={e => setStaffRoles(e.target.checked ? [...staffRoles, staffRole] : staffRoles.filter(item => item !== staffRole))} />)}
           </div>)}
-          {isAdminRole(role) && <p className="mini-note">Admin access stays enabled. Turn off all delivery roles for administration only; assign enabled duties by qualification and cohort in Staff assignments.</p>}
+          {isAdminRole(role) && !(role === 'Admin' && !staffRoles.length) && <p className="mini-note">Admin access stays enabled. Turn off all delivery roles for administration only; assign enabled duties by qualification and cohort in Staff assignments.</p>}
         </form>
         {cloudEnabled && <form onSubmit={e => {
           e.preventDefault();
@@ -3059,6 +3068,9 @@ function StudentDetail({
     const target = { id: student.id, name: student.name };
     if (patch.role && patch.role !== student.role) {
       logAudit(viewer, "account.role", `Changed role from ${student.role} to ${patch.role}`, target);
+    }
+    if (patch.adminProfile !== undefined && (patch.adminProfile ?? null) !== (student.adminProfile ?? null)) {
+      logAudit(viewer, 'account.role', patch.adminProfile === 'delivery' ? 'Assigned Delivery Admin profile (managers, owners and finance)' : 'Removed Delivery Admin profile', target);
     }
     if (patch.staffRoles && JSON.stringify(patch.staffRoles) !== JSON.stringify(student.staffRoles)) {
       logAudit(viewer, "account.role", patch.staffRoles.length ? `Enabled staff roles: ${patch.staffRoles.join(", ")}` : 'Disabled all delivery duties (administration only)', target);

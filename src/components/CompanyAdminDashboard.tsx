@@ -8,9 +8,10 @@ import { Icon } from '../icons';
 import { TENANT } from '../lib/tenant';
 import './company-admin-dashboard.css';
 
-export function CompanyAdminDashboard({ users, learners, loading, error, updated, onRefresh, navigate }: {
+export function CompanyAdminDashboard({ users, learners, loading, error, updated, onRefresh, navigate, deliveryAdmin = false }: {
   users: Profile[]; learners: LearnerRow[]; loading: boolean; error: boolean; updated: Date | null;
   onRefresh: () => void; navigate: (route: Route) => void;
+  deliveryAdmin?: boolean;
 }) {
   const allLearners = users.filter(person => person.role === 'Learner');
   const cohorts = [...new Set(allLearners.map(person => person.cohortId?.trim() || 'Unassigned'))].sort((a,b) => a.localeCompare(b));
@@ -27,7 +28,7 @@ export function CompanyAdminDashboard({ users, learners, loading, error, updated
     { page: 'chat', icon: 'chat', title: 'Company chat', detail: 'Contact users and open the admin group' },
   ] as const;
   return <div className="company-admin-dashboard">
-    <div className="cockpit-page-heading"><div><span>Company administration · {TENANT.name}</span><h1>Cohort overview</h1></div><button type="button" className="admin-refresh" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh data'}</button></div>
+    <div className="cockpit-page-heading"><div><span>{deliveryAdmin ? 'Delivery · Admin' : 'Company administration'} · {TENANT.name}</span><h1>Cohort overview</h1></div><button type="button" className="admin-refresh" onClick={onRefresh} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh data'}</button></div>
     <DashboardCockpit title={getCourses().find(course=>course.id===activeCourseId())?.label ?? TENANT.name} subtitle="Company records · Progress for selected qualification" completion={average} loading={loading}
       metrics={[{label:'Company cohorts',value:cohorts.length,icon:'people'},{label:'Follow-up',value:atRisk,icon:'bell'},{label:'Company learners',value:allLearners.length,icon:'people'},{label:'In qualification',value:learners.length,icon:'book'}]}
       actions={[{label:'Users',icon:'people',route:{page:'students'}},{label:'Registers',icon:'clipboard',route:{page:'attendance'}},{label:'Reports',icon:'chart',route:{page:'trackerReport'}}]}
@@ -43,6 +44,6 @@ export function CompanyAdminDashboard({ users, learners, loading, error, updated
         return <tr key={cohort}><th scope="row">{cohort}</th><td>{allLearners.filter(belongs).length}</td><td>{rows.length}</td><td>{completion === null ? '—' : `${completion}%`}</td><td>{attendance.length ? `${Math.round(attendance.reduce((sum,row) => sum + row.attendanceRate!, 0) / attendance.length * 100)}%` : 'Not recorded'}</td><td>{rows.length ? rows.filter(row => row.atRisk).length : '—'}</td></tr>;
       })}</tbody></table></div> : <p className="company-admin-empty">No learner cohorts are available yet. Open Users and cohorts to manage enrolments.</p>}
     </section>
-    <section aria-labelledby="company-admin-tools-heading"><h2 id="company-admin-tools-heading">Administration tools</h2><div className="company-admin-tools">{tools.map(tool => <button type="button" key={tool.page} onClick={() => navigate({page:tool.page})}><span className="company-admin-tool-orb" aria-hidden="true"><Icon name={tool.icon} size={26}/></span><span><strong>{tool.title}</strong><small>{tool.detail}</small></span><Icon name="chevronRight" size={15}/></button>)}</div></section>
+    <section aria-labelledby="company-admin-tools-heading"><h2 id="company-admin-tools-heading">{deliveryAdmin ? 'Delivery tools' : 'Administration tools'}</h2><div className="company-admin-tools">{tools.map(tool => <button type="button" key={tool.page} onClick={() => navigate({page:tool.page})}><span className="company-admin-tool-orb" aria-hidden="true"><Icon name={tool.icon} size={26}/></span><span><strong>{tool.title}</strong><small>{tool.detail}</small></span><Icon name="chevronRight" size={15}/></button>)}</div></section>
   </div>;
 }

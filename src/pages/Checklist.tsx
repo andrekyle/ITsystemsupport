@@ -125,7 +125,7 @@ export function SectionDPage({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <DocumentActions name="Section D Required Evidence and Declaration" labelled />
+      <DocumentActions name="Section D Required Evidence and Declaration" labelled className="section-d-document-actions" />
       <div className="document-print-target checklist-export section-d-settings">
       <div className="eyebrow">
         <Icon name="document" size={15} />

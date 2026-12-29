@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { StudentsPage } from "../src/pages/People";
 import { enrolCourseLearners } from "../src/lib/courseEnrolment";
+import { availableStaffRoles, companyAdministratorRoute, isCompanyAdministrator, isDeliveryAdmin, profileRoleLabel, type Profile } from '../src/types';
 import "../src/styles.css";
 import "../src/design-system.css";
 
@@ -11,7 +12,8 @@ localStorage.setItem('itss.profiles', JSON.stringify([
   { id: 'management-learner', name: 'Test Learner', role: 'Learner', cohortId: '2026', createdAt: '2026-01-01' },
 ]));
 enrolCourseLearners([{ id: 'management-learner', name: 'Test Learner', role: 'Learner', cohortId: '2026', createdAt: '2026-01-01' }]);
-createRoot(document.getElementById('fixture')!).render(<StudentsPage
+const root = createRoot(document.getElementById('fixture')!);
+root.render(<StudentsPage
   profile={{ id: 'management-admin', name: 'Administrator', role: 'Super User', createdAt: '2026-01-01' }}
   route={{ page: 'students' }} navigate={() => {}} />);
 const tick = () => new Promise(resolve => setTimeout(resolve, 80));
@@ -54,7 +56,37 @@ async function test() {
   document.getElementById('people-tab-online')!.click(); await tick();
   assert(document.querySelector('#people-panel-online .online-person-copy')?.textContent?.includes('Administrator'), 'Online activity must show the current user');
   assert(document.documentElement.scrollWidth <= window.innerWidth, 'Online activity must fit viewport');
+  document.getElementById('people-tab-management')!.click(); await tick();
+  actions[0].click(); await tick();
+  const accountType = document.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="Account type"]')!;
+  accountType.click(); await tick();
+  const adminOption = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(option => option.textContent?.includes('Admin (managers, owners and finance)'));
+  assert(adminOption, 'Delivery business Admin must be selectable');
+  adminOption!.click(); await tick();
+  assert(!document.querySelector('#au-cohort'), 'Business Admin does not require a learner cohort');
+  assert(!document.querySelector('.add-user-form .assignment-role-options'), 'Business Admin does not require assessment duties');
+  const adminName = document.getElementById('au-nm') as HTMLInputElement;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(adminName, 'Finance manager');
+  adminName.dispatchEvent(new Event('input', {bubbles:true})); await tick();
+  document.querySelector<HTMLButtonElement>('[aria-label="Create user"]')!.click(); await tick(); await tick();
+  const manager = (JSON.parse(localStorage.getItem('itss.profiles')!) as Profile[]).find(person => person.name === 'Finance manager')!;
+  assert(manager && isDeliveryAdmin(manager), 'Created profile retains its delivery kind');
+  assert(profileRoleLabel(manager) === 'Admin', 'Business profile is labelled Admin');
+  assert(isCompanyAdministrator(manager) && availableStaffRoles(manager).length === 0, 'Management workspace has no assessment or teaching duties');
+  assert(companyAdministratorRoute({page:'course'}).page === 'dashboard', 'Management workspace cannot enter the course editor');
+  document.getElementById('people-tab-directory')!.click(); await tick();
+  assert(document.querySelector('details[aria-label="Delivery"]')?.textContent?.includes('Finance manager'), 'Business Admin appears in Delivery');
+  assert(!document.querySelector('details[aria-label="Administrators"]')?.textContent?.includes('Finance manager'), 'Business Admin stays out of administrator directory');
+  root.render(<StudentsPage profile={{id:'management-admin',name:'Administrator',role:'Super User',createdAt:'2026-01-01'}} route={{page:'students',studentId:manager.id}} navigate={()=>{}}/>); await tick();
+  [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(button=>button.textContent?.includes('Account settings'))!.click(); await tick();
+  const editAccountType = document.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="Account type"]')!;
+  assert(editAccountType.textContent?.includes('Admin (managers, owners and finance)'), 'Editing preserves the distinct business profile');
+  editAccountType.click(); await tick();
+  [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(option=>option.textContent?.trim()==='Company Administrator')!.click(); await tick();
+  document.querySelector<HTMLFormElement>('#admin-account-details')!.requestSubmit(); await tick(); await tick();
+  const changed = (JSON.parse(localStorage.getItem('itss.profiles')!) as Profile[]).find(person=>person.id===manager.id)!;
+  assert(!isDeliveryAdmin(changed) && profileRoleLabel(changed)==='Company Administrator', 'Changing account type clears the previous delivery classification');
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = 'PASS: management actions, expandable setup forms, draft preservation and responsive width.';
+  document.getElementById('result')!.textContent = 'PASS: management actions, responsive layout, business Admin creation, delivery grouping and focused access.';
 }
 test().catch(error => { document.body.dataset.result = 'failed'; document.getElementById('result')!.textContent = String(error); });
