@@ -5,9 +5,8 @@
   font: 400 12px/1.5 system-ui, sans-serif;
 }
 .app-date-calendar::backdrop { background: transparent; }
-.app-date-calendar header { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 12px; }
-.app-date-calendar header > div { display: flex; gap: 4px; min-width: 0; }
-.app-date-calendar select { min-width: 0; max-width: 112px; padding: 4px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-weight: 500; }
+.app-date-calendar header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.app-date-calendar header > div { display: flex; justify-content: center; gap: 2px; min-width: 0; }
 .app-date-calendar button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 30px; padding: 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .app-date-calendar .app-date-weekdays,.app-date-calendar .app-date-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .app-date-weekdays span { padding: 4px 0 8px; text-align: center; color: var(--label-2, #667085); font-size: 10px; }
@@ -30,4 +29,20 @@
   .app-date-calendar .app-date-days button { min-height: 38px; }
   .app-date-calendar :is(header,footer) button { min-height: 44px; }
   .client-portal .client-register-metadata .client-register-form .app-date-trigger { min-height: 44px; }
+}
+
+.app-date-calendar header > button { flex: 0 0 26px; min-width: 26px; min-height: 28px; padding: 3px; }
+.app-date-calendar header .nice-select { position: relative; min-width: 0; font-size: 12px; }
+.app-date-calendar header .nice-select .nice-select-btn { display: flex; align-items: center; justify-content: space-between; gap: 5px; width: auto; height: 28px; min-height: 28px; margin: 0; padding: 3px 5px; border: 0 !important; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-weight: 500; box-shadow: none; }
+.app-date-calendar header .nice-select-chev { display: inline-flex; margin: 0; }
+.app-date-calendar header .nice-select-chev svg { width: 11px; height: 11px; }
+.app-date-calendar .nice-select-panel { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-height: 210px; padding: 4px; border: 1px solid var(--separator, #e1e5eb); border-radius: 6px; background: var(--bg-cell, #fff); color: var(--label, #202733); box-shadow: 0 4px 14px #00000012; }
+.app-date-calendar .nice-select:last-child .nice-select-panel { left: auto; right: 0; }
+.app-date-calendar .nice-select-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+.app-date-calendar .nice-select-opt:is(.active,.selected) { background: var(--fill-2, #f2f4f7); color: inherit; }
+.app-date-calendar .nice-select-btn:focus-visible { outline: 2px solid var(--label-2, #667085); outline-offset: 1px; }
+@media (pointer: coarse) {
+  .app-date-calendar header > button,
+  .app-date-calendar header .nice-select .nice-select-btn,
+  .app-date-calendar .nice-select-opt { min-height: 40px; }
 }

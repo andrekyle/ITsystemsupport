@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icons';
+import { Select } from './Select';
 import './app-date-picker.css';
 
 const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -57,8 +58,8 @@ export function AppDatePicker({ id, value, disabled, describedBy, onChange }: {
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.current?.close();
     }} onKeyDown={event => { event.stopPropagation(); }}>
       <header><button type="button" aria-label="Previous month" onClick={() => moveMonth(-1)}><Icon name="chevronLeft" size={15} /></button><div>
-        <select aria-label="Calendar month" value={month} onChange={event => setView(new Date(year, Number(event.target.value), 1))}>{months.map((name, index) => <option key={name} value={index}>{name}</option>)}</select>
-        <select aria-label="Calendar year" value={year} onChange={event => setView(new Date(Number(event.target.value), month, 1))}>{Array.from({ length: Math.max(new Date().getFullYear() + 10, year) - Math.min(new Date().getFullYear() - 100, year) + 1 }, (_, index) => Math.min(new Date().getFullYear() - 100, year) + index).map(item => <option key={item}>{item}</option>)}</select>
+        <Select ariaLabel="Calendar month" value={String(month)} options={months.map((name, index) => ({ value: String(index), label: name }))} onChange={next => setView(new Date(year, Number(next), 1))} />
+        <Select ariaLabel="Calendar year" value={String(year)} options={Array.from({ length: Math.max(new Date().getFullYear() + 10, year) - Math.min(new Date().getFullYear() - 100, year) + 1 }, (_, index) => { const item = Math.min(new Date().getFullYear() - 100, year) + index; return { value: String(item), label: String(item) }; })} onChange={next => setView(new Date(Number(next), month, 1))} />
       </div><button type="button" aria-label="Next month" onClick={() => moveMonth(1)}><Icon name="chevronRight" size={15} /></button></header>
       <div className="app-date-weekdays" aria-hidden="true">{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(day => <span key={day}>{day}</span>)}</div>
       <div className="app-date-days" role="group" aria-label={`${months[month]} ${year}`}>
