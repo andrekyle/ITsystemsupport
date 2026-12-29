@@ -66,7 +66,9 @@ async function test() {
     assert(!document.querySelector<HTMLElement>("#admin-dashboard-learning")!.hidden, "Learning charts open");
     assert(document.querySelector<HTMLElement>("#admin-dashboard-overview")!.hidden, "Overview is hidden in the learning view");
     assert(!document.querySelector('#admin-tab-learning') && !document.querySelector('#admin-tab-people'), "Learning and People tabs are removed");
-    click("Overview"); await tick();
+    click("Back to overview"); await tick();
+    assert(document.querySelector(".dashboard-section-heading h2")?.textContent === "Overview", "Overview is a plain heading");
+    assert(!document.querySelector(".admin-dashboard-tabs"), "Overview has no button treatment");
   }
   document.documentElement.dataset.theme = "light";
   await tick(); await tick();

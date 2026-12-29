@@ -40,10 +40,9 @@ html[data-theme] .cockpit-metric { display:flex; flex-direction:column; gap:16px
 .cockpit-metric svg { flex:none; }
 html[data-theme] .cockpit-metric > strong { font-size:29px; line-height:1.15; letter-spacing:-.035em; font-weight:600; color:var(--dash-ink); font-variant-numeric:tabular-nums; }
 .cockpit-metric strong small { font-size:13px; font-weight:400; letter-spacing:0; color:var(--dash-muted); }
-.cockpit-actions { display:flex; flex-wrap:wrap; gap:10px; }
-html[data-theme] .cockpit-actions button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:10px 14px; border:1px solid var(--dash-line); border-radius:8px; background:var(--dash-paper); color:var(--dash-ink); font:inherit; font-size:12px; cursor:pointer; }
-html[data-theme] .cockpit-actions button:first-child { border-color:var(--dash-accent); background:var(--dash-accent); color:var(--dash-paper); }
-html[data-theme="dark"] .cockpit-actions button:first-child { color:#152131; }
+.cockpit-actions { display:flex; flex-wrap:wrap; gap:6px; }
+html[data-theme] .cockpit-actions button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:32px; padding:6px 10px; border:0; border-radius:6px; background:transparent; color:var(--dash-muted); font:inherit; font-size:12px; cursor:pointer; }
+html[data-theme] .cockpit-actions button:hover { background:var(--dash-track); color:var(--dash-accent); }
 .cockpit-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,290px); gap:18px; align-items:stretch; }
 .cockpit-chart { min-width:0; }
 html[data-theme] .dashboard-plot { display:flex; flex-direction:column; min-width:0; height:100%; padding:22px; border:1px solid var(--dash-line); border-radius:12px; background:var(--dash-paper); color:var(--dash-ink); box-shadow:none; }
@@ -108,8 +107,13 @@ html[data-theme] .company-admin-tool-orb svg { width:20px; height:20px; }
   html[data-theme] .cockpit-metric > strong { font-size:25px; }
   html[data-theme] .dashboard-plot { padding:18px; }
   .cockpit-actions { gap:8px; }
-  html[data-theme] .cockpit-actions button { padding:10px 12px; }
+  html[data-theme] .cockpit-actions button { padding:6px 10px; }
   .cockpit-detail-metrics { font-size:11px; }
 }
 html[data-theme] .cockpit-page-heading .admin-refresh { position:static; flex:none; min-height:44px; margin:0; box-shadow:none; }
 @media(max-width:600px) { html[data-theme] .cockpit-page-heading:has(.admin-refresh) { flex-wrap:wrap; gap:14px; } }
+
+.dashboard-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:0 0 12px; }
+html[data-theme] .dashboard-section-heading h2 { margin:0; padding:0; border:0; color:var(--dash-ink); font-size:16px; line-height:24px; font-weight:600; }
+html[data-theme] .dashboard-section-heading button { min-height:32px; padding:6px 0; border:0; background:transparent; color:var(--dash-accent); font:inherit; font-size:12px; cursor:pointer; }
+@media(pointer:coarse) { html[data-theme] :is(.cockpit-actions,.dashboard-section-heading) button { min-height:44px; } }

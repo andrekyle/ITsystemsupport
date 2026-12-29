@@ -132,23 +132,9 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
   if (companyAdmin) return <CompanyAdminDashboard users={users} learners={learners} loading={loading} error={error} updated={updated} onRefresh={() => void refresh()} navigate={navigate} />;
   return <div className="admin-overview dashboard-surface">
     <div className="cockpit-page-heading"><div><span>Company workspace</span><h1>Welcome back, {profile.name.split(" ")[0]}</h1></div><button className="admin-refresh" onClick={()=>void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh data"}</button></div>
-    <div className="admin-dashboard-tabs" role="tablist" aria-label="Dashboard sections">
-      {[{id:"overview",label:"Overview"}].map((tab, index, tabs) => <button
-        key={tab.id} type="button" role="tab" id={`admin-tab-${tab.id}`} aria-controls={`admin-dashboard-${tab.id}`}
-        aria-selected={dashboardView === tab.id} tabIndex={dashboardView === tab.id ? 0 : -1}
-        onClick={() => setDashboardView(tab.id)} onKeyDown={event => {
-          let next = index;
-          if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-          else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
-          else if (event.key === "Home") next = 0;
-          else if (event.key === "End") next = tabs.length - 1;
-          else return;
-          event.preventDefault(); setDashboardView(tabs[next].id);
-          document.getElementById(`admin-tab-${tabs[next].id}`)?.focus();
-        }}>{tab.label}</button>)}
-    </div>
+    <div className="dashboard-section-heading"><h2 id="admin-overview-heading">{dashboardView === 'overview' ? 'Overview' : 'Learning details'}</h2>{dashboardView !== 'overview' && <button type="button" onClick={() => setDashboardView('overview')}>Back to overview</button>}</div>
     <p className="admin-data-note" role={error ? "alert" : undefined}>{error ? "Cloud data could not be refreshed. Showing available local or previously loaded data." : cloudEnabled ? `Tenant data · ${updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading cloud data…"}` : "Local data on this device"}</p>
-    <div className="dashboard-workspace" hidden={dashboardView !== "overview"} role="tabpanel" id="admin-dashboard-overview" aria-labelledby="admin-tab-overview">
+    <div className="dashboard-workspace" hidden={dashboardView !== "overview"} role="region" id="admin-dashboard-overview" aria-labelledby="admin-overview-heading">
       <DashboardCockpit title={TENANT.name} subtitle={`${learners.length} enrolled learners · Selected qualification`} completion={learners.length ? average*100 : null} loading={loading}
         metrics={[{label:'Attendance',value:attendanceAverage === null ? '—' : percent(attendanceAverage),icon:'clipboard'},{label:'Quiz average',value:quizAverage === null ? '—' : percent(quizAverage),icon:'certificate'},{label:'Enrolled learners',value:learners.length,icon:'people'},{label:'Evidence items',value:learners.reduce((sum,row)=>sum+row.poeDone,0),icon:'folder'}]}
         actions={[{label:'Users',icon:'people',route:{page:'students'}},{label:'Registers',icon:'clipboard',route:{page:'attendance'}},{label:'Reports',icon:'chart',route:{page:'trackerReport'}}]}
@@ -156,12 +142,12 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
         chart={<DashboardPlot title="Learner progress" subtitle="Course completion" rows={completion.map(row=>({label:row.name,value:row.count}))} maximum={Math.max(1,...completion.map(row=>row.count))} action="View learning" onAction={()=>setDashboardView('learning')}/>}/>
     </div>
     <div className="cockpit-detail-metrics" hidden={dashboardView !== 'overview'}><span>Total users <strong>{users.length}</strong></span><span>Active in 7 days <strong>{active7}</strong></span><span>Never signed in <strong>{never}</strong></span><span>Need follow-up <strong>{atRisk}</strong></span></div>
-    <div className="admin-charts" hidden={dashboardView !== "learning"} role="tabpanel" id="admin-dashboard-learning" aria-label="Learning details">
+    <div className="admin-charts" hidden={dashboardView !== "learning"} role="region" id="admin-dashboard-learning" aria-label="Learning details">
       <Chart title="Users by role" subtitle="Current profiles" data={roles} />
       <Chart title="Learner completion" subtitle="Share of the course completed" data={completion} />
       <Chart title="New profiles" subtitle="Profiles created per month · last 6 months" data={signups} columns />
     </div>
-    <div className="admin-panels" hidden={dashboardView !== "people"} role="tabpanel" id="admin-dashboard-people" aria-label="People details">
+    <div className="admin-panels" hidden={dashboardView !== "people"} role="region" id="admin-dashboard-people" aria-label="People details">
       <section className="admin-panel admin-attention-tile">
         <img className="admin-attention-art" src="/images/learning-activities/attention.svg" alt="" width="84" height="84" />
         <div className="admin-attention-content"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "trackerReport" })}>View programme tracker →</button></div>
