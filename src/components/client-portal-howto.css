@@ -55,3 +55,60 @@ main.client-portal.client-tab-help .client-main-panels > :not(.client-howto-page
   .client-portal .client-howto-categories button { min-height: 40px; }
   .client-howto-dock { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Guide library: quiet navigation and readable, fully wrapping task cards. */
+.client-portal .client-howto-page { max-width: 1320px; --howto-accent: var(--accent, #1764c0); }
+.client-portal .client-howto-page .client-howto-header { padding: 12px 0 28px; gap: 18px; }
+.client-portal .client-howto-header-icon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border: 1px solid var(--separator, #e5e7eb); border-radius: 14px; color: var(--howto-accent); background: var(--bg-cell, #fff); }
+.client-portal .client-howto-page .client-howto-header span { font-size: 10px; font-weight: 600; letter-spacing: .12em; }
+.client-portal .client-howto-page .client-howto-header h1 { margin: 5px 0 7px; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; text-wrap: balance; }
+.client-portal .client-howto-search-panel { display: flex; align-items: center; gap: 24px; padding: 18px; margin-bottom: 30px; border: 1px solid var(--separator, #e5e7eb); border-radius: 12px; background: var(--bg-grouped, #f7f8fa); }
+.client-portal .client-howto-search-panel > span { color: var(--label-2, #667085); font-size: 12px; }
+.client-portal .client-howto-page .client-howto-search { flex: 1; max-width: 620px; min-width: 0; }
+.client-portal .client-howto-page .client-howto-search input { height: 46px; font: inherit; font-size: 13px; color: inherit; }
+.client-portal .client-howto-page .client-howto-search > svg { top: 14px; }
+.client-portal .client-howto-library { display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: 32px; align-items: start; }
+.client-portal .client-howto-page .client-howto-categories { display: flex; flex-direction: column; gap: 5px; margin: 0; }
+.client-portal .client-howto-topics-label { margin: 4px 10px 12px; color: var(--label-2, #667085); font-size: 10px; font-weight: 600; letter-spacing: .1em; }
+.client-portal .client-howto-page .client-howto-categories button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 10px; border: 1px solid transparent; background: transparent; border-radius: 8px; text-align: left; white-space: normal; font: inherit; font-size: 12px; color: var(--label-2, #667085); cursor: pointer; }
+.client-portal .client-howto-page .client-howto-categories button[aria-pressed="true"] { background: var(--bg-cell, #fff); border-color: var(--separator, #e5e7eb); color: var(--howto-accent); font-weight: 600; }
+.client-portal .client-howto-count { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; }
+.client-portal .client-howto-list { min-width: 0; }
+.client-portal .client-howto-page .client-howto-results { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 18px; }
+.client-portal .client-howto-results h2 { margin: 0; padding: 0; border: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--label, #202733); }
+.client-portal .client-howto-page .client-howto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.client-portal .client-howto-page .client-howto-task { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; min-height: 208px; height: auto; padding: 22px; overflow: visible; white-space: normal; border: 1px solid var(--separator, #e5e7eb); border-radius: 12px; background: var(--bg-cell, #fff); text-align: left; cursor: pointer; transition: border-color 160ms ease-out, box-shadow 160ms ease-out; }
+.client-portal .client-howto-page .client-howto-task > * { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.client-portal .client-howto-page .client-howto-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--label-2, #667085); }
+.client-portal .client-howto-card-top svg { flex: none; }
+.client-portal .client-howto-page .client-howto-task strong { font-size: 16px; font-weight: 600; line-height: 1.45; letter-spacing: -.015em; }
+.client-portal .client-howto-page .client-howto-task .client-howto-summary { font-size: 13px; line-height: 1.65; color: var(--label-2, #667085); }
+.client-portal .client-howto-page .client-howto-task .client-howto-access { align-self: flex-start; padding: 2px 7px; border-radius: 4px; background: var(--fill-2, #f2f3f5); color: var(--label-2, #667085); font-size: 10px; line-height: 18px; }
+.client-portal .client-howto-page .client-howto-task small { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 16px; font-size: 11px; line-height: 18px; }
+.client-portal .client-howto-read { display: inline-flex; align-items: center; gap: 6px; color: var(--howto-accent); font-weight: 600; }
+.client-portal .client-howto-page :is(button, input):focus-visible { outline: 2px solid var(--howto-accent); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .client-portal .client-howto-page .client-howto-task:hover { border-color: var(--howto-accent); box-shadow: 0 3px 12px #00000008; }
+  .client-portal .client-howto-page .client-howto-categories button:hover { color: var(--howto-accent); background: var(--bg-cell, #fff); }
+}
+.client-portal .client-howto-page .client-howto-task:active { box-shadow: inset 0 0 0 1px var(--howto-accent); }
+@media (max-width: 1000px) {
+  .client-portal .client-howto-library { grid-template-columns: 170px minmax(0, 1fr); gap: 20px; }
+  .client-portal .client-howto-search-panel > span { display: none; }
+}
+@media (max-width: 760px) {
+  .client-portal .client-howto-library { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .client-portal .client-howto-page .client-howto-categories { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .client-portal .client-howto-topics-label { flex-basis: 100%; margin: 0 0 4px; }
+  .client-portal .client-howto-page .client-howto-categories button { width: auto; padding: 8px 10px; border-color: var(--separator, #e5e7eb); }
+  .client-portal .client-howto-page .client-howto-categories button[aria-pressed="true"] { border-color: var(--howto-accent); }
+}
+@media (max-width: 520px) {
+  .client-portal .client-howto-page .client-howto-grid { grid-template-columns: minmax(0, 1fr); }
+  .client-portal .client-howto-header-icon { display: none; }
+  .client-portal .client-howto-search-panel { padding: 12px; margin-bottom: 24px; }
+  .client-portal .client-howto-page .client-howto-task { min-height: 190px; padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-portal .client-howto-page .client-howto-task { transition: none; }
+}

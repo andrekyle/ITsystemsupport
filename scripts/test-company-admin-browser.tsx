@@ -6,7 +6,7 @@ import type { Profile, Route } from '../src/types';
 import '../src/styles.css';
 import '../src/pages/dashboard-appearance.css';
 import '../src/design-system.css';
-import '../src/pages/dashboard-floating.css';
+import '../src/pages/dashboard-cockpit.css';
 
 const tick = () => new Promise(resolve => setTimeout(resolve,40));
 function assert(value: unknown, message: string) { if (!value) throw new Error(message); }
@@ -20,17 +20,24 @@ async function test() {
   let route: Route|undefined; let refreshed=false;
   const props={users,learners,loading:false,error:false,updated:new Date(),onRefresh:()=>{refreshed=true;},navigate:(value:Route)=>{route=value;}};
   root.render(<CompanyAdminDashboard {...props}/>); await tick();
-  const metrics=[...document.querySelectorAll('.company-admin-metrics strong')].map(node=>node.textContent);
-  assert(JSON.stringify(metrics)===JSON.stringify(['3','3','75%','1']),'Dashboard counts company cohorts and calculates selected qualification progress');
+  assert(document.querySelector('.cockpit-completion strong')?.textContent==='75%','Dashboard calculates selected qualification progress');
+  assert(document.querySelector('.cockpit-metric:nth-child(3) > strong')?.textContent==='3','Dashboard counts company learners');
+  assert(document.querySelector('.cockpit-metrics')?.textContent?.includes('Company cohorts3'),'Dashboard counts company cohorts');
   const rows=document.querySelectorAll('tbody tr');
   assert(rows.length===3,'Cohorts outside the current qualification stay visible');
   assert(rows[2].textContent?.includes('Not recorded'),'Missing attendance is not fabricated');
   const dashboard=document.querySelector<HTMLElement>('.company-admin-dashboard')!;
   assert(dashboard.scrollWidth<=dashboard.clientWidth+1,'Dashboard fits the viewport; the table scrolls inside its own container');
+  const cockpit=document.querySelector<HTMLElement>('.portal-cockpit')!;
+  assert(cockpit.getBoundingClientRect().width<=dashboard.clientWidth,'Compact workspace stays within the dashboard');
+  if(innerWidth>=1100) {
+    assert(Math.abs(document.querySelector('.cockpit-updates')!.getBoundingClientRect().top-document.querySelector('.cockpit-chart')!.getBoundingClientRect().top)<5,'Activity panel sits beside the workspace on desktop');
+    assert(document.querySelectorAll('.cockpit-metric').length===4,'All company metrics are visible');
+  }
   const orb=document.querySelector<HTMLElement>('.company-admin-tool-orb')!;
-  assert(getComputedStyle(orb).width==='64px' && getComputedStyle(orb).backgroundImage.includes('gradient'),'Dashboard tools use the reference-inspired circular gradient icons');
+  assert(getComputedStyle(orb).width==='32px' && getComputedStyle(orb).backgroundImage==='none','Dashboard tools use compact flat icons');
   document.documentElement.dataset.theme='dark'; await tick();
-  assert(getComputedStyle(dashboard).getPropertyValue('--float-paper').trim()==='#252b36','Dashboard surfaces adapt to dark mode');
+  assert(getComputedStyle(dashboard).colorScheme==='dark','Dashboard follows the selected dark theme');
   document.documentElement.dataset.theme='light';
   const find=(text:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(node=>node.textContent?.includes(text));
   find('Users and cohorts')!.click(); assert(route?.page==='students','Management tool opens users');
@@ -40,8 +47,8 @@ async function test() {
   for (const kind of ['learner-dashboard','admin-overview']) {
     root.render(<div className={`dashboard-surface ${kind}`}><div className="dashboard-workspace"><div className="dashboard-stats admin-tiles">{[1,2].map(id=><div key={id} className="stat-card admin-tile"><span className="dashboard-metric-icon">{id}</span><span className="lbl">Progress</span></div>)}</div></div></div>); await tick();
     const card=document.querySelector<HTMLElement>('.admin-tile:nth-child(2)')!;
-    assert(getComputedStyle(card).backgroundColor==='rgb(255, 255, 255)',`${kind} uses white cards, including the previously highlighted card`);
-    assert(getComputedStyle(card.querySelector('.dashboard-metric-icon')!).width==='64px',`${kind} shares the floating circular icon styling`);
+    assert(getComputedStyle(card).backgroundImage==='none',`${kind} uses flat neutral panels`);
+    assert(getComputedStyle(card.querySelector('.dashboard-metric-icon')!).width==='28px',`${kind} shares compact metric icons`);
   }
   root.render(<Sidebar collapsed={false} profile={admin} route={{page:'dashboard'}} navigate={value=>{route=value;}}/>); await tick();
   const sidebar=document.querySelector('nav')!;

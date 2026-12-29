@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { DashboardCockpit } from "../components/DashboardCockpit";
 import { DashboardPlot } from "../components/DashboardPlot";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
@@ -116,102 +117,24 @@ export function Dashboard({
 
   return (
     <div className="learner-dashboard dashboard-surface">
-      <header className="dashboard-welcome-heading">
-      <img src="/images/learning-activities/lesson.svg" alt="" width="80" height="80" />
-      <div>
-      <h1 className="page-title">Welcome back, {profile.name.split(" ")[0]}</h1>
-      <p className="page-sub">
-        {COURSE_META.title} · SAQA ID {COURSE_META.saqaId} · NQF Level {COURSE_META.nqfLevel} ·{" "}
-        {COURSE_META.credits} Credits
-      </p>
-      </div></header>
-      {evidenceError && <p className="auth-error" role="alert">{isSuperUserDashboard ? "Could not load learner records from the cloud. Aggregate dashboard figures are unavailable; reload to retry." : "Could not verify all saved XP evidence. The displayed XP may be incomplete; reload to retry."}</p>}
-      {isSuperUserDashboard && !cloudEnabled && <p className="muted" role="status">Showing learner records saved on this device only.</p>}
-      {aggregateLoading && <LoadingIndicator label="Connecting to learner records…" />}
-
-      <div className="dashboard-workspace">
-      <div className="card-grid dashboard-stats">
-        <div className="card stat-card">
-          <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="trend" size={19} /></span>
-          <div className="learner-stat-copy">
-            <div className="lbl">Overall completion</div>
-            <small>{isSuperUserDashboard ? `Average · ${learnerScopeLabel}` : "Course progress across all modules"}</small>
-          </div>
-          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>{isSuperUserDashboard ? learnerRollup ? `${Math.round(learnerRollup.overall * 100)}%` : "—" : `${Math.round(s.overall * 100)}%`}</>}</div>
-        </div>
-        <div className="card stat-card">
-          <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="certificate" size={19} /></span>
-          <div className="learner-stat-copy">
-            <div className="lbl">Credits earned</div>
-            <small>{isSuperUserDashboard ? learnerRollup ? `${learnerScopeLabel} · ${Math.max(0, learnerRollup.creditsTotal - learnerRollup.creditsEarned)} credits remaining` : learnerScopeLabel : `${Math.max(0, COURSE_META.credits - s.creditsEarned)} credits remaining`}</small>
-          </div>
-          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
-            {isSuperUserDashboard ? learnerRollup?.creditsEarned ?? "—" : s.creditsEarned}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.creditsTotal ?? "—" : COURSE_META.credits}</span>
-          </>}</div>
-        </div>
-        <div className="card stat-card">
-          <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="checklist" size={19} /></span>
-          <div className="learner-stat-copy">
-            <div className="lbl">Unit standards completed</div>
-            <small>{isSuperUserDashboard ? learnerScopeLabel : `${Math.max(0, TOTAL_UNITS - s.unitsCompleted)} unit standards remaining`}</small>
-          </div>
-          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
-            {isSuperUserDashboard ? learnerRollup?.unitsCompleted ?? "—" : s.unitsCompleted}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.unitsTotal ?? "—" : TOTAL_UNITS}</span>
-          </>}</div>
-        </div>
-        <div className="card stat-card">
-          <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="layers" size={19} /></span>
-          <div className="learner-stat-copy">
-            <div className="lbl">Modules completed</div>
-            <small>{isSuperUserDashboard ? learnerScopeLabel : `${Math.max(0, MODULES.length - s.modulesCompleted)} modules remaining`}</small>
-          </div>
-          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
-            {isSuperUserDashboard ? learnerRollup?.modulesCompleted ?? "—" : s.modulesCompleted}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.modulesTotal ?? "—" : MODULES.length}</span>
-          </>}</div>
-        </div>
-        <div className="card stat-card">
-          <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="calendar" size={19} /></span>
-          <div className="learner-stat-copy">
-            <div className="lbl">Classes attended</div>
-            <small>{isSuperUserDashboard ? learnerScopeLabel : "Signed attendance registers"}</small>
-          </div>
-          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>{classesAttended ?? "—"}</>}</div>
-        </div>
-        <div
-          className="card stat-card clickable"
-          onClick={() => navigate({ page: isSuperUserDashboard ? "trackerReport" : "poe" })}
-          role="button"
-          onKeyDown={event => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              navigate({ page: isSuperUserDashboard ? "trackerReport" : "poe" });
-            }
-          }}
-          tabIndex={0}
-          style={{ cursor: "pointer" }}
-        >
-          <span className="dashboard-metric-icon" aria-hidden="true"><Icon name="folder" size={19} /></span>
-          <div className="learner-stat-copy">
-            <div className="lbl">POE items complete</div>
-            <small>{isSuperUserDashboard ? learnerRollup ? `${learnerScopeLabel} · ${Math.max(0, learnerRollup.poeItemsTotal - learnerRollup.poeItemsComplete)} evidence items remaining` : learnerScopeLabel : `${Math.max(0, POE_TOTAL - (poeDone ?? 0))} evidence items remaining`}</small>
-          </div>
-          <div className="num">{aggregateLoading ? <LoadingIndicator compact /> : <>
-            {poeDone ?? "—"}<span className="stat-total"> / {isSuperUserDashboard ? learnerRollup?.poeItemsTotal ?? "—" : POE_TOTAL}</span>
-          </>}</div>
-        </div>
-      </div>
-
-
-        <DashboardPlot title="Module progress" loadingProgress={aggregateLoading ? loadingPercent : undefined}
-          subtitle={isSuperUserDashboard ? "Average completion across enrolled learners" : "Your learning, module by module"}
-          unavailable={isSuperUserDashboard && !learnerRollup ? aggregateUnavailable ? "Learner module progress is unavailable." : "Loading learner module progress..." : undefined}
-          rows={MODULES.map((module, index) => ({
-            label: `M${index + 1}`, detail: module.name,
-            value: Math.round((isSuperUserDashboard ? learnerRollup?.moduleProgress[module.id] ?? 0 : moduleCompletion(effectiveProgress, module.id)) * 100),
-          }))}
-          maximum={100} suffix="%" action="Explore progress" onAction={() => setDashboardTab("learning")} />
-      </div>
-
+      <div className="cockpit-page-heading"><div><span>Learning workspace</span><h1>Welcome back, {profile.name.split(' ')[0]}</h1></div><span>{COURSE_META.saqaId} · NQF {COURSE_META.nqfLevel}</span></div>
+      {evidenceError && <p className="auth-error" role="alert">Saved learner data could not be fully loaded. Some dashboard figures are unavailable.</p>}
+      <DashboardCockpit title={COURSE_META.title.replace(/^National Certificate:\s*/i,'')} subtitle={isSuperUserDashboard ? learnerScopeLabel : `${COURSE_META.credits} credits · Your saved learning records`}
+        completion={isSuperUserDashboard ? learnerRollup ? learnerRollup.overall*100 : null : s.overall*100} loading={aggregateLoading}
+        metrics={[
+          {label:'Credits earned',value:<>{isSuperUserDashboard ? learnerRollup?.creditsEarned ?? '—' : s.creditsEarned}<small> / {isSuperUserDashboard ? learnerRollup?.creditsTotal ?? '—' : COURSE_META.credits}</small></>,icon:'certificate'},
+          {label:'Units completed',value:<>{isSuperUserDashboard ? learnerRollup?.unitsCompleted ?? '—' : s.unitsCompleted}<small> / {isSuperUserDashboard ? learnerRollup?.unitsTotal ?? '—' : TOTAL_UNITS}</small></>,icon:'checklist'},
+          {label:isSuperUserDashboard ? 'Enrolled learners' : 'Classes attended',value:isSuperUserDashboard ? learnerRollup?.learnerCount ?? '—' : classesAttended ?? '—',icon:'people'},
+          {label:'Evidence items',value:poeDone ?? '—',icon:'folder'},
+        ]}
+        actions={isSuperUserDashboard ? [{label:'Users',icon:'people',route:{page:'students'}},{label:'Attendance',icon:'clipboard',route:{page:'attendance'}},{label:'Reports',icon:'chart',route:{page:'trackerReport'}}] : [{label:'Learn',icon:'book',route:{page:'course'}},{label:'Evidence',icon:'folder',route:{page:'poe'}},{label:'Progress',icon:'trend',route:{page:'progress'}}]}
+        updates={isSuperUserDashboard ? dedupeProfiles([...loadProfiles(),...(cloudData?.profiles ?? [])]).filter(person=>person.role==='Learner' && person.lastLogin && isEnrolledInCourse(person)).sort((a,b)=>Date.parse(b.lastLogin!)-Date.parse(a.lastLogin!)).slice(0,6).map(person=>({title:person.name,detail:'Last recorded sign-in',meta:new Date(person.lastLogin!).toLocaleDateString()})) : announcements.map(item=>({title:item.by,detail:item.title,meta:new Date(item.at).toLocaleDateString()}))}
+        navigate={navigate}
+        chart={<DashboardPlot title="Module progress" subtitle={isSuperUserDashboard ? 'Average across learners' : 'Your recorded completion'}
+          unavailable={isSuperUserDashboard && !learnerRollup ? aggregateUnavailable ? 'Learner progress unavailable.' : 'Loading learner progress…' : undefined}
+          rows={MODULES.map((module,index)=>({label:`M${index+1}`,detail:module.name,value:Math.round((isSuperUserDashboard ? learnerRollup?.moduleProgress[module.id] ?? 0 : moduleCompletion(effectiveProgress,module.id))*100)}))}
+          maximum={100} suffix="%" action="View progress" onAction={()=>setDashboardTab('learning')}/>}/>
+      <div className="cockpit-detail-metrics"><span>Modules completed <strong>{isSuperUserDashboard ? learnerRollup?.modulesCompleted ?? '—' : s.modulesCompleted} / {isSuperUserDashboard ? learnerRollup?.modulesTotal ?? '—' : MODULES.length}</strong></span><span>Classes attended <strong>{classesAttended ?? '—'}</strong></span></div>
       <div className="tabs dashboard-section-tabs" role="tablist" aria-label="Dashboard sections">
         {dashboardTabs.map((item, index) => (
           <button key={item.id} type="button" role="tab" id={`dashboard-tab-${item.id}`}

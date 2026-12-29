@@ -1,0 +1,113 @@
+/* Shared learner, administrator and company dashboard layout. */
+html[data-theme] :is(.dashboard-surface,.company-admin-dashboard) {
+  --dash-paper: #fff; --dash-track: #eef1f5; --dash-line: #e1e6ed;
+  --dash-ink: #202b3b; --dash-muted: #606d7f; --dash-accent: #1765c1;
+  --dash-feature: var(--dash-paper); --dash-feature-ink: var(--dash-ink);
+  color-scheme: light; color: var(--dash-ink);
+}
+html[data-theme="dark"] :is(.dashboard-surface,.company-admin-dashboard) {
+  --dash-paper: #202731; --dash-track: #303a48; --dash-line: #3b4655;
+  --dash-ink: #edf1f7; --dash-muted: #aab7c8; --dash-accent: #75b5ff;
+  color-scheme: dark;
+}
+html[data-theme] :is(.dashboard-surface.learner-dashboard,.dashboard-surface.admin-overview,.company-admin-dashboard) {
+  width:100%; max-width:1320px; min-width:0; margin-inline:auto; padding:8px 0 24px;
+  border:0; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none;
+}
+html[data-theme] .content:has(:is(.dashboard-surface,.company-admin-dashboard)) { background:var(--surface-2, #f6f7f9); }
+html[data-theme] .cockpit-page-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 0 24px; }
+html[data-theme] .cockpit-page-heading h1 { margin:4px 0 0; color:var(--dash-ink); font-size:26px; line-height:1.3; font-weight:600; letter-spacing:-.035em; }
+.cockpit-page-heading > span,.cockpit-page-heading > div > span { font-size:12px; color:var(--dash-muted); }
+html[data-theme] .dashboard-surface.admin-overview > .dashboard-workspace:not([hidden]) { display:block; }
+html[data-theme] .portal-cockpit { display:flex; flex-direction:column; gap:18px; min-width:0; color:var(--dash-ink); }
+.portal-cockpit * { box-sizing:border-box; }
+.portal-cockpit :is(h2,p,strong,small) { margin:0; }
+html[data-theme] .portal-cockpit h2 { color:var(--dash-ink); font-size:17px; line-height:1.4; font-weight:600; letter-spacing:-.02em; }
+html[data-theme] .cockpit-overview { display:flex; align-items:center; justify-content:space-between; gap:32px; padding:24px; border:1px solid var(--dash-line); border-radius:12px; background:var(--dash-paper); }
+.cockpit-overview-copy { min-width:0; }
+.cockpit-eyebrow { display:block; margin-bottom:6px; font-size:11px; color:var(--dash-muted); }
+html[data-theme] .cockpit-overview h2 { font-size:20px; text-wrap:balance; }
+.cockpit-overview-copy p { margin:8px 0 0; font-size:12px; line-height:1.6; color:var(--dash-muted); }
+.cockpit-completion { flex:0 0 225px; }
+.cockpit-completion > div:first-child { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:10px; }
+.cockpit-completion span { font-size:12px; color:var(--dash-muted); }
+html[data-theme] .cockpit-completion strong { font-size:25px; font-weight:600; color:var(--dash-ink); font-variant-numeric:tabular-nums; }
+.cockpit-completion-track,.dashboard-progress-track { height:7px; border-radius:4px; overflow:hidden; background:var(--dash-track); }
+.cockpit-completion-track > span,.dashboard-progress-track > span { display:block; height:100%; border-radius:inherit; background:var(--dash-accent); }
+.cockpit-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+html[data-theme] .cockpit-metric { display:flex; flex-direction:column; gap:16px; min-width:0; padding:18px 20px; border:1px solid var(--dash-line); border-radius:10px; background:var(--dash-paper); }
+.cockpit-metric > div { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--dash-muted); font-size:12px; line-height:1.5; }
+.cockpit-metric svg { flex:none; }
+html[data-theme] .cockpit-metric > strong { font-size:29px; line-height:1.15; letter-spacing:-.035em; font-weight:600; color:var(--dash-ink); font-variant-numeric:tabular-nums; }
+.cockpit-metric strong small { font-size:13px; font-weight:400; letter-spacing:0; color:var(--dash-muted); }
+.cockpit-actions { display:flex; flex-wrap:wrap; gap:10px; }
+html[data-theme] .cockpit-actions button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:10px 14px; border:1px solid var(--dash-line); border-radius:8px; background:var(--dash-paper); color:var(--dash-ink); font:inherit; font-size:12px; cursor:pointer; }
+html[data-theme] .cockpit-actions button:first-child { border-color:var(--dash-accent); background:var(--dash-accent); color:var(--dash-paper); }
+html[data-theme="dark"] .cockpit-actions button:first-child { color:#152131; }
+.cockpit-main { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(250px,1fr); gap:18px; align-items:stretch; }
+.cockpit-chart { min-width:0; }
+html[data-theme] .dashboard-plot { display:flex; flex-direction:column; min-width:0; height:100%; padding:22px; border:1px solid var(--dash-line); border-radius:12px; background:var(--dash-paper); color:var(--dash-ink); box-shadow:none; }
+html[data-theme] .dashboard-plot-head { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; min-height:0; padding:0; background:transparent; border-radius:0; }
+html[data-theme] .dashboard-plot-head h2 { margin:0; padding:0; border:0; font-size:16px; font-weight:600; color:var(--dash-ink); }
+html[data-theme] .dashboard-plot-head > span { padding:0; font-size:11px; background:none; color:var(--dash-muted); }
+html[data-theme] .dashboard-plot-subtitle { margin:6px 0 0; color:var(--dash-muted); font-size:12px; line-height:1.5; }
+.dashboard-progress-chart { display:grid; gap:17px; padding:24px 0; }
+html[data-theme] .dashboard-progress-chart .dashboard-progress-row { display:block; flex:none; width:100%; min-width:0; max-width:none; }
+.dashboard-progress-label { display:flex; align-items:baseline; justify-content:space-between; gap:18px; margin-bottom:8px; font-size:12px; line-height:1.5; }
+.dashboard-progress-label > span { color:var(--dash-muted); overflow-wrap:anywhere; }
+html[data-theme] .dashboard-progress-label strong { color:var(--dash-ink); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
+html[data-theme] .dashboard-plot-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:auto; padding:16px 0 0; border-top:1px solid var(--dash-line); border-radius:0; background:transparent; }
+html[data-theme] .dashboard-plot-footer > span { display:inline-flex; align-items:center; gap:6px; color:var(--dash-muted); font-size:11px; }
+html[data-theme] .dashboard-plot-footer button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:10px 12px; border:1px solid var(--dash-line); border-radius:8px; background:var(--dash-paper); color:var(--dash-accent); font:inherit; font-size:12px; cursor:pointer; }
+html[data-theme] .dashboard-plot-empty { min-height:160px; padding:28px 0; font-size:12px; color:var(--dash-muted); }
+html[data-theme] .cockpit-updates { display:flex; flex-direction:column; min-width:0; padding:22px; border:1px solid var(--dash-line); border-radius:12px; background:var(--dash-paper); }
+.cockpit-updates > header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; color:var(--dash-muted); }
+html[data-theme] .cockpit-updates h2 { font-size:16px; }
+.cockpit-updates article { display:flex; align-items:flex-start; gap:10px; padding:14px 0; border-bottom:1px solid var(--dash-line); }
+.cockpit-avatar { display:grid; place-items:center; flex:0 0 32px; height:32px; border-radius:8px; background:var(--dash-track); color:var(--dash-muted); font-size:11px; }
+.cockpit-updates article > div { min-width:0; }
+html[data-theme] .cockpit-updates article strong { display:block; font-size:12px; line-height:1.5; font-weight:600; color:var(--dash-ink); overflow-wrap:anywhere; }
+.cockpit-updates article p,.cockpit-updates article small { display:block; margin:3px 0 0; font-size:11px; line-height:1.5; color:var(--dash-muted); }
+.cockpit-no-updates { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:160px; padding:24px 0; color:var(--dash-muted); text-align:center; }
+.cockpit-no-updates p { font-size:13px; color:var(--dash-ink); }
+.cockpit-no-updates small { font-size:12px; line-height:1.5; }
+html[data-theme] .cockpit-chat-link { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; width:100%; margin-top:auto; padding:12px 0 0; border:0; background:none; color:var(--dash-accent); font:inherit; font-size:12px; cursor:pointer; }
+.cockpit-detail-metrics { display:flex; align-items:center; flex-wrap:wrap; gap:10px 24px; padding:16px 0; color:var(--dash-muted); font-size:12px; }
+.cockpit-detail-metrics[hidden] { display:none; }
+.cockpit-detail-metrics strong { margin-left:6px; color:var(--dash-ink); font-weight:600; }
+html[data-theme] :is(.dashboard-surface,.company-admin-dashboard) :is(button,input):focus-visible { outline:2px solid var(--dash-accent); outline-offset:3px; }
+html[data-theme] .dashboard-surface:is(.learner-dashboard,.admin-overview) .dashboard-workspace :is(.stat-card,.admin-tile):nth-child(n) { min-height:140px; border-radius:10px; background:var(--dash-paper); color:var(--dash-ink); border-color:var(--dash-line); box-shadow:none; }
+html[data-theme] .dashboard-surface:is(.learner-dashboard,.admin-overview) .dashboard-workspace :is(.stat-card,.admin-tile):nth-child(n) :is(.dashboard-metric-icon,.lbl,.admin-tile-label,small,.num,.stat-total,.admin-tile-value) { color:var(--dash-ink); }
+html[data-theme] .dashboard-surface:is(.learner-dashboard,.admin-overview) .dashboard-workspace :is(.stat-card,.admin-tile):nth-child(n) .dashboard-metric-icon { display:grid; place-items:center; width:28px; height:28px; min-height:28px; flex:0 0 28px; margin-bottom:12px; border:0; border-radius:0; background:none; box-shadow:none; }
+html[data-theme] .company-admin-heading { margin-bottom:24px; padding:0; background:none; border:0; box-shadow:none; }
+html[data-theme] .company-admin-heading h1 { font-size:26px; color:var(--dash-ink); }
+html[data-theme] .company-admin-qualification { margin-top:24px; }
+html[data-theme] .company-admin-tools > button,.company-admin-cohorts { border:1px solid var(--dash-line); border-radius:10px; background:var(--dash-paper); color:var(--dash-ink); box-shadow:none; }
+html[data-theme] .company-admin-tool-orb { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; min-height:32px; margin:0; border:0; border-radius:6px; background:var(--dash-track); color:var(--dash-accent); box-shadow:none; }
+html[data-theme] .company-admin-tool-orb svg { width:20px; height:20px; }
+@media(hover:hover) and (pointer:fine) {
+  html[data-theme] .portal-cockpit button:hover { border-color:var(--dash-accent); filter:none; transform:none; }
+  html[data-theme] .cockpit-chat-link:hover { text-decoration:underline; }
+}
+@media(max-width:1000px) {
+  .cockpit-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cockpit-main { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:600px) {
+  html[data-theme] .cockpit-page-heading { align-items:flex-start; padding-bottom:18px; }
+  .cockpit-page-heading > span { display:none; }
+  html[data-theme] .cockpit-page-heading h1 { font-size:23px; }
+  html[data-theme] .cockpit-overview { flex-direction:column; align-items:stretch; gap:22px; padding:18px; }
+  .cockpit-completion { flex:auto; }
+  html[data-theme] .cockpit-overview h2 { font-size:18px; }
+  .cockpit-metrics { gap:10px; }
+  html[data-theme] .cockpit-metric { padding:15px; gap:14px; }
+  .cockpit-metric > div { align-items:flex-start; font-size:11px; gap:8px; }
+  html[data-theme] .cockpit-metric > strong { font-size:25px; }
+  html[data-theme] :is(.dashboard-plot,.cockpit-updates) { padding:18px; }
+  .cockpit-actions { gap:8px; }
+  html[data-theme] .cockpit-actions button { padding:10px 12px; }
+  .cockpit-detail-metrics { font-size:11px; }
+}
+html[data-theme] .cockpit-page-heading .admin-refresh { position:static; flex:none; min-height:44px; margin:0; box-shadow:none; }
+@media(max-width:600px) { html[data-theme] .cockpit-page-heading:has(.admin-refresh) { flex-wrap:wrap; gap:14px; } }

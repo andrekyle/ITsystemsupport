@@ -15,19 +15,16 @@ export function DashboardPlot({ title, subtitle, rows, maximum, suffix = "", act
   return <section className="dashboard-plot" aria-label={title}>
     <header className="dashboard-plot-head">
       <h2>{title}</h2>
-      <span><span className="dashboard-live-dot" />Current</span>
+      <span>Saved progress</span>
     </header>
     <p className="dashboard-plot-subtitle">{subtitle}</p>
-    {loadingProgress !== undefined ? <LoadingIndicator page label="Loading learner module progress…" /> : unavailable ? <p className="dashboard-plot-empty" role="status">{unavailable}</p> : <div className="dashboard-dot-chart">
-      {rows.map((row, index) => {
-        const filled = Math.round(Math.max(0, Math.min(1, row.value / Math.max(1, maximum))) * 20);
-        return <div className="dashboard-dot-column" key={row.label} title={row.detail ?? row.label}
+    {loadingProgress !== undefined ? <LoadingIndicator page label="Loading learner module progress…" /> : unavailable ? <p className="dashboard-plot-empty" role="status">{unavailable}</p> : !rows.length ? <p className="dashboard-plot-empty" role="status">No progress records available.</p> : <div className="dashboard-progress-chart">
+      {rows.map(row => {
+        const filled = Math.max(0, Math.min(100, row.value / Math.max(1, maximum) * 100));
+        return <div className="dashboard-progress-row dashboard-dot-column" key={row.label} title={row.detail ?? row.label}
           aria-label={`${row.detail ?? row.label}: ${row.value}${suffix}`}>
-          <strong>{row.value}{suffix}</strong>
-          <div className={`dashboard-dot-stack tone-${index % 3}`} aria-hidden="true">
-            {Array.from({ length: 60 }, (_, dot) => <i key={dot} className={Math.floor(dot / 3) >= 20 - filled ? "is-filled" : undefined} />)}
-          </div>
-          <span>{row.label}</span>
+          <div className="dashboard-progress-label"><span>{row.detail ?? row.label}</span><strong>{row.value}{suffix}</strong></div>
+          <div className="dashboard-progress-track" aria-hidden="true"><span style={{width: `${filled}%`}} /></div>
         </div>;
       })}
     </div>}

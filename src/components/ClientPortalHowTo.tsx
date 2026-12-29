@@ -41,8 +41,8 @@ export function ClientPortalHowTo({ visible, regional, canManage, assistant, onN
   return <>
     {visible && <section className="client-howto-page" aria-labelledby="client-howto-title">
       <header className="client-howto-header">
-        <img src="/images/courses/it-support.svg" width="56" height="56" alt="" />
-        <div><span>Portal help</span><h1 id="client-howto-title">How to</h1><p>Choose a task. Follow the steps at your own pace.</p></div>
+        <div className="client-howto-header-icon"><Icon name="book" size={25} /></div>
+        <div><span>YOUR PORTAL HANDBOOK</span><h1 id="client-howto-title">A little guidance. A lot easier.</h1><p>Find the answer, follow the steps, and get back to your day.</p></div>
       </header>
       {selected ? <article className="client-howto-article">
         <button type="button" className="client-howto-back" onClick={() => { setSelectedId(''); requestAnimationFrame(() => document.getElementById('client-howto-search')?.focus()); }}><Icon name="chevronLeft" size={15} />All guides</button>
@@ -53,13 +53,16 @@ export function ClientPortalHowTo({ visible, regional, canManage, assistant, onN
         {selected.note && <aside className="client-howto-note"><strong>Good to know</strong><p>{selected.note}</p></aside>}
         <p className="client-howto-footnote">“Follow in the portal” opens the relevant section and keeps these instructions beside your work. You complete each action yourself.</p>
       </article> : <>
-        <label className="client-howto-search" htmlFor="client-howto-search"><Icon name="search" size={18} /><input id="client-howto-search" aria-label="Search how-to guides" type="search" placeholder="What would you like to do?" value={query} onChange={event => setQuery(event.target.value)} /></label>
-        <nav className="client-howto-categories" aria-label="Guide topics">{groups.map(item => <button type="button" key={item} aria-pressed={group === item} onClick={() => setGroup(item)}>{item}</button>)}</nav>
-        <div className="client-howto-results" role="status">{matches.length} {matches.length === 1 ? 'guide' : 'guides'} available</div>
+        <div className="client-howto-search-panel"><label className="client-howto-search" htmlFor="client-howto-search"><Icon name="search" size={18} /><input id="client-howto-search" aria-label="Search how-to guides" type="search" placeholder="Search a task, topic or keyword..." value={query} onChange={event => setQuery(event.target.value)} /></label><span>Simple steps for everyday tasks</span></div>
+        <div className="client-howto-library">
+        <nav className="client-howto-categories" aria-label="Guide topics"><span className="client-howto-topics-label">BROWSE BY TOPIC</span>{groups.map(item => <button type="button" key={item} aria-pressed={group === item} onClick={() => setGroup(item)}><span>{item}</span><span className="client-howto-count">{item === 'All tasks' ? guides.length : guides.filter(guide => guide.group === item).length}</span></button>)}</nav>
+        <div className="client-howto-list">
+        <div className="client-howto-results"><h2>{query.trim() ? 'Search results' : group === 'All tasks' ? 'Explore the guides' : group}</h2><span role="status" aria-atomic="true">{matches.length} {matches.length === 1 ? 'guide' : 'guides'} available</span></div>
         <div className="client-howto-grid">{matches.map(guide => <button type="button" key={guide.id} className="client-howto-task" onClick={() => setSelectedId(guide.id)}>
-          <span className="client-howto-eyebrow">{guide.group}</span><strong>{guide.title}</strong><span>{guide.summary}</span><small>{guide.steps.length} steps{guide.management ? ' · Document managers' : ''}<Icon name="chevronRight" size={14} /></small>
+          <span className="client-howto-card-top"><span className="client-howto-eyebrow">{guide.group}</span><Icon name="book" size={18} /></span><strong>{guide.title}</strong><span className="client-howto-summary">{guide.summary}</span>{guide.management && <span className="client-howto-access">Document managers</span>}<small><span>{guide.steps.length} steps</span><span className="client-howto-read">Read guide<Icon name="chevronRight" size={14} /></span></small>
         </button>)}</div>
         {!matches.length && <div className="client-howto-empty"><h2>No matching guides</h2><p>Try a task such as “register”, “upload” or “password”, or choose another topic.</p><button type="button" onClick={() => { setQuery(''); setGroup('All tasks'); }}>Show all guides</button></div>}
+        </div></div>
         <p className="client-howto-footnote">Guides reflect the features available to your account. For missing records or access, open My account → Contact Support Team.</p>
       </>}
     </section>}

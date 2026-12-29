@@ -1,3 +1,4 @@
+import { DashboardCockpit } from "../components/DashboardCockpit";
 import { DashboardPlot } from "../components/DashboardPlot";
 import { Icon } from "../icons";
 import { isEnrolledInCourse } from "../lib/courseEnrolment";
@@ -130,10 +131,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
 
   if (companyAdmin) return <CompanyAdminDashboard users={users} learners={learners} loading={loading} error={error} updated={updated} onRefresh={() => void refresh()} navigate={navigate} />;
   return <div className="admin-overview dashboard-surface">
-    <div className="admin-overview-head">
-      <div className="admin-image-heading"><img src="/images/learning-activities/platform-overview.svg" alt="" width="80" height="80" /><div><h1>{`Your platform at a glance, ${profile.name.split(" ")[0]}`}</h1><p>{TENANT.name} users, engagement and learning in one place</p></div></div>
-      <button type="button" className="admin-refresh" onClick={() => void refresh()} disabled={loading}><span aria-hidden="true">↻</span>{loading ? "Refreshing…" : "Refresh data"}</button>
-    </div>
+    <div className="cockpit-page-heading"><div><span>Company workspace</span><h1>Welcome back, {profile.name.split(" ")[0]}</h1></div><button className="admin-refresh" onClick={()=>void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh data"}</button></div>
     <div className="admin-dashboard-tabs" role="tablist" aria-label="Dashboard sections">
       {[{id:"overview",label:"Overview"},{id:"learning",label:"Learning"},{id:"people",label:"People"}].map((tab, index, tabs) => <button
         key={tab.id} type="button" role="tab" id={`admin-tab-${tab.id}`} aria-controls={`admin-dashboard-${tab.id}`}
@@ -151,13 +149,13 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
     </div>
     <p className="admin-data-note" role={error ? "alert" : undefined}>{error ? "Cloud data could not be refreshed. Showing available local or previously loaded data." : cloudEnabled ? `Tenant data · ${updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading cloud data…"}` : "Local data on this device"}</p>
     <div className="dashboard-workspace" hidden={dashboardView !== "overview"} role="tabpanel" id="admin-dashboard-overview" aria-labelledby="admin-tab-overview">
-      <div className="admin-tiles">{tiles.slice(0, 4).map(tile => renderTile(tile))}</div>
-      <DashboardPlot title="Learner completion" subtitle="Learners by share of the course completed"
-        rows={completion.map(row => ({ label: row.name, value: row.count }))}
-        maximum={Math.max(1, ...completion.map(row => row.count))}
-        action="Explore learning" onAction={() => setDashboardView("learning")} />
+      <DashboardCockpit title={TENANT.name} subtitle={`${learners.length} enrolled learners · Selected qualification`} completion={learners.length ? average*100 : null} loading={loading}
+        metrics={[{label:'Attendance',value:attendanceAverage === null ? '—' : percent(attendanceAverage),icon:'clipboard'},{label:'Quiz average',value:quizAverage === null ? '—' : percent(quizAverage),icon:'certificate'},{label:'Enrolled learners',value:learners.length,icon:'people'},{label:'Evidence items',value:learners.reduce((sum,row)=>sum+row.poeDone,0),icon:'folder'}]}
+        actions={[{label:'Users',icon:'people',route:{page:'students'}},{label:'Registers',icon:'clipboard',route:{page:'attendance'}},{label:'Reports',icon:'chart',route:{page:'trackerReport'}}]}
+        updates={users.filter(person=>person.lastLogin).sort((a,b)=>Date.parse(b.lastLogin!)-Date.parse(a.lastLogin!)).slice(0,6).map(person=>({title:person.name,detail:'Last recorded sign-in',meta:new Date(person.lastLogin!).toLocaleDateString()}))} navigate={navigate}
+        chart={<DashboardPlot title="Learner progress" subtitle="Course completion" rows={completion.map(row=>({label:row.name,value:row.count}))} maximum={Math.max(1,...completion.map(row=>row.count))} action="View learning" onAction={()=>setDashboardView('learning')}/>}/>
     </div>
-    <div className="admin-tiles dashboard-secondary-metrics" hidden={dashboardView !== "overview"}>{tiles.slice(4).map(tile => renderTile(tile))}</div>
+    <div className="cockpit-detail-metrics" hidden={dashboardView !== 'overview'}><span>Total users <strong>{users.length}</strong></span><span>Active in 7 days <strong>{active7}</strong></span><span>Never signed in <strong>{never}</strong></span><span>Need follow-up <strong>{atRisk}</strong></span></div>
     <div className="admin-charts" hidden={dashboardView !== "learning"} role="tabpanel" id="admin-dashboard-learning" aria-labelledby="admin-tab-learning">
       <Chart title="Users by role" subtitle="Current profiles" data={roles} />
       <Chart title="Learner completion" subtitle="Share of the course completed" data={completion} />
