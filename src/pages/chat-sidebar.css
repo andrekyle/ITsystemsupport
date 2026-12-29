@@ -1,5 +1,5 @@
 html[data-theme] .chat-side.card { padding: 0; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); box-shadow: none; }
-html[data-theme] .chat-side .chat-side-head { padding: 10px; gap: 10px; border-bottom: 1px solid var(--border); }
+html[data-theme] .chat-side .chat-side-head { padding: 6px 8px; gap: 4px; border-bottom: 1px solid var(--border); }
 .chat-side .chat-tabs { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 8px; background: var(--surface-2); }
 html[data-theme] .chat-side .chat-tabs .btn { display: inline-flex; justify-content: center; align-items: center; flex: 1 1 auto; gap: 6px; min-height: 30px !important; margin: 0; padding: 5px 8px !important; border: 0 !important; border-radius: 6px; background: transparent !important; color: var(--ink-3) !important; font-size: 12px !important; line-height: 18px !important; white-space: nowrap; }
 html[data-theme] .chat-side .chat-tabs .btn.active { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 1px 3px #0000000a; }
@@ -21,8 +21,8 @@ html[data-theme] .chat-side .chat-row-meta .mini-note { font-size: 10px; line-he
 @layer ui-consistency {
   html[data-theme] .chat-side.card .chat-side-head .chat-tabs .btn {
     display: inline-flex; align-items: center; justify-content: center;
-    flex: 1 1 auto; gap: 6px !important; min-height: 30px !important;
-    padding: 4px 9px !important; font-size: 12px !important; line-height: 20px !important;
+    flex: 1 1 auto; gap: 5px !important; min-height: 26px !important;
+    padding: 3px 7px !important; font-size: 11px !important; line-height: 18px !important;
     font-weight: 400 !important; border: 1px solid transparent !important;
     border-radius: 6px !important; background: transparent !important;
     color: var(--ink-2) !important; box-shadow: none !important;
@@ -32,9 +32,9 @@ html[data-theme] .chat-side .chat-row-meta .mini-note { font-size: 10px; line-he
   }
   html[data-theme] .chat-side.card .chat-side-head .chat-tabs .btn:hover:not(:disabled):not(.active) { background: var(--surface-3, var(--surface-2)) !important; }
   html[data-theme] .chat-side.card .chat-side-head .field input {
-    box-sizing: border-box; height: 32px !important; min-height: 32px !important;
-    padding: 5px 9px !important; font-size: 12px !important; font-weight: 400 !important; line-height: 20px !important;
+    box-sizing: border-box; height: 28px !important; min-height: 28px !important;
+    padding: 4px 8px !important; font-size: 11px !important; font-weight: 400 !important; line-height: 18px !important;
   }
 }
-.chat-side .chat-side-head .chat-tabs { padding: 3px; gap: 3px; }
-.chat-side .chat-tabs .btn .app-icon { flex-shrink: 0; }
+.chat-side .chat-side-head .chat-tabs { padding: 2px; gap: 2px; }
+.chat-side .chat-tabs .btn .app-icon { flex-shrink: 0; width: 12px; height: 12px; }

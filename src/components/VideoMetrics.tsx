@@ -105,6 +105,10 @@ async function fetchVideoTitle(id: string): Promise<string | null> {
   return null;
 }
 
+function plainVideoTitle(title: string): string {
+  return title.replace(/\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3/gu, '').replace(/\s{2,}/g, ' ').trim();
+}
+
 function learnerVideos(progress: ProgressState, titles: Record<string, string>): LearnerVideo[] {
   const rows = new Map<string, LearnerVideo>();
   const ensure = (source: string) => {
@@ -113,7 +117,7 @@ function learnerVideos(progress: ProgressState, titles: Record<string, string>):
     if (!row) {
       row = {
         id,
-        title: titles[id] ?? fallbackTitle(id),
+        title: plainVideoTitle(titles[id] ?? fallbackTitle(id)) || "Untitled video",
         watchSeconds: 0,
         views: 0,
         likes: 0,

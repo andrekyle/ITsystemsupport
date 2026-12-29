@@ -39,12 +39,13 @@ export function ChatGroupSidebar({ me, people, course, selectedId, onSelect }: {
     finally { setOpeningAdmin(false); }
   }
   return <div className="chat-groups-sidebar">
-    <div className="chat-groups-heading"><strong>Groups</strong><button type="button" disabled={loading} onClick={() => setCreating(true)}><Icon name="plus" size={14} />New group</button></div>
+    <div className="chat-groups-heading"><strong>Groups</strong><div className="chat-groups-actions">
+      <button type="button" disabled={loading} onClick={() => setCreating(true)}>New group</button>
+      {admin && !groups.some(group => group.kind === 'admin') && <button type="button" className="chat-groups-admin" disabled={openingAdmin} onClick={() => void openAdmin()}>{openingAdmin ? 'Opening…' : 'Create admin group'}</button>}
+    </div></div>
     {loading && <p role="status">Loading groups…</p>}
     {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setRevision(value => value + 1)}>Retry groups</button></div>}
-    {!loading && !error && !groups.length && <p>Your group conversations will appear here.</p>}
-    <div className="chat-groups-list">{groups.map(group => <button type="button" key={group.id} aria-pressed={selectedId === group.id} onClick={() => onSelect(group)}><Icon name={group.kind === 'admin' ? 'shield' : 'people'} size={18} /><span><strong>{group.name}</strong><small>{group.kind === 'admin' ? 'Administrators only' : 'Private group'}</small></span></button>)}</div>
-    {admin && !groups.some(group => group.kind === 'admin') && <button type="button" className="chat-groups-admin" disabled={openingAdmin} onClick={() => void openAdmin()}><Icon name="shield" size={14} />{openingAdmin ? 'Opening…' : 'Create admin group'}</button>}
+    {groups.length > 0 && <div className="chat-groups-list">{groups.map(group => <button type="button" key={group.id} aria-pressed={selectedId === group.id} onClick={() => onSelect(group)}><Icon name={group.kind === 'admin' ? 'shield' : 'people'} size={18} /><span><strong>{group.name}</strong><small>{group.kind === 'admin' ? 'Administrators only' : 'Private group'}</small></span></button>)}</div>}
     {creating && <CreateGroupDialog me={me} people={people} course={course} onClose={() => setCreating(false)} onCreated={group => { setCreating(false); setRevision(value => value + 1); onSelect(group); }} />}
   </div>;
 }

@@ -963,6 +963,7 @@ function ChatThread({
           </div>
           <textarea
             ref={composeRef}
+            aria-label="Message"
             placeholder={canSend ? "Type a message" : "Waiting for the recipient to activate their account…"}
             value={text}
             onChange={(e) => setText(e.target.value)}

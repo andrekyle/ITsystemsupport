@@ -22801,9 +22801,9 @@ body:has(.workbook-preview) .workbook-preview { visibility:visible; }
 /* Compact video rankings follow the selected comparison metric. */
 .video-performance-table-wrap { max-width: 100%; margin-top: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .video-performance-table-wrap:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
-.video-performance-table { width: 100%; min-width: 880px; border-collapse: collapse; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
-.video-performance-table caption { padding: 10px 12px; color: var(--ink-2); font-size: 12px; font-weight: 500; text-align: left; border-bottom: 1px solid var(--border); }
-.video-performance-table :is(th, td) { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; white-space: nowrap; }
+.video-performance-table { width: 100%; min-width: 880px; border-collapse: collapse; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.video-performance-table caption { padding: 7px 10px; color: var(--ink-2); font-size: 12px; font-weight: 500; text-align: left; border-bottom: 1px solid var(--border); }
+.video-performance-table :is(th, td) { padding: 4px 10px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; white-space: nowrap; }
 .video-performance-table thead th { background: var(--surface-2); color: var(--ink-3); font-size: 11px; font-weight: 500; }
 .video-performance-table thead th[aria-sort] { color: var(--ink); }
 .video-performance-table :is(th, td):first-child { width: 36px; color: var(--ink-3); text-align: center; }

@@ -55,6 +55,17 @@
     scroll-padding-inline: 10px;
   }
 }
+/* Keep the conversation composer quiet and compact at every viewport width. */
+@media screen {
+  html[data-theme] .chat-compose { padding: 6px 10px 6px 82px; gap: 6px; }
+  html[data-theme] .chat-compose-pill { max-width: 720px; margin-inline: auto; align-items: flex-end; gap: 6px; padding: 3px 4px; border-radius: 12px; background: var(--surface); box-shadow: none; }
+  html[data-theme] .chat-compose-pill > textarea { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; min-height: 32px; max-height: 120px; margin: 0; padding: 6px; border: 0; border-radius: 0; background: transparent; font-size: 13px; line-height: 20px; }
+  html[data-theme] .chat-compose .chat-emoji-btn { width: 32px; height: 32px; min-height: 32px; padding: 0; }
+  html[data-theme] .chat-compose .chat-emoji-btn svg { width: 18px; height: 18px; }
+}
+@media screen and (max-width: 600px) {
+  html[data-theme] .chat-compose-pill > textarea { font-size: 16px; }
+}
 /* Solid controls always carry white text and currentColor icons. */
 @layer blue-foreground {
   @media screen {
@@ -65,11 +76,11 @@
       justify-content: center !important;
       align-self: flex-end;
       box-sizing: border-box;
-      flex: 0 0 44px !important;
-      width: 44px !important;
-      min-width: 44px !important;
-      height: 44px !important;
-      min-height: 44px !important;
+      flex: 0 0 32px !important;
+      width: 32px !important;
+      min-width: 32px !important;
+      height: 32px !important;
+      min-height: 32px !important;
       margin: 0;
       padding: 0 !important;
       border: 0 !important;
@@ -79,7 +90,7 @@
       box-shadow: none !important;
       cursor: pointer;
     }
-    .chat-compose .chat-send-button svg { display: block; flex: 0 0 22px; width: 22px; height: 22px; color: #fff !important; }
+    .chat-compose .chat-send-button svg { display: block; flex: 0 0 18px; width: 18px; height: 18px; color: #fff !important; }
     .chat-compose .chat-send-button:disabled { opacity: .55 !important; cursor: not-allowed; }
     .chat-compose .chat-send-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   }
