@@ -41,7 +41,7 @@ async function test() {
     assert(document.querySelectorAll('.cockpit-metric').length===4,'All company metrics are visible');
   }
   const orb=document.querySelector<HTMLElement>('.company-admin-tool-orb')!;
-  assert(getComputedStyle(orb).width==='32px' && getComputedStyle(orb).backgroundImage==='none','Dashboard tools use compact flat icons');
+  assert(getComputedStyle(orb).width==='24px' && getComputedStyle(orb).backgroundImage==='none','Dashboard tools use compact flat icons');
   document.documentElement.dataset.theme='dark'; await tick();
   assert(getComputedStyle(dashboard).colorScheme==='dark','Dashboard follows the selected dark theme');
   document.documentElement.dataset.theme='light';

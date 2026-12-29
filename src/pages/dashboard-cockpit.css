@@ -117,3 +117,52 @@ html[data-theme] .cockpit-page-heading .admin-refresh { position:static; flex:no
 html[data-theme] .dashboard-section-heading h2 { margin:0; padding:0; border:0; color:var(--dash-ink); font-size:16px; line-height:24px; font-weight:600; }
 html[data-theme] .dashboard-section-heading button { min-height:32px; padding:6px 0; border:0; background:transparent; color:var(--dash-accent); font:inherit; font-size:12px; cursor:pointer; }
 @media(pointer:coarse) { html[data-theme] :is(.cockpit-actions,.dashboard-section-heading) button { min-height:44px; } }
+
+/* Compact secondary navigation, table tools and utility actions. */
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs {
+  gap:18px; margin:14px 0 18px; padding:0; border:0; border-bottom:1px solid var(--dash-line); border-radius:0; background:transparent;
+}
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab {
+  flex:0 0 auto; gap:6px; min-height:34px; padding:7px 2px; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:var(--dash-muted); font-size:12px; line-height:18px; font-weight:400; box-shadow:none;
+}
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab.active {
+  border-bottom-color:var(--dash-accent); background:transparent !important; color:var(--dash-ink); font-weight:600;
+}
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab svg { width:14px; height:14px; }
+html[data-theme] .dashboard-plot-footer button,
+html[data-theme] .company-admin-cohorts > header > button {
+  min-height:32px; gap:6px; padding:6px 8px; border:0; border-radius:5px; background:transparent; color:var(--dash-accent); font-size:12px; line-height:18px; box-shadow:none;
+}
+html[data-theme] .cockpit-page-heading .admin-refresh,
+html[data-theme] .company-admin-heading > button {
+  display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:5px 9px; border:1px solid var(--dash-line); border-radius:6px; background:var(--dash-paper); color:var(--dash-muted); font-size:11px; line-height:18px; box-shadow:none;
+}
+html[data-theme] .company-admin-cohorts { margin-bottom:20px; border-radius:8px; }
+html[data-theme] .company-admin-cohorts > header { gap:10px; padding:12px 14px; }
+html[data-theme] .company-admin-cohorts header h2 { margin:0 0 2px; font-size:14px; line-height:20px; }
+html[data-theme] .company-admin-cohorts header p { font-size:11px; line-height:17px; }
+html[data-theme] .company-admin-table-wrap table { font-size:12px; }
+html[data-theme] .company-admin-table-wrap :is(th,td) { padding:8px 12px; line-height:18px; border-color:var(--dash-line); }
+html[data-theme] .company-admin-table-wrap thead { background:var(--dash-track); color:var(--dash-muted); font-size:11px; }
+html[data-theme] #company-admin-tools-heading { margin:0 0 10px; font-size:14px; line-height:20px; font-weight:600; }
+html[data-theme] .company-admin-tools { grid-template-columns:repeat(4,minmax(0,1fr)); gap:0 18px; }
+html[data-theme] .company-admin-tools > button {
+  gap:9px; min-height:64px; padding:10px 0; border:0; border-bottom:1px solid var(--dash-line); border-radius:0; background:transparent; box-shadow:none;
+}
+html[data-theme] .company-admin-tools strong { font-size:12px; line-height:18px; font-weight:500; }
+html[data-theme] .company-admin-tools small { margin-top:2px; font-size:11px; line-height:16px; color:var(--dash-muted); }
+html[data-theme] .company-admin-tools .company-admin-tool-orb { flex:0 0 24px; width:24px; height:24px; min-height:24px; border-radius:0; background:transparent; }
+html[data-theme] .company-admin-tools .company-admin-tool-orb svg { width:17px; height:17px; }
+html[data-theme] .company-admin-tools > button > svg { width:12px; height:12px; flex:none; color:var(--dash-muted); }
+@media(hover:hover) and (pointer:fine) {
+  html[data-theme] :is(.dashboard-plot-footer,.company-admin-cohorts > header) > button:hover { background:var(--dash-track); }
+  html[data-theme] .company-admin-tools > button:hover strong { color:var(--dash-accent); }
+}
+@media(max-width:1100px) { html[data-theme] .company-admin-tools { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:500px) { html[data-theme] .company-admin-tools { grid-template-columns:minmax(0,1fr); } }
+@media(pointer:coarse) {
+  html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab,
+  html[data-theme] .dashboard-plot-footer button,
+  html[data-theme] .company-admin-cohorts > header > button,
+  html[data-theme] .company-admin-heading > button { min-height:44px; }
+}
