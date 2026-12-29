@@ -26,7 +26,7 @@ import {
   ImageRegular,
 } from "@fluentui/react-icons";
 import { logAudit } from "../lib/audit";
-import { qualificationTile } from "../lib/qualificationTile";
+import { qualificationPackCustomImage, qualificationTile } from "../lib/qualificationTile";
 import { QualificationPackBanner } from "../components/QualificationPackBanner";
 import { fileToImageDataUrl } from "../components/Avatar";
 import {
@@ -88,7 +88,7 @@ function PackDialog({
 }: {
   pack: OnboardingPack | null;
   busy: boolean;
-  onSave: (name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage">) => void;
+  onSave: (name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage" | "bannerImageVersion">) => void;
   onCancel: () => void;
 }) {
   const initialTile = qualificationTile(pack?.name ?? "", pack?.saqaId);
@@ -97,11 +97,12 @@ function PackDialog({
   const [description, setDescription] = useState(pack?.description ?? "");
   const [audience, setAudience] = useState<"learners" | "staff">(pack?.audience ?? "learners");
   const [bannerTitle, setBannerTitle] = useState(pack?.bannerTitle ? qualificationTile(pack.bannerTitle).title : "");
-  const [bannerImage, setBannerImage] = useState(pack?.bannerImage ?? "");
+  const initialImage = pack ? qualificationPackCustomImage(pack) : undefined;
+  const [bannerImage, setBannerImage] = useState(initialImage ?? "");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
   const bannerInput = useRef<HTMLInputElement>(null);
-  const [bannerFileName, setBannerFileName] = useState(pack?.bannerImage ? "Custom image selected" : "");
+  const [bannerFileName, setBannerFileName] = useState(initialImage ? "Custom image selected" : "");
   const tile = qualificationTile(name, saqaId);
   const validSaqaId = !saqaId.trim() || /^\d{1,9}$/.test(saqaId.trim());
   const valid = name.trim().length > 0 && validSaqaId && bannerTitle.trim().split(/\n/).length <= 2;
@@ -120,7 +121,7 @@ function PackDialog({
           <button
             className="btn solid"
             disabled={busy || imageBusy || !valid}
-            onClick={() => onSave(tile.title, description, audience, { saqaId: saqaId.trim(), bannerTitle: bannerTitle.trim() ? qualificationTile(bannerTitle).title : undefined, bannerImage: bannerImage || undefined })}
+            onClick={() => onSave(tile.title, description, audience, { saqaId: saqaId.trim(), bannerTitle: bannerTitle.trim() ? qualificationTile(bannerTitle).title : undefined, bannerImage: bannerImage || undefined, bannerImageVersion: 1 })}
           >
             {pack ? "Save changes" : "Create pack"}
           </button>
@@ -1020,7 +1021,7 @@ export function OnboardingPage({
     }
   }
 
-  async function saveDialog(name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage">) {
+  async function saveDialog(name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage" | "bannerImageVersion">) {
     setDialogBusy(true);
     try {
       if (dialog?.pack) {
@@ -1090,7 +1091,7 @@ export function OnboardingPage({
                       className="ob-pack-open"
                       onClick={() => navigate({ page: "onboarding", packId: pack.id })}
                     >
-                      <QualificationPackBanner title={pack.bannerTitle ? qualificationTile(pack.bannerTitle).title : tile.title} image={pack.bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
+                      <QualificationPackBanner title={pack.bannerTitle ? qualificationTile(pack.bannerTitle).title : tile.title} image={qualificationPackCustomImage(pack) || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
                       <span className="ob-pack-copy">
                         <span className="ob-pack-heading">
                           <Icon name={tile.icon} size={22} />

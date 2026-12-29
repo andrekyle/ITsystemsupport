@@ -3,7 +3,7 @@ import { OnboardingPage } from '../src/pages/Onboarding';
 import { loadOnboardingPacks, persistOnboardingPacks } from '../src/lib/onboardingStorage';
 import type { OnboardingPack } from '../src/store';
 import type { Profile } from '../src/types';
-import { qualificationTile } from '../src/lib/qualificationTile';
+import { qualificationPackCustomImage, qualificationTile } from '../src/lib/qualificationTile';
 import '../src/styles.css';
 
 declare const BANNERS: Record<string, string>;
@@ -39,7 +39,7 @@ async function test() {
   for (const image of images) {
     const source = image.getAttribute('src')!;
     assert(BANNERS[source], `Missing saved banner asset: ${source}`);
-    image.src = BANNERS[source]; await image.decode();
+    image.loading = 'eager'; image.src = BANNERS[source]; await image.decode();
     assert(image.naturalWidth > 0, 'Banner image decodes');
   }
   assert(document.querySelector('.ob-pack-copy')?.textContent?.includes('1 file'), 'Tiles retain file counts');
@@ -96,7 +96,28 @@ async function test() {
   await until(() => document.querySelectorAll('.qualification-pack-banner').length === 8);
   assert(document.querySelectorAll('.qualification-pack-banner-copy')[7].textContent?.includes('SAQA 102161'), 'Plain names receive the separately saved SAQA label');
   assert(document.querySelectorAll('.qualification-pack-banner-copy > strong')[7].getAttribute('aria-label') === 'Office Administrator', 'Custom titles do not duplicate the SAQA ID');
-  assert(document.querySelectorAll('.qualification-pack-banner img')[7].getAttribute('src')?.endsWith('management.webp'), 'Unknown subjects receive a general professional banner');
+  assert(document.querySelectorAll('.qualification-pack-banner img')[7].getAttribute('src')?.endsWith('office-administrator-clean.webp'), 'Office Administrator receives its regenerated background');
+
+  const replacementPacks = [
+    { ...makePack('SAQA 102161 Office Administrator', 8), saqaId: '102161', bannerImage: 'data:image/png;base64,old-office' },
+    { ...makePack('SAQA ID 101321 Training & Development Practitioner', 9), saqaId: '101321', bannerImage: 'data:image/png;base64,old-training' },
+    { ...makePack('Contact Centre Manager 99687', 10), saqaId: '99687', bannerImage: 'data:image/png;base64,old-contact' },
+  ];
+  for (const pack of replacementPacks) {
+    assert(!qualificationPackCustomImage(pack), 'Retired text-bearing images are replaced only for the selected qualifications');
+    assert(qualificationPackCustomImage({ ...pack, bannerImageVersion: 1 }) === pack.bannerImage, 'Future custom image uploads remain supported');
+  }
+  assert(qualificationPackCustomImage({ name: 'Generic Management', bannerImage: 'other-custom' }) === 'other-custom', 'Other qualification images remain unchanged');
+  await persistOnboardingPacks([...packs, { ...makePack('Office Administrator', 7), saqaId: '102161' }, ...replacementPacks]);
+  window.dispatchEvent(new Event('onboarding-packs-updated'));
+  await until(() => document.querySelectorAll('.qualification-pack-banner').length === 11);
+  for (const [index, slug] of ['office-administrator-clean', 'training-development-clean', 'contact-centre-clean'].entries()) {
+    const image = document.querySelectorAll<HTMLImageElement>('.qualification-pack-banner img')[8 + index];
+    const path = image.getAttribute('src')!;
+    assert(path.endsWith(`${slug}.webp`) && BANNERS[path], 'Each selected tile uses its clean subject-specific background');
+    image.loading = 'eager'; image.src = BANNERS[path]; await image.decode();
+    assert(image.naturalWidth > 0, 'Regenerated backgrounds load successfully');
+  }
   assert(document.documentElement.scrollWidth <= innerWidth, 'Long qualification names fit the viewport');
   render('Learner'); await tick();
   assert(!document.querySelector('.qualification-pack-banner'), 'Staff-only packs remain hidden from learners');

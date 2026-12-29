@@ -3174,6 +3174,8 @@ export interface OnboardingPack {
   description?: string;
   bannerTitle?: string;
   bannerImage?: string;
+  /** Distinguishes new custom uploads from the three retired text-bearing images. */
+  bannerImageVersion?: number;
   createdAt: string;
   by: string;
   byId: string;
@@ -3265,7 +3267,7 @@ export function useOnboardingPacks() {
       description?: string,
       audience: "learners" | "staff" = "learners",
       files: OnboardingFile[] = [],
-      banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage"> = {}
+      banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage" | "bannerImageVersion"> = {}
     ) => {
       const pack: OnboardingPack = {
         id: newId(),
@@ -3285,7 +3287,7 @@ export function useOnboardingPacks() {
   );
 
   const renamePack = useCallback(
-    (packId: string, name: string, description?: string, audience?: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage"> = {}) =>
+    (packId: string, name: string, description?: string, audience?: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage" | "bannerImageVersion"> = {}) =>
       commit((fresh) =>
         fresh.map((p) =>
           p.id === packId

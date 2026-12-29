@@ -28,3 +28,33 @@ The remaining banners used this shared prompt, substituting each subject below:
 | `venture-growth.webp` | New Venture Creation Level 4 qualification: Black South African entrepreneur and business partner planning expansion of a small enterprise at a worktable with product samples and a laptop, mature growing business |
 
 Run `node scripts/test-qualification-tiles-browser.mjs` to check the existing qualifications, automatic new-pack rendering, asset loading, permissions, navigation and responsive layout.
+
+## Text-free replacements for the three selected tiles
+
+Only Office Administrator (102161), Training & Development Practitioner (101321), and Contact Centre Manager (99687) received replacement backgrounds. Existing artwork for all other qualifications is unchanged. The built-in image-generation tool used the user's three-tile screenshot as its reference, retaining the original scenes, people, framing and colours as closely as possible. Outputs were converted to 1400px-wide WebP files without compositional changes.
+
+These three assets use `-clean.webp` filenames to avoid stale image caches. Their legacy saved custom images are bypassed at display time; other packs' custom images are unaffected. Newly uploaded custom images save `bannerImageVersion: 1` and remain supported. Original saved images are not deleted by the display fallback.
+
+### office-administrator-clean.webp
+
+Saved asset: `public/figures/qualifications/office-administrator-clean.webp`.
+
+Final prompt:
+
+> EDIT / FAITHFUL RECREATION from the attached screenshot reference. Recreate ONLY the background PHOTOGRAPH from the LEFT tile, Office Administrator: a curly-haired woman in a navy blazer and white blouse leaning forward at an office meeting table showing a printed chart to a smiling Black male colleague on her right; other seated colleagues, laptop, blue binders and small green plant, glass office windows and mountain view. The screenshot contains three different tiles: use ONLY this specified tile as your reference. Output ONE wide 2.5:1 landscape photograph, not the screenshot or a UI card. Keep the original people, faces, clothing, poses, expressions, camera angle, office setting, props, lighting, dark charcoal left side and photographic composition as close as possible. Extend/inpaint naturally where screenshot text covers the photograph. Most photo detail on the right, quiet dark space on left. Remove ALL text from the image, including faint ghosted text, SAQA numbers, white headings, labels and watermark lettering. Do not include the lower white card section, borders, buttons, icons, captions, UI, letters, digits, or logos. Blank papers or abstract chart shapes only, absolutely no writing. The sole intended change from the original photo is removing all lettering and UI.
+
+### training-development-clean.webp
+
+Saved asset: `public/figures/qualifications/training-development-clean.webp`.
+
+Final prompt:
+
+> EDIT / FAITHFUL RECREATION from the attached screenshot reference. Recreate ONLY the background PHOTOGRAPH from the MIDDLE tile, Training & Development Practitioner: a brown-haired woman wearing a navy blazer standing and gesturing during a workplace training discussion, diverse seated adult colleagues around a laptop at the table, green plant, bright glass office windows and mountain view. The screenshot contains three different tiles: use ONLY this specified tile as your reference. Output ONE wide 2.5:1 landscape photograph, not the screenshot or a UI card. Keep the original people, faces, clothing, poses, expressions, camera angle, office setting, props, lighting, dark charcoal left side and photographic composition as close as possible. Extend/inpaint naturally where screenshot text covers the photograph. Most photo detail on the right, quiet dark space on left. Remove ALL text from the image, including faint ghosted text, SAQA numbers, white headings, labels and watermark lettering. Do not include the lower white card section, borders, buttons, icons, captions, UI, letters, digits, or logos. Blank papers or abstract chart shapes only, absolutely no writing. The sole intended change from the original photo is removing all lettering and UI.
+
+### contact-centre-clean.webp
+
+Saved asset: `public/figures/qualifications/contact-centre-clean.webp`.
+
+Final prompt:
+
+> EDIT / FAITHFUL RECREATION from the attached screenshot reference. Recreate ONLY the background PHOTOGRAPH from the RIGHT tile, Contact Centre Manager: an Indian/South Asian woman in a navy blazer leaning forward and coaching two Black call-centre agents wearing headsets, man seated on left and woman on right, open laptop and green plant on desk, glass office windows and mountain view. The screenshot contains three different tiles: use ONLY this specified tile as your reference. Output ONE wide 2.5:1 landscape photograph, not the screenshot or a UI card. Keep the original people, faces, clothing, poses, expressions, camera angle, office setting, props, lighting, dark charcoal left side and photographic composition as close as possible. Extend/inpaint naturally where screenshot text covers the photograph. Most photo detail on the right, quiet dark space on left. Remove ALL text from the image, including faint ghosted text, SAQA numbers, white headings, labels and watermark lettering. Do not include the lower white card section, borders, buttons, icons, captions, UI, letters, digits, or logos. Blank papers or abstract chart shapes only, absolutely no writing. The sole intended change from the original photo is removing all lettering and UI.
