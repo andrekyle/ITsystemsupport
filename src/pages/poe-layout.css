@@ -81,6 +81,21 @@ html[data-theme] .poe-page-content .summative-submissions > table > :is(thead, t
 html[data-theme] .poe-page-content .summative-submissions .summative-view { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); box-shadow: none; }
 html[data-theme] .poe-page-content .summative-submissions .summative-view:hover { background: var(--surface-2); color: var(--ink); }
 html[data-theme] .poe-page-content .summative-submissions .summative-view:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 1px; }
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .poe-page-content > section:has(.summative-submissions) > .section-title { margin: 8px 0; font-size: 14px !important; font-weight: 500 !important; }
+    html[data-theme] .poe-page-content > section:has(.summative-submissions) > .section-title svg { width: 16px; height: 16px; }
+    html[data-theme] .poe-page-content .summative-submissions > .poe-table :is(th, td) { padding: 4px 8px !important; font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
+    html[data-theme] .poe-page-content .summative-submissions > .poe-table thead th { font-size: 10px !important; }
+    html[data-theme] .poe-page-content .summative-submissions .poe-item { gap: 7px; }
+    html[data-theme] .poe-page-content .summative-submissions .poe-item .t { font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
+    html[data-theme] .poe-page-content .summative-submissions .poe-item .status svg { width: 16px; height: 16px; }
+    html[data-theme] .poe-page-content .summative-submissions > .poe-table :is(th, td).summative-saved-status { width: 76px; }
+    html[data-theme] .poe-page-content .summative-submissions > .poe-table :is(th, td):last-child { width: 52px; }
+    html[data-theme] .poe-page-content .summative-submissions .summative-view { width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important; }
+    html[data-theme] .poe-page-content .summative-submissions .summative-view svg { width: 14px; height: 14px; }
+  }
+}
 .summative-document-heading { display: flex; align-items: center; gap: 12px; padding: 14px 18px 24px; }
 .summative-document-heading img { flex-shrink: 0; }
 .summative-document-heading small { display: block; font-size: 10px; color: var(--ink-3); }
