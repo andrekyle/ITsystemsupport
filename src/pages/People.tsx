@@ -1,9 +1,10 @@
 import { LoadingIndicator } from '../components/LoadingIndicator';
+import { canViewActivity } from '../lib/activityVisibility';
 import { CohortLearnerTable } from "../components/CohortLearnerTable";
 import { isEnrolledInCourse, enrolCourseLearners } from "../lib/courseEnrolment";
 import "./users-directory.css";
 import { rememberDeletedProfiles } from '../lib/deletedProfiles';
-import { getCourses } from "../data/courses";
+import { activeCourse, activeCourseId, getCourses } from "../data/courses";
 import { combineLessonQuizEvidence, hasSavedAcademicWork, localLessonQuizEvidence, quizEvidenceLabel, savedAcademicWorkHtml, savedLessonAnswers, savedLessonQuizResults, savedWorkbookAnswers, type LessonQuizEvidence } from "../lib/academicEvidence";
 import { useSavedLessonQuizzes } from "../lib/useSavedLessonQuizzes";
 import type { SavedLessonAnswer } from "../lib/academicEvidence";
@@ -145,7 +146,7 @@ function OnlineNow({ people, viewer }: { people: Profile[]; viewer: Profile }) {
   }, []);
   // the signed-in viewer is online by definition, even if their stored
   // lastLogin timestamp has aged past the online-now window
-  const everyone = people.some((p) => p.id === viewer.id) ? people : [viewer, ...people];
+  const everyone = (people.some((p) => p.id === viewer.id) ? people : [viewer, ...people]).filter(person => canViewActivity(viewer, person));
   const states = everyone.map((p) => ({
     p,
     state:
@@ -849,12 +850,12 @@ export function StudentsPage({
             </span>
           </span>
         </span>
-        <span className="directory-cell directory-activity">
+        {canViewActivity(profile, displayed) && <span className="directory-cell directory-activity">
           <span className={`chip ${online.tone}`}>{online.label}</span>
           <span className="directory-caption">
             {displayed.lastLogin ? fmtDateTime(displayed.lastLogin) : "No sign-in recorded"}
           </span>
-        </span>
+        </span>}
         {isPrivileged && displayed.role === "Learner" && (
           <span className="directory-cell directory-docs">
             <span className="directory-value">
@@ -2296,16 +2297,20 @@ function AcademicRecord({
 }) {
   const assignments = useAssignments();
   const [workbook114074Memo] = useWorkbookMemo("114074");
-  const [progress, setProgress] = useState<ProgressState>(() =>
-    remote ? { units: {} } : loadProgress(student.id)
-  );
-  const [lessonRefresh, setLessonRefresh] = useState(0);
+  const course = activeCourse();
   const lessonIds = cloudProfileIds(student, cloud);
   if (cloudProfileId) lessonIds.add(cloudProfileId);
-  const { lessons: lessonQuizzes, loading: lessonLoading, error: lessonError } = useSavedLessonQuizzes(lessonIds, lessonRefresh);
+  const enrolled = isEnrolledInCourse(student, course.id) || [...lessonIds].some(id => course.learnerIds?.includes(id));
+  const canViewRecord = enrolled && canSeeCourse(viewer, course.id, assignments);
+  const [progress, setProgress] = useState<ProgressState>(() =>
+    remote || !canViewRecord ? { units: {} } : loadProgress(student.id)
+  );
+  const [lessonRefresh, setLessonRefresh] = useState(0);
+  const { lessons: lessonQuizzes, loading: lessonLoading, error: lessonError } = useSavedLessonQuizzes(canViewRecord ? lessonIds : [], lessonRefresh);
   const [progressLoading, setProgressLoading] = useState(!!owner);
   const [progressError, setProgressError] = useState("");
   useEffect(() => {
+    if (!canViewRecord) { setProgress({ units: {} }); setProgressLoading(false); setProgressError(''); return; }
     setProgressLoading(!!owner); setProgressError("");
     const local = remote ? { units: {} } : loadProgress(student.id);
     const identityIds = cloudProfileIds(student, cloud);
@@ -2343,11 +2348,10 @@ function AcademicRecord({
     return () => {
       alive = false;
     };
-  }, [student, remote, owner, cloudProfileId, cloudProgress, cloud, lessonRefresh]);
+  }, [student, remote, owner, cloudProfileId, cloudProgress, cloud, lessonRefresh, course.id, canViewRecord]);
 
-  const knownUnits = getCourses().filter(course => canSeeCourse(viewer, course.id, assignments)).flatMap(course => course.modules.flatMap(module => module.units));
+  const knownUnits = canViewRecord ? course.modules.flatMap(module => module.units) : [];
   const unitIds = new Set(knownUnits.map(unit => unit.us));
-  if (isAdminRole(viewer.role)) for (const id of [...Object.keys(progress.units), ...Object.keys(lessonQuizzes)]) unitIds.add(id);
   const units = [...unitIds].map(id => ({ unit: knownUnits.find(unit => unit.us === id) ?? { us: id, title: "Saved learner work" }, content: getContent(id) }));
   const visibleProgress = { ...progress, units: Object.fromEntries(Object.entries(progress.units).filter(([id]) => unitIds.has(id))) };
   const visibleLessons = Object.fromEntries(Object.entries(lessonQuizzes).filter(([id]) => unitIds.has(id)));
@@ -2362,7 +2366,7 @@ function AcademicRecord({
 <title>Completed assignments — ${escHtml(student.name)}</title>
 <style>${ASSIGNMENT_DOC_CSS}</style></head><body>
 <h1>Completed assignments — ${escHtml(student.name)}</h1>
-<p class="sub">System Support NQF Level 5 Learnership · exported ${escHtml(exportTimestamp())} by the super user</p>
+<p class="sub">${escHtml(course.label)} · exported ${escHtml(exportTimestamp())} by the super user</p>
 ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workbook or quiz evidence was found in the available records.</em></p>"}
 </body></html>`;
     downloadHtmlFile(`Assignments — ${student.name}.html`, html);
@@ -2401,9 +2405,12 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
   const questionsBest = recordedQuizResults.reduce((sum, result) => sum + result.best, 0);
   const questionsTotal = recordedQuizResults.reduce((sum, result) => sum + result.total, 0);
 
+  if (!canViewRecord) return <><h2 className="section-title">Academic record</h2><p role="status">{enrolled ? 'Academic records are not available for this qualification.' : 'This learner is not enrolled in the selected qualification.'}</p></>;
+
   return (
     <>
       {heading}
+      <p className="mini-note">Qualification: {course.label}</p>
       {progressError && <p role="alert">{progressError} <button className="btn ghost sm" onClick={() => setLessonRefresh(value => value + 1)}>Retry</button></p>}
       {lessonError && <p role="alert">{lessonError} <button className="btn ghost sm" onClick={() => setLessonRefresh(value => value + 1)}>Retry</button></p>}
       <div className="card attempts-card">
@@ -2459,7 +2466,7 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
               let mark: { awarded: number; maxMarks: number; feedback: string } | null = null;
               try { mark = JSON.parse(String(prog?.logbook?.[`built-workbook.mark.${outcome.id}`] ?? "")); } catch { /* Not marked yet. */ }
               return { outcome, task, answer, modelAnswer, mark };
-            }).filter((row) => row.answer || row.modelAnswer || row.mark)
+            }).filter((row) => row.answer || row.mark)
           : [];
         // Logbook project upload (stored as a JSON PoeDoc under project.upload)
         let logbookDoc: PoeDoc | null = null;
@@ -2578,14 +2585,14 @@ ${unitBlocks.length ? unitBlocks.join("") : "<p><em>No saved assignment, workboo
               );
             })}
             {savedWorkbook.length > 0 && <details className="exercise-answers">
-              <summary className="attempt-row acad"><Icon name="book" size={17} /><span className="sc">Saved assessment instrument</span><span className="chip done">{savedWorkbook.length} answers</span></summary>
+              <summary className="attempt-row acad saved-answer-summary"><Icon name="book" size={17} /><span className="sc">Saved assessment instrument</span><span className="chip done">{savedWorkbook.length} answers</span></summary>
               {savedWorkbook.map(row => <section className="workbook-learner-answer" key={row.key}>
                 <strong>{row.question}</strong><div className="workbook-learner-answer-text">{row.answer}</div>
                 {row.mark ? <p>Saved mark: {row.mark.awarded}/{row.mark.maxMarks} ? {row.mark.feedback}</p> : <p>No mark recorded.</p>}
               </section>)}
             </details>}
             {savedLessons.length > 0 && <details className="exercise-answers">
-              <summary className="attempt-row acad"><Icon name="clipboard" size={17} /><span className="sc">Saved lesson quizzes</span><span className="chip done">{savedLessons.length} answers</span></summary>
+              <summary className="attempt-row acad saved-answer-summary"><Icon name="clipboard" size={17} /><span className="sc">Saved lesson quizzes</span><span className="chip done">{savedLessons.length} answers</span></summary>
               {[...savedLessonGroups].map(([heading, answers]) => <details className="exercise-answers" key={heading}>
                 <summary className="attempt-row"><span>{heading}</span><span className="mini-note">{answers.length} saved answers</span></summary>
                 <LessonQuizReview answers={answers} />
@@ -3304,6 +3311,7 @@ function StudentDetail({
           <section role="tabpanel" id="student-detail-panel-academic"
             aria-labelledby="student-detail-tab-academic" hidden={activeDetailTab !== "academic"}>
           <AcademicRecord
+            key={`${student.id}:${activeCourseId()}`}
             viewer={viewer}
             student={student}
             remote={remote}

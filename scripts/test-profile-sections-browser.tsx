@@ -25,10 +25,10 @@ async function fill(id: string, value: string) {
 }
 async function test() {
   await tick();
-  const profileInput = document.getElementById('profile-full-name')!.getBoundingClientRect();
-  for (const value of document.querySelectorAll('.profile-enrolment-summary .enrol-detail-value')) {
-    const bounds = value.getBoundingClientRect();
-    assert(Math.abs(bounds.left - profileInput.left) < 2 && Math.abs(bounds.right - profileInput.right) < 2, 'Saved enrolment boxes must align with profile inputs');
+  for (const value of document.querySelectorAll<HTMLElement>('.profile-enrolment-summary .enrol-detail-value')) {
+    const style = getComputedStyle(value);
+    assert(style.borderTopWidth === '0px' && style.paddingTop === '0px', 'Read-only details use plain text instead of input boxes');
+    assert(value.getBoundingClientRect().right <= innerWidth, 'Profile values fit the viewport');
   }
   await click('.profile-enrolment-settings', 'Edit details');
   const grid = document.querySelector('.profile-enrolment-settings .enrol-grid')!.getBoundingClientRect();

@@ -2,19 +2,21 @@ import { useEffect, useState } from "react";
 import { cloudEnabled } from "./supabase";
 import { fetchCloudLessonQuizzes } from "./directory";
 import { combineLessonQuizEvidence, localLessonQuizEvidence, type LessonQuizEvidence } from "./academicEvidence";
+import { activeCourseId } from '../data/courses';
 
 /** Directory polling must not clear saved answers or restart an in-flight lookup. */
 export function useSavedLessonQuizzes(profileIds: Iterable<string>, refresh = 0) {
-  const source = JSON.stringify([...new Set(profileIds)].sort());
+  const ids = [...new Set(profileIds)].sort();
+  const source = JSON.stringify({ course: activeCourseId(), ids });
   const [state, setState] = useState<{ source: string; lessons: LessonQuizEvidence; loading: boolean; error: string }>(() => ({
-    source, lessons: localLessonQuizEvidence(JSON.parse(source)), loading: cloudEnabled, error: "",
+    source, lessons: localLessonQuizEvidence(ids), loading: cloudEnabled && ids.length > 0, error: "",
   }));
   useEffect(() => {
     let active = true;
-    const ids: string[] = JSON.parse(source);
+    const ids: string[] = JSON.parse(source).ids;
     const local = localLessonQuizEvidence(ids);
-    setState(previous => ({ source, lessons: previous.source === source ? combineLessonQuizEvidence(previous.lessons, local) : local, loading: cloudEnabled, error: "" }));
-    if (!cloudEnabled) return;
+    setState(previous => ({ source, lessons: previous.source === source ? combineLessonQuizEvidence(previous.lessons, local) : local, loading: cloudEnabled && ids.length > 0, error: "" }));
+    if (!cloudEnabled || !ids.length) return;
     const receive = (saved: LessonQuizEvidence) => {
       if (active) setState(previous => ({ ...previous, lessons: combineLessonQuizEvidence(previous.lessons, local, saved) }));
     };
@@ -25,5 +27,5 @@ export function useSavedLessonQuizzes(profileIds: Iterable<string>, refresh = 0)
     }).finally(() => { if (active) setState(previous => ({ ...previous, loading: false })); });
     return () => { active = false; };
   }, [source, refresh]);
-  return state.source === source ? state : { source, lessons: {}, loading: cloudEnabled, error: "" };
+  return state.source === source ? state : { source, lessons: {}, loading: cloudEnabled && ids.length > 0, error: "" };
 }

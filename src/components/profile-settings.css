@@ -81,13 +81,13 @@
 .profile-enrolment-settings .enrol-head { grid-column: 1 / -1; margin: 8px 0 0; padding: 0 0 12px; background: none; border-bottom: 1px solid var(--settings-line); color: var(--settings-muted); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .profile-enrolment-summary { padding: 8px 28px 28px; }
 .profile-enrolment-summary .enrol-details { display: block; width: 100%; border: 0; background: transparent; }
-.profile-enrolment-summary .enrol-details tbody { display: grid; gap: 23px; }
-.profile-enrolment-summary .enrol-details tr { display: grid; grid-template-columns: var(--settings-columns); gap: var(--settings-column-gap); align-items: center; }
+.profile-enrolment-summary .enrol-details tbody { display: grid; gap: 0; }
+.profile-enrolment-summary .enrol-details tr { display: grid; grid-template-columns: 170px minmax(0,1fr); gap: 20px; padding: 7px 0; align-items: baseline; }
 .profile-enrolment-summary .enrol-details tr.group { grid-template-columns: minmax(0, 1fr); }
-.profile-enrolment-summary .enrol-details td { display: block; min-width: 0; padding: 0; border: 0; font-size: 16px; overflow-wrap: anywhere; }
-.profile-enrolment-summary .enrol-details td.k { width: auto; color: inherit; font-weight: 500; }
-.profile-enrolment-summary .enrol-detail-value { display: block; box-sizing: border-box; width: 100%; min-height: 37px; padding: 7px 12px; border: 1px solid var(--settings-field-line); border-radius: 12px; background: var(--settings-bg); color: var(--ink); }
-.profile-enrolment-summary .enrol-details .group td { padding-top: 26px; padding-bottom: 12px; color: var(--settings-muted); background: transparent; border-bottom: 1px solid var(--settings-line); font-size: 14px; text-transform: none; }
+.profile-enrolment-summary .enrol-details td { display: block; min-width: 0; padding: 0; border: 0; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.profile-enrolment-summary .enrol-details td.k { width: auto; color: var(--ink-3); font-size: 12px; font-weight: 400; }
+.profile-enrolment-summary .enrol-detail-value { display: block; box-sizing: border-box; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-weight: 400; }
+.profile-enrolment-summary .enrol-details .group td { padding-top: 12px; padding-bottom: 5px; color: var(--settings-muted); background: transparent; border: 0; font-size: 12px; font-weight: 600; text-transform: none; }
 .profile-settings-signature-row { align-items: start; }
 .profile-settings .sig-current { margin: 0; }
 .profile-settings .sig-current img { max-width: 100%; max-height: 100px; object-fit: contain; }
@@ -135,10 +135,10 @@ html[data-theme] .profile-settings-page .profile-settings-footer > div { gap: 6p
 html[data-theme] .profile-settings-page .profile-enrolment-settings .enrol-grid { gap: 12px; }
 html[data-theme] .profile-settings-page .profile-enrolment-settings .enrol-grid label { font-size: 12px; }
 html[data-theme] .profile-settings-page .profile-enrolment-summary { max-width: 800px; padding: 12px 18px 18px; }
-html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-details tbody { gap: 12px; }
+html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-details tbody { gap: 0; }
 html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-details td { font-size: 12px; }
-html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-detail-value { min-height: 34px; padding: 6px 9px; border-radius: 7px; }
-html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-details .group td { padding-top: 12px; padding-bottom: 8px; font-size: 11px; }
+html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-detail-value { min-height: 0; padding: 0; border-radius: 0; }
+html[data-theme] .profile-settings-page .profile-enrolment-summary .enrol-details .group td { padding-top: 12px; padding-bottom: 5px; font-size: 12px; }
 @layer ui-consistency {
   html[data-theme] .profile-settings-page > .tabs .tab { min-height: 30px !important; padding: 5px 9px !important; gap: 6px !important; font-size: 12px !important; line-height: 20px !important; border-radius: 7px !important; }
   html[data-theme] .profile-settings-page > .tabs .tab svg { width: 14px; height: 14px; }
@@ -185,4 +185,10 @@ html[data-theme] .profile-settings-page .profile-settings .profile-illustrated-h
   html[data-theme] .profile-settings-page .profile-settings .profile-illustrated-heading { gap: 12px; }
   .profile-illustrated-heading > img { width: 64px; height: 64px; border-radius: 12px; }
   html[data-theme] .profile-settings-page .profile-settings .profile-illustrated-heading h2 { font-size: 24px; }
+}
+
+.profile-enrolment-summary .enrol-details tr.group { padding: 0; }
+.profile-enrolment-summary .enrol-details tr.group:first-child td { padding-top: 0; }
+@media (max-width: 600px) {
+  .profile-enrolment-summary .enrol-details tr { grid-template-columns: minmax(0,1fr); gap: 1px; padding: 6px 0; }
 }

@@ -27,6 +27,7 @@ import { autoGrowTextarea } from "../lib/autoGrow";
 import { Em, emojiText } from "../lib/emoji";
 import { ChatGroupSidebar, ChatGroupConversation } from '../components/ChatGroups';
 import type { ChatGroup } from '../lib/chatGroups';
+import { canViewActivity } from '../lib/activityVisibility';
 
 /** quick-pick emojis for the composer — kept professional for a learning platform */
 const COMPOSER_EMOJIS = [
@@ -120,6 +121,7 @@ export function ChatPage({
   // Someone is "online now" if their last-online stamp landed in the last 5
   // minutes (App.tsx re-touches it every 4 minutes while the app is open).
   const isOnline = (p: Profile): boolean => {
+    if (!canViewActivity(profile, p, superUid, cloud?.owners[p.id])) return false;
     if (p.id === profile.id) return true; // you're always online in your own view
     if (!p.lastLogin) return false;
     return Date.now() - Date.parse(p.lastLogin) < 5 * 60_000;
@@ -850,7 +852,8 @@ function ChatThread({
 
   const canSend = !!otherAuthUserId;
 
-  const otherOnline = other ? isOnline(other) : false;
+  const showActivity = canViewActivity(me, other, superUid, other ? cloud?.owners[other.id] : undefined);
+  const otherOnline = showActivity && other ? isOnline(other) : false;
 
   return (
     <>
@@ -876,7 +879,7 @@ function ChatThread({
             <div className="mini-note">
               {otherOnline ? (
                 <span className="presence-label">Online now</span>
-              ) : other?.lastLogin ? (
+              ) : showActivity && other?.lastLogin ? (
                 <>last seen {fmtLastSeen(other.lastLogin)}</>
               ) : (
                 other?.role ?? "Unknown role"

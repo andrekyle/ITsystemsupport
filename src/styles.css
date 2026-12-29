@@ -7753,6 +7753,29 @@ textarea:focus {
   font-weight: 400;
 }
 
+.attempt-row.acad.saved-answer-summary {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 34px 10px 0;
+  font-size: 13px;
+}
+.attempt-row.acad.saved-answer-summary > svg { margin: 0; }
+.attempt-row.acad.saved-answer-summary .sc {
+  max-width: none;
+  line-height: 20px;
+}
+.attempt-row.acad.saved-answer-summary > .chip {
+  grid-column: 3;
+  justify-self: end;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 11px;
+  line-height: 18px;
+}
+
 /* long uploaded-file names truncate inside their column instead of
    overflowing into the neighbouring cells */
 .attempt-row.acad .cell {

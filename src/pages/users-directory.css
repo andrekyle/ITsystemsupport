@@ -123,14 +123,14 @@
 .user-detail-settings .btn.ghost { border: 1px solid var(--border); background: transparent; color: var(--ink); }
 .user-detail-settings :is(input,textarea,.nice-select-btn) { border-radius: 10px; }
 .user-detail-settings :is(input,textarea):focus { border-color: var(--ink-3) !important; outline: none; box-shadow: none; }
-.user-detail-settings .enrol-details { display: block; width: 100%; max-width: 900px; border: 0; background: transparent; }
-.user-detail-settings .enrol-details tbody { display: grid; gap: 14px; }
-.user-detail-settings .enrol-details tr { display: grid; grid-template-columns: minmax(180px,240px) minmax(0,1fr); align-items: center; gap: 24px; }
+.user-detail-settings .enrol-details { display: block; width: 100%; max-width: 760px; border: 0; background: transparent; }
+.user-detail-settings .enrol-details tbody { display: grid; gap: 0; }
+.user-detail-settings .enrol-details tr { display: grid; grid-template-columns: 170px minmax(0,1fr); align-items: baseline; gap: 20px; padding: 7px 0; }
 .user-detail-settings .enrol-details tr.group { grid-template-columns: minmax(0,1fr); }
-.user-detail-settings .enrol-details td { display: block; min-width: 0; padding: 0; border: 0; font-size: 16px; overflow-wrap: anywhere; }
-.user-detail-settings .enrol-details td.k { width: auto; font-weight: 500; color: var(--ink); }
-.user-detail-settings .enrol-details tr.group td { padding: 16px 0 4px; border-bottom: 1px solid var(--border); background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: normal; }
-.user-detail-settings .enrol-detail-value { display: block; padding: 9px 12px; min-height: 40px; box-sizing: border-box; border: 1px solid var(--border-2); border-radius: 10px; }
+.user-detail-settings .enrol-details td { display: block; min-width: 0; padding: 0; border: 0; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.user-detail-settings .enrol-details td.k { width: auto; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.user-detail-settings .enrol-details tr.group td { padding: 12px 0 5px; border: 0; background: transparent; color: var(--ink); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: normal; }
+.user-detail-settings .enrol-detail-value { display: block; padding: 0; min-height: 0; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-weight: 400; }
 .user-detail-settings .enrol-grid { grid-template-columns: minmax(0,1fr); gap: 8px; max-width: 720px; }
 .user-detail-settings .enrol-grid > .field:is(.c1,.c2,.full) { grid-column: 1 / -1; }
 .user-detail-settings .enrol-grid > .field { display: grid; grid-template-columns: minmax(180px,240px) minmax(0,1fr); align-items: center; gap: 24px; margin: 0; }
@@ -604,3 +604,12 @@ html[data-theme] #people-panel-online .online-person-status { gap: 5px; font-siz
 html[data-theme] #people-panel-online .online-dot { width: 5px; height: 5px; }
 html[data-theme] #people-panel-online .online-now-foot { padding: 9px 14px; font-size: 11px; line-height: 1.5; background: var(--surface-2); border-color: var(--border-2); }
 @media (max-width: 420px) { html[data-theme] #people-panel-online .online-person { flex-wrap: wrap; } }
+
+.user-detail-settings .enrol-details tr.group { padding: 0; }
+.user-detail-settings .enrol-details tr.group:first-child td { padding-top: 0; }
+@media (max-width: 760px) {
+  .user-detail-settings .enrol-details tr { grid-template-columns: 145px minmax(0,1fr); gap: 12px; }
+}
+@media (max-width: 480px) {
+  .user-detail-settings .enrol-details tr { grid-template-columns: minmax(0,1fr); gap: 1px; padding: 6px 0; }
+}
