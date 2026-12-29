@@ -17,9 +17,9 @@ async function run(){for(const theme of ['light','dark']){
  for(const button of document.querySelectorAll('button[aria-label^="Send"]')){
   const style=getComputedStyle(button);const svg=button.querySelector('svg');
   assert(style.backgroundColor===(button.classList.contains('chat-send-button')?'rgb(0, 128, 105)':'rgb(48, 48, 48)'),theme+' send background must contrast with white icon');
-  if(button.classList.contains('chat-send-button')){const rect=button.getBoundingClientRect();assert(rect.width===32&&rect.height===32,'Chat send stays a compact 32px circle');assert(style.borderRadius==='50%','Chat send stays round');assert(!button.textContent.trim(),'Chat send is icon only');}
+  if(button.classList.contains('chat-send-button')){const rect=button.getBoundingClientRect();assert(rect.width===28&&rect.height===28,'Chat send stays a compact 28px circle');assert(style.borderRadius==='50%','Chat send stays round');assert(!button.textContent.trim(),'Chat send is icon only');assert(style.opacity==='1'&&style.filter==='none','Chat send keeps its full green colour when disabled');}
   assert(getComputedStyle(svg).color==='rgb(255, 255, 255)',theme+' arrow must be visible');
-  assert(button.getBoundingClientRect().width>=32,'Send target cannot collapse');
+  assert(button.getBoundingClientRect().width>=(button.classList.contains('chat-send-button')?28:32),'Send target cannot collapse');
   assert(svg.getBoundingClientRect().width>=16,'Send arrow keeps its size');
   assert(Number(style.opacity)>=(button.disabled?.5:1),'Send stays visible when disabled');
  }
