@@ -363,28 +363,40 @@ export function VideoMetrics() {
         <p className="video-chart-help"><strong>How to read this:</strong> A taller bar means a higher result. Hover over a bar to see the full video name and exact value.</p>
         </> : <p className="empty-state">{loading ? <LoadingIndicator label="Loading video activity…" /> : "No video activity recorded yet. Metrics appear here once learners watch, like, comment on or complete videos."}</p>}
       </section>
-      {videos.length > 0 && <div className="video-performance-cards" aria-label="Video performance details">
-        {chartOrderedVideos.map((video, index) => {
+      {videos.length > 0 && <div className="video-performance-table-wrap" role="region" aria-label="Video performance details" tabIndex={0}>
+        <table className="video-performance-table">
+          <caption>Video performance · ranked by {CHART_METRICS.find(item => item.id === chartMetric)?.label.toLowerCase()}</caption>
+          <thead><tr>
+            <th scope="col">#</th>
+            <th scope="col">Video</th>
+            <th scope="col" aria-sort={chartMetric === "watch" ? "descending" : undefined}>Watch time</th>
+            <th scope="col" aria-sort={chartMetric === "views" ? "descending" : undefined}>Views</th>
+            <th scope="col">Learners</th>
+            <th scope="col" aria-sort={chartMetric === "likes" ? "descending" : undefined}>Likes</th>
+            <th scope="col" aria-sort={chartMetric === "comments" ? "descending" : undefined}>Comments</th>
+            <th scope="col" aria-sort={chartMetric === "completions" ? "descending" : undefined}>Quiz completions</th>
+            <th scope="col">% of top result</th>
+          </tr></thead>
+          <tbody>{chartOrderedVideos.map((video, index) => {
           const value = chartValue(video, chartMetric);
           const highest = chartValue(chartOrderedVideos[0], chartMetric);
           const percent = highest > 0 ? Math.round(value / highest * 100) : 0;
-          return <article className="video-performance-card" key={video.id}>
-            <header><h3 title={video.title}>{video.title}</h3><span className="video-rank">#{index + 1}</span></header>
-            <div className="video-card-result"><strong>{chartNumber(value, chartMetric)}</strong><span>{CHART_METRICS.find(item => item.id === chartMetric)?.label}</span></div>
-            <div className="video-card-segments" role="img" aria-label={`${percent}% of the highest video result for this metric`}>
-              {Array.from({ length: 40 }, (_, segment) => <i key={segment} className={segment < Math.round(percent / 2.5) ? "filled" : ""} />)}
-            </div>
-            <dl className="video-card-stats">
-              <div><dt>Views</dt><dd>{video.views}</dd></div>
-              <div><dt>Learners</dt><dd>{video.learners}</dd></div>
-              <div><dt>Watch time</dt><dd>{duration(video.watchSeconds)}</dd></div>
-              <div><dt>Likes</dt><dd>{video.likes}</dd></div>
-              <div><dt>Comments</dt><dd>{video.comments}</dd></div>
-              <div><dt>Completed</dt><dd>{video.completions}</dd></div>
-            </dl>
-            <p className="video-card-caption">{percent}% of the highest video result</p>
-          </article>;
-        })}
+          return <tr key={video.id}>
+            <td className="video-performance-rank">{index + 1}</td>
+            <th scope="row">{video.title}</th>
+            <td>{duration(video.watchSeconds)}</td>
+            <td>{video.views.toLocaleString()}</td>
+            <td>{video.learners.toLocaleString()}</td>
+            <td>{video.likes.toLocaleString()}</td>
+            <td>{video.comments.toLocaleString()}</td>
+            <td>{video.completions.toLocaleString()}</td>
+            <td><span className="video-performance-relative" title={`${percent}% of the highest video result for this metric`}>
+              <span className="video-performance-meter" aria-hidden="true"><i style={{ width: `${percent}%` }} /></span>
+              <span>{percent}%</span>
+            </span></td>
+          </tr>;
+        })}</tbody>
+        </table>
       </div>}
 
     </> : <>

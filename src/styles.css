@@ -22798,25 +22798,23 @@ body:has(.workbook-preview) .workbook-preview { visibility:visible; }
   outline: 2px solid var(--ink-3); outline-offset: 2px;
 }
 
-/* Video performance cards, using the selected comparison metric. */
-.video-performance-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
-.video-performance-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: none; }
-.video-performance-card header { display: flex; align-items: flex-start; gap: 8px; min-height: 36px; }
-.video-performance-card header h3 { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-.video-performance-card .video-rank { flex-shrink: 0; padding: 1px 3px; border-radius: 0; background: transparent; color: var(--ink-3); font-size: 11px; line-height: 18px; }
-.video-card-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 8px 0; }
-.video-card-result strong { font-size: 20px; font-weight: 500; line-height: 1.2; }
-.video-card-result > span { color: var(--ink-3); font-size: 11px; }
-.video-card-segments { display: flex; gap: 2px; height: 6px; margin-bottom: 8px; }
-.video-card-segments i { flex: 1; min-width: 0; border-radius: 2px; background: var(--surface-2); }
-.video-card-segments i.filled { background: #10b981; }
-.video-performance-card:nth-child(3n + 2) .video-card-segments i.filled { background: #9460ed; }
-.video-performance-card:nth-child(3n) .video-card-segments i.filled { background: #e9aa00; }
-.video-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin: 0; }
-.video-card-stats > div { min-width: 0; }
-.video-card-stats dt { font-size: 11px; line-height: 16px; color: var(--ink-3); margin: 0; }
-.video-card-stats dd { margin: 0; font-size: 12px; line-height: 18px; font-weight: 500; overflow-wrap: anywhere; }
-.video-card-caption { margin: 8px 0 0; font-size: 11px; line-height: 16px; color: var(--ink-3); }
+/* Compact video rankings follow the selected comparison metric. */
+.video-performance-table-wrap { max-width: 100%; margin-top: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.video-performance-table-wrap:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+.video-performance-table { width: 100%; min-width: 880px; border-collapse: collapse; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.video-performance-table caption { padding: 10px 12px; color: var(--ink-2); font-size: 12px; font-weight: 500; text-align: left; border-bottom: 1px solid var(--border); }
+.video-performance-table :is(th, td) { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; white-space: nowrap; }
+.video-performance-table thead th { background: var(--surface-2); color: var(--ink-3); font-size: 11px; font-weight: 500; }
+.video-performance-table thead th[aria-sort] { color: var(--ink); }
+.video-performance-table :is(th, td):first-child { width: 36px; color: var(--ink-3); text-align: center; }
+.video-performance-table :is(th, td):nth-child(2) { width: 40%; min-width: 220px; max-width: 420px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.video-performance-table tbody th { color: var(--ink); font-size: 12px; font-weight: 400; }
+.video-performance-table tbody td { color: var(--ink-2); }
+.video-performance-table tbody tr:last-child > * { border-bottom: 0; }
+.video-performance-relative { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 86px; }
+.video-performance-relative > span:last-child { min-width: 32px; }
+.video-performance-meter { display: block; width: 44px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--surface-2); }
+.video-performance-meter i { display: block; height: 100%; border-radius: inherit; background: var(--ink-3); }
 
 /* Evidence and declaration: understated settings navigation and form rows. */
 .section-d-settings { width: 100%; max-width: 760px; margin-inline: auto; }
