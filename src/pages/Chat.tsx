@@ -4,7 +4,6 @@ import "./chat-sidebar.css";
 import { activeCourseId } from "../data/courses";
 import { useEffect, useMemo, useRef, useState, Fragment } from "react";
 import { Icon } from "../icons";
-import { EditingTools } from "../components/EditingSidebar";
 import type { Profile, Route } from "../types";
 import { isStaff } from "../types";
 import {
@@ -1096,6 +1095,7 @@ function ChatBubble({
   }, [editing, msg.body]);
 
   async function save() {
+    if (saving) return;
     const next = draft.trim();
     if (!next || next === msg.body) {
       setEditing(false);
@@ -1143,6 +1143,8 @@ function ChatBubble({
         {editing ? (
           <div className="chat-bubble-edit">
             <textarea
+              aria-label="Edit message"
+              disabled={saving}
               ref={(el) => {
                 textareaRef.current = el;
                 autoGrowTextarea(el);
@@ -1150,8 +1152,9 @@ function ChatBubble({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onInput={(e) => autoGrowTextarea(e.currentTarget)}
-              rows={Math.min(6, Math.max(2, draft.split("\n").length))}
+              rows={1}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || saving) return;
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   void save();
@@ -1161,7 +1164,6 @@ function ChatBubble({
                 }
               }}
             />
-            <EditingTools active={editing} title={`Message by ${msg.by}`}>
             <div className="chat-bubble-edit-actions">
               <button
                 type="button"
@@ -1175,12 +1177,11 @@ function ChatBubble({
                 type="button"
                 className="btn ghost sm"
                 onClick={() => void save()}
-                disabled={saving || !draft.trim() || draft.trim() === msg.body}
+                disabled={saving || !draft.trim()}
               >
                 <Icon name="checkCircle" size={14} /> {saving ? "Saving…" : "Save"}
               </button>
             </div>
-            </EditingTools>
             {msg.broadcastId && (
               <div className="mini-note" style={{ marginTop: 4 }}>
                 Broadcast message — saving updates every learner's copy.

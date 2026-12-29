@@ -1,5 +1,12 @@
 /* ITSS product system. Loaded after page styles; print documents retain their layout. */
 @media screen {
+  html[data-theme] .chat-bubble .chat-bubble-edit { min-width: min(220px, 100%); }
+  html[data-theme] .chat-bubble .chat-bubble-edit textarea { box-sizing: border-box; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent !important; color: inherit; font: inherit; line-height: inherit; box-shadow: none !important; }
+  html[data-theme] .chat-bubble .chat-bubble-edit textarea:focus { outline: none; }
+  html[data-theme] .chat-bubble .chat-bubble-edit-actions { gap: 6px; margin-top: 4px; }
+  html[data-theme] .chat-bubble .chat-bubble-edit-actions .btn { min-height: 26px; padding: 3px 7px; border: 0; background: transparent; font-size: 12px; line-height: 18px; }
+}
+@media screen {
   .client-portal .client-dashboard { --cd-paper: var(--app-canvas); --cd-line: var(--table-line); --cd-muted: var(--ink-3); --cd-track: color-mix(in srgb, var(--ink) 3%, var(--app-canvas)); margin: 0 0 20px; color: var(--ink); }
   .client-portal .client-dashboard .client-dashboard-heading { align-items: center; gap: 12px; margin: 0 0 16px; }
   .client-portal .client-dashboard .client-dashboard-heading h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 600; line-height: 1.4; }
