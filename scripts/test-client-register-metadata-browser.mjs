@@ -15,10 +15,15 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,80));
 const assert=(ok,message)=>{if(!ok)throw Error(message)};
 function App({canEdit=true,category='Registers'}){const [doc,setDoc]=useState({...window.registerTest.doc,category});return <main className="client-portal client-mpact client-tab-documents"><section className="client-evidence-panel client-panel"><ul className="client-documents"><li><div><strong id="register-title">{doc.title}</strong><ClientRegisterMetadata document={doc} tenantId="mpact" canEdit={canEdit} onSaved={setDoc}/></div></li></ul></section></main>}
 async function click(text){const button=[...document.querySelectorAll('button')].find(b=>b.textContent===text);assert(button,'Missing '+text);assert(!button.disabled,'Disabled '+text);button.click();await tick();}
-async function fill(type,text){const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,text);input.dispatchEvent(new Event('input',{bubbles:true}));await tick();}
+async function fill(type,text){if(type==='date'){document.querySelector('.app-date-trigger').click();await tick();if(!text){await click('Clear date');return;}const [year,month,day]=text.split('-').map(Number);for(const [label,value] of [['Calendar year',year],['Calendar month',month-1]]){const select=document.querySelector('select[aria-label="'+label+'"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,String(value));select.dispatchEvent(new Event('change',{bubbles:true}));await tick();}document.querySelector('[data-day="'+text+'"]').click();await tick();return;}const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,text);input.dispatchEvent(new Event('input',{bubbles:true}));await tick();}
 async function run(){
  root.render(<App/>);await tick();await click('Edit register');
  assert(document.activeElement.type==='text','Name receives focus');
+ document.querySelector('.app-date-trigger').click();await tick();
+ assert(document.querySelector('.app-date-calendar').open,'App calendar opens');
+ assert(document.querySelector('.app-date-calendar').contains(document.activeElement),'Calendar receives focus');
+ const day=document.activeElement;day.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await tick();assert(document.activeElement!==day,'Arrow keys move between dates');
+ await click('Close');assert(document.activeElement.classList.contains('app-date-trigger'),'Closing restores trigger focus');
  await fill('text','Discard this name');await click('Cancel');
  assert(window.registerTest.updates.length===0,'Cancel writes nothing');
  await click('Edit register');assert(document.querySelector('input[type=text]').value===window.registerTest.doc.title,'Reopening restores saved name');

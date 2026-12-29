@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import type { ClientDocument } from '../lib/clientPortal';
 import { Icon } from '../icons';
+import { AppDatePicker } from './AppDatePicker';
 import './client-register-metadata.css';
 
 export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }: {
@@ -15,6 +16,7 @@ export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }:
   const [notice, setNotice] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
   const dateHintId = useId();
+  const dateInputId = useId();
   if (document.category !== 'Registers') return null;
 
   async function save(event: FormEvent) {
@@ -46,7 +48,7 @@ export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }:
       if (event.key === 'Escape' && !saving) { event.preventDefault(); event.stopPropagation(); setEditing(false); requestAnimationFrame(() => trigger.current?.focus()); }
     }}>
       <label>Register name<input autoFocus type="text" value={name} maxLength={200} required disabled={saving} onChange={event => setName(event.target.value)} /></label>
-      <label>Register date<input type="date" aria-describedby={dateHintId} value={date} disabled={saving} onChange={event => setDate(event.target.value)} /></label>
+      <div className="client-register-date-field"><label htmlFor={dateInputId}>Register date</label><AppDatePicker id={dateInputId} describedBy={dateHintId} value={date} disabled={saving} onChange={setDate} /></div>
       <p id={dateHintId} className="client-register-hint">Attendance date is optional. Clear it to remove the saved date.</p>
       {error && <p role="alert">{error}</p>}
       <div><button type="submit" disabled={saving || !name.trim()}>{saving ? 'Saving…' : 'Save details'}</button><button type="button" disabled={saving} onClick={() => { setEditing(false); setError(''); requestAnimationFrame(() => trigger.current?.focus()); }}>Cancel</button></div>
