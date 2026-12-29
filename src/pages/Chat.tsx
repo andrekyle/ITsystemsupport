@@ -1077,6 +1077,8 @@ function ChatBubble({
   const [draft, setDraft] = useState(msg.body);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [editWidth, setEditWidth] = useState<string>();
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -1125,9 +1127,11 @@ function ChatBubble({
   );
 
   return (
-    <div className={`chat-bubble-row${mine ? " mine" : ""}`}>
+    <div className={`chat-bubble-row${mine ? " mine" : ""}${editing ? " is-editing" : ""}`}>
       {!mine && avatarEl}
       <div
+        ref={bubbleRef}
+        style={editing ? { width: editWidth } : undefined}
         className={`chat-bubble${mine ? " mine" : ""}${selected ? " selected" : ""}`}
         onClick={
           !mine && onReact && onToggleSelect
@@ -1253,7 +1257,11 @@ function ChatBubble({
                 className="chat-bubble-edit-btn"
                 data-app-tooltip="Edit this message"
                 aria-label="Edit this message"
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  if (bubbleRef.current) setEditWidth(getComputedStyle(bubbleRef.current).width);
+                  setSaveFailed(false);
+                  setEditing(true);
+                }}
               >
                 <Icon name="design" size={12} />
               </button>
