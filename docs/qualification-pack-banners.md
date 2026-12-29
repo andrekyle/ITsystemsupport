@@ -2,6 +2,8 @@
 
 Artwork was generated with the built-in image generation tool, then saved as optimized WebP assets in `public/figures/qualifications/`. Titles and SAQA numbers are live HTML. Default titles follow the pack name; custom banner titles are preserved independently. Rendering applies to all existing and newly uploaded packs.
 
+SAQA IDs have a separate optional field in the pack editor and upload dialog. The ID is saved as `saqaId` in the existing shared pack metadata, appears above the banner title, remains searchable and is passed to course creation. Existing names such as `SAQA ID 101321 Training & Development Practitioner` display without the prefix; editing them prefills the ID and saves a clean name. An empty ID field removes the tile label. Custom banner text is also displayed without a leading SAQA ID.
+
 Use a tile's pencil button to edit the banner text or replace its image, with a live preview. Headings balance and scale to two complete lines. A manual newline controls the split. The editor accepts PNG, JPEG and WebP images up to 10 MB, optimizes them to 1600 pixels, and saves the image and title with the pack metadata. Clearing the title or choosing **Use default image** restores the automatic presentation. These controls keep existing pack files and audience permissions.
 
 `src/lib/qualificationTile.ts` selects artwork from the qualification name or SAQA ID. Unrecognised subjects use the general professional management image. Future uploads automatically receive a tile using this artwork library; uploading does not make an image generation API call.

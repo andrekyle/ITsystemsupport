@@ -15,7 +15,7 @@ const until=async check=>{for(let i=0;i<150;i++){if(check())return;await tick()}
 const click=text=>{const button=[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===text);assert(button,'Missing '+text);button.click()};
 const percentage=()=>Number(document.querySelector('.ob-upload-modal progress').value);
 const status=()=>document.querySelector('.ob-upload-modal .ob-upload-progress').textContent;
-async function choose(){click('Upload pack');await tick();const input=document.querySelector('.ob-upload-modal input[webkitdirectory]');const transfer=new DataTransfer();for(const [name,size] of [['One.txt',1024],['Two.txt',3072]]){const file=new File(['x'.repeat(size)],name,{type:'text/plain'});Object.defineProperty(file,'webkitRelativePath',{value:'Qualification/Module 1/'+name});transfer.items.add(file)}input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();click('Upload 2 files')}
+async function choose(){click('Upload pack');await tick();const saqa=document.querySelector('#upload-pack-saqa-id');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(saqa,'101321');saqa.dispatchEvent(new Event('input',{bubbles:true}));await tick();document.querySelector('.ob-upload-modal [role=switch]').click();await tick();const packName=document.querySelector('#upload-pack-name');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(packName,'Qualification');packName.dispatchEvent(new Event('input',{bubbles:true}));await tick();const input=document.querySelector('.ob-upload-modal input[type=file]');const transfer=new DataTransfer();for(const [name,size] of [['One.txt',1024],['Two.txt',3072]]){const file=new File(['x'.repeat(size)],name,{type:'text/plain'});Object.defineProperty(file,'webkitRelativePath',{value:'Qualification/Module 1/'+name});transfer.items.add(file)}input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));await tick();click('Upload 2 files')}
 (async()=>{try{
  localStorage.clear();await persistOnboardingPacks([]);window.__uploadTasks=[];
  let release;window.__saveGate=new Promise(resolve=>release=resolve);let navigated=0;
@@ -32,7 +32,7 @@ async function choose(){click('Upload pack');await tick();const input=document.q
  window.__uploadTasks[1].finish();await until(()=>status().includes('Saving pack'));
  assert(percentage()===100&&status().includes('2 of 2 files uploaded'),'Show completed transfers while saving the pack');
  assert(navigated===0&&document.querySelector('.ob-upload-modal .btn.solid').disabled,'Do not report completion until the pack is saved');
- release();await until(()=>navigated===1);assert(!document.querySelector('.ob-upload-modal'),'Successful save closes upload dialog');
+ release();await until(()=>navigated===1);assert(!document.querySelector('.ob-upload-modal'),'Successful save closes upload dialog');assert((await loadOnboardingPacks())[0].saqaId==='101321','Upload saves the separate SAQA ID');
  window.__saveGate=null;await choose();await until(()=>window.__uploadTasks.length===3);
  window.__uploadTasks[2].fail();await until(()=>window.__uploadTasks.length===4);
  window.__uploadTasks[3].progress(50);await tick();
@@ -48,7 +48,7 @@ async function choose(){click('Upload pack');await tick();const input=document.q
 await build({
   stdin: { contents: entry, resolveDir: resolve('.'), sourcefile: 'pack-progress-test.tsx', loader: 'tsx' },
   bundle: true, outfile: join(dir, 'test.js'), jsx: 'automatic',
-  external: ['/chat-wallpaper-*.svg', '/discovery/*', '/fonts/*'], loader: { '.svg': 'dataurl' }, define: { 'import.meta.env': '{}' },
+  external: ['/chat-wallpaper-*.svg', '/discovery/*', '/fonts/*', '/images/*'], loader: { '.svg': 'dataurl' }, define: { 'import.meta.env': '{}' },
   plugins: [{ name: 'controlled-uploads', setup(builder) {
     builder.onLoad({ filter: /[/\\]src[/\\]lib[/\\]files\.ts$/ }, args => ({ loader: 'ts', contents: readFileSync(args.path, 'utf8').replace('  const meta = {', `
       if (window.__uploadTasks) return new Promise((resolve,reject) => {

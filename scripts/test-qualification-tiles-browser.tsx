@@ -3,6 +3,7 @@ import { OnboardingPage } from '../src/pages/Onboarding';
 import { loadOnboardingPacks, persistOnboardingPacks } from '../src/lib/onboardingStorage';
 import type { OnboardingPack } from '../src/store';
 import type { Profile } from '../src/types';
+import { qualificationTile } from '../src/lib/qualificationTile';
 import '../src/styles.css';
 
 declare const BANNERS: Record<string, string>;
@@ -14,7 +15,11 @@ async function until(check: () => boolean) {
 }
 async function test() {
   localStorage.clear();
-  const names = ['118707 Software Developer', '118792 AI Software Developer', '110942 Supply Chain Practitioner Level 5',
+  assert(qualificationTile('SAQA ID 101321 Training & Development Practitioner').title === 'Training & Development Practitioner', 'Legacy SAQA ID prefixes are removed from titles');
+  assert(qualificationTile('SAQA 102161 Office Administrator').saqaId === '102161', 'Legacy SAQA labels still work');
+  assert(qualificationTile('Office Administrator', '102161').saqaId === '102161', 'Separate SAQA ID works with a plain title');
+  assert(!qualificationTile('SAQA 102161 Office Administrator', '').saqaId, 'Explicitly clearing the ID suppresses legacy inference');
+  const names = ['SAQA ID 118707 Software Developer', '118792 AI Software Developer', '110942 Supply Chain Practitioner Level 5',
     '67465 Business Administration Service Level 3', '49648 New Venture Creation Level 2', '57712 Generic Management Level 4', '66249 New Venture Creation Level 4'];
   const makePack = (name: string, id: number): OnboardingPack => ({
     id: String(id), name, audience: 'staff', by: 'Admin', byId: 'admin', createdAt: '2026-12-17',
@@ -56,6 +61,12 @@ async function test() {
 
   (document.querySelector('.ob-pack-actions button') as HTMLButtonElement).click();
   await until(() => !!document.querySelector('#pack-banner-title'));
+  const saqaInput = document.querySelector<HTMLInputElement>('#pack-saqa-id')!;
+  assert(saqaInput.value === '118707', 'Editor prefills the existing SAQA ID');
+  assert(document.querySelector<HTMLInputElement>('#pack-name')!.value === 'Software Developer', 'Pack name is separate from the SAQA ID');
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(saqaInput, '101321');
+  saqaInput.dispatchEvent(new Event('input', { bubbles: true })); await tick();
+  assert(document.querySelector('.pack-banner-preview .qualification-pack-banner-copy > span')!.textContent === 'SAQA 101321', 'Preview reflects the separate ID');
   const titleInput = document.querySelector<HTMLTextAreaElement>('#pack-banner-title')!;
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(titleInput, 'End User Computing NQF 3');
   titleInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -77,12 +88,14 @@ async function test() {
   assert(savedTitle.scrollWidth <= savedTitle.clientWidth + 1, 'Two-line title fits horizontally');
   packs = await loadOnboardingPacks();
   assert(packs[0].bannerTitle === 'End User Computing NQF 3' && packs[0].bannerImage?.startsWith('data:image/'), 'Image and text edits persist with the pack');
-  assert(packs[0].files.length === 1 && packs[0].name === names[0], 'Banner edits preserve files and qualification name');
+  assert(packs[0].files.length === 1 && packs[0].name === 'Software Developer' && packs[0].saqaId === '101321', 'Save preserves files and persists the clean name and separate ID');
+  assert(document.querySelector('.qualification-pack-banner-copy > span')!.textContent === 'SAQA 101321', 'Saved tile shows the separate ID above the title');
 
-  await persistOnboardingPacks([...packs, makePack('999999 Newly uploaded qualification', 7)]);
+  await persistOnboardingPacks([...packs, { ...makePack('Office Administrator', 7), saqaId: '102161', bannerTitle: 'SAQA 102161 Office Administrator' }]);
   window.dispatchEvent(new Event('onboarding-packs-updated'));
   await until(() => document.querySelectorAll('.qualification-pack-banner').length === 8);
-  assert(document.querySelectorAll('.qualification-pack-banner-copy')[7].textContent?.includes('SAQA 999999'), 'New uploads automatically receive a labelled tile');
+  assert(document.querySelectorAll('.qualification-pack-banner-copy')[7].textContent?.includes('SAQA 102161'), 'Plain names receive the separately saved SAQA label');
+  assert(document.querySelectorAll('.qualification-pack-banner-copy > strong')[7].getAttribute('aria-label') === 'Office Administrator', 'Custom titles do not duplicate the SAQA ID');
   assert(document.querySelectorAll('.qualification-pack-banner img')[7].getAttribute('src')?.endsWith('management.webp'), 'Unknown subjects receive a general professional banner');
   assert(document.documentElement.scrollWidth <= innerWidth, 'Long qualification names fit the viewport');
   render('Learner'); await tick();

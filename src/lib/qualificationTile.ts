@@ -1,9 +1,9 @@
 const ROOT = '/figures/qualifications/';
 
-/** Presentation is derived from the pack name, including packs uploaded later. */
-export function qualificationTile(name: string) {
-  const saqaId = name.match(/\b\d{5,6}\b/)?.[0];
-  const title = name.replace(/^\s*\d{5,6}\s*[-–—:]?\s*/, '').trim() || name;
+/** Prefer saved metadata, while keeping legacy names readable without a migration. */
+export function qualificationTile(name: string, savedSaqaId?: string) {
+  const saqaId = savedSaqaId === undefined ? name.match(/\b\d{5,9}\b/)?.[0] : savedSaqaId.trim();
+  const title = name.replace(/^\s*(?:SAQA\s*(?:ID\s*)?)?\d{5,9}\b\s*[-–—:]?\s*/i, '').trim() || name;
   const subject = `${saqaId ?? ''} ${title}`.toLowerCase();
   const artwork = /118792|\bai\b|artificial intelligence/.test(subject) ? 'ai'
     : /61591|end[ -]user computing/.test(subject) ? 'end-user-computing-young-group'

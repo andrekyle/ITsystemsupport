@@ -88,20 +88,23 @@ function PackDialog({
 }: {
   pack: OnboardingPack | null;
   busy: boolean;
-  onSave: (name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "bannerTitle" | "bannerImage">) => void;
+  onSave: (name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage">) => void;
   onCancel: () => void;
 }) {
-  const [name, setName] = useState(pack?.name ?? "");
+  const initialTile = qualificationTile(pack?.name ?? "", pack?.saqaId);
+  const [name, setName] = useState(initialTile.title);
+  const [saqaId, setSaqaId] = useState(initialTile.saqaId ?? "");
   const [description, setDescription] = useState(pack?.description ?? "");
   const [audience, setAudience] = useState<"learners" | "staff">(pack?.audience ?? "learners");
-  const [bannerTitle, setBannerTitle] = useState(pack?.bannerTitle ?? "");
+  const [bannerTitle, setBannerTitle] = useState(pack?.bannerTitle ? qualificationTile(pack.bannerTitle).title : "");
   const [bannerImage, setBannerImage] = useState(pack?.bannerImage ?? "");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
   const bannerInput = useRef<HTMLInputElement>(null);
   const [bannerFileName, setBannerFileName] = useState(pack?.bannerImage ? "Custom image selected" : "");
-  const tile = qualificationTile(name);
-  const valid = name.trim().length > 0 && bannerTitle.trim().split(/\n/).length <= 2;
+  const tile = qualificationTile(name, saqaId);
+  const validSaqaId = !saqaId.trim() || /^\d{1,9}$/.test(saqaId.trim());
+  const valid = name.trim().length > 0 && validSaqaId && bannerTitle.trim().split(/\n/).length <= 2;
   return (
     <Modal
       title={pack ? "Edit qualification tile" : "New onboarding pack"}
@@ -117,7 +120,7 @@ function PackDialog({
           <button
             className="btn solid"
             disabled={busy || imageBusy || !valid}
-            onClick={() => onSave(name, description, audience, { bannerTitle: bannerTitle.trim() || undefined, bannerImage: bannerImage || undefined })}
+            onClick={() => onSave(tile.title, description, audience, { saqaId: saqaId.trim(), bannerTitle: bannerTitle.trim() ? qualificationTile(bannerTitle).title : undefined, bannerImage: bannerImage || undefined })}
           >
             {pack ? "Save changes" : "Create pack"}
           </button>
@@ -133,6 +136,13 @@ function PackDialog({
           placeholder="e.g. Week 1 induction pack"
           onChange={(e) => setName(e.target.value)}
         />
+      </div>
+      <div className="field">
+        <label htmlFor="pack-saqa-id">SAQA ID (optional)</label>
+        <input id="pack-saqa-id" value={saqaId} inputMode="numeric" maxLength={9}
+          placeholder="e.g. 101321" disabled={busy} aria-invalid={!validSaqaId}
+          aria-describedby="pack-saqa-help" onChange={event => setSaqaId(event.target.value)} />
+        <small id="pack-saqa-help" className="pack-banner-help">{validSaqaId ? 'Shown above the title on the tile.' : 'Enter a numeric SAQA ID.'}</small>
       </div>
       <div className="field">
         <label htmlFor="pack-banner-title">Banner text</label>
@@ -167,7 +177,7 @@ function PackDialog({
         {imageError && <p role="alert">{imageError}</p>}
       </div>
       <div className="pack-banner-preview">
-        <QualificationPackBanner title={bannerTitle.trim() || tile.title} image={bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
+        <QualificationPackBanner title={bannerTitle.trim() ? qualificationTile(bannerTitle).title : tile.title} image={bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
       </div>
       <div className="field" style={{ marginBottom: 0 }}>
         <label htmlFor="pack-desc">Description (optional)</label>
@@ -251,12 +261,15 @@ function UploadPackDialog({
   busy: boolean;
   progress: UploadProgress | null;
   error: string | null;
-  onUpload: (name: string, description: string, audience: "learners" | "staff", files: UploadSelection[]) => void;
+  onUpload: (name: string, description: string, audience: "learners" | "staff", files: UploadSelection[], saqaId: string) => void;
   onCancel: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [name, setName] = useState("");
+  const [saqaId, setSaqaId] = useState<string>();
+  const tile = qualificationTile(name, saqaId);
+  const validSaqaId = !tile.saqaId || /^\d{1,9}$/.test(tile.saqaId);
   const [description, setDescription] = useState("");
   const [audience, setAudience] = useState<"learners" | "staff">("learners");
   const [folderMode, setFolderMode] = useState(true);
@@ -317,8 +330,8 @@ function UploadPackDialog({
           <button className="btn ghost" disabled={busy} onClick={onCancel}>Cancel</button>
           <button
             className="btn solid"
-            disabled={busy || !name.trim() || !files.length || isOverLimit}
-            onClick={() => onUpload(name, description, audience, files)}
+            disabled={busy || !name.trim() || !validSaqaId || !files.length || isOverLimit}
+            onClick={() => onUpload(tile.title, description, audience, files, tile.saqaId || '')}
           >
             {busy ? progress?.stage === "saving" ? "Saving pack…" : `Uploading ${progress ? uploadPercent(progress) : 0}%` : `Upload ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
           </button>
@@ -331,6 +344,13 @@ function UploadPackDialog({
       <div className="field">
         <label htmlFor="upload-pack-name">Pack name</label>
         <input id="upload-pack-name" autoFocus value={name} placeholder="e.g. System Support Material" onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="upload-pack-saqa-id">SAQA ID (optional)</label>
+        <input id="upload-pack-saqa-id" value={saqaId ?? tile.saqaId ?? ''} inputMode="numeric" maxLength={9}
+          placeholder="e.g. 101321" disabled={busy} aria-invalid={!validSaqaId}
+          aria-describedby="upload-pack-saqa-help" onChange={event => setSaqaId(event.target.value.trim())} />
+        <small id="upload-pack-saqa-help" className="pack-banner-help">{validSaqaId ? 'Shown above the title on the tile.' : 'Enter a numeric SAQA ID.'}</small>
       </div>
       <div className="field">
         <label htmlFor="upload-pack-desc">Description (optional)</label>
@@ -905,7 +925,7 @@ export function OnboardingPage({
     [packs, canAccessStaffPacks]
   );
   const open = route.packId ? visiblePacks.find((p) => p.id === route.packId) ?? null : null;
-  const matchingPacks = visiblePacks.filter(pack => `${pack.name} ${pack.description ?? ""}`.toLowerCase().includes(packSearch.trim().toLowerCase()));
+  const matchingPacks = visiblePacks.filter(pack => `${pack.name} ${pack.saqaId ?? ""} ${pack.description ?? ""}`.toLowerCase().includes(packSearch.trim().toLowerCase()));
 
   async function uploadDocuments(packId: string, files: UploadSelection[]): Promise<OnboardingFile[]> {
     setError(null);
@@ -975,14 +995,15 @@ export function OnboardingPage({
     name: string,
     description: string,
     audience: "learners" | "staff",
-    files: UploadSelection[]
+    files: UploadSelection[],
+    saqaId: string
   ) {
     if (!files.length || !name.trim()) return;
     setDialogBusy(true);
     const uploadId = `pack_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     try {
       const uploaded = await uploadDocuments(uploadId, files);
-      const pack = await createPack(profile, name, description, audience, uploaded);
+      const pack = await createPack(profile, name, description, audience, uploaded, { saqaId });
       logAudit(profile, "onboarding.pack.create", `Created onboarding pack "${pack.name}"`);
       logAudit(profile, "onboarding.upload", `Uploaded ${uploaded.length} file(s) to onboarding pack ${pack.id}`);
       setUploadDialog(false);
@@ -999,7 +1020,7 @@ export function OnboardingPage({
     }
   }
 
-  async function saveDialog(name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "bannerTitle" | "bannerImage">) {
+  async function saveDialog(name: string, description: string, audience: "learners" | "staff", banner: Pick<OnboardingPack, "saqaId" | "bannerTitle" | "bannerImage">) {
     setDialogBusy(true);
     try {
       if (dialog?.pack) {
@@ -1062,18 +1083,18 @@ export function OnboardingPage({
             <div className="ob-pack-grid">
               {matchingPacks.map((pack) => {
                 const types = new Set(pack.files.map((f) => groupOf(f).label));
-                const tile = qualificationTile(pack.name);
+                const tile = qualificationTile(pack.name, pack.saqaId);
                 return (
                   <div key={pack.id} className="ob-pack card">
                     <button
                       className="ob-pack-open"
                       onClick={() => navigate({ page: "onboarding", packId: pack.id })}
                     >
-                      <QualificationPackBanner title={pack.bannerTitle || tile.title} image={pack.bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
+                      <QualificationPackBanner title={pack.bannerTitle ? qualificationTile(pack.bannerTitle).title : tile.title} image={pack.bannerImage || tile.image} label={tile.saqaId ? `SAQA ${tile.saqaId}` : 'Qualification pack'} />
                       <span className="ob-pack-copy">
                         <span className="ob-pack-heading">
                           <Icon name={tile.icon} size={22} />
-                          <strong>{pack.name.replace(/\b(Level)\s+(\d+)\b/gi, "$1\u00a0$2")}</strong>
+                          <strong>{tile.title.replace(/\b(Level)\s+(\d+)\b/gi, "$1\u00a0$2")}</strong>
                         </span>
                         {pack.description && <small className="qualification-pack-description">{pack.description}</small>}
                         <small>{`${pack.files.length} ${pack.files.length === 1 ? "file" : "files"}${types.size ? ` · ${[...types].join(", ")}` : ""}`}{pack.audience === "staff" ? " · Staff only" : ""}</small>
@@ -1156,7 +1177,7 @@ export function OnboardingPage({
           busy={dialogBusy}
           progress={uploadProgress}
           error={error}
-          onUpload={(name, description, audience, files) => void handlePackUpload(name, description, audience, files)}
+          onUpload={(name, description, audience, files, saqaId) => void handlePackUpload(name, description, audience, files, saqaId)}
           onCancel={() => setUploadDialog(false)}
         />
       )}

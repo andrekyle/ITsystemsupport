@@ -111,3 +111,28 @@ html[data-theme] .client-portal.client-mpact .mpact-learner-drawer .mpact-drawer
 html[data-theme] .client-portal.client-mpact:has(.mpact-regional-panel.learner-open) > .client-header { display: none; }
 html[data-theme] .client-portal.client-mpact:has(.mpact-regional-panel.learner-open) .client-content { padding-top: 0; margin-top: 0; }
 html[data-theme] .client-portal.client-mpact .mpact-regional-panel.learner-open { padding-top: 12px; margin-top: 0; }
+
+/* File management: quiet toolbar, visible filenames and compact utility actions. */
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-folder-management > .mpact-folder-actions { gap: 4px 10px; padding: 0 0 8px; border-bottom: 1px solid var(--separator, #e5e7eb); }
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-folder-management > .mpact-folder-actions > button,
+html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-folder-management > .mpact-folder-actions > .mpact-folder-menu > summary {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 28px !important; margin: 0; padding: 4px 3px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: var(--label-2, #667085) !important; font-size: 11px !important; line-height: 18px !important; font-weight: 400 !important; box-shadow: none !important; filter: none !important; transform: none !important;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-actions .mpact-toolbar-count { margin-left: auto; white-space: nowrap; font-size: 11px; color: var(--label-2, #667085); }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-file { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; padding: 10px 0; }
+.mpact-assignment-identity { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-identity .mpact-delete-checkbox { flex: 0 0 14px; width: 14px; height: 14px; min-height: 14px; margin: 0; padding: 0; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-identity .mpact-assignment-name { flex: 1; min-width: 0; min-height: 24px; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--label, #202733); box-shadow: none; font-size: 12px; line-height: 18px; font-weight: 400; text-align: left; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; padding-left: 22px; }
+.mpact-file-published { display: inline-flex; align-items: center; gap: 4px; color: var(--label-2, #667085); font-size: 10px; line-height: 18px; white-space: nowrap; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-actions .mpact-file-location { margin-left: auto; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 0; min-height: 26px; padding: 3px 4px; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--label-2, #667085); font-size: 11px; line-height: 18px; font-weight: 400; box-shadow: none; filter: none; transform: none; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-actions .mpact-checklist-icon { flex: 0 0 26px; width: 26px; height: 26px; padding: 4px; }
+html[data-theme] .client-portal.client-mpact .mpact-assignment-actions button svg { width: 14px; height: 14px; }
+@media (pointer: coarse) {
+  html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-folder-management > .mpact-folder-actions > button,
+  html[data-theme] .client-portal.client-mpact .mpact-regional-panel .mpact-folder-management > .mpact-folder-actions > .mpact-folder-menu > summary,
+  html[data-theme] .client-portal.client-mpact .mpact-assignment-actions > button { min-height: 40px !important; }
+}
+
+@media (max-width: 520px) { html[data-theme] .client-portal.client-mpact .mpact-learner-drawer:not(.has-preview) { left: 0; right: auto; } }

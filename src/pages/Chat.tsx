@@ -971,13 +971,16 @@ function ChatThread({
             disabled={!canSend}
           />
           <button
-            className="btn ghost sm"
+            className="chat-send-button"
+            type="button"
             onClick={submit}
             disabled={!text.trim() || !canSend}
             data-app-tooltip={canSend ? "Send" : "Waiting for the recipient's cloud account"}
             aria-label="Send"
           >
-            <Icon name="chevronRight" size={16} /> Send
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M3.4 3.5a.7.7 0 0 0-1 .8L5 11l8 1-8 1-2.6 6.7a.7.7 0 0 0 1 .8l18-8a.55.55 0 0 0 0-1z" />
+            </svg>
           </button>
         </div>
       </div>

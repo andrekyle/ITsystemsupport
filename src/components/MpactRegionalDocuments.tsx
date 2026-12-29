@@ -189,11 +189,15 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false, onDocu
   function documentFileRow(doc: ClientDocument) {
     const assigning = assigningFile === doc.id;
     return <div className="mpact-assignment-file" key={doc.id}>
-      <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={doc.filename}>{doc.filename}</button>
-      <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
-        {canUpload && <button type="button" disabled={busy || (doc.category === 'Registers' && doc.published)} onClick={() => void publishRegister(doc)} aria-label={`Publish ${doc.filename} to Registers`}>{doc.category === 'Registers' && doc.published ? 'Published in Registers' : 'Publish to Registers'}</button>}
-        {canUpload && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => startMove([`file:${doc.id}`])} aria-label={`Assign location for ${doc.filename}`}>Assign location</button>}
+      <div className="mpact-assignment-identity">
         {canUpload && <input className="mpact-delete-checkbox" type="checkbox" aria-label={`Select file ${doc.filename}`} checked={deletionSelection.includes(`file:${doc.id}`)} disabled={busy} onChange={() => toggleDeletion(`file:${doc.id}`)} />}
+        <button type="button" className="mpact-assignment-name" disabled={busy} onClick={() => void viewDocument(doc)} title={doc.filename}>{doc.filename}</button>
+      </div>
+      <div className="mpact-assignment-actions" role="group" aria-label={`Actions for ${doc.filename}`}>
+        {canUpload && (doc.category === 'Registers' && doc.published
+          ? <span className="mpact-file-published"><Icon name="checkCircle" size={12} />Published in Registers</span>
+          : <button type="button" className="mpact-file-action" disabled={busy} onClick={() => void publishRegister(doc)} aria-label={`Publish ${doc.filename} to Registers`}>Publish to Registers</button>)}
+        {canUpload && <button type="button" className="mpact-file-action mpact-file-location" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => startMove([`file:${doc.id}`])} aria-label={`Assign location for ${doc.filename}`} title="Assign location"><Icon name="folder" size={13} />Move</button>}
         {canUpload && showLearnerChecklist && <button type="button" id={`mpact-assign-${doc.id}`} className="mpact-assign-toggle" disabled={busy} aria-label={`Assign ${doc.filename}`} aria-expanded={assigning} onClick={() => setAssigningFile(assigning ? '' : doc.id)}>Assign</button>}
         <button type="button" className="mpact-checklist-icon" aria-label={`View ${doc.filename}`} data-app-tooltip={`View ${doc.filename}`} disabled={busy} onClick={() => void viewDocument(doc)}><Icon name="eye" size={16} /></button>
         <button type="button" className="mpact-checklist-icon" aria-label={`Download ${doc.filename}`} disabled={busy} onClick={() => void downloadClientDocument(doc).catch(cause => setError(cause.message))}><Icon name="download" size={15} /></button>
@@ -440,12 +444,12 @@ export function MpactRegionalDocuments({ cohort = [], initialMap = false, onDocu
           {!selectedFolder && (!folderId || folderId === EMPLOYED_GROUP.id) && <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('region'); setNewName(''); }}><Icon name="globe" size={12} />New region</button>}
           <button type="button" disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => { setNewKind('folder'); setNewName(''); }}><Icon name="folder" size={12} />New folder</button>
           <button type="button" title="Checks only the top half of page 1 for checklist assignment. Maximum 50 MB per file." disabled={busy || loading || !foldersReady || !!pendingFolder} onClick={() => setFolderDialogOpen(true)}><Icon name="upload" size={12} />Upload folder</button>
+          {folder && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove([`folder:${folder.id}`])}>Move {showLearnerChecklist ? 'learner' : 'folder'} to region</button>}
           {folder && <><button type="button" disabled={busy || loading || !documentsReady || !!pendingFolder} onClick={() => setDeleteMode('files')}>Delete all files</button><button type="button" disabled={busy || loading || !documentsReady || !!pendingFolder} onClick={() => setDeleteMode('folder')}>Delete folder</button></>}
         </div>
       </details>
       {openFolderDocuments}
       {folder?.kind === 'region' && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => setRemoveLocation(folder)}>Remove location</button>}
-      {folder && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove([`folder:${folder.id}`])}>Move {showLearnerChecklist ? 'learner' : 'folder'} to region</button>}
       {deletionSelection.length > 0 && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady || !!pendingFolder} onClick={() => startMove(deletionSelection)}>Move selected to region</button>}
       {(selectedFolder ? visibleDocuments.length > 0 : pageFolders.length > 0) && <button type="button" disabled={busy || loading || !foldersReady || !documentsReady} onClick={() => {
         const keys = selectedFolder ? visibleDocuments.map(doc => `file:${doc.id}`) : pageFolders.map(entry => `folder:${entry.id}`);

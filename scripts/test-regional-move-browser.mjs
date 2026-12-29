@@ -63,8 +63,13 @@ await build({stdin:{resolveDir:resolve('.'),loader:'tsx',contents:`
   assert(!window.moveTest.published,'Failed publication does not update portal');
   window.moveTest.fail=false;await click('Publish to Registers');
   assert(window.moveTest.published.category==='Registers'&&window.moveTest.published.published,'Register published and portal updated');
+  assert(document.querySelector('.mpact-file-published')?.textContent.includes('Published in Registers'),'Publication is a status label');
+  assert(document.querySelector('.mpact-assignment-name').getBoundingClientRect().width>100,'Filename retains readable space');
+  const fileRow=document.querySelector('.mpact-assignment-file');assert(fileRow.scrollWidth<=fileRow.clientWidth+1,'Document actions fit their row');
+  assert(document.querySelector('.mpact-assignment-identity input[type=checkbox]'),'Selection sits beside the filename');
+  assert([...document.querySelectorAll('.mpact-folder-menu-panel button')].some(button=>button.textContent==='Move learner to region'),'Folder move is available in the folder menu');
   assert(document.body.textContent.includes('Evidence and reports → Registers'),'Register destination confirmed');
-  await click('Assign location');await destination('a');
+  document.querySelector('[aria-label^="Assign location for"]').click();await tick();await destination('a');
   window.moveTest.fail=true;await click('Move here');
   assert(document.querySelector('.mpact-move-form [role=alert]').textContent.includes('Simulated'),'Failure shown inside form');
   assert(document.querySelector('#mpact-move-destination').value==='Region A','Destination retained on failure');

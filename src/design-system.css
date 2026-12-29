@@ -55,8 +55,34 @@
     scroll-padding-inline: 10px;
   }
 }
-/* Solid blue controls always carry white text and currentColor icons. */
+/* Solid controls always carry white text and currentColor icons. */
 @layer blue-foreground {
+  @media screen {
+    .chat-compose-pill > textarea { min-width: 0; }
+    .chat-compose .chat-send-button {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      align-self: flex-end;
+      box-sizing: border-box;
+      flex: 0 0 44px !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      margin: 0;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 50% !important;
+      background: #008069 !important;
+      color: #fff !important;
+      box-shadow: none !important;
+      cursor: pointer;
+    }
+    .chat-compose .chat-send-button svg { display: block; flex: 0 0 22px; width: 22px; height: 22px; color: #fff !important; }
+    .chat-compose .chat-send-button:disabled { opacity: .55 !important; cursor: not-allowed; }
+    .chat-compose .chat-send-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  }
   @media screen {
     .chat-compose .btn.ghost.sm,
     .client-portal .client-chat-composer-tools button {
