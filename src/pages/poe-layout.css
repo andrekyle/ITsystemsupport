@@ -91,10 +91,10 @@ html[data-theme] .poe-page-content .summative-submissions .summative-view:hover 
 html[data-theme] .poe-page-content .summative-submissions .summative-view:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 1px; }
 @layer ui-consistency {
   @media screen {
-    html[data-theme] .poe-page-content > section:has(.summative-submissions) > .section-title { margin: 8px 0; font-size: 14px !important; font-weight: 500 !important; }
-    html[data-theme] .poe-page-content > section:has(.summative-submissions) > .section-title svg { width: 16px; height: 16px; }
-    html[data-theme] .poe-page-content .summative-submissions > .poe-table :is(th, td) { padding: 4px 8px !important; font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
-    html[data-theme] .poe-page-content .summative-submissions > .poe-table thead th { font-size: 10px !important; }
+    html[data-theme] .poe-page-content > section:has(.summative-submissions, .workbook-table) > .section-title { margin: 8px 0; font-size: 14px !important; font-weight: 500 !important; }
+    html[data-theme] .poe-page-content > section:has(.summative-submissions, .workbook-table) > .section-title svg { width: 16px; height: 16px; }
+    html[data-theme] .poe-page-content :is(.summative-submissions > .poe-table, .workbook-table) :is(th, td) { padding: 4px 8px !important; font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
+    html[data-theme] .poe-page-content :is(.summative-submissions > .poe-table, .workbook-table) thead th { font-size: 10px !important; }
     html[data-theme] .poe-page-content .summative-submissions .poe-item { gap: 7px; }
     html[data-theme] .poe-page-content .summative-submissions .poe-item .t { font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
     html[data-theme] .poe-page-content .summative-submissions .poe-item .status svg { width: 16px; height: 16px; }
@@ -102,6 +102,19 @@ html[data-theme] .poe-page-content .summative-submissions .summative-view:focus-
     html[data-theme] .poe-page-content .summative-submissions > .poe-table :is(th, td):last-child { width: 52px; }
     html[data-theme] .poe-page-content .summative-submissions .summative-view { width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important; }
     html[data-theme] .poe-page-content .summative-submissions .summative-view svg { width: 14px; height: 14px; }
+    html[data-theme] .poe-page-content .workbook-table .poe-view { display: inline-flex; align-items: center; justify-content: center; width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); box-shadow: none; }
+    html[data-theme] .poe-page-content .workbook-table .poe-view svg { width: 14px; height: 14px; }
+  }
+}
+@media screen {
+  html[data-theme] .poe-page-content > .workbook-list-heading { margin: 0 0 6px; }
+  html[data-theme] .poe-page-content > .workbook-list-heading .mini-note { margin: 0; font-size: 12px; line-height: 18px; }
+  html[data-theme] .poe-page-content .workbook-table:not(.moderator-view):not(:has(.poe-upload, .poe-review-actions, .poe-file)) :is(th, td):first-child { width: auto; }
+  html[data-theme] .poe-page-content .workbook-table:not(.moderator-view):not(:has(.poe-upload, .poe-review-actions, .poe-file)) :is(th, td):last-child { width: 52px; }
+}
+@layer blue-foreground {
+  @media screen {
+    html[data-theme] .poe-page-content :is(.summative-submissions, .workbook-table) .poe-view { flex: 0 0 24px !important; width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important; }
   }
 }
 .summative-document-heading { display: flex; align-items: center; gap: 12px; padding: 14px 18px 24px; }
