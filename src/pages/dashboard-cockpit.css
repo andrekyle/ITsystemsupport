@@ -123,13 +123,16 @@ html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs {
   gap:6px; margin:14px 0 18px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none;
 }
 html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab {
-  flex:0 0 auto; gap:7px; min-height:34px; padding:7px 10px; border:0; border-radius:6px; background:transparent; color:var(--dash-muted); font-size:12px; line-height:18px; font-weight:400; box-shadow:none;
+  flex:0 0 auto; gap:7px; min-height:34px; padding:7px 10px; border:0; border-radius:6px; background:transparent; color:var(--dash-muted); font-size:11px; line-height:16px; font-weight:400; box-shadow:none;
 }
 html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab.active {
   background:var(--dash-track) !important; color:var(--dash-accent); font-weight:400; box-shadow:none;
 }
 html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab:hover { background:var(--dash-track); color:var(--dash-accent); }
-html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab svg { width:14px; height:14px; }
+@layer ui-consistency {
+  html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab { font-size:11px !important; font-weight:400 !important; }
+}
+html[data-theme] .dashboard-surface .tabs.dashboard-section-tabs .tab svg { width:13px; height:13px; }
 html[data-theme] .dashboard-plot-footer button,
 html[data-theme] .company-admin-cohorts > header > button {
   min-height:32px; gap:6px; padding:6px 8px; border:0; border-radius:5px; background:transparent; color:var(--dash-accent); font-size:12px; line-height:18px; box-shadow:none;
