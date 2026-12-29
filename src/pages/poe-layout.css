@@ -51,6 +51,14 @@ html[data-theme] .poe-page-content .poe-section-tabs .tab:focus-visible { outlin
   html[data-theme] .poe-page-content > .poe-section-tabs { padding: 6px; scroll-padding-inline: 6px; }
 }
 @layer ui-consistency {
+  @media screen {
+    html[data-theme] .poe-page-content .poe-table :is(th, td) { padding: 6px 8px !important; font-size: 12px !important; line-height: 18px !important; }
+    html[data-theme] .poe-page-content .poe-table thead th { font-size: 10px !important; }
+    html[data-theme] .poe-page-content .poe-table .poe-item { gap: 7px; }
+    html[data-theme] .poe-page-content .poe-table .poe-item .t,
+    html[data-theme] .poe-page-content .poe-table .poe-doc > .muted { font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
+    html[data-theme] .poe-page-content .poe-table .poe-item .status svg { width: 16px; height: 16px; }
+  }
   html[data-theme] .poe-page-content .poe-viewer :is(.nice-select-btn, .nice-select-btn > span, .nice-select-opt),
   html[data-theme] .poe-page-content .poe-section-tabs .tab,
   html[data-theme] .poe-page-content .poe-table .poe-file,
