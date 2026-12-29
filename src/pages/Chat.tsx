@@ -870,7 +870,7 @@ function ChatThread({
         >
           {other && (
             <span className="chat-avatar">
-              <Avatar profile={other} size={42} />
+              <Avatar profile={other} size={30} />
               {otherOnline && <span className="presence-dot" data-app-tooltip="Online now" />}
             </span>
           )}
