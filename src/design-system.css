@@ -1,4 +1,71 @@
 /* ITSS product system. Loaded after page styles; print documents retain their layout. */
+@media screen {
+  .client-portal .client-dashboard { --cd-paper: var(--app-canvas); --cd-line: var(--table-line); --cd-muted: var(--ink-3); --cd-track: color-mix(in srgb, var(--ink) 3%, var(--app-canvas)); margin: 0 0 20px; color: var(--ink); }
+  .client-portal .client-dashboard .client-dashboard-heading { align-items: center; gap: 12px; margin: 0 0 16px; }
+  .client-portal .client-dashboard .client-dashboard-heading h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 600; line-height: 1.4; }
+  .client-portal .client-dashboard .client-dashboard-heading p { margin: 3px 0 0; color: var(--cd-muted); font-size: 12px; line-height: 18px; }
+  .client-portal .client-dashboard .client-dashboard-heading > span { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; background: var(--cd-track); color: var(--ink-2); font-size: 12px; font-weight: 400; }
+  .client-portal .client-dashboard .client-team-dashboard { margin: 0 0 12px; padding: 14px; border: 1px solid var(--cd-line); border-radius: 10px; background: var(--cd-paper); color: var(--ink); }
+  .client-portal .client-dashboard .client-team-dashboard > header { align-items: center; gap: 10px; margin: 0 0 10px; }
+  .client-portal .client-dashboard .client-team-dashboard > header h2 { font-size: 14px; font-weight: 500; }
+  .client-portal .client-dashboard .client-team-search { width: min(100%, 280px); min-height: 32px; margin: 0; padding: 6px 8px; border-color: var(--cd-line); background: var(--cd-paper); box-shadow: none; }
+  .client-portal .client-dashboard .client-team-search:focus-within { outline: 2px solid var(--azure); outline-offset: 2px; }
+  .client-portal .client-dashboard .client-team-search input { color: var(--ink); font-size: 12px; line-height: 18px; font-weight: 400; }
+  .client-portal .client-dashboard .client-team-search input::placeholder { color: var(--cd-muted); }
+  .client-portal .client-dashboard .client-dashboard-empty { color: var(--cd-muted); }
+  .client-portal .client-dashboard .client-dashboard-empty strong { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; line-height: 20px; }
+  .client-portal .client-dashboard .client-dashboard-empty p { margin: 3px 0 0; color: var(--cd-muted); font-size: 12px; line-height: 18px; }
+  .client-portal .client-dashboard .client-team-empty { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px; border: 0; border-radius: 7px; background: var(--cd-track); }
+  .client-portal .client-dashboard .client-team-empty > svg { flex-shrink: 0; color: var(--cd-muted); }
+  .client-portal .client-dashboard .client-team-empty button { flex-shrink: 0; min-height: 28px; margin-left: auto; padding: 4px 6px; border: 0; background: transparent; color: var(--azure); font-size: 12px; font-weight: 400; }
+  .client-portal .client-dashboard .client-team-qualifications { gap: 6px; }
+  .client-portal .client-dashboard .client-team-qualifications > details { border-radius: 6px; background: var(--cd-paper); }
+  .client-portal .client-dashboard .client-team-qualifications > details > summary { gap: 12px; padding: 8px; border-radius: 6px; background: var(--cd-track); }
+  .client-portal .client-dashboard .client-team-qualifications > details > summary strong { white-space: normal; font-size: 12px; font-weight: 500; }
+  .client-portal .client-dashboard .client-team-table-wrap :is(th, td) { padding: 8px; border-color: var(--cd-line); font-size: 12px; }
+  .client-portal .client-dashboard .client-team-table-wrap td strong { font-weight: 500; }
+  .client-portal .client-dashboard .client-dashboard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "attendance progress module"; gap: 12px; border: 0; background: transparent; }
+  .client-portal .client-dashboard .client-dashboard-grid > .client-dashboard-card { display: flex; flex-direction: column; align-items: stretch; min-height: 210px; padding: 14px; border: 1px solid var(--cd-line) !important; border-radius: 10px; background: var(--cd-paper) !important; color: var(--ink); box-shadow: none; }
+  .client-portal .client-dashboard .client-tile-heading { gap: 6px; color: var(--ink); font-size: 13px; line-height: 20px; }
+  .client-portal .client-dashboard .client-tile-heading h3 { margin: 0; font-size: 13px; font-weight: 500; line-height: 20px; }
+  .client-portal .client-dashboard .client-tile-info { width: 12px; height: 12px; color: var(--cd-muted); border-color: var(--cd-line); }
+  .client-portal .client-dashboard .client-month-switch { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--cd-muted); font-size: 11px; font-weight: 400; }
+  .client-portal .client-dashboard .client-month-trigger { width: auto; flex: 1; min-height: 28px; padding: 4px 8px; border-color: var(--cd-line) !important; background: var(--cd-paper) !important; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+  .client-portal .client-dashboard .client-month-menu { top: calc(100% + 4px); z-index: 20; width: 100%; }
+  .client-portal .client-dashboard .client-tile-metric { flex: 1; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; margin: 14px 0 0; }
+  .client-portal .client-dashboard .client-donut { width: 72px; height: 72px; min-width: 72px; min-height: 72px !important; flex-basis: 72px; }
+  .client-portal .client-dashboard .client-donut svg { width: 72px; height: 72px; }
+  .client-portal .client-dashboard .client-donut strong { color: var(--ink); font-size: 15px; font-weight: 500; }
+  .client-portal .client-dashboard .client-donut-track { stroke: var(--cd-line); }
+  .client-portal .client-dashboard .client-donut-value { stroke: var(--azure); }
+  .client-portal .client-dashboard .client-tile-legend { gap: 6px; color: var(--cd-muted); font-size: 12px; }
+  .client-portal .client-dashboard .client-tile-legend strong { color: var(--ink-2); font-weight: 500; }
+  .client-portal .client-dashboard .client-tile-legend .is-complete { background: var(--azure); }
+  .client-portal .client-dashboard .client-tile-legend .is-behind { background: var(--ink-3); }
+  .client-portal .client-dashboard .client-metric-empty { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: 72px; padding: 12px 0; }
+  .client-portal .client-dashboard .client-tile-link { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; margin-top: 12px; padding: 0 !important; color: var(--ink-2) !important; font-size: 12px !important; font-weight: 400 !important; line-height: 18px; text-decoration: none; }
+  .client-portal .client-dashboard .client-qualification-title { margin: 6px 0 0; color: var(--cd-muted); font-size: 12px; line-height: 18px; }
+  .client-portal .client-dashboard .client-module-list { gap: 12px; margin-top: 14px; }
+  .client-portal .client-dashboard .client-module-list:empty { display: none; }
+  .client-portal .client-dashboard .client-module-list > div > div { flex-wrap: wrap; gap: 2px 8px; }
+  .client-portal .client-dashboard .client-module-list strong { color: var(--ink-2); font-size: 12px; font-weight: 500; white-space: normal; }
+  .client-portal .client-dashboard .client-module-list :is(span, small) { color: var(--cd-muted); font-size: 11px; }
+  .client-portal .client-dashboard :is(summary, button):focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; }
+}
+@media screen and (max-width: 1000px) {
+  .client-portal .client-dashboard .client-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "attendance progress" "module module"; }
+  .client-portal .client-dashboard .client-module-card { min-height: 140px; }
+}
+@media screen and (max-width: 600px) {
+  .client-portal .client-dashboard .client-dashboard-heading { align-items: flex-start; }
+  .client-portal .client-dashboard .client-dashboard-heading h2 { font-size: 17px; }
+  .client-portal .client-dashboard .client-team-dashboard > header { align-items: stretch; flex-direction: column; }
+  .client-portal .client-dashboard .client-team-search { width: 100%; }
+  .client-portal .client-dashboard .client-team-empty { align-items: flex-start; flex-wrap: wrap; }
+  .client-portal .client-dashboard .client-team-empty > div { flex: 1; min-width: 150px; }
+  .client-portal .client-dashboard .client-dashboard-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "attendance" "progress" "module"; }
+  .client-portal .client-dashboard .client-dashboard-grid > .client-dashboard-card { min-height: 170px; }
+}
 /* Module progress navigation follows the calendar's rounded tab treatment. */
 @media screen {
   html[data-theme] .tabs:is([aria-label="Module progress"], [aria-label="Cohort module progress"]) {
