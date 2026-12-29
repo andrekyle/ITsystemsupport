@@ -17,12 +17,18 @@ async function test() {
   const admin: Profile={id:'admin',name:'Office administrator',role:'Admin',staffRoles:[],createdAt:'2026-12-28'};
   const users: Profile[]=[admin,...['A','B','Outside qualification'].map((cohortId,i)=>({id:`learner-${i}`,name:`Learner ${i}`,role:'Learner' as const,cohortId,createdAt:'2026-12-28'}))];
   const learners=[{profile:users[1],completion:.5,attendanceRate:.8,atRisk:true},{profile:users[2],completion:1,attendanceRate:null,atRisk:false}] as LearnerRow[];
+  users[1].lastLogin='2026-12-29T08:00:00Z';
+  users[1].avatar='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect width="28" height="28" fill="blue"/></svg>');
   let route: Route|undefined; let refreshed=false;
   const props={users,learners,loading:false,error:false,updated:new Date(),onRefresh:()=>{refreshed=true;},navigate:(value:Route)=>{route=value;}};
   root.render(<CompanyAdminDashboard {...props}/>); await tick();
   assert(document.querySelector('.cockpit-completion strong')?.textContent==='75%','Dashboard calculates selected qualification progress');
   assert(document.querySelector('.cockpit-metric:nth-child(3) > strong')?.textContent==='3','Dashboard counts company learners');
   assert(document.querySelector('.cockpit-metrics')?.textContent?.includes('Company cohorts3'),'Dashboard counts company cohorts');
+  const activityPhoto=document.querySelector<HTMLImageElement>('.cockpit-avatar img')!;
+  assert(activityPhoto?.getAttribute('src')===users[1].avatar,'Recent activity uses the saved profile image');
+  await activityPhoto.decode();
+  assert(document.querySelector('.cockpit-updates article')!.getBoundingClientRect().height<65,'Activity rows stay compact');
   const rows=document.querySelectorAll('tbody tr');
   assert(rows.length===3,'Cohorts outside the current qualification stay visible');
   assert(rows[2].textContent?.includes('Not recorded'),'Missing attendance is not fabricated');

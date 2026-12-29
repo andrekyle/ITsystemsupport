@@ -133,7 +133,7 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
   return <div className="admin-overview dashboard-surface">
     <div className="cockpit-page-heading"><div><span>Company workspace</span><h1>Welcome back, {profile.name.split(" ")[0]}</h1></div><button className="admin-refresh" onClick={()=>void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh data"}</button></div>
     <div className="admin-dashboard-tabs" role="tablist" aria-label="Dashboard sections">
-      {[{id:"overview",label:"Overview"},{id:"learning",label:"Learning"},{id:"people",label:"People"}].map((tab, index, tabs) => <button
+      {[{id:"overview",label:"Overview"}].map((tab, index, tabs) => <button
         key={tab.id} type="button" role="tab" id={`admin-tab-${tab.id}`} aria-controls={`admin-dashboard-${tab.id}`}
         aria-selected={dashboardView === tab.id} tabIndex={dashboardView === tab.id ? 0 : -1}
         onClick={() => setDashboardView(tab.id)} onKeyDown={event => {
@@ -152,16 +152,16 @@ export function AdminDashboardPage({ profile, navigate }: { profile: Profile; na
       <DashboardCockpit title={TENANT.name} subtitle={`${learners.length} enrolled learners · Selected qualification`} completion={learners.length ? average*100 : null} loading={loading}
         metrics={[{label:'Attendance',value:attendanceAverage === null ? '—' : percent(attendanceAverage),icon:'clipboard'},{label:'Quiz average',value:quizAverage === null ? '—' : percent(quizAverage),icon:'certificate'},{label:'Enrolled learners',value:learners.length,icon:'people'},{label:'Evidence items',value:learners.reduce((sum,row)=>sum+row.poeDone,0),icon:'folder'}]}
         actions={[{label:'Users',icon:'people',route:{page:'students'}},{label:'Registers',icon:'clipboard',route:{page:'attendance'}},{label:'Reports',icon:'chart',route:{page:'trackerReport'}}]}
-        updates={users.filter(person=>person.lastLogin).sort((a,b)=>Date.parse(b.lastLogin!)-Date.parse(a.lastLogin!)).slice(0,6).map(person=>({title:person.name,detail:'Last recorded sign-in',meta:new Date(person.lastLogin!).toLocaleDateString()}))} navigate={navigate}
+        updates={users.filter(person=>person.lastLogin).sort((a,b)=>Date.parse(b.lastLogin!)-Date.parse(a.lastLogin!)).slice(0,6).map(person=>({title:person.name,avatar:person.avatar,detail:'Last sign-in',meta:new Date(person.lastLogin!).toLocaleDateString()}))} navigate={navigate}
         chart={<DashboardPlot title="Learner progress" subtitle="Course completion" rows={completion.map(row=>({label:row.name,value:row.count}))} maximum={Math.max(1,...completion.map(row=>row.count))} action="View learning" onAction={()=>setDashboardView('learning')}/>}/>
     </div>
     <div className="cockpit-detail-metrics" hidden={dashboardView !== 'overview'}><span>Total users <strong>{users.length}</strong></span><span>Active in 7 days <strong>{active7}</strong></span><span>Never signed in <strong>{never}</strong></span><span>Need follow-up <strong>{atRisk}</strong></span></div>
-    <div className="admin-charts" hidden={dashboardView !== "learning"} role="tabpanel" id="admin-dashboard-learning" aria-labelledby="admin-tab-learning">
+    <div className="admin-charts" hidden={dashboardView !== "learning"} role="tabpanel" id="admin-dashboard-learning" aria-label="Learning details">
       <Chart title="Users by role" subtitle="Current profiles" data={roles} />
       <Chart title="Learner completion" subtitle="Share of the course completed" data={completion} />
       <Chart title="New profiles" subtitle="Profiles created per month · last 6 months" data={signups} columns />
     </div>
-    <div className="admin-panels" hidden={dashboardView !== "people"} role="tabpanel" id="admin-dashboard-people" aria-labelledby="admin-tab-people">
+    <div className="admin-panels" hidden={dashboardView !== "people"} role="tabpanel" id="admin-dashboard-people" aria-label="People details">
       <section className="admin-panel admin-attention-tile">
         <img className="admin-attention-art" src="/images/learning-activities/attention.svg" alt="" width="84" height="84" />
         <div className="admin-attention-content"><div className="admin-panel-head"><div><h2>Needs attention</h2><p>Learners with multiple risk signals</p></div><button type="button" onClick={() => navigate({ page: "trackerReport" })}>View programme tracker →</button></div>

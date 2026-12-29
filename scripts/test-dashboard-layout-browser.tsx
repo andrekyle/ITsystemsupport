@@ -65,11 +65,7 @@ async function test() {
     click("View learning"); await tick();
     assert(!document.querySelector<HTMLElement>("#admin-dashboard-learning")!.hidden, "Learning charts open");
     assert(document.querySelector<HTMLElement>("#admin-dashboard-overview")!.hidden, "Overview is hidden in the learning view");
-    click("People"); await tick();
-    assert(!document.querySelector<HTMLElement>("#admin-dashboard-people")!.hidden, "People panel opens");
-    click("Overview"); await tick();
-    document.querySelector<HTMLElement>("#admin-tab-overview")!.dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowRight",bubbles:true})); await tick();
-    assert(document.activeElement?.id === "admin-tab-learning", "Arrow keys move and activate admin tabs");
+    assert(!document.querySelector('#admin-tab-learning') && !document.querySelector('#admin-tab-people'), "Learning and People tabs are removed");
     click("Overview"); await tick();
   }
   document.documentElement.dataset.theme = "light";
