@@ -82,6 +82,9 @@ section.unit-guide-publish.card.assessment-empty-state:not([hidden]) {
 .learner-workbook-upload[aria-busy="true"] .unit-import-button { opacity: .6; cursor: wait; }
 .assessment-upload-file { min-width: 0; font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
 .assessment-upload-review { max-height: 440px; overflow: auto; border: 1px solid var(--border-2); border-radius: 10px; padding: 16px; }
+@media screen {
+  html[data-theme] section.unit-workbook-publish.card.assessment-empty-state:has(.assessment-upload-review):not([hidden]) { min-height: 0; padding: 8px 0; align-items: stretch; justify-content: flex-start; }
+}
 .assessment-upload-review h3 { margin: 0 0 6px; font-size: 16px; }
 .assessment-upload-review > p { margin: 0 0 16px; font-size: 13px; color: var(--ink-3); }
 .assessment-upload-review h4 { margin: 16px 0 10px; font-size: 14px; }

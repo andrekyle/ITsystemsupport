@@ -839,6 +839,7 @@ export function LearnerGuideUpload({unit,content,uploadArea=false,iconOnly=false
 /** Extract assessed activities once, review, then publish the editable workbook. */
 export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,active=true,uploadArea=false,onPublished}:{unit:UnitStandard;content?:UnitContent;targetTab?:{id:string;title:string};actionsTarget?:HTMLElement|null;active?:boolean;uploadArea?:boolean;onPublished?:(content:UnitContent)=>void}) {
   const uploadInput = useRef<HTMLInputElement>(null);
+  const reviewRef = useRef<HTMLDivElement>(null);
   const built=useBuiltUnit(unit.us);
   const [pendingDocument,setPendingDocument]=useState<UnitContent["learnerWorkbook"]>();
   const [pendingWorkbook,setPendingWorkbook]=useState<UnitContent["workbook"]>();
@@ -847,6 +848,12 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
   const [progress,setProgress]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
+  const readyForReview = !!pendingWorkbook;
+  useEffect(() => {
+    if (!active || !readyForReview) return;
+    reviewRef.current?.scrollIntoView({ block: "nearest" });
+    reviewRef.current?.focus({ preventScroll: true });
+  }, [active, readyForReview]);
   const convert=async(file?:File,prepared?:UnitContent["learnerWorkbook"])=>{
     if(!file)return;
     if(!prepared){setPendingDocument(undefined);setPendingFile(file);}
@@ -917,7 +924,7 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
       </ol>
     </div>}
     <input hidden ref={uploadInput} aria-label={`Upload ${targetTab?.title??"Assessment Instrument"} PDF`} type="file" accept="application/pdf,.pdf" disabled={!!busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";void convert(file);}}/>
-    {active && uploadArea && <button type="button" className="assessment-upload-area assessment-image-upload" disabled={!!busy}
+    {active && uploadArea && !readyForReview && progress !== 100 && <button type="button" className="assessment-upload-area assessment-image-upload" disabled={!!busy}
       onClick={()=>uploadInput.current?.click()} onDragOver={event=>event.preventDefault()}
       onDrop={event=>{event.preventDefault();if(!busy)void convert(event.dataTransfer.files?.[0]);}}>
       <img src="/images/checklist/summative.svg" alt="" width="84" height="84" /><span className="assessment-image-copy"><strong>No assessment instrument has been uploaded</strong><small>Upload a PDF to add the assessment instrument for this unit.</small><small>Choose a PDF or drop it here. Up to 20 MB.</small></span><span className="assessment-image-action"><Icon name="upload" size={14}/>Upload assessment instrument</span>
@@ -928,7 +935,7 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
         onClick={()=>uploadInput.current?.click()}><Icon name="upload" size={17}/><span className="unit-tool-upload-copy">Upload assessment</span></button>;
       return actionsTarget ? createPortal(action, actionsTarget) : action;
     })()}
-    {outcomes.length>0&&<div className="assessment-upload-review">
+    {outcomes.length>0&&<div className="assessment-upload-review" ref={reviewRef} tabIndex={-1} aria-label="Review extracted activities">
       <h3>Review activities</h3><p>Check the questions and marks before publishing.</p>
       {outcomes.map(outcome=><section key={outcome.id}>
         <h4><span className="assessment-review-section-label">{outcome.assessmentSection === "summative" ? "Summative assessment · " : ""}Outcome {outcome.specificOutcome}</span>
