@@ -284,6 +284,13 @@ a:hover {
 
 /* ============ App layout ============ */
 
+@media screen {
+  /* The signed-in shell owns its scroll areas; the document must not scroll
+     past the viewport and expose empty canvas beneath the sidebar. */
+  html:has(> body > #root > .app),
+  body:has(> #root > .app) { overflow: hidden; }
+}
+
 .app {
   display: flex;
   flex-direction: column;
