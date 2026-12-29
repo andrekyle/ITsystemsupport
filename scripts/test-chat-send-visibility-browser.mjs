@@ -16,14 +16,14 @@ async function run(){for(const theme of ['light','dark']){
  document.documentElement.dataset.theme=theme;await new Promise(resolve=>setTimeout(resolve,80));
  for(const button of document.querySelectorAll('button[aria-label^="Send"]')){
   const style=getComputedStyle(button);const svg=button.querySelector('svg');
-  assert(style.backgroundColor===(button.classList.contains('chat-send-button')?'rgb(0, 128, 105)':'rgb(48, 48, 48)'),theme+' send background must contrast with white icon');
-  if(button.classList.contains('chat-send-button')){const rect=button.getBoundingClientRect();assert(rect.width===28&&rect.height===28,'Chat send stays a compact 28px circle');assert(style.borderRadius==='50%','Chat send stays round');assert(!button.textContent.trim(),'Chat send is icon only');assert(style.opacity==='1'&&style.filter==='none','Chat send keeps its full green colour when disabled');}
+  assert(style.backgroundColor===(button.classList.contains('chat-send-button')?'rgb(70, 130, 180)':'rgb(48, 48, 48)'),theme+' send background must contrast with white icon');
+  if(button.classList.contains('chat-send-button')){const rect=button.getBoundingClientRect();assert(rect.width===28&&rect.height===28,'Chat send stays a compact 28px circle');assert(style.borderRadius==='50%','Chat send stays round');assert(!button.textContent.trim(),'Chat send is icon only');assert(style.opacity==='1'&&style.filter==='none','Chat send keeps its full steel blue colour when disabled');}
   assert(getComputedStyle(svg).color==='rgb(255, 255, 255)',theme+' arrow must be visible');
   assert(button.getBoundingClientRect().width>=(button.classList.contains('chat-send-button')?28:32),'Send target cannot collapse');
   assert(svg.getBoundingClientRect().width>=16,'Send arrow keeps its size');
   assert(Number(style.opacity)>=(button.disabled?.5:1),'Send stays visible when disabled');
  }
-for(const pill of document.querySelectorAll('.chat-compose-pill')){assert(pill.getBoundingClientRect().height<=40,'Single-line message bar stays compact');assert(pill.scrollWidth<=pill.clientWidth,'Composer controls fit without clipping');const box=pill.getBoundingClientRect(),parent=pill.parentElement.getBoundingClientRect();assert(Math.abs((box.left+box.right)-(parent.left+parent.right)-72)<=2,'Message bar sits right of center');}
+for(const pill of document.querySelectorAll('.chat-compose-pill')){assert(pill.getBoundingClientRect().height<=40,'Single-line message bar stays compact');assert(pill.scrollWidth<=pill.clientWidth,'Composer controls fit without clipping');const box=pill.getBoundingClientRect(),parent=pill.parentElement.getBoundingClientRect();assert(Math.abs((box.left+box.right)-(parent.left+parent.right))<=2,'Message bar is horizontally centered');}
 }document.body.dataset.result='passed';document.getElementById('result').textContent='PASS: chat and client assistant send controls remain visible in light/dark themes, enabled and disabled.';}
 run().catch(error=>{document.body.dataset.result='failed';document.getElementById('result').textContent=error.message});
 </script></body></html>`);

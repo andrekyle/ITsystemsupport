@@ -57,7 +57,7 @@
 }
 /* Keep the conversation composer quiet and compact at every viewport width. */
 @media screen {
-  html[data-theme] .chat-compose { padding: 6px 10px 14px 82px; gap: 6px; }
+  html[data-theme] .chat-compose { padding: 6px 10px 14px; gap: 6px; }
   html[data-theme] .chat-compose-pill { max-width: 720px; margin-inline: auto; align-items: flex-end; gap: 6px; padding: 3px 4px; border-radius: 12px; background: var(--surface); box-shadow: none; }
   html[data-theme] .chat-compose-pill > textarea { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; min-height: 32px; max-height: 120px; margin: 0; padding: 6px; border: 0; border-radius: 0; background: transparent; font-size: 13px; line-height: 20px; }
   html[data-theme] .chat-compose .chat-emoji-btn { width: 32px; height: 32px; min-height: 32px; padding: 0; }
@@ -85,7 +85,7 @@
       padding: 0 !important;
       border: 0 !important;
       border-radius: 50% !important;
-      background: #008069 !important;
+      background: #4682b4 !important;
       color: #fff !important;
       box-shadow: none !important;
       cursor: pointer;
