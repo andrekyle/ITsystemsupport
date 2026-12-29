@@ -15,7 +15,6 @@ main.client-portal.client-tab-help .client-main-panels > :not(.client-howto-page
 .client-portal .client-howto-results { margin-bottom: 12px; color: var(--label-2, #667085); font-size: 12px; }
 .client-portal .client-howto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 12px; }
 .client-portal .client-howto-task { display: flex; flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; padding: 18px; border: 1px solid var(--separator, #e5e7eb); border-radius: 10px; background: var(--bg-cell, #fff); color: inherit; text-align: left; box-shadow: none; }
-.client-portal .client-howto-task:hover { border-color: var(--label-2, #667085); }
 .client-portal .client-howto-task strong { font-size: 14px; line-height: 21px; font-weight: 600; }
 .client-portal .client-howto-task > span:not(.client-howto-eyebrow) { font-size: 12px; line-height: 19px; color: var(--label-2, #667085); }
 .client-portal .client-howto-task small { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 9px; font-size: 11px; line-height: 18px; color: var(--label-2, #667085); }
@@ -77,21 +76,17 @@ main.client-portal.client-tab-help .client-main-panels > :not(.client-howto-page
 .client-portal .client-howto-page .client-howto-results { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
 .client-portal .client-howto-results h2 { margin: 0; padding: 0; border: 0; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--label, #202733); }
 .client-portal .client-howto-page .client-howto-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.client-portal .client-howto-page .client-howto-task { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; min-height: 140px; height: auto; padding: 12px; overflow: visible; white-space: normal; border: 1px solid var(--separator, #e5e7eb); border-radius: 8px; background: var(--bg-cell, #fff); text-align: left; cursor: pointer; transition: border-color 160ms ease-out, box-shadow 160ms ease-out; }
+.client-portal .client-howto-page .client-howto-task { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 0; height: auto; padding: 10px; overflow: visible; white-space: normal; border: 1px solid var(--separator, #e5e7eb); border-radius: 8px; background: var(--bg-cell, #fff); text-align: left; font-weight: 400; cursor: pointer; transition: none; box-shadow: none; }
 .client-portal .client-howto-page .client-howto-task > * { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .client-portal .client-howto-page .client-howto-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--label-2, #667085); }
 .client-portal .client-howto-card-top svg { flex: none; }
-.client-portal .client-howto-page .client-howto-task strong { font-size: 13px; font-weight: 600; line-height: 1.45; letter-spacing: -.015em; }
-.client-portal .client-howto-page .client-howto-task .client-howto-summary { font-size: 12px; line-height: 1.5; color: var(--label-2, #667085); }
+.client-portal .client-howto-page .client-howto-task strong { font-size: 12px; font-weight: 500; line-height: 1.45; letter-spacing: -.015em; }
+.client-portal .client-howto-page .client-howto-task .client-howto-summary { font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--label-2, #667085); }
 .client-portal .client-howto-page .client-howto-task .client-howto-access { align-self: flex-start; padding: 0 5px; border-radius: 4px; background: var(--fill-2, #f2f3f5); color: var(--label-2, #667085); font-size: 10px; line-height: 18px; }
-.client-portal .client-howto-page .client-howto-task small { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 7px; font-size: 11px; line-height: 18px; }
-.client-portal .client-howto-read { display: inline-flex; align-items: center; gap: 6px; color: var(--howto-accent); font-weight: 600; }
-.client-portal .client-howto-page :is(button, input):focus-visible { outline: 2px solid var(--howto-accent); outline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) {
-  .client-portal .client-howto-page .client-howto-task:hover { border-color: var(--howto-accent); box-shadow: 0 3px 12px #00000008; }
-  .client-portal .client-howto-page .client-howto-categories button:hover { color: var(--howto-accent); background: var(--bg-cell, #fff); }
-}
-.client-portal .client-howto-page .client-howto-task:active { box-shadow: inset 0 0 0 1px var(--howto-accent); }
+.client-portal .client-howto-page .client-howto-task small { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 4px; font-size: 10px; line-height: 18px; }
+.client-portal .client-howto-read { display: inline-flex; align-items: center; gap: 6px; color: var(--label-2, #667085); font-weight: 400; }
+.client-portal .client-howto-page :is(button, input):focus-visible { outline: 2px solid var(--label-2, #667085); outline-offset: 2px; }
+.client-portal .client-howto-page .client-howto-task:is(:hover, :active, :focus) { border-color: var(--separator, #e5e7eb); background: var(--bg-cell, #fff); box-shadow: none; transform: none; filter: none; }
 @media (max-width: 1100px) {
   .client-portal .client-howto-page .client-howto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .client-portal .client-howto-library { grid-template-columns: 170px minmax(0, 1fr); gap: 20px; }
@@ -108,7 +103,7 @@ main.client-portal.client-tab-help .client-main-panels > :not(.client-howto-page
   .client-portal .client-howto-page .client-howto-grid { grid-template-columns: minmax(0, 1fr); }
   .client-portal .client-howto-header-icon { display: none; }
   .client-portal .client-howto-search-panel { padding: 0; margin-bottom: 14px; }
-  .client-portal .client-howto-page .client-howto-task { min-height: 0; padding: 12px; }
+  .client-portal .client-howto-page .client-howto-task { min-height: 0; padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .client-portal .client-howto-page .client-howto-task { transition: none; }
@@ -121,3 +116,5 @@ main.client-portal.client-tab-help .client-main-panels > :not(.client-howto-page
   .client-portal .client-howto-page .client-howto-search input { min-height: 44px; }
   .client-portal .client-howto-page .client-howto-search > svg { top: 13px; }
 }
+
+.client-portal .client-howto-page .client-howto-task .client-howto-eyebrow { font-size: 10px; line-height: 16px; font-weight: 400; }
