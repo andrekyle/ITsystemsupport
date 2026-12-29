@@ -30,6 +30,11 @@ async function test() {
   await mount();
   const start = document.querySelector<HTMLButtonElement>('[aria-label="Edit slide text"]');
   assert(start, 'Start editor missing: ' + document.getElementById('fixture')?.textContent?.slice(0, 2400));
+  const tools = start.closest<HTMLDetailsElement>('.unit-tools-dropdown');
+  assert(tools, 'Video edit action belongs to the tools dropdown');
+  tools.querySelector('summary')!.click();
+  assert(tools.open && start.getBoundingClientRect().height > 0, 'Video edit action is visible when Tools opens');
+  assert(start.textContent?.includes('Edit video content') && start.querySelector('svg'), 'Video editing has a visible label and pencil icon');
   start.click();
   await tick(); await tick();
   assert(!document.body.textContent?.includes('Create first lesson slide'), 'Start skips the creation dialog');

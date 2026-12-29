@@ -925,19 +925,19 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
     {active && !uploadArea && (() => {
       const action = <button type="button" className="assessment-upload-icon" disabled={!!busy} aria-busy={!!busy}
         aria-label={`Upload ${targetTab?.title??"Assessment Instrument"} PDF`} title={`Upload ${targetTab?.title??"Assessment Instrument"} PDF (up to 20 MB)`}
-        onClick={()=>uploadInput.current?.click()}><Icon name="upload" size={17}/></button>;
+        onClick={()=>uploadInput.current?.click()}><Icon name="upload" size={17}/><span className="unit-tool-upload-copy">Upload assessment</span></button>;
       return actionsTarget ? createPortal(action, actionsTarget) : action;
     })()}
     {outcomes.length>0&&<div className="assessment-upload-review">
-      <h3>Review extracted activities</h3><p>Edit the text and marks below before publishing. Your changes are included when you publish.</p>
+      <h3>Review activities</h3><p>Check the questions and marks before publishing.</p>
       {outcomes.map(outcome=><section key={outcome.id}>
-        <h4>{outcome.assessmentSection === "summative" ? "SUMMATIVE ASSESSMENT ? " : ""}SO {outcome.specificOutcome}:
+        <h4><span className="assessment-review-section-label">{outcome.assessmentSection === "summative" ? "Summative assessment · " : ""}Outcome {outcome.specificOutcome}</span>
           <input className="assessment-review-title" aria-label={`Specific outcome ${outcome.specificOutcome} title`} value={outcome.title} disabled={!!busy} onChange={event=>updateOutcome(outcome.id,{title:event.target.value})}/>
         </h4>
-        {outcome.learningOutcomes.length>0&&<ul>{outcome.learningOutcomes.map((point,index)=><li key={index}>
+        {outcome.learningOutcomes.length>0&&<details className="assessment-review-learning"><summary>Learning outcomes <span>({outcome.learningOutcomes.length})</span></summary><ol>{outcome.learningOutcomes.map((point,index)=><li key={index}>
           <textarea aria-label={`Specific outcome ${outcome.specificOutcome} learning outcome ${index+1}`} rows={2} value={point} disabled={!!busy} onChange={event=>updateOutcome(outcome.id,{learningOutcomes:outcome.learningOutcomes.map((item,i)=>i===index?event.target.value:item)})}/>
-        </li>)}</ul>}
-        <div className="assessment-upload-table"><table><thead><tr><th>Task</th><th>Question</th><th>Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}>
+        </li>)}</ol></details>}
+        <div className="assessment-upload-table" role="region" aria-label={`Outcome ${outcome.specificOutcome} questions`} tabIndex={0}><table><thead><tr><th scope="col">Task</th><th scope="col">Question</th><th scope="col">Marks</th></tr></thead><tbody>{outcome.questions.map(question=><tr key={question.id}>
           <td><input aria-label={`Task ${question.task} label`} value={question.sourceLabel??question.task} disabled={!!busy} onChange={event=>updateQuestion(outcome.id,question.id,{sourceLabel:event.target.value})}/></td>
           <td><textarea aria-label={`Task ${question.task} question`} rows={Math.max(2,question.text.split("\n").length)} value={question.text} disabled={!!busy} onChange={event=>updateQuestion(outcome.id,question.id,{text:event.target.value})}/></td>
           <td><input aria-label={`Task ${question.task} marks`} type="number" min={0} step="any" value={Number.isNaN(question.marks)?"":question.marks} disabled={!!busy} onChange={event=>updateQuestion(outcome.id,question.id,{marks:event.target.valueAsNumber})}/></td>

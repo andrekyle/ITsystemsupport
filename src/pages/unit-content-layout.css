@@ -1,5 +1,18 @@
 /* Navigation and document actions must share space without squeezing labels. */
 @media screen {
+  html[data-theme] .content-inner:has(> .unit-header-area) { padding-top: 12px; }
+  html[data-theme] .unit-header-area { max-width: none; gap: 4px; margin: 0 0 4px; }
+  html[data-theme] .unit-header-area .unit-section-navigation { margin: 0; padding: 0; gap: 4px; }
+  html[data-theme] .lesson-screen > .lesson-stepper { margin: 0 0 6px; padding: 0; }
+  html[data-theme] .lesson-screen > .lesson-stepper .lesson-stepper-top { gap: 6px; margin: 0; padding: 0; }
+  html[data-theme] .lesson-screen > .lesson-stepper .lesson-top-nav { gap: 2px; margin-left: 2px; }
+}
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .lesson-screen > .lesson-stepper .lesson-stepper-top .btn { min-height: 28px !important; padding: 4px 7px !important; font-size: 12px !important; line-height: 18px !important; }
+  }
+}
+@media screen {
   html[data-theme] .unit-page-dropdown > .unit-section-navigation { width: 100%; max-width: none; }
   html[data-theme] .unit-section-navigation .unit-nav-folders { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 6px 10px; }
   html[data-theme] .unit-section-navigation .unit-nav-folder-switch { min-width: 0; padding: 0; gap: 4px; }

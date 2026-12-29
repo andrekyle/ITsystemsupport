@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { UnitToolsDropdown } from "../components/UnitToolsDropdown";
 import "./unit-assessment-empty.css";
 import "./notes-upload-tile.css";
 import "./lesson-evaluation.css";
@@ -4021,18 +4022,18 @@ function UnitPageContent({
           ))}
           </div>
       {((isAdminRole(profile.role) && !phone) || (isSuperUser && !inlineUnit) || (tab === "lesson" && isPrivileged && !phone)) && <div className="unit-management-toolbar">
-        <div className="unit-management-actions">
+        <UnitToolsDropdown>
         <span className="assessment-upload-action-host" ref={setAssessmentActionsTarget} />
         {isAdminRole(profile.role) && !phone && <button type="button" className="btn ghost sm unit-tab-manager-toggle"
           aria-label="Manage tabs" title="Manage tabs" aria-expanded={tabManagerOpen} aria-controls="unit-tab-manager-panel"
           onClick={() => setTabManagerOpen(open => !open)}>
-          <img className="unit-tool-art" src="/images/learning-activities/qualification-packs-gold.svg" alt="" width="24" height="24" />Tabs<Icon name="chevronDown" size={12} />
+          <Icon name="layers" size={17} /><span>Manage tabs</span>
         </button>}
         {isSuperUser && !inlineUnit && <>
           <button type="button" className="btn ghost sm unit-builder-toggle" aria-haspopup="dialog"
             aria-label="Open Unit Builder" title="Open Unit Builder" aria-expanded={unitBuilderOpen} aria-controls="unit-builder-dialog"
             onClick={() => setUnitBuilderOpen(true)}>
-            <img className="unit-tool-art" src="/images/checklist/sum-pa.svg" alt="" width="24" height="24" />Builder
+            <Icon name="settings" size={17} /><span>Unit builder</span>
           </button>
           {tab === "workbook" && !missingTabContent.workbook && <div className="unit-management-delete">
             <AssessmentInstrumentDelete key={unitId} us={unitId} content={content} />
@@ -4051,21 +4052,21 @@ function UnitPageContent({
             setLessonSaveStatus("");
             setEditMode(true);
           }}>
-          <img className="unit-tool-art" src="/images/learning-activities/edit-pencil.svg" alt="" width="24" height="24" />
+          <Icon name="pencil" size={17} /><span>Edit video content</span>
         </button>
       )}
-        </div>
+        </UnitToolsDropdown>
       {isAdminRole(profile.role) && !phone && <div className="unit-tab-manager">
         {tabManagerOpen && <div id="unit-tab-manager-panel" className="unit-tab-manager-panel" role="region" aria-label="Manage unit tabs"
           onKeyDown={event => {
             if (event.key !== "Escape") return;
             event.stopPropagation(); setTabManagerOpen(false);
-            document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
+            document.querySelector<HTMLElement>(".unit-tools-dropdown > summary")?.focus();
           }}>
         <div className="unit-tab-manager-actions">
           <button type="button" className="btn ghost sm unit-tab-manager-close" title="Close" aria-label="Close Manage tabs" onClick={() => {
             setTabManagerOpen(false); setAddingTab(false); setNewTabName("");
-            document.querySelector<HTMLButtonElement>(".unit-tab-manager-toggle")?.focus();
+            document.querySelector<HTMLElement>(".unit-tools-dropdown > summary")?.focus();
           }}><Icon name="close" size={15} /></button>
           <button type="button" className="btn ghost sm" onClick={() => setAddingTab(true)}><Icon name="plus" size={15} />Add tab</button>
           <button type="button" className="btn ghost sm" title="Hide the current tab for everyone; saved work is kept" disabled={visibleTabs.length <= 1}
@@ -4162,7 +4163,7 @@ function UnitPageContent({
           onSaved={() => { setInlineUnit(undefined); setEditMode(false); setLessonSaveStatus("saved"); }} />
       </div>}
 
-      {tab !== "material" && <header className="unit-content-heading">
+      {tab !== "material" && tab !== "lesson" && <header className="unit-content-heading">
         <img src={activeTabArtwork} alt="" width="64" height="64" />
         <div><span>Unit standard {unitId}</span><h2>{activeTabLabel}</h2><p>{({ overview: "Explore the learning activities for this unit standard.", lesson: "Watch the video content for this unit standard.", notes: "Keep your study notes for this unit standard.", guide: "Read the learner guide for this unit standard.", workbook: "Complete the assessment instrument for this unit standard.", memo: "Review the marking memo for this unit standard.", logbook: "Record your learning and practical experience.", quiz: "Check your understanding of this unit standard.", selfassessment: "Reflect on your knowledge and progress.", evaluation: "Share feedback on your learning experience.", plan: "Review the lesson plan for this unit standard." } as Record<string, string>)[tab] ?? `View ${activeTabLabel.toLowerCase()} for this unit standard.`}</p></div>
       </header>}
@@ -5354,7 +5355,7 @@ function UnitPageContent({
                     aria-valuenow={Math.round(((position + 1) / total) * 100)}
                     aria-valuetext={`Section ${position + 1} of ${total}`}
                     data-app-tooltip={`Section ${position + 1} of ${total}: ${plainSlideText(secHeading)}`}>
-                    <Ring value={(position + 1) / total} size={48} stroke={4} showLabel />
+                    <Ring value={(position + 1) / total} size={32} stroke={3} showLabel />
                   </span>
                   {isSuperUser && !slideEditOpen && !editable && lessonSaveStatus === "saved" && (
                     <span className="lesson-save-status" role="status">Saved to cloud</span>

@@ -1,0 +1,26 @@
+.unit-tool-upload-copy { display: none; }
+@media screen {
+  .unit-tools-dropdown { position: relative; }
+  .unit-tools-dropdown > summary { display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 5px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; line-height: 20px; list-style: none; cursor: pointer; }
+  .unit-tools-dropdown > summary::-webkit-details-marker { display: none; }
+  .unit-tools-dropdown > summary:focus-visible { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+  .unit-tools-panel { --tool-blue: #587eab; --tool-rose: #ac6c78; --tool-teal: #52877d; --tool-gold: #9b824d; --tool-violet: #8673a4; position: absolute; z-index: 70; top: calc(100% + 6px); right: 0; width: min(280px, calc(100vw - 32px)); padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 6px 20px #00000012; white-space: normal; }
+  html[data-theme="dark"] .unit-tools-panel { --tool-blue: #9ab9de; --tool-rose: #d8a0ac; --tool-teal: #92bfb5; --tool-gold: #d0b881; --tool-violet: #baa7d6; }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .unit-management-actions,
+  html[data-theme] .unit-section-navigation .unit-tools-panel :is(.assessment-upload-action-host, .document-actions, .lw-workbook-actions-controls) { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 2px; }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .document-actions-label { padding: 5px 8px; font-size: 11px; color: var(--ink-3); white-space: normal; }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .unit-tool-art { display: none; }
+  html[data-theme] .unit-section-navigation .unit-tools-panel button > svg { flex: 0 0 18px; width: 18px; height: 18px; margin: 1px 0 0; color: var(--tool-blue); }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .document-action-pdf > svg { color: var(--tool-rose); }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .document-action-html > svg { color: var(--tool-teal); }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .unit-tab-manager-toggle > svg { color: var(--tool-gold); }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .unit-builder-toggle > svg { color: var(--tool-violet); }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .lesson-header-edit > svg { color: var(--tool-teal); }
+  html[data-theme] .unit-section-navigation .unit-tools-panel .unit-tool-upload-copy { display: block; }
+}
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .unit-section-navigation .unit-tools-dropdown .unit-tools-panel :is(button, .icon-btn, .btn) { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 9px !important; width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 32px !important; margin: 0; padding: 6px 8px !important; border: 0 !important; border-radius: 4px; background: transparent; color: var(--ink-2); font-size: 12px !important; font-weight: 400; line-height: 18px !important; text-align: left; white-space: normal; box-shadow: none; }
+  }
+}
+@media print { .unit-tools-dropdown { display: none; } }
