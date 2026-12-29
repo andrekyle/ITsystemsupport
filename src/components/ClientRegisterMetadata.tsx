@@ -1,6 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import type { ClientDocument } from '../lib/clientPortal';
+import { Icon } from '../icons';
 import './client-register-metadata.css';
 
 export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }: {
@@ -13,6 +14,7 @@ export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }:
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
+  const dateHintId = useId();
   if (document.category !== 'Registers') return null;
 
   async function save(event: FormEvent) {
@@ -39,12 +41,13 @@ export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }:
     {document.register_date && <time dateTime={document.register_date}>Register date: {new Date(`${document.register_date}T12:00:00`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}</time>}
     {canEdit && !editing && <button type="button" ref={trigger} className="client-register-edit" aria-label={`Edit register ${document.title}`} onClick={() => {
       setName(document.title); setDate(document.register_date ?? ''); setError(''); setNotice(''); setEditing(true);
-    }}>Edit register</button>}
+    }}><Icon name="edit" size={13} />Edit register</button>}
     {canEdit && editing && <form className="client-register-form" aria-label="Edit register details" onSubmit={save} onKeyDown={event => {
       if (event.key === 'Escape' && !saving) { event.preventDefault(); event.stopPropagation(); setEditing(false); requestAnimationFrame(() => trigger.current?.focus()); }
     }}>
       <label>Register name<input autoFocus type="text" value={name} maxLength={200} required disabled={saving} onChange={event => setName(event.target.value)} /></label>
-      <label>Register date<input type="date" value={date} disabled={saving} onChange={event => setDate(event.target.value)} /><span className="client-register-hint">The date of attendance. Leave blank to remove it.</span></label>
+      <label>Register date<input type="date" aria-describedby={dateHintId} value={date} disabled={saving} onChange={event => setDate(event.target.value)} /></label>
+      <p id={dateHintId} className="client-register-hint">Attendance date is optional. Clear it to remove the saved date.</p>
       {error && <p role="alert">{error}</p>}
       <div><button type="submit" disabled={saving || !name.trim()}>{saving ? 'Saving…' : 'Save details'}</button><button type="button" disabled={saving} onClick={() => { setEditing(false); setError(''); requestAnimationFrame(() => trigger.current?.focus()); }}>Cancel</button></div>
     </form>}
