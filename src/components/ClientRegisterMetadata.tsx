@@ -41,7 +41,7 @@ export function ClientRegisterMetadata({ document, tenantId, canEdit, onSaved }:
     {document.register_date && <time dateTime={document.register_date}>Register date: {new Date(`${document.register_date}T12:00:00`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}</time>}
     {canEdit && !editing && <button type="button" ref={trigger} className="client-register-edit" aria-label={`Edit register ${document.title}`} onClick={() => {
       setName(document.title); setDate(document.register_date ?? ''); setError(''); setNotice(''); setEditing(true);
-    }}><Icon name="edit" size={13} />Edit register</button>}
+    }}><Icon name="pencil" size={12} />Edit register</button>}
     {canEdit && editing && <form className="client-register-form" aria-label="Edit register details" onSubmit={save} onKeyDown={event => {
       if (event.key === 'Escape' && !saving) { event.preventDefault(); event.stopPropagation(); setEditing(false); requestAnimationFrame(() => trigger.current?.focus()); }
     }}>

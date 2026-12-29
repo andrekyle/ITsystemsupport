@@ -13,9 +13,19 @@
 .client-portal .client-register-metadata .client-register-form [role="alert"] { grid-column: 1 / -1; color: var(--danger, #b42318); }
 .client-portal .client-register-metadata :is(button,input):focus-visible { outline: 2px solid var(--client-accent, #216bd6); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .client-portal .client-register-metadata .client-register-edit:hover { text-decoration: underline; text-underline-offset: 3px; }
   .client-portal .client-register-metadata .client-register-form button:hover { background: var(--fill-2, #f2f4f7); color: var(--label, #202733); }
 }
+.client-portal .client-documents .client-register-metadata button.client-register-edit,
+.client-portal .client-documents .client-register-metadata button.client-register-edit:is(:hover, :active, :focus) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none;
+  color: var(--label-2, #667085);
+  text-decoration: none;
+  transform: none;
+  filter: none;
+}
+.client-portal .client-register-metadata .client-register-edit svg { flex: none; width: 12px; height: 12px; }
 @media (max-width: 600px) { .client-portal .client-register-metadata .client-register-form { grid-template-columns: minmax(0, 1fr); } }
 @media (pointer: coarse) {
   .client-portal .client-register-metadata .client-register-edit,
