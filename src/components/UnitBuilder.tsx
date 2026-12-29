@@ -897,7 +897,14 @@ export function LearnerWorkbookUpload({unit,content,targetTab,actionsTarget,acti
         next.learnerWorkbook=document;next.workbook=structuredClone(pendingWorkbook);delete next.assessmentInstrumentDeleted;
       }
       const files=targetTab?{...current?.files}:{...current?.files,sourceDocuments:{...(current?.files.sourceDocuments??{}),learnerWorkbook:sourceDocument}};
-      await saveBuiltUnit(unit.us,{revision:crypto.randomUUID(),createdAt:new Date().toISOString(),source:current?.source??"",content:next,files,aiUsed:true,planSource:current?.planSource});
+      const revision=crypto.randomUUID();
+      // Assessment publishing changes the unit revision, not its slides. Carry
+      // the full edit overlay forward before exposing the new revision.
+      const editId=current?`${unit.us}.built-${current.revision}`:unit.us;
+      const editKey=`itss.lessonedits.${courseScopedUnit(editId)}`;
+      const edits=await loadLessonEdits<LessonEdits>(editKey,{});
+      await flushLessonEdits(`itss.lessonedits.${courseScopedUnit(`${unit.us}.built-${revision}`)}`,cachedLessonEdits(editKey,edits));
+      await saveBuiltUnit(unit.us,{revision,createdAt:new Date().toISOString(),source:current?.source??"",content:next,files,aiUsed:true,planSource:current?.planSource});
       onPublished?.(next);
       setProgress(100);setPendingDocument(undefined);setPendingWorkbook(undefined);setPendingFile(undefined);setMessage(`${targetTab?.title??"Assessment Instrument"} published. It is now available and editable in this tab.`);
     }catch(reason){setError(`Publishing stopped before changing the course. ${unitBuilderError(reason,"The Assessment Instrument could not be published. The current unit is unchanged.")}`);}
