@@ -42,7 +42,7 @@ export function ClientPortalHowTo({ visible, regional, canManage, assistant, onN
     {visible && <section className="client-howto-page" aria-labelledby="client-howto-title">
       <header className="client-howto-header">
         <div className="client-howto-header-icon"><Icon name="book" size={25} /></div>
-        <div><span>YOUR PORTAL HANDBOOK</span><h1 id="client-howto-title">A little guidance. A lot easier.</h1><p>Find the answer, follow the steps, and get back to your day.</p></div>
+        <div><span>YOUR PORTAL HANDBOOK</span><h1 id="client-howto-title">How-to guides</h1><p>Find a task and follow the steps.</p></div>
       </header>
       {selected ? <article className="client-howto-article">
         <button type="button" className="client-howto-back" onClick={() => { setSelectedId(''); requestAnimationFrame(() => document.getElementById('client-howto-search')?.focus()); }}><Icon name="chevronLeft" size={15} />All guides</button>
