@@ -24,5 +24,14 @@ const server = createServer(async (request, response) => {
   } catch { response.writeHead(404).end(); }
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
-try { await runBrowserTest(dir, {width: 1770, height: 900}, {url: `http://127.0.0.1:${server.address().port}`, timeoutMs: 120000}); }
+try { await runBrowserTest(dir, {width: Number(process.env.POE_VIEWPORT_WIDTH) || 1770, height: 900}, {url: `http://127.0.0.1:${server.address().port}`, timeoutMs: 120000,
+  beforeCheck: process.env.POE_SCREENSHOT ? async (page, command) => {
+    await command(page, 'Runtime.evaluate', {expression: 'new Promise(resolve => { const check = () => document.body.dataset.result ? resolve(true) : setTimeout(check, 100); check(); })', awaitPromise: true});
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const cover = await command(page, 'Runtime.evaluate', {expression: 'document.querySelector(".poe-pdf-page-shell canvas")?.toDataURL("image/png")', returnByValue: true});
+    if (cover.result.value) writeFileSync(join(dir, 'cover.png'), Buffer.from(cover.result.value.split(',')[1], 'base64'));
+    const screenshot = await command(page, 'Page.captureScreenshot', {format: 'png'});
+    writeFileSync(join(dir, 'workspace.png'), Buffer.from(screenshot.data, 'base64'));
+    console.log(`Preview artifacts: ${dir}`);
+  } : undefined}); }
 finally { server.close(); }

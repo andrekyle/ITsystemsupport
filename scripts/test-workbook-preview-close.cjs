@@ -68,6 +68,23 @@ async function test() {
   await handler('selectWorkbook', summative.context)('8252', 'summative');
   assert.deepEqual(opened, {doc: savedSummative, itemId: 'unit-summative-8252'}, 'Saved summative evidence opens under its own assessment identity');
 
+  const legacy = fixture();
+  const oldCover = {name: 'US-10135-original-layout-v3.pdf'};
+  legacy.context.docs = {'unit-workbook-10135': oldCover};
+  legacy.context.refreshPoeReviews = async () => ({});
+  legacy.context.previewDoc = () => {throw Error('Unreviewed legacy cover should be regenerated');};
+  await handler('selectWorkbook', legacy.context)('10135');
+  assert(legacy.state.pending && legacy.context.replaceWorkbookSource.current, 'Old unreviewed covers regenerate with corrected sizing');
+
+  const signed = fixture();
+  signed.context.profileAliases = ['learner'];
+  signed.context.refreshPoeReviews = async () => ({learner: {'unit-workbook-10135': {evidence: oldCover, assessmentStamp: {name: 'signed.pdf'}, at: '2026-12-30'}}});
+  signed.context.previewDoc = doc => {opened = doc;};
+  await handler('selectWorkbook', signed.context)('10135');
+  assert.equal(opened, oldCover, 'Existing assessed copies are preserved until explicitly refreshed');
+  await handler('selectWorkbook', signed.context)('10135', 'workbook', true);
+  assert(signed.state.pending, 'Explicit refresh can create a new copy of an already assessed workbook');
+
   const preview = fixture();
   const url = deferred();
   preview.context.refreshPoeReviews = async () => ({});

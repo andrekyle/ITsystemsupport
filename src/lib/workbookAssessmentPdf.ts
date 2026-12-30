@@ -65,12 +65,18 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
     if (!pages.length) throw new Error("The original workbook pages are not available yet. Refresh and try again.");
     const sourceCandidates = [...source.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page,.pt-page")];
     const sourcePages = sourceCandidates.filter(page => !sourceCandidates.some(other => other !== page && other.contains(page)));
-    // A fixed-position capture no longer participates in its document grid.
-    // Lock its measured paper dimensions before that change in positioning.
+    // Preserve the paper width, but measure the prepared copy's natural height.
+    // Reusing the live sheet's height can shrink the cover background below its
+    // information table after images, saved fields and fonts have settled.
     pages.forEach((page, index) => {
       const original = sourcePages[index];
       if (!original) return;
-      Object.assign(page.style, { width: `${original.offsetWidth}px`, height: `${original.offsetHeight}px`, minHeight: "0", boxSizing: "border-box" });
+      Object.assign(page.style, { width: `${original.offsetWidth}px`, height: "auto", minHeight: `${original.offsetHeight}px`, boxSizing: "border-box" });
+      const coverPanel = page.querySelector<HTMLElement>(".lw-cover-panel");
+      if (coverPanel) coverPanel.style.flexShrink = "0";
+    });
+    pages.forEach(page => {
+      page.style.height = `${Math.max(page.offsetHeight, page.scrollHeight)}px`;
     });
     const pdf = await PDFDocument.create();
     pdf.setTitle(`${learner} - US ${unit} completed ${label}`);
@@ -88,7 +94,8 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
         // the entire application, including the live workbook a second time.
         ignoreElements: element => !element.ownerDocument.head.contains(element)
           && element !== page && !element.contains(page) && !page.contains(element),
-        logging: false, windowWidth: 1400, windowHeight: 1000,
+        // Keep the same media-query layout as the measured source document.
+        logging: false, windowWidth: document.documentElement.clientWidth, windowHeight: window.innerHeight,
         onclone: (doc, clonedPage) => {
           // Serialize only this page, not every workbook page and the entire POE.
           // Keep its ancestor chain so the original workbook CSS still applies.
@@ -120,6 +127,6 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
     onProgress?.(`Saving ${label} PDF...`);
     const bytes = await pdf.save();
     signal?.throwIfAborted();
-    return new File([new Uint8Array(bytes).buffer], `US-${unit}-completed-${label.replace(/ /g, "-")}-original-layout-v3.pdf`, { type: "application/pdf" });
+    return new File([new Uint8Array(bytes).buffer], `US-${unit}-completed-${label.replace(/ /g, "-")}-original-layout-v4.pdf`, { type: "application/pdf" });
   } finally { stage.remove(); }
 }

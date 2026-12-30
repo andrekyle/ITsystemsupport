@@ -410,7 +410,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     }
   }
 
-  async function selectWorkbook(unitId: string, kind: "workbook" | "summative" = "workbook") {
+  async function selectWorkbook(unitId: string, kind: "workbook" | "summative" = "workbook", regenerate = false) {
     if (stampBusy || workbookBusy) return;
     if (annotationSource ? annotationDirty : pdfMarks.length || pdfComments.length) {
       setError("Finish and save your annotations before opening another workbook."); return;
@@ -429,7 +429,10 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     const saved = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
     const existing = saved?.evidenceFiles?.[itemId] ?? saved?.evidence ?? docs[itemId];
-    if (existing && (kind === "summative" || /-original-layout-v[23]\.pdf$/i.test(existing.name))) { setPendingWorkbook(false); await previewDoc(existing, itemId, undefined, itemId, false, request.signal); }
+    // Upgrade unreviewed generated copies without changing signed evidence.
+    const refreshCover = canReview && kind === "workbook" && !!existing && /-original-layout-v[23]\.pdf$/i.test(existing.name)
+      && !saved?.status && !saved?.assessmentStamp && !saved?.moderationStamp;
+    if (!regenerate && !refreshCover && existing && (kind === "summative" || /-original-layout-v[234]\.pdf$/i.test(existing.name))) { setPendingWorkbook(false); await previewDoc(existing, itemId, undefined, itemId, false, request.signal); }
     else { replaceWorkbookSource.current = !!existing; setPreview(null); setPendingWorkbook(canReview); }
   }
 
@@ -446,11 +449,11 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     const review = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
     const refreshedDoc = review?.evidenceFiles?.[documentKey] ?? (documentKey === itemId ? review?.evidence : undefined);
-    const originalDoc = useNewSource || (itemId.startsWith("unit-workbook-") && /-original-layout-v[23]\.pdf$/i.test(doc.name) && !/-original-layout-v[23]\.pdf$/i.test(refreshedDoc?.name ?? ""))
+    const originalDoc = useNewSource || (itemId.startsWith("unit-workbook-") && /-original-layout-v[234]\.pdf$/i.test(doc.name) && !/-original-layout-v[234]\.pdf$/i.test(refreshedDoc?.name ?? ""))
       ? doc : refreshedDoc ?? doc;
     // Never reopen the retired text reconstruction as the current workbook,
     // including through cloud refreshes or generic evidence-view controls.
-    if (!versionDoc && itemId.startsWith("unit-workbook-") && !/-original-layout-v[23]\.pdf$/i.test(originalDoc.name)) {
+    if (!versionDoc && itemId.startsWith("unit-workbook-") && !/-original-layout-v[234]\.pdf$/i.test(originalDoc.name)) {
       setGeneratedEvidenceKind("workbook");
       setEvidenceUnit(itemId.slice("unit-workbook-".length));
       setWorkbookSelection(itemId.slice("unit-workbook-".length));
@@ -460,7 +463,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     }
     const matchingStamp = (review?.stampDocumentKey ?? itemId) === documentKey;
     const stampedDoc = !useNewSource && matchingStamp ? review?.moderationStamp ?? review?.assessmentStamp : undefined;
-    const safeStampedDoc = itemId.startsWith("unit-workbook-") && stampedDoc && !/-original-layout-v[23]/i.test(stampedDoc.name) ? undefined : stampedDoc;
+    const safeStampedDoc = itemId.startsWith("unit-workbook-") && stampedDoc && !/-original-layout-v[234]/i.test(stampedDoc.name) ? undefined : stampedDoc;
     const displayDoc = versionDoc ?? safeStampedDoc ?? originalDoc;
     let resolvedUrl: string | null;
     try {
@@ -534,7 +537,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
       if (effectiveRole === "Moderator" && (!review?.assessmentStamp || (review.stampDocumentKey ?? preview.itemId) !== preview.documentKey)) {
         throw new Error("The assessor stamp has not synchronized yet. Refresh and reopen this PDF before moderating it.");
       }
-      if (preview.itemId.startsWith("unit-workbook-") && effectiveRole === "Moderator" && !/-original-layout-v[23]/i.test(review?.assessmentStamp?.name ?? "")) {
+      if (preview.itemId.startsWith("unit-workbook-") && effectiveRole === "Moderator" && !/-original-layout-v[234]/i.test(review?.assessmentStamp?.name ?? "")) {
         throw new Error("The original workbook must be assessed before it can be stamped for moderation.");
       }
       const sourceDoc = annotationSource ?? rebuild?.source ?? (effectiveRole === "Moderator"
@@ -1658,6 +1661,13 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                     })),
                   ]}
                 />
+              {canReview && !preview.historical && preview.itemId.startsWith("unit-workbook-") && <button type="button" className="poe-version-edit"
+                disabled={stampBusy || (annotationSource ? annotationDirty : pdfMarks.length > 0 || pdfComments.length > 0)}
+                title="Create a fresh PDF from the saved workbook. Previous versions remain available."
+                onClick={() => {
+                  if ((previewHasSavedStamp || viewReviews[preview.itemId]?.status) && !window.confirm("Create a fresh workbook PDF? Existing marked versions will remain in the version list. The new copy will need a new assessment decision and stamp.")) return;
+                  void selectWorkbook(preview.itemId.slice("unit-workbook-".length), "workbook", true);
+                }}>Refresh workbook PDF</button>}
             {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && <div className="poe-grade-editor">
               <label>Grade <input aria-label="Marks earned" type="number" min="0" max={gradePossible || undefined} step="any" value={gradeEarned} disabled={stampBusy} onChange={event => setGradeEarned(event.target.value)} /></label>
               <label>out of <input aria-label="Marks available" type="number" min="0.01" step="any" value={gradePossible} disabled={stampBusy} onChange={event => setGradePossible(event.target.value)} /></label>

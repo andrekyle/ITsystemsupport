@@ -7,6 +7,8 @@ import { useDeliveryWorkflow, usePoeReviews } from '../src/store';
 import { activeCourse, saveCourse } from '../src/data/courses';
 import { POE_SECTIONS } from '../src/data/course';
 import type { Profile, PoeDoc } from '../src/types';
+import { courseScopedKey } from '../src/lib/courseScope';
+import { rememberUnitPack } from '../src/lib/unitStorage';
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 100));
 const assert = (ok: unknown, message: string) => { if (!ok) throw Error(message); };
@@ -45,6 +47,10 @@ async function test() {
   localStorage.clear();
   localStorage.setItem('itss.profiles', JSON.stringify([otherLearner, learner, assessor, moderator]));
   saveCourse({...activeCourse(), learnerIds: [learner.id, otherLearner.id]});
+  rememberUnitPack(courseScopedKey(`itss.progress.${otherLearner.id}`), JSON.stringify({units: Object.fromEntries(['8252', '10135'].map(unit => [unit, {activities: {}, logbook: {
+    'learner-workbook.name': 'Emanuel Kutloano', 'learner-workbook.surname': 'Phiri',
+    'learner-workbook.id': '9001010000000', 'learner-workbook.contact': '012 345 6789',
+  }}]))}));
   localStorage.setItem('itss.staff-assignments.shared', JSON.stringify(Object.fromEntries([assessor, moderator].map(actor => [actor.id, {
     courseIds: [activeCourse().id], learnerIds: [learner.id, otherLearner.id], courseAssignments: {[activeCourse().id]: {learnerIds: [learner.id, otherLearner.id], cohortRoles: {A: [actor.role]}}},
   }]))));
@@ -128,6 +134,9 @@ async function test() {
       assert(preparing.querySelector('.poe-mark-kind:disabled'), 'Preparing workbook shows disabled marking tools');
       assert(preparing.querySelector('.poe-stamp-button:disabled'), 'Preparing workbook shows disabled stamp');
       assert(!preparing.querySelector<HTMLButtonElement>('.poe-preview-close')!.disabled, 'Close stays enabled during preparation');
+      const coverPanel = preparing.querySelector('.lw-cover-panel');
+      const coverTable = preparing.querySelector('.lw-cover-table');
+      if (coverPanel && coverTable) assert(coverTable.getBoundingClientRect().bottom <= coverPanel.getBoundingClientRect().bottom + 1, 'Cover background contains the complete learner-information table');
     }
     while (!document.querySelector('.poe-mark-kind:not(:disabled)') && performance.now() - started < 90000) await tick();
     assert(document.querySelector('.poe-mark-kind:not(:disabled)'), `Real workbook reaches marking toolbar: ${document.querySelector('.poe-preview-panel')?.textContent?.slice(0, 350)}`);
@@ -136,6 +145,11 @@ async function test() {
     assert(!document.querySelector('.workbook-preview'), 'Workbook uses standard POE preview styling');
     const previewBounds = document.querySelector('.poe-preview-panel')!.getBoundingClientRect();
     assert(document.querySelector('.content')!.getBoundingClientRect().right <= previewBounds.left + 1, 'Workbook list fits beside PDF');
+    const tabs = document.querySelector('.poe-section-tabs')!.getBoundingClientRect();
+    for (const button of document.querySelectorAll('[role="tab"]')) {
+      const bounds = button.getBoundingClientRect();
+      assert(bounds.left >= tabs.left && bounds.right <= tabs.right + 1 && bounds.bottom <= tabs.bottom + 1, `Tab is fully reachable: ${button.textContent}`);
+    }
     const renderStarted = performance.now();
     while (!document.querySelector('.poe-pdf-draw-layer') && performance.now() - renderStarted < 15000) await tick();
     const layer = document.querySelector<SVGElement>('.poe-pdf-draw-layer')!;
