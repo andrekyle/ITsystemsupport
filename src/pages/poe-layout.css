@@ -225,8 +225,12 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-workbook-source
     min-width: 0;
   }
   html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) th:first-child { width: auto; }
-  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) :is(th:nth-child(2), .poe-doc-cell) { width: 160px; }
-  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-direction: column; align-items: flex-end; gap: 6px; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) :is(th:nth-child(2), .poe-doc-cell) { width: 184px; vertical-align: middle; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc:not(.has-many-files) { flex-wrap: nowrap; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc > :is(.poe-doc-line, .poe-file-actions) { flex: 0 0 24px; width: 24px; min-width: 24px !important; max-width: 24px; min-height: 28px; margin: 0; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-view { width: 24px; min-width: 24px; height: 28px; min-height: 28px; padding: 0; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc > .poe-review-actions { flex: 0 0 auto; width: auto; margin: 0; padding: 0; }
   html[data-theme] body:has(.poe-preview-panel) .poe-table .poe-review-actions { max-width: 100%; }
   html[data-theme] body:has(.poe-preview-panel) .poe-table .verdict { max-width: 100%; }
   html[data-theme] body:has(.poe-preview-panel) .poe-table .v-seg { min-width: 0; padding-inline: 6px; }
