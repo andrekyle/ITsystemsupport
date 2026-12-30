@@ -180,7 +180,10 @@ html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-clo
 .poe-color-picker { display: flex; flex-direction: row; align-items: center; gap: 5px; padding: 0 4px; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence { overflow: hidden; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > header { flex: 0 0 auto; }
-html[data-theme] .poe-preview-panel.learner-unit-evidence > div:last-child:not([role="alert"]) { flex: 1; min-height: 0; overflow: auto; }
+html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-preparation-status { flex: 0 0 auto; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.poe-preparation-status .loading-indicator { font-size: 11px; }
+.poe-preparation-status > small { display: block; margin-top: 3px; color: var(--ink-3); font-size: 11px; }
+html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-workbook-source { flex: 1; min-height: 0; overflow: auto; }
 @media screen and (min-width: 761px) {
   html[data-theme] body:has(.poe-preview-panel) { --poe-evidence-width: clamp(320px, 38vw, 600px); }
   /* Keep the review rail inside the app's viewport-sized flex layout. */

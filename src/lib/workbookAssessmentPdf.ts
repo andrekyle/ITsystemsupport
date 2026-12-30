@@ -102,7 +102,11 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
         } });
       if (signal?.aborted) { canvas.width = 0; canvas.height = 0; signal.throwIfAborted(); }
       if (!canvas.width || !canvas.height) throw new Error("The workbook page could not be captured.");
-      const image = await pdf.embedPng(canvas.toDataURL("image/png"));
+      // JPEG embeds the browser-encoded image directly. PNG requires pdf-lib
+      // to decode and recompress millions of pixels on the UI thread for every
+      // page, which leaves the preview looking stuck halfway through a book.
+      // Keep the original 3x resolution and high quality for small print.
+      const image = await pdf.embedJpg(canvas.toDataURL("image/jpeg", 0.96));
       const width = 595.28, height = width * canvas.height / canvas.width;
       const sheet = pdf.addPage([width, height]);
       sheet.drawImage(image, { x: 0, y: 0, width, height });

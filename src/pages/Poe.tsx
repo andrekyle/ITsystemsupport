@@ -1008,6 +1008,160 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     </section>;
   }
 
+  // Share the same toolbar during preparation and PDF review. Actions stay
+  // disabled until the saved PDF is ready to receive marks.
+  const annotationTools = (
+    <>
+      <button type="button" className="poe-toolbar-icon" aria-label="Handwritten note" aria-pressed={handwritingEnabled} data-tooltip="Handwritten note" disabled={!preview || stampBusy} onClick={async () => {
+        if (!preview) return;
+        if (!handwritingEnabled && previewHasCurrentStamp && preview.doc.annotations && !annotationSource) {
+          try {
+            const saved=preview.doc.annotations;
+            const url=await previewUrl(saved.source);
+            if (!url) throw new Error("The original PDF could not be loaded.");
+            setAnnotationSource(saved.source); setAnnotationDirty(false);
+            setStampedPreview(null); setPreview(current=>current?{...current,url}:current);
+            setPdfMarks([...saved.marks,...pdfMarks]); setPdfComments([...saved.comments,...pdfComments]);
+            setMarkUndo([]); setMarkRedo([]);
+          } catch (error) {setError(error instanceof Error ? error.message : "Could not open notes.");return;}
+        }
+        setHandwritingEnabled(!handwritingEnabled); setPlacingCheckmark(false); setPlacingComment(false); setRemovingMarks(false); setCommentComposerOpen(false);
+        setMarkActionFeedback("Click to write a note. Drag a placed note to move it.");
+      }}><Icon name="pencil" size={16} /></button>
+      <button type="button" className="poe-toolbar-icon" aria-label="Remove marks" aria-pressed={removingMarks} data-tooltip="Remove marks" disabled={!preview || stampBusy} onClick={async () => {
+        if (!preview) return;
+        if (removingMarks) { setRemovingMarks(false); return; }
+        setPlacingCheckmark(false);
+        setPlacingComment(false);
+        setHandwritingEnabled(false);
+        const prior = viewReviews[preview.itemId]?.correction?.to === effectiveRole && !viewReviews[preview.itemId]?.correction?.resolvedAt
+          ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey)
+            .filter(version => version.role === effectiveRole && version.doc.annotations).at(-1)?.doc
+          : undefined;
+        const saved = (previewHasCurrentStamp ? preview.doc.annotations : undefined) ?? prior?.annotations;
+        if (saved && !annotationSource) {
+          try {
+            const url = await previewUrl(saved.source);
+            if (!url) throw new Error("The original PDF could not be loaded.");
+            setAnnotationSource(saved.source);
+            setAnnotationDirty(false);
+            if (prior?.grade && gradeEarned === "" && gradePossible === "") {
+              setGradeEarned(String(prior.grade.earned));
+              setGradePossible(String(prior.grade.possible));
+            }
+            setStampedPreview(null);
+            setPreview(current => current ? { ...current, url } : current);
+            setPdfMarks([...saved.marks, ...pdfMarks]);
+            setMarkUndo([]);
+            setMarkRedo([]);
+            setPdfComments([...saved.comments, ...pdfComments]);
+          } catch (error) { setError(error instanceof Error ? error.message : "Could not open editable marks."); return; }
+        }
+        setRemovingMarks(true);
+        setMarkActionFeedback("Click a checkmark or cross to remove it. Saved marks update automatically. Marks flattened into older PDFs cannot be selected.");
+      }}><Icon name="eraser" size={16} /></button>
+      {annotationSource && error && <button type="button" className="poe-toolbar-icon" aria-label="Retry saving mark corrections" data-tooltip="Retry saving mark corrections" disabled={!preview || stampBusy} onClick={() => void stampPreviewPdf(pdfMarks, pdfComments, false, true)}><Icon name="check" size={16} /></button>}
+      <button type="button" className="poe-mark-kind" aria-label="Mark answers: left-click for a check, right-click for an X" data-tooltip="Left-click: check. Right-click: X" disabled={!preview || stampBusy} onClick={() => {
+        setRemovingMarks(false);
+        setPlacingCheckmark(true);
+        setPlacingComment(false);
+        setHandwritingEnabled(false);
+        setCommentComposerOpen(false);
+        setMarkActionFeedback("");
+      }}><Icon name="check" size={16} /></button>
+      <div className="poe-color-picker">
+        <span className="poe-color-picker-label">Color</span>
+      <div className="poe-mark-colors" role="group" aria-label="Annotation color">
+        {POE_MARK_PALETTE.map((color) => (
+          <button
+            key={color.id}
+            type="button"
+            className={`poe-mark-color${selectedMarkColor === color.id ? " selected" : ""}`}
+            style={{ backgroundColor: color.hex }}
+            aria-pressed={selectedMarkColor === color.id}
+            aria-label={placingCheckmark && selectedMarkColor === color.id ? `Finish ${color.label} ${markLabel} placement` : `Place ${color.label} ${markLabel}`}
+            disabled={!preview || stampBusy}
+            onClick={() => {
+              const enabled = !placingCheckmark || selectedMarkColor !== color.id;
+              setRemovingMarks(false);
+              setSelectedMarkColor(color.id);
+              setPlacingCheckmark(enabled);
+              setPlacingComment(false);
+              setHandwritingEnabled(false);
+              setCommentComposerOpen(false);
+              if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
+                void stampPreviewPdf(pdfMarks, pdfComments, true);
+              } else {
+                setMarkActionFeedback(enabled ? `Left-click the PDF for a check mark; right-click for an X (${color.label.toLowerCase()}). Click the selected colour again to finish.` : "Placement mode finished.");
+              }
+            }}
+          >
+            {selectedMarkColor === color.id && <Icon name="check" size={15} style={{ color: color.checkColor }} />}
+          </button>
+        ))}
+      </div>
+      </div>
+      <button
+        type="button"
+        className="poe-place-check-button"
+        aria-pressed={commentComposerOpen || placingComment}
+        aria-label={placingComment ? "Cancel comment placement" : "Add comment"}
+        data-tooltip={placingComment ? "Cancel comment placement" : "Add comment"}
+        disabled={!preview || stampBusy}
+        onClick={() => {
+          setRemovingMarks(false);
+          if (placingComment) {
+            setPlacingComment(false);
+            setHandwritingEnabled(false);
+            setCommentComposerOpen(true);
+            return;
+          }
+          setCommentComposerOpen(true);
+          setPlacingCheckmark(false);
+          setMarkActionFeedback("");
+        }}
+      >
+        <Icon name="chat" size={16} />
+      </button>
+      <button type="button" className="poe-toolbar-icon" aria-label="Undo last mark" data-tooltip="Undo annotation change" disabled={!preview || stampBusy || !markUndo.length} onClick={() => {
+        setMarkRedo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
+        setPdfMarks(markUndo[markUndo.length - 1].marks);
+        setPdfComments(markUndo[markUndo.length - 1].comments);
+        setMarkUndo(history => history.slice(0, -1));
+        setAnnotationDirty(true);
+        if (annotationSource) void stampPreviewPdf(markUndo[markUndo.length - 1].marks, markUndo[markUndo.length - 1].comments, false, true);
+        else setMarkActionFeedback("Mark change undone.");
+      }}><Icon name="undo" size={16} /></button>
+      <button type="button" className="poe-toolbar-icon" aria-label="Redo last mark" data-tooltip="Redo annotation change" disabled={!preview || stampBusy || !markRedo.length} onClick={() => {
+        setMarkUndo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
+        setPdfMarks(markRedo[markRedo.length - 1].marks);
+        setPdfComments(markRedo[markRedo.length - 1].comments);
+        setMarkRedo(history => history.slice(0, -1));
+        setAnnotationDirty(true);
+        if (annotationSource) void stampPreviewPdf(markRedo[markRedo.length - 1].marks, markRedo[markRedo.length - 1].comments, false, true);
+        else setMarkActionFeedback("Mark change restored.");
+      }}><Icon name="redo" size={16} /></button>
+      <button
+        type="button"
+        className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
+        aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource && !gradeChanged ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+        aria-pressed={previewHasCurrentStamp && !annotationSource && !gradeChanged}
+        data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource && !gradeChanged ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
+        disabled={!preview || stampBusy}
+        onClick={() => void (previewHasCurrentStamp && !annotationSource && !gradeChanged ? removePreviewStamp() : stampPreviewPdf())}
+      >
+        <svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M22 10V2H6L2 6v24h15M2 6h4V2M5 18h13M5 22h9M5 26h8" />
+          <circle cx="13" cy="10" r="4.5" />
+          {previewHasCurrentStamp && !annotationSource && !gradeChanged
+            ? <path d="m11.4 8.4 3.2 3.2m0-3.2-3.2 3.2" />
+            : <path d="m10.8 10 1.5 1.6 3-3.3" />}
+          <path d="M23 21c1-4 5-4 6-7 1-2-1-4-3-3-3 1-2 5-5 8M18 19c4 0 9 3 10 6l-2 4-12-6 2-3c.5-.8 1-1 2-1ZM14 25l11 5" />
+        </svg>
+      </button>
+    </>
+  );
+
   return (
     <div className="poe-page-content">
       {!embedded && <header className="poe-illustrated-heading">
@@ -1430,12 +1584,15 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
 
       {logbookPreviewUnit && <UnitLogbookPreview key={`${safeViewId}:${logbookPreviewUnit}`} unitId={logbookPreviewUnit} learner={viewing} actor={{ ...profile, role: effectiveRole }} editable={isSuper || canEdit || canReview} progress={guideLoad?.learnerId === safeViewId ? guideLoad.progress : undefined} loading={!guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading} error={guideLoad?.learnerId === safeViewId ? guideLoad.error : undefined} onClose={() => setLogbookPreviewUnit(null)} />}
       {workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel learner-unit-evidence" aria-label="Completed workbook preview">
-        <header><strong>US {evidenceUnit} - {generatedEvidenceKind === "summative" ? "Summative Assessment" : "Assessment Instrument"}</strong>
-          <button type="button" className="poe-preview-close" aria-label="Close workbook preview" onClick={closeWorkbookPreview}><Icon name="close" size={18} /></button>
+        <header><div><strong>US {evidenceUnit} - {generatedEvidenceKind === "summative" ? "Summative Assessment" : "Assessment Instrument"}</strong></div>
+          <div className="poe-preview-actions">
+            {(canReview || moderationEditable) && annotationTools}
+            <button type="button" className="poe-preview-close" aria-label="Close workbook preview" onClick={closeWorkbookPreview}><Icon name="close" size={18} /></button>
+          </div>
         </header>
-        {(workbookBusy || guideLoad?.loading) && <p role="status">{workbookProgress || "Loading saved workbook..."}</p>}
+        {(pendingWorkbook || workbookBusy || guideLoad?.loading) && <div className="poe-preparation-status"><LoadingIndicator label={workbookProgress || "Loading saved workbook..."} /><small>Marking and stamping will be available when the PDF is ready.</small></div>}
         {error && <div role="alert"><p>{error}</p>{canReview && !workbookBusy && <button type="button" className="btn ghost sm" onClick={() => void openWorkbookAssessment(true)}>Retry preparing assessment PDF</button>}</div>}
-        {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <div ref={workbookRef}><FitSheet width={980}><Suspense fallback={<LoadingIndicator label="Loading workbook…" />}>
+        {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <div className="poe-workbook-source" ref={workbookRef}><FitSheet width={980}><Suspense fallback={<LoadingIndicator label="Loading workbook…" />}>
           {generatedEvidenceKind === "summative"
             ? <SummativeAssessmentSource key={`${safeViewId}:${evidenceUnit}`} learner={viewing} progress={guideLoad.progress} unitId={evidenceUnit}
                 onReady={() => { if (pendingWorkbook && !workbookBusy) { setPendingWorkbook(false); const replace = replaceWorkbookSource.current; replaceWorkbookSource.current = false; void openWorkbookAssessment(replace); } }} />
@@ -1457,153 +1614,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
               </div>
               <div className="poe-preview-actions">
                 {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
-                  <>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Handwritten note" aria-pressed={handwritingEnabled} data-tooltip="Handwritten note" disabled={stampBusy} onClick={async () => {
-                      if (!handwritingEnabled && previewHasCurrentStamp && preview.doc.annotations && !annotationSource) {
-                        try {
-                          const saved=preview.doc.annotations;
-                          const url=await previewUrl(saved.source);
-                          if (!url) throw new Error("The original PDF could not be loaded.");
-                          setAnnotationSource(saved.source); setAnnotationDirty(false);
-                          setStampedPreview(null); setPreview(current=>current?{...current,url}:current);
-                          setPdfMarks([...saved.marks,...pdfMarks]); setPdfComments([...saved.comments,...pdfComments]);
-                          setMarkUndo([]); setMarkRedo([]);
-                        } catch (error) {setError(error instanceof Error ? error.message : "Could not open notes.");return;}
-                      }
-                      setHandwritingEnabled(!handwritingEnabled); setPlacingCheckmark(false); setPlacingComment(false); setRemovingMarks(false); setCommentComposerOpen(false);
-                      setMarkActionFeedback("Click to write a note. Drag a placed note to move it.");
-                    }}><Icon name="pencil" size={16} /></button>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Remove marks" aria-pressed={removingMarks} data-tooltip="Remove marks" disabled={stampBusy} onClick={async () => {
-                      if (removingMarks) { setRemovingMarks(false); return; }
-                      setPlacingCheckmark(false);
-                      setPlacingComment(false);
-                      setHandwritingEnabled(false);
-                      const prior = viewReviews[preview.itemId]?.correction?.to === effectiveRole && !viewReviews[preview.itemId]?.correction?.resolvedAt
-                        ? documentVersions(viewReviews[preview.itemId], preview.originalDoc, preview.itemId, preview.documentKey)
-                          .filter(version => version.role === effectiveRole && version.doc.annotations).at(-1)?.doc
-                        : undefined;
-                      const saved = (previewHasCurrentStamp ? preview.doc.annotations : undefined) ?? prior?.annotations;
-                      if (saved && !annotationSource) {
-                        try {
-                          const url = await previewUrl(saved.source);
-                          if (!url) throw new Error("The original PDF could not be loaded.");
-                          setAnnotationSource(saved.source);
-                          setAnnotationDirty(false);
-                          if (prior?.grade && gradeEarned === "" && gradePossible === "") {
-                            setGradeEarned(String(prior.grade.earned));
-                            setGradePossible(String(prior.grade.possible));
-                          }
-                          setStampedPreview(null);
-                          setPreview(current => current ? { ...current, url } : current);
-                          setPdfMarks([...saved.marks, ...pdfMarks]);
-                          setMarkUndo([]);
-                          setMarkRedo([]);
-                          setPdfComments([...saved.comments, ...pdfComments]);
-                        } catch (error) { setError(error instanceof Error ? error.message : "Could not open editable marks."); return; }
-                      }
-                      setRemovingMarks(true);
-                      setMarkActionFeedback("Click a checkmark or cross to remove it. Saved marks update automatically. Marks flattened into older PDFs cannot be selected.");
-                    }}><Icon name="eraser" size={16} /></button>
-                    {annotationSource && error && <button type="button" className="poe-toolbar-icon" aria-label="Retry saving mark corrections" data-tooltip="Retry saving mark corrections" disabled={stampBusy} onClick={() => void stampPreviewPdf(pdfMarks, pdfComments, false, true)}><Icon name="check" size={16} /></button>}
-                    <button type="button" className="poe-mark-kind" aria-label="Mark answers: left-click for a check, right-click for an X" data-tooltip="Left-click: check. Right-click: X" disabled={stampBusy} onClick={() => {
-                      setRemovingMarks(false);
-                      setPlacingCheckmark(true);
-                      setPlacingComment(false);
-                      setHandwritingEnabled(false);
-                      setCommentComposerOpen(false);
-                      setMarkActionFeedback("");
-                    }}><Icon name="check" size={16} /></button>
-                    <div className="poe-color-picker">
-                      <span className="poe-color-picker-label">Color</span>
-                    <div className="poe-mark-colors" role="group" aria-label="Annotation color">
-                      {POE_MARK_PALETTE.map((color) => (
-                        <button
-                          key={color.id}
-                          type="button"
-                          className={`poe-mark-color${selectedMarkColor === color.id ? " selected" : ""}`}
-                          style={{ backgroundColor: color.hex }}
-                          aria-pressed={selectedMarkColor === color.id}
-                          aria-label={placingCheckmark && selectedMarkColor === color.id ? `Finish ${color.label} ${markLabel} placement` : `Place ${color.label} ${markLabel}`}
-                          disabled={stampBusy}
-                          onClick={() => {
-                            const enabled = !placingCheckmark || selectedMarkColor !== color.id;
-                            setRemovingMarks(false);
-                            setSelectedMarkColor(color.id);
-                            setPlacingCheckmark(enabled);
-                            setPlacingComment(false);
-                            setHandwritingEnabled(false);
-                            setCommentComposerOpen(false);
-                            if (!enabled && previewHasCurrentStamp && (pdfMarks.length > 0 || pdfComments.length > 0)) {
-                              void stampPreviewPdf(pdfMarks, pdfComments, true);
-                            } else {
-                              setMarkActionFeedback(enabled ? `Left-click the PDF for a check mark; right-click for an X (${color.label.toLowerCase()}). Click the selected colour again to finish.` : "Placement mode finished.");
-                            }
-                          }}
-                        >
-                          {selectedMarkColor === color.id && <Icon name="check" size={15} style={{ color: color.checkColor }} />}
-                        </button>
-                      ))}
-                    </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="poe-place-check-button"
-                      aria-pressed={commentComposerOpen || placingComment}
-                      aria-label={placingComment ? "Cancel comment placement" : "Add comment"}
-                      data-tooltip={placingComment ? "Cancel comment placement" : "Add comment"}
-                      disabled={stampBusy}
-                      onClick={() => {
-                        setRemovingMarks(false);
-                        if (placingComment) {
-                          setPlacingComment(false);
-                          setHandwritingEnabled(false);
-                          setCommentComposerOpen(true);
-                          return;
-                        }
-                        setCommentComposerOpen(true);
-                        setPlacingCheckmark(false);
-                        setMarkActionFeedback("");
-                      }}
-                    >
-                      <Icon name="chat" size={16} />
-                    </button>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Undo last mark" data-tooltip="Undo annotation change" disabled={stampBusy || !markUndo.length} onClick={() => {
-                      setMarkRedo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
-                      setPdfMarks(markUndo[markUndo.length - 1].marks);
-                      setPdfComments(markUndo[markUndo.length - 1].comments);
-                      setMarkUndo(history => history.slice(0, -1));
-                      setAnnotationDirty(true);
-                      if (annotationSource) void stampPreviewPdf(markUndo[markUndo.length - 1].marks, markUndo[markUndo.length - 1].comments, false, true);
-                      else setMarkActionFeedback("Mark change undone.");
-                    }}><Icon name="undo" size={16} /></button>
-                    <button type="button" className="poe-toolbar-icon" aria-label="Redo last mark" data-tooltip="Redo annotation change" disabled={stampBusy || !markRedo.length} onClick={() => {
-                      setMarkUndo(history => [...history, { marks: pdfMarks, comments: pdfComments }]);
-                      setPdfMarks(markRedo[markRedo.length - 1].marks);
-                      setPdfComments(markRedo[markRedo.length - 1].comments);
-                      setMarkRedo(history => history.slice(0, -1));
-                      setAnnotationDirty(true);
-                      if (annotationSource) void stampPreviewPdf(markRedo[markRedo.length - 1].marks, markRedo[markRedo.length - 1].comments, false, true);
-                      else setMarkActionFeedback("Mark change restored.");
-                    }}><Icon name="redo" size={16} /></button>
-                    <button
-                      type="button"
-                      className={`poe-stamp-button ${effectiveRole === "Moderator" ? "moderator" : "assessor"}`}
-                      aria-label={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource && !gradeChanged ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
-                      aria-pressed={previewHasCurrentStamp && !annotationSource && !gradeChanged}
-                      data-tooltip={stampBusy ? "Updating stamp" : previewHasCurrentStamp && !annotationSource && !gradeChanged ? `Remove ${effectiveRole.toLowerCase()} stamp` : `Add ${effectiveRole.toLowerCase()} stamp`}
-                      disabled={stampBusy}
-                      onClick={() => void (previewHasCurrentStamp && !annotationSource && !gradeChanged ? removePreviewStamp() : stampPreviewPdf())}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M22 10V2H6L2 6v24h15M2 6h4V2M5 18h13M5 22h9M5 26h8" />
-                        <circle cx="13" cy="10" r="4.5" />
-                        {previewHasCurrentStamp && !annotationSource && !gradeChanged
-                          ? <path d="m11.4 8.4 3.2 3.2m0-3.2-3.2 3.2" />
-                          : <path d="m10.8 10 1.5 1.6 3-3.3" />}
-                        <path d="M23 21c1-4 5-4 6-7 1-2-1-4-3-3-3 1-2 5-5 8M18 19c4 0 9 3 10 6l-2 4-12-6 2-3c.5-.8 1-1 2-1ZM14 25l11 5" />
-                      </svg>
-                    </button>
-                  </>
+                  annotationTools
                 )}
                 <button type="button" onClick={downloadPreview} data-tooltip={stampedPreview || previewHasSavedStamp ? "Download signed PDF" : "Download document"} aria-label={`Download ${preview.doc.name}`}>
                   <Icon name="download" size={17} />
