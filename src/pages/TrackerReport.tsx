@@ -477,7 +477,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
         {workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
       </div>
     </section>}
-    {evidenceFor && <Modal title="Learner assessment evidence" className="learner-evidence-modal"
+    {evidenceFor && <Modal title="Learner assessment evidence" className="learner-evidence-modal" showCloseButton
       onClose={() => setEvidenceFor(null)} actions={<button type="button" className="btn ghost" onClick={() => setEvidenceFor(null)}>Close evidence</button>}>
       <Suspense fallback={<LoadingIndicator label="Loading learner evidence…" />}>
         <LearnerEvidencePage key={evidenceFor} profile={profile} initialLearnerId={evidenceFor} />

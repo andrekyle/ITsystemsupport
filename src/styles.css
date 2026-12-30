@@ -3314,7 +3314,28 @@ td .with-ico .ico {
 .unit-custom-tab-content { white-space: pre-wrap; min-height: 80px; }
 .learner-assessment-readonly { border: 0; margin: 0; padding: 0; min-width: 0; }
 .learner-assessment-readonly .document-actions, .learner-assessment-readonly .editing-tools, .learner-assessment-readonly .document-signature-actions { display: none; }
-.modal-card.learner-evidence-modal { width: min(1400px, 96vw); max-width: 96vw; }
+.modal-card.learner-evidence-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(1400px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+  overflow: hidden;
+}
+.learner-evidence-modal > .modal-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.learner-evidence-modal > :is(.modal-title, .modal-actions) { flex-shrink: 0; }
+.learner-evidence-modal > .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .student-detail-tabs.tabs { flex-wrap: wrap; overflow: visible; gap: 0; margin: 24px 0 20px; }
 .student-detail-tabs.tabs .tab { flex: 0 1 auto; padding: 10px 14px; white-space: normal; }
 

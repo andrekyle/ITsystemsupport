@@ -226,3 +226,97 @@
 .mpact-unassigned-documents h3 { margin: 0 0 6px; color: var(--ink); font-size: 13px; font-weight: 600; }
 .mpact-unassigned-documents h3 span, .mpact-unassigned-documents > p { color: var(--ink-3); font-size: 12px; font-weight: 400; }
 .mpact-unassigned-documents > p { margin: 0 0 8px; line-height: 1.5; }
+
+/* Folder details use a quieter header and tangible, easy-to-scan file cards. */
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-candidate-name {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 22px;
+  border: 1px solid var(--border-2, #e7e2d8);
+  border-radius: 16px;
+  background: var(--surface-2, #faf8f3);
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-candidate-copy > span {
+  color: var(--ink-3, #626975);
+  font-size: 12px;
+  line-height: 18px;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-candidate-copy h3 {
+  margin-top: 5px;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-doc-toolbar {
+  margin: 12px 0 24px;
+  padding-inline: 4px;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-doc-toolbar > span { font-size: 12px; }
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-unassigned-documents { margin-top: 24px; }
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-unassigned-documents > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-2, #e5e7eb);
+  border-radius: 12px;
+  background: var(--bg-cell, #fff);
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-identity { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 220px; }
+.mpact-folder-file-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 48px;
+  border-radius: 10px;
+  background: #f7f1e4;
+  color: #896a2e;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-name {
+  min-width: 0;
+  padding: 0;
+  color: var(--ink, #20242c);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-actions { flex-wrap: wrap; gap: 8px; }
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-actions .mpact-checklist-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  width: auto;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2, #e5e7eb);
+  border-radius: 8px;
+  background: var(--bg-cell, #fff);
+  color: var(--ink-2, #454b55);
+  font-size: 12px;
+}
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-actions .mpact-checklist-icon:hover:not(:disabled) { background: var(--surface-2, #f7f7f5); border-color: #b49a60; }
+html[data-theme] .client-portal.client-mpact .mpact-folder-detail button:focus-visible { outline: 2px solid #947232; outline-offset: 3px; }
+@media (max-width: 600px) {
+  html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-candidate-name { padding: 16px; gap: 12px; }
+  html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-candidate-copy h3 { font-size: 21px; }
+  html[data-theme] .client-portal.client-mpact .mpact-folder-detail .mpact-assignment-actions { width: 100%; }
+}
