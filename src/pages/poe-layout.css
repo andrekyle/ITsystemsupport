@@ -178,6 +178,9 @@ html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-clo
 }
 
 .poe-color-picker { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 4px 10px; }
+html[data-theme] .poe-preview-panel.learner-unit-evidence { overflow: hidden; }
+html[data-theme] .poe-preview-panel.learner-unit-evidence > header { flex: 0 0 auto; }
+html[data-theme] .poe-preview-panel.learner-unit-evidence > div:last-child:not([role="alert"]) { flex: 1; min-height: 0; overflow: auto; }
 @media screen and (min-width: 761px) {
   /* Keep the review rail inside the app's viewport-sized flex layout. */
   html[data-theme] body:has(.poe-preview-panel) .app > :is(.body, .editing-layout) {

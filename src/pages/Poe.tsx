@@ -1429,13 +1429,12 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
       <input ref={fileRef} type="file" aria-label={logbookUnit ? "Upload completed logbook PDF" : "Upload portfolio evidence"} accept={logbookUnit || pendingItem?.startsWith("unit-logbook-") ? ".pdf,application/pdf" : ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
 
       {logbookPreviewUnit && <UnitLogbookPreview key={`${safeViewId}:${logbookPreviewUnit}`} unitId={logbookPreviewUnit} learner={viewing} actor={{ ...profile, role: effectiveRole }} editable={isSuper || canEdit || canReview} progress={guideLoad?.learnerId === safeViewId ? guideLoad.progress : undefined} loading={!guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading} error={guideLoad?.learnerId === safeViewId ? guideLoad.error : undefined} onClose={() => setLogbookPreviewUnit(null)} />}
-      {(workbookSelection || preview?.itemId.startsWith("unit-workbook-")) && <div className="workbook-review-backdrop" aria-hidden="true" />}
-      {workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel workbook-preview learner-unit-evidence" aria-label="Completed workbook preview">
+      {workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel learner-unit-evidence" aria-label="Completed workbook preview">
         <header><strong>US {evidenceUnit} - {generatedEvidenceKind === "summative" ? "Summative Assessment" : "Assessment Instrument"}</strong>
           <button type="button" className="poe-preview-close" aria-label="Close workbook preview" onClick={closeWorkbookPreview}><Icon name="close" size={18} /></button>
         </header>
         {(workbookBusy || guideLoad?.loading) && <p role="status">{workbookProgress || "Loading saved workbook..."}</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && <div role="alert"><p>{error}</p>{canReview && !workbookBusy && <button type="button" className="btn ghost sm" onClick={() => void openWorkbookAssessment(true)}>Retry preparing assessment PDF</button>}</div>}
         {guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <div ref={workbookRef}><FitSheet width={980}><Suspense fallback={<LoadingIndicator label="Loading workbook…" />}>
           {generatedEvidenceKind === "summative"
             ? <SummativeAssessmentSource key={`${safeViewId}:${evidenceUnit}`} learner={viewing} progress={guideLoad.progress} unitId={evidenceUnit}
@@ -1447,7 +1446,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
 
       {preview && (
         <section
-          className={`poe-preview-panel${preview.itemId.startsWith("unit-workbook-") ? " workbook-preview" : ""}`}
+          className="poe-preview-panel"
           role="region"
           aria-label={`Preview ${preview.doc.name}`}
         >

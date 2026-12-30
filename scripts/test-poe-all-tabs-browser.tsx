@@ -11,7 +11,7 @@ import type { Profile, PoeDoc } from '../src/types';
 const tick = () => new Promise(resolve => setTimeout(resolve, 100));
 const assert = (ok: unknown, message: string) => { if (!ok) throw Error(message); };
 const learner: Profile = {id: 'tab-learner', name: 'Tab Learner', role: 'Learner', cohortId: 'A', createdAt: '2026-12-30'};
-const assessor: Profile = {...learner, id: 'tab-assessor', name: 'Tab Assessor', role: 'Assessor'};
+const assessor: Profile = {...learner, id: 'tab-assessor', name: 'Tab Assessor', role: 'Assessor', registrationNumber: 'TEST-ASSESSOR'};
 const moderator: Profile = {...learner, id: 'tab-moderator', name: 'Tab Moderator', role: 'Moderator'};
 const otherLearner: Profile = {...learner, id: 'first-learner', name: 'A First Learner'};
 let reviews: ReturnType<typeof usePoeReviews>;
@@ -114,7 +114,34 @@ async function test() {
     document.querySelector<HTMLButtonElement>('[aria-label="Close PDF preview"]')!.click(); await tick();
     assert(!document.querySelector('.poe-preview-panel'), 'Preview closes back to the same POE page');
   }
+  // Exercise a real, previously ungenerated 14-page workbook, rather than a
+  // seeded PDF. This is the path that must reach the marking/stamping toolbar.
+  flushSync(() => root.render(<div className="app"><div className="body"><main className="content"><div className="content-inner"><PoePage profile={assessor} initialLearnerId={otherLearner.id} /></div></main></div></div>));
+  await tick(); await tick();
+  await tab(sections.findIndex(section => section.items.some(item => item.id === 'unit-workbook-8252')));
+  document.querySelector<HTMLButtonElement>('[aria-label="View workbook US 8252"]')!.click();
+  const started = performance.now();
+  while (!document.querySelector('.poe-mark-kind') && performance.now() - started < 90000) await tick();
+  assert(document.querySelector('.poe-mark-kind'), `Real workbook reaches marking toolbar: ${document.querySelector('.poe-preview-panel')?.textContent?.slice(0, 350)}`);
+  assert(document.querySelector('[aria-label="Handwritten note"]'), 'Workbook has handwritten notes');
+  assert(document.querySelector('.poe-preview-actions .poe-stamp-button'), 'Workbook has stamp action');
+  assert(!document.querySelector('.workbook-preview'), 'Workbook uses standard POE preview styling');
+  const previewBounds = document.querySelector('.poe-preview-panel')!.getBoundingClientRect();
+  assert(document.querySelector('.content')!.getBoundingClientRect().right <= previewBounds.left + 1, 'Workbook list fits beside PDF');
+  const renderStarted = performance.now();
+  while (!document.querySelector('.poe-pdf-draw-layer') && performance.now() - renderStarted < 15000) await tick();
+  const layer = document.querySelector<SVGElement>('.poe-pdf-draw-layer')!;
+  assert(layer, 'Generated PDF renders an annotation layer');
+  document.querySelector<HTMLButtonElement>('.poe-mark-kind')!.click(); await tick();
+  const rect = layer.getBoundingClientRect();
+  layer.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: rect.left + 90, clientY: rect.top + 120}));
+  await tick();
+  assert(document.querySelector('.poe-pdf-mark'), 'Checkmark can be placed on the generated workbook');
+  document.querySelector<HTMLButtonElement>('.poe-stamp-button')!.click();
+  const stampStarted = performance.now();
+  while (!document.querySelector('[aria-label="Remove assessor stamp"]') && performance.now() - stampStarted < 15000) await tick();
+  assert(document.querySelector('[aria-label="Remove assessor stamp"]'), 'Assessor stamp saves on the generated workbook');
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = 'PASS: all six assessment/moderation tabs; actual tracker entry opens selected learner in POE, without a modal; preview fits and closes';
+  document.getElementById('result')!.textContent = 'PASS: all six assessment/moderation tabs; tracker entry; real US 8252 workbook generation, PDF rendering, checkmark placement and saved assessor stamp';
 }
 test().catch(error => {document.body.dataset.result = 'failed'; document.getElementById('result')!.textContent = String(error.stack || error);});

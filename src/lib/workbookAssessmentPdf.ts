@@ -83,6 +83,11 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
       signal?.throwIfAborted();
       const pageWidth = page.offsetWidth;
       const canvas = await html2canvas(page, { scale: 3, backgroundColor: "#ffffff", useCORS: true, foreignObjectRendering: true,
+        // Filter BEFORE html2canvas copies computed styles. Removing siblings in
+        // onclone is too late: it has already traversed every workbook page and
+        // the entire application, including the live workbook a second time.
+        ignoreElements: element => !element.ownerDocument.head.contains(element)
+          && element !== page && !element.contains(page) && !page.contains(element),
         logging: false, windowWidth: 1400, windowHeight: 1000,
         onclone: (doc, clonedPage) => {
           // Serialize only this page, not every workbook page and the entire POE.
