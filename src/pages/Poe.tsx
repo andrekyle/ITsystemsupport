@@ -1169,10 +1169,6 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     <div className="poe-page-content">
       {!embedded && <header className="poe-illustrated-heading">
       <img className="poe-heading-art" src="/images/learning-activities/qualification-packs-blue.svg" alt="" width="96" height="96" />
-      <div className="eyebrow">
-        <Icon name="folder" size={15} />
-        {logbookUnit ? "Logbook" : "Portfolio of Evidence"}
-      </div>
       <div className="poe-page-heading">
         <div>
           <h1 className="page-title">{logbookUnit ? "Completed logbook PDF" : "Portfolio of Evidence"}</h1>
@@ -1231,12 +1227,11 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
         </div>
       )}
       {!assessmentOnly && !logbookUnit && <div className="card poe-progress">
-        <Ring value={done / POE_TOTAL} size={44} stroke={4} label={`${done} / ${POE_TOTAL}`} />
-        <div style={{ flex: 1 }}>
+        <Ring value={done / POE_TOTAL} size={36} stroke={3} label={`${done} / ${POE_TOTAL}`} />
+        <div className="poe-progress-details" style={{ flex: 1 }}>
           <div className="lbl">
             {done} of {POE_TOTAL} POE items uploaded
           </div>
-          <p className="poe-progress-help">Complete all portfolio sections before certification.</p>
           {reviewedCount > 0 && (
             <div className="poe-review-summary">
               <span className="status-chip ok">{competentCount} competent</span>
@@ -1248,6 +1243,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
               </span>
             </div>
           )}
+          <p className="poe-progress-help">Complete all portfolio sections before certification.</p>
         </div>
         {canDownload && (
           <div className="poe-download-all-wrap">

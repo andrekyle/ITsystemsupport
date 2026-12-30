@@ -1,5 +1,5 @@
-.poe-page-content > .poe-illustrated-heading { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; padding: 8px 0 10px; }
-.poe-illustrated-heading .poe-heading-art { grid-column: 1; grid-row: 1 / 3; display: block; width: 48px; height: 48px; border-radius: 10px; object-fit: contain; }
+.poe-page-content > .poe-illustrated-heading { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 0 8px; }
+.poe-illustrated-heading .poe-heading-art { grid-column: 1; grid-row: 1; display: block; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; }
 html[data-theme] .poe-illustrated-heading > .eyebrow { grid-column: 2; align-self: end; margin: 0; font-size: 12px; line-height: 18px; letter-spacing: .06em; color: var(--azure, #0078d4) !important; }
 .poe-illustrated-heading > .eyebrow > svg { display: none; }
 html[data-theme] .poe-illustrated-heading > .poe-page-heading { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; margin: 0; }
@@ -21,11 +21,11 @@ html[data-theme] .poe-page-content > .poe-workflow-card.card { display: flex; fl
 .poe-page-content > .poe-workflow-card .delivery-actions:empty { display: none; }
 .poe-page-content > .poe-workflow-card .delivery-actions:not(:empty) { margin-top: 12px; gap: 8px; }
 /* Keep the heading aligned when the document preview narrows the review rail. */
-html[data-theme] body:has(.poe-preview-panel) .poe-page-content > .poe-illustrated-heading { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; align-items: start; padding: 12px 0 20px; text-align: left; }
-html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-heading-art { width: 64px; height: 64px; grid-row: 1 / 3; align-self: start; }
+html[data-theme] body:has(.poe-preview-panel) .poe-page-content > .poe-illustrated-heading { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: start; padding: 4px 0 8px; text-align: left; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-heading-art { width: 36px; height: 36px; grid-row: 1; align-self: start; }
 html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading > .eyebrow { grid-row: 1; align-self: start; font-size: 10px; line-height: 16px; }
 html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading > .poe-page-heading { display: contents; }
-html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-page-heading > div { grid-column: 2; grid-row: 2; min-width: 0; width: 100%; text-align: left; }
+html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-page-heading > div { grid-column: 2; grid-row: 1; min-width: 0; width: 100%; text-align: left; }
 html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .page-title { font-size: 22px !important; margin: 0 0 6px; text-align: left; }
 html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .page-sub { font-size: 12px !important; line-height: 1.5 !important; text-align: left; }
 html[data-theme] body:has(.poe-preview-panel) .poe-illustrated-heading .poe-cohort-download { display: none; }
@@ -278,24 +278,31 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-workbook-source
 }
 
 /* Dense overview leaves more room for the evidence list. */
-html[data-theme] .poe-page-content > .poe-viewer.card { padding: 4px 0; margin-bottom: 8px; }
-html[data-theme] .poe-page-content > .poe-workflow-card.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 16px; padding: 10px 12px; margin: 0 0 8px; }
+html[data-theme] .poe-page-content > .poe-viewer.card { padding: 0; margin-bottom: 6px; }
+html[data-theme] .poe-page-content > .poe-workflow-card.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 10px; margin: 0 0 6px; }
 .poe-page-content > .poe-workflow-card > :is(strong, p, small) { grid-column: 1; }
-.poe-page-content > .poe-workflow-card .delivery-actions:not(:empty) { grid-column: 2; grid-row: 1 / span 3; flex-wrap: wrap; justify-content: flex-end; margin: 0; padding: 0; gap: 6px; }
+.poe-page-content > .poe-workflow-card .delivery-actions:not(:empty) { display: flex; grid-column: 2; grid-row: 1 / span 3; flex-wrap: wrap; justify-content: flex-end; margin: 0; padding: 0; gap: 8px; }
 .poe-page-content > .poe-workflow-card > .workflow-note { grid-column: 1 / -1; min-width: 0; }
-html[data-theme] .poe-page-content > .poe-progress.card { padding: 8px 12px; margin-bottom: 10px; gap: 12px; }
-.poe-page-content .poe-review-summary { margin-top: 3px; gap: 6px; }
-.poe-page-content .poe-progress-help { margin-top: 1px; }
+html[data-theme] .poe-page-content > .poe-progress.card { padding: 6px 10px; margin-bottom: 8px; gap: 10px; }
+.poe-page-content .poe-progress-details { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
+.poe-page-content .poe-review-summary { display: flex; flex-wrap: wrap; margin: 0; gap: 6px; }
+.poe-page-content .poe-progress-help { flex-basis: 100%; margin: 0; }
 @layer ui-consistency {
   @media screen {
     html[data-theme] .poe-illustrated-heading .page-title { margin: 0 0 2px; font-size: 20px !important; line-height: 1.2 !important; }
     html[data-theme] .poe-illustrated-heading .page-sub { font-size: 12px !important; line-height: 1.4 !important; }
     html[data-theme] .poe-illustrated-heading > .eyebrow { font-size: 9px !important; line-height: 12px !important; }
-    html[data-theme] .poe-page-content > .poe-workflow-card > :is(p, small) { margin: 0; font-size: 11px !important; line-height: 1.45 !important; }
+    html[data-theme] .poe-page-content > .poe-workflow-card > :is(p, small) { margin: 0; font-size: 12px !important; line-height: 16px !important; }
     html[data-theme] .poe-page-content > .poe-workflow-card .btn,
-    html[data-theme] .poe-page-content > .poe-progress .btn { min-height: 28px !important; padding: 4px 9px !important; font-size: 11px !important; line-height: 18px !important; }
-    html[data-theme] .poe-page-content .poe-progress :is(.poe-progress-help, .mini-note, .status-chip) { font-size: 11px !important; line-height: 16px !important; }
+    html[data-theme] .poe-page-content > .poe-progress .btn { min-height: 30px !important; padding: 4px 9px !important; font-size: 12px !important; line-height: 18px !important; }
+    html[data-theme] .poe-page-content .poe-progress :is(.poe-progress-help, .mini-note, .status-chip) { font-size: 12px !important; line-height: 16px !important; }
     html[data-theme] .poe-page-content .poe-progress .lbl { font-size: 12px !important; line-height: 18px !important; }
+  }
+}
+@layer ui-consistency {
+  @media (pointer: coarse) {
+    html[data-theme] .poe-page-content > :is(.poe-viewer, .poe-workflow-card, .poe-progress) :is(.btn, .nice-select-btn) { min-height: 44px !important; height: auto !important; }
+    html[data-theme] .poe-illustrated-heading .poe-cohort-download { min-height: 44px !important; }
   }
 }
 @media (max-width: 900px) {
