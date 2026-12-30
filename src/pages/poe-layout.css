@@ -149,7 +149,7 @@ html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-clo
   html[data-theme] body:has(.summative-preview) .poe-page-content > section > .section-title { margin: 0 0 16px; font-size: 17px !important; line-height: 24px; }
 }
 @media screen {
-  html[data-theme] body:has(.workbook-preview) .poe-page-content > :is(.poe-illustrated-heading, .poe-viewer, .poe-workflow-card, .poe-progress, .workbook-list-heading) {
+  html[data-theme] body:has(.poe-preview-panel) .poe-page-content > :is(.poe-illustrated-heading, .poe-viewer, .poe-workflow-card, .poe-progress, .workbook-list-heading) {
     display: none;
   }
 }
