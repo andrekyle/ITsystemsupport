@@ -86,10 +86,12 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   const [evidenceUnit, setEvidenceUnit] = useState(logbookUnit ?? MODULES[0]?.units[0]?.us ?? "");
   const [guideRefresh, setGuideRefresh] = useState(0);
   const [feedbackEditorOpen, setFeedbackEditorOpen] = useState(false);
+  const [reloadAnswersUnit, setReloadAnswersUnit] = useState<string | null>(null);
   const [workbookBusy, setWorkbookBusy] = useState(false);
   const [workbookProgress, setWorkbookProgress] = useState("");
   const workbookRef = useRef<HTMLDivElement>(null);
   const workbookRequest = useRef<AbortController | null>(null);
+  const progressRequest = useRef(0);
   const [generatedEvidenceKind, setGeneratedEvidenceKind] = useState<"workbook" | "summative">("workbook");
   const [workbookSelection, setWorkbookSelection] = useState<string | null>(null);
   const [logbookPreviewUnit, setLogbookPreviewUnit] = useState<string | null>(null);
@@ -253,15 +255,16 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   useEffect(() => {
     if ((!guideOpen && selectedSection !== "Summative Assessment" && !logbookPreviewUnit) || viewing.role !== "Learner" || !(safeViewId === profile.id || isSuper || assignedToViewing)) return;
     let alive = true;
+    const progressRequestId = ++progressRequest.current;
     const baseline = bestProgress(viewing, cloud);
     setGuideLoad({ learnerId: safeViewId, progress: baseline, loading: !!supabase });
     if (!supabase) return;
     // Fetch this learner directly rather than relying on the bulk directory's
     // row limit or the snapshot cached when the assessor first opened the page.
     void loadLearnerWorkbookProgress(viewing, cloud).then(saved => {
-      if (alive) setGuideLoad({ learnerId: safeViewId, progress: saved, loading: false });
+      if (alive && progressRequestId === progressRequest.current) setGuideLoad({ learnerId: safeViewId, progress: saved, loading: false });
     }).catch(error => {
-      if (alive) setGuideLoad({ learnerId: safeViewId, progress: baseline, loading: false,
+      if (alive && progressRequestId === progressRequest.current) setGuideLoad({ learnerId: safeViewId, progress: baseline, loading: false,
         error: error instanceof Error ? error.message : "The learner's saved workbook could not be loaded." });
     });
     return () => { alive = false; };
@@ -353,7 +356,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   useEffect(() => {
     if (!preview && !workbookSelection) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector(".assessment-feedback-editor")) {
+      if (event.key === "Escape" && !document.querySelector('[role="dialog"]')) {
         closeWorkbookPreview();
         setStampedPreview(null);
         setPlacingCheckmark(false);
@@ -429,7 +432,23 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     const itemId = `unit-${kind}-${unitId}`;
     // Check persisted evidence before deciding to build a copy: the table may
     // still have an older review snapshot after an upload or cloud refresh.
-    const freshReviews = await refreshPoeReviews();
+    const progressRequestId = ++progressRequest.current;
+    setGuideLoad({ learnerId: safeViewId, progress: bestProgress(viewing, cloud), loading: true });
+    let freshReviews: typeof reviews;
+    try {
+      const [latestReviews, latestProgress] = await Promise.all([
+        refreshPoeReviews(), loadLearnerWorkbookProgress(viewing, cloud),
+      ]);
+      if (request.signal.aborted || progressRequestId !== progressRequest.current) return;
+      freshReviews = latestReviews;
+      setGuideLoad({ learnerId: safeViewId, progress: latestProgress, loading: false });
+    } catch (reason) {
+      if (request.signal.aborted || progressRequestId !== progressRequest.current) return;
+      const message = reason instanceof Error ? reason.message : "The student's saved answers could not be loaded. Please try again.";
+      setGuideLoad({ learnerId: safeViewId, progress: bestProgress(viewing, cloud), loading: false, error: message });
+      setError(message);
+      return;
+    }
     if (request.signal.aborted) return;
     const saved = profileAliases.map(id => freshReviews[id]?.[itemId]).filter((value): value is NonNullable<typeof value> => !!value)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
@@ -437,7 +456,9 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     // Upgrade unreviewed generated copies without changing signed evidence.
     const refreshCover = canReview && kind === "workbook" && !!existing && /-original-layout-v[23]\.pdf$/i.test(existing.name)
       && !saved?.status && !saved?.assessmentStamp && !saved?.moderationStamp;
-    if (!regenerate && !refreshCover && existing && (kind === "summative" || /-original-layout-v[234]\.pdf$/i.test(existing.name))) { setPendingWorkbook(false); await previewDoc(existing, itemId, undefined, itemId, false, request.signal); }
+    const refreshAnswers = kind === "summative" && !!existing && /-completed-summative-assessment-original-layout-v\d+\.pdf$/i.test(existing.name)
+      && !saved?.status && !saved?.assessmentStamp && !saved?.moderationStamp;
+    if (!regenerate && !refreshCover && !refreshAnswers && existing && (kind === "summative" || /-original-layout-v[234]\.pdf$/i.test(existing.name))) { setPendingWorkbook(false); await previewDoc(existing, itemId, undefined, itemId, false, request.signal); }
     else { replaceWorkbookSource.current = !!existing; setPreview(null); setPendingWorkbook(canReview || (kind === "summative" && canEditAssessmentFeedback)); }
   }
 
@@ -1439,7 +1460,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                       {canDownload && (
                         <button
                           className="poe-view"
-                          onClick={() => generated?.[1] === "workbook" ? void selectWorkbook(generated[2]) : void previewDoc(doc, item.id, undefined, key)}
+                          onClick={() => generated && (generated[1] === "workbook" || /-completed-summative-assessment-original-layout-v\d+\.pdf$/i.test(doc.name)) ? void selectWorkbook(generated[2], generated[1] as "workbook" | "summative") : void previewDoc(doc, item.id, undefined, key)}
                           data-tooltip="View document"
                           aria-label={item.id.startsWith("unit-workbook-") ? `View workbook US ${item.id.slice("unit-workbook-".length)}` : `View ${doc.name}`}
                         >
@@ -1592,6 +1613,13 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
       ))}
 
       <input ref={fileRef} type="file" aria-label={logbookUnit ? "Upload completed logbook PDF" : "Upload portfolio evidence"} accept={logbookUnit || pendingItem?.startsWith("unit-logbook-") ? ".pdf,application/pdf" : ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
+      {reloadAnswersUnit && <ConfirmModal title="Load latest student answers"
+        message="This creates a new assessment copy from the student's saved answers. Existing signed versions remain in Document version; the new copy will need to be assessed and stamped again."
+        confirmLabel="Load latest answers" onCancel={() => setReloadAnswersUnit(null)} onConfirm={() => {
+          const unitId = reloadAnswersUnit;
+          setReloadAnswersUnit(null);
+          void selectWorkbook(unitId, "summative", true);
+        }} />}
       {feedbackEditorOpen && canEditAssessmentFeedback && preview && /^unit-summative-/.test(preview.itemId) && guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <SummativeFeedbackEditor
         key={`${safeViewId}:${preview.itemId}`} learner={viewing} unitId={preview.itemId.replace(/^unit-summative-/, "")} progress={guideLoad.progress}
         onClose={() => setFeedbackEditorOpen(false)} onSaved={async () => {
@@ -1631,9 +1659,12 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                 <span>{fmtSize(preview.doc.size)}</span>
               </div>
               <div className="poe-preview-actions">
-                {!preview.historical && canEditAssessmentFeedback && /^unit-summative-/.test(preview.itemId) && <button type="button" className="btn ghost sm"
+                {!preview.historical && canEditAssessmentFeedback && /^unit-summative-/.test(preview.itemId) && <button type="button" className="btn ghost sm poe-edit-feedback"
                   disabled={stampBusy || workbookBusy || !guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading || !!guideLoad.error || (annotationSource ? annotationDirty : pdfMarks.length > 0 || pdfComments.length > 0)}
                   onClick={() => setFeedbackEditorOpen(true)}>Edit feedback report</button>}
+                {!preview.historical && canEditAssessmentFeedback && /^unit-summative-/.test(preview.itemId) && <button type="button" className="btn ghost sm poe-edit-feedback"
+                  disabled={stampBusy || workbookBusy || (annotationSource ? annotationDirty : pdfMarks.length > 0 || pdfComments.length > 0)}
+                  onClick={() => setReloadAnswersUnit(preview.itemId.replace(/^unit-summative-/, ""))}>Load latest student answers</button>}
                 {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
                   annotationTools
                 )}

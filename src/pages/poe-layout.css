@@ -178,6 +178,20 @@ html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-clo
 }
 
 .poe-color-picker { display: flex; flex-direction: row; align-items: center; gap: 5px; padding: 0 4px; }
+/* Text actions need their own width; the other preview buttons are icon squares. */
+html[data-theme] .poe-preview-panel .poe-preview-actions button.poe-edit-feedback {
+  width: auto; min-width: max-content; flex: 0 0 auto; height: auto; min-height: 28px;
+  padding: 4px 10px; white-space: nowrap;
+}
+html[data-theme] .poe-preview-panel > header:has(.poe-edit-feedback) > div:first-child { flex: 1 1 100%; }
+html[data-theme] .poe-preview-panel > header:has(.poe-edit-feedback) .poe-preview-actions { flex: 1 1 100%; justify-content: flex-start; }
+@layer ui-consistency {
+  html[data-theme] .poe-preview-panel .poe-preview-actions button.poe-edit-feedback {
+    width: auto !important; min-width: max-content !important; height: auto !important;
+    min-height: 28px !important; padding: 4px 10px !important; font-size: 12px !important; line-height: 18px !important;
+  }
+  html[data-theme] .poe-preview-panel > header:has(.poe-edit-feedback) .poe-preview-actions { gap: 6px !important; }
+}
 html[data-theme] .poe-preview-panel.learner-unit-evidence { overflow: hidden; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > header { flex: 0 0 auto; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-preparation-status { flex: 0 0 auto; padding: 6px 8px; border-bottom: 1px solid var(--border); }

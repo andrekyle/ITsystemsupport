@@ -7,8 +7,11 @@ import { useDeliveryWorkflow, usePoeReviews } from '../src/store';
 import { activeCourse, saveCourse } from '../src/data/courses';
 import { POE_SECTIONS } from '../src/data/course';
 import type { Profile, PoeDoc } from '../src/types';
-import { courseScopedKey } from '../src/lib/courseScope';
+import { courseScopedKey, courseScopedUnit } from '../src/lib/courseScope';
 import { rememberUnitPack } from '../src/lib/unitStorage';
+import { builtUnitKey } from '../src/lib/builtUnits';
+import { getFileBlob } from '../src/lib/files';
+import { getDocument } from 'pdfjs-dist';
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 100));
 const assert = (ok: unknown, message: string) => { if (!ok) throw Error(message); };
@@ -171,7 +174,42 @@ async function test() {
     assert(document.querySelector('[aria-label="Remove assessor stamp"]'), 'Assessor stamp saves on the generated workbook');
     timings.push(`US ${unit}: ${Math.round((performance.now() - started) / 1000)}s including marking and stamping`);
   }
+  // A preview generated before the learner answered must not hide later answers.
+  const unit = '10135';
+  const itemId = `unit-summative-${unit}`;
+  rememberUnitPack(builtUnitKey(unit), JSON.stringify({ revision: 'saved-answer-fixture', files: {}, content: {
+    lesson: [], exercises: [], assignments: [], quiz: [], editableDocuments: [{ id: 'summative', title: 'Summative Assessment', document: { title: 'Summative', sections: [] },
+      workbook: { title: 'Student submission', outcomes: [{ id: 'so1', title: 'Teamwork', specificOutcome: 1, learningOutcomes: [], questions: [{ id: 'q1', task: 1, text: 'Describe teamwork', marks: 5 }] }] } }],
+  } }));
+  rememberUnitPack(`itss.unittablayout.${courseScopedUnit(unit)}.shared`, JSON.stringify({ hidden: [], custom: [{ id: 'summative', title: 'Summative Assessment', text: '' }] }));
+  await render(assessor);
+  await reviews.saveEvidenceVersion(assessor, learner.id, itemId, { ...doc(itemId), name: `US-${unit}-completed-summative-assessment-original-layout-v4.pdf` });
+  await tab(sections.findIndex(section => /Summative/i.test(section.heading)));
+  const answer = 'STUDENT ANSWER: I coordinate tasks and communicate deadlines with my team.';
+  rememberUnitPack(courseScopedKey(`itss.progress.${learner.id}`), JSON.stringify({ units: { [unit]: { activities: {}, logbook: {
+    'editable-document.summative.learner-workbook.so1.q1.answer': answer,
+  } } } }));
+  const row = [...panel().querySelectorAll('tbody tr')].find(row => row.textContent?.includes(`US ${unit}`))!;
+  assert(row, 'Summative assessment row is available');
+  row.querySelector<HTMLButtonElement>('.poe-view')!.click();
+  const summativeStarted = performance.now();
+  while (!document.querySelector('.poe-mark-kind:not(:disabled)') && performance.now() - summativeStarted < 90000) await tick();
+  assert(document.querySelector('.poe-mark-kind:not(:disabled)'), 'Stale summative preview is rebuilt');
+  const latestReviews = (await import('../src/store')).refreshPoeReviews;
+  const updated = (await latestReviews())[learner.id]?.[itemId]?.evidence;
+  assert(updated && updated.data !== doc(itemId).data, 'New assessment evidence replaces the stale generated copy');
+  const blob = await getFileBlob(updated!);
+  assert(blob, 'Updated student submission PDF is available');
+  const loadingTask = getDocument({ data: new Uint8Array(await blob!.arrayBuffer()) });
+  const pdf = await loadingTask.promise;
+  let text = '';
+  for (let page = 1; page <= pdf.numPages; page++) {
+    const content = await (await pdf.getPage(page)).getTextContent();
+    text += content.items.map(item => 'str' in item ? item.str : '').join(' ');
+  }
+  await loadingTask.destroy();
+  assert(text.includes('STUDENT ANSWER: I coordinate tasks'), 'Generated PDF contains the latest saved student answer');
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = `PASS: all six assessment/moderation tabs; tracker entry; preparation toolbar; PDF rendering, checkmarks and saved stamps. ${timings.join('; ')}`;
+  document.getElementById('result')!.textContent = `PASS: all six assessment/moderation tabs; tracker entry; preparation toolbar; PDF rendering, checkmarks and saved stamps; stale summative PDF rebuilt with latest student answer. ${timings.join('; ')}`;
 }
 test().catch(error => {document.body.dataset.result = 'failed'; document.getElementById('result')!.textContent = String(error.stack || error);});

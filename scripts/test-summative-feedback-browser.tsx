@@ -63,6 +63,29 @@ async function test() {
   change("Actions required", "Discard this draft");
   [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "Cancel")!.click();
   assert(feedback.fields[`${prefix}actions`] === "Attach the final report", "Cancel preserves saved feedback");
+  document.documentElement.dataset.theme = "light";
+  for (const width of [930, 600, 360]) {
+    flushSync(() => root.render(<section className="poe-preview-panel" style={{ width, maxWidth: "100vw", left: 0, right: "auto" }}>
+      <header><div><strong>US-10135-completed-summative-assessment-original-layout-v4.pdf</strong><span>1.5 MB</span></div>
+        <div className="poe-preview-actions"><button className="btn ghost sm poe-edit-feedback">Edit feedback report</button>
+          <button className="btn ghost sm poe-edit-feedback">Load latest student answers</button>
+          {Array.from({ length: 12 }, (_, i) => <button key={i} aria-label={`Tool ${i}`}>✓</button>)}
+        </div></header></section>));
+    const header = document.querySelector("header")!;
+    const title = header.querySelector("strong")!.getBoundingClientRect();
+    const buttons = [...header.querySelectorAll("button")];
+    const edit = buttons[0];
+    assert(edit.scrollWidth <= edit.clientWidth + 1, "Feedback label fits inside its button");
+    assert(edit.getBoundingClientRect().top >= title.bottom, "Actions sit below the filename");
+    for (let i = 0; i < buttons.length; i++) {
+      const a = buttons[i].getBoundingClientRect();
+      assert(a.right <= header.getBoundingClientRect().right + 1, "Toolbar stays within the preview");
+      for (const next of buttons.slice(i + 1)) {
+        const b = next.getBoundingClientRect();
+        assert(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, "Toolbar buttons do not overlap");
+      }
+    }
+  }
   document.body.dataset.result = "passed";
   document.getElementById("result")!.textContent = "PASS: feedback, judgment, actions, learner comments and declaration editing; persistence; PDF source refresh; student answers preserved; cancel";
 }
