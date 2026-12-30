@@ -1231,7 +1231,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
         </div>
       )}
       {!assessmentOnly && !logbookUnit && <div className="card poe-progress">
-        <Ring value={done / POE_TOTAL} size={64} stroke={5} label={`${done} / ${POE_TOTAL}`} />
+        <Ring value={done / POE_TOTAL} size={44} stroke={4} label={`${done} / ${POE_TOTAL}`} />
         <div style={{ flex: 1 }}>
           <div className="lbl">
             {done} of {POE_TOTAL} POE items uploaded

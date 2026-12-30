@@ -1,5 +1,6 @@
 import { canSeeCourse, staffRolesForProfile, useAssignments } from "../lib/assignments";
 import "./profile-qualification-select.css";
+import "./profile-menu.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { profileRoleLabel, isCompanyAdministrator, type Profile, type Route } from "../types";
@@ -192,6 +193,7 @@ export function Header({
   const [avatarError, setAvatarError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
   // Live-updating list of chat threads. The dropdown shows every conversation
@@ -273,6 +275,7 @@ export function Header({
 
   useEffect(() => {
     if (!menuOpen) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('.pm-item')?.focus();
     const close = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
@@ -410,10 +413,14 @@ export function Header({
         </button>}
         <div className="profile-menu-wrap" ref={menuRef}>
           <button
+            ref={profileTriggerRef}
+            type="button"
             className="profile-chip"
             data-app-tooltip="Profile"
             onClick={() => setMenuOpen((o) => !o)}
             aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-label="Open account menu"
           >
             <Avatar profile={profile} />
             <span className="who">
@@ -423,9 +430,15 @@ export function Header({
             </span>
           </button>
           {menuOpen && (
-            <div className="profile-menu" role="menu">
+            <div className="profile-menu" role="dialog" aria-label="Account menu" onKeyDown={event => {
+              if (event.key === 'Escape' && !event.defaultPrevented) {
+                event.preventDefault();
+                setMenuOpen(false);
+                profileTriggerRef.current?.focus();
+              }
+            }}>
               <div className="pm-head">
-                <Avatar profile={profile} size={48} />
+                <Avatar profile={profile} size={32} />
                 <div>
                   <div className="nm">{profile.name}</div>
                   <div className="rl">
@@ -435,28 +448,28 @@ export function Header({
                 </div>
               </div>
               <button
+                type="button"
                 className="pm-item"
-                role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
                   onOpenProfile();
                 }}
               >
-                <Icon name="clipboard" size={17} />
+                <Icon name="person" size={17} />
                 View profile
               </button>
-              <button className="pm-item" role="menuitem" onClick={() => fileRef.current?.click()}>
-                <Icon name="person" size={17} />
+              <button type="button" className="pm-item" onClick={() => fileRef.current?.click()}>
+                <Icon name="image" size={17} />
                 {profile.avatar ? "Change profile picture" : "Add profile picture"}
               </button>
               {avatarError && <p className="mini-note" role="alert" style={{ padding: "0 14px" }}>{avatarError}</p>}
               {profile.avatar && (
                 <button
+                  type="button"
                   className="pm-item"
-                  role="menuitem"
                   onClick={() => onUpdateProfile({ avatar: undefined })}
                 >
-                  <Icon name="circle" size={17} />
+                  <Icon name="trash" size={17} />
                   Remove picture
                 </button>
               )}
@@ -474,10 +487,12 @@ export function Header({
                   }}
                 />
               </div>
-              <button className="pm-item" role="menuitem" onClick={onSignOut}>
-                <Icon name="signout" size={17} />
-                Sign out
-              </button>
+              <div className="pm-footer">
+                <button type="button" className="pm-item pm-signout" onClick={onSignOut}>
+                  <Icon name="signout" size={17} />
+                  Sign out
+                </button>
+              </div>
             </div>
           )}
           <input
