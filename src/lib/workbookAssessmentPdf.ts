@@ -2,7 +2,9 @@ import html2canvas from "html2canvas";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 
 /** Capture the existing workbook pages; never rebuild or reflow them as text. */
-export async function workbookAssessmentPdf(source: HTMLElement, learner: string, unit: string, onProgress?: (message: string) => void): Promise<File> {
+export async function workbookAssessmentPdf(source: HTMLElement, learner: string, unit: string, onProgress?: (message: string) => void, signal?: AbortSignal, kind: "workbook" | "summative" = "workbook"): Promise<File> {
+  signal?.throwIfAborted();
+  const label = kind === "summative" ? "summative assessment" : "workbook";
   const stage = document.createElement("div");
   // Preserve the learner screen's ancestor selectors (notably the compact
   // .content workbook rules) instead of switching to the default print layout.
@@ -37,10 +39,12 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
   stage.append(clone); document.body.append(stage);
   try {
     await document.fonts.ready;
+    signal?.throwIfAborted();
     await Promise.all([...clone.querySelectorAll("img")].map(async image => {
       let url: string | undefined;
       try {
-        const response = await fetch(image.currentSrc || image.src, { signal: AbortSignal.timeout(30000) });
+        const timeout = AbortSignal.timeout(30000);
+        const response = await fetch(image.currentSrc || image.src, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
         if (!response.ok) throw new Error("Image unavailable");
         url = URL.createObjectURL(await response.blob());
         const bitmap = new Image(); bitmap.src = url; await bitmap.decode();
@@ -52,13 +56,14 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
         canvas.height = Math.max(1, Math.round(bitmap.naturalHeight * ratio));
         canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         image.src = canvas.toDataURL("image/png"); await image.decode();
-      } catch { throw new Error("A workbook image could not be loaded. Please retry."); }
+      } catch { signal?.throwIfAborted(); throw new Error("A workbook image could not be loaded. Please retry."); }
       finally { if (url) URL.revokeObjectURL(url); }
     }));
-    const candidates = [...clone.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page")];
+    signal?.throwIfAborted();
+    const candidates = [...clone.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page,.pt-page")];
     const pages = candidates.filter(page => !candidates.some(other => other !== page && other.contains(page)));
     if (!pages.length) throw new Error("The original workbook pages are not available yet. Refresh and try again.");
-    const sourceCandidates = [...source.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page")];
+    const sourceCandidates = [...source.querySelectorAll<HTMLElement>(".lw-page,.replica-page,.clean-html-page,.srf-page,.pt-page")];
     const sourcePages = sourceCandidates.filter(page => !sourceCandidates.some(other => other !== page && other.contains(page)));
     // A fixed-position capture no longer participates in its document grid.
     // Lock its measured paper dimensions before that change in positioning.
@@ -68,12 +73,14 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
       Object.assign(page.style, { width: `${original.offsetWidth}px`, height: `${original.offsetHeight}px`, minHeight: "0", boxSizing: "border-box" });
     });
     const pdf = await PDFDocument.create();
-    pdf.setTitle(`${learner} - US ${unit} completed workbook`);
+    pdf.setTitle(`${learner} - US ${unit} completed ${label}`);
     pdf.setSubject("Original workbook layout with saved learner answers");
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     for (const page of pages) {
-      onProgress?.(`Preparing workbook page ${pages.indexOf(page) + 1} of ${pages.length}...`);
+      signal?.throwIfAborted();
+      onProgress?.(`Preparing ${label} page ${pages.indexOf(page) + 1} of ${pages.length}...`);
       await new Promise(resolve => setTimeout(resolve, 0));
+      signal?.throwIfAborted();
       const pageWidth = page.offsetWidth;
       const canvas = await html2canvas(page, { scale: 3, backgroundColor: "#ffffff", useCORS: true, foreignObjectRendering: true,
         logging: false, windowWidth: 1400, windowHeight: 1000,
@@ -88,6 +95,7 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
           doc.querySelectorAll<HTMLElement>(".sheet-fit-inner").forEach(node => node.style.transform = "none");
           Object.assign(clonedPage.style, { position: "fixed", left: "0", top: "0", margin: "0", width: `${pageWidth}px`, transform: "none" });
         } });
+      if (signal?.aborted) { canvas.width = 0; canvas.height = 0; signal.throwIfAborted(); }
       if (!canvas.width || !canvas.height) throw new Error("The workbook page could not be captured.");
       const image = await pdf.embedPng(canvas.toDataURL("image/png"));
       const width = 595.28, height = width * canvas.height / canvas.width;
@@ -100,8 +108,9 @@ export async function workbookAssessmentPdf(source: HTMLElement, learner: string
       if (answers) sheet.drawText(answers, { x: 1, y: 1, size: 1, opacity: 0, font, maxWidth: width - 2 });
       canvas.width = 0; canvas.height = 0;
     }
-    onProgress?.("Saving workbook PDF...");
+    onProgress?.(`Saving ${label} PDF...`);
     const bytes = await pdf.save();
-    return new File([new Uint8Array(bytes).buffer], `US-${unit}-completed-workbook-original-layout-v3.pdf`, { type: "application/pdf" });
+    signal?.throwIfAborted();
+    return new File([new Uint8Array(bytes).buffer], `US-${unit}-completed-${label.replace(/ /g, "-")}-original-layout-v3.pdf`, { type: "application/pdf" });
   } finally { stage.remove(); }
 }

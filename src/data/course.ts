@@ -16,7 +16,15 @@ export const RESOURCES = C.resources;
 const unitLogbookItems = [...new Map(C.modules.flatMap(module => module.units).map(unit => [unit.us, unit])).values()]
   .filter(unit => unitRequiresLogbook(C.id, unit.us))
   .map(unit => ({ id: `unit-logbook-${unit.us}`, label: `Completed logbook (US ${unit.us}) — ${unit.title}` }));
-export const POE_SECTIONS = [...C.poeSections, {
+export const POE_SECTIONS = [...C.poeSections.map(section => /^\d+\.\s*Summative\b/i.test(section.heading) ? {
+  ...section,
+  items: [
+    ...[...new Map(C.modules.flatMap(module => module.units).map(unit => [unit.us, unit])).values()]
+      .filter(unit => /^\d+$/.test(unit.us))
+      .map(unit => ({ id: `unit-summative-${unit.us}`, label: `Completed summative assessment (US ${unit.us}) — ${unit.title}` })),
+    ...section.items,
+  ],
+} : section), {
   heading: "Assessment Instrument", icon: "book", multi: false,
   items: [...new Map(C.modules.flatMap(module => module.units).map(unit => [unit.us, unit])).values()]
     .filter(unit => unit.us !== "HWSW" && unit.us !== "HWSW2")

@@ -9,6 +9,16 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 export const POE_MARK_PALETTE = [
+  { id: "swatchRed", label: "Red", hex: "#ef4444", rgb: [239 / 255, 68 / 255, 68 / 255] as const, checkColor: "#fff" },
+  { id: "swatchOrange", label: "Orange", hex: "#f97316", rgb: [249 / 255, 115 / 255, 22 / 255] as const, checkColor: "#fff" },
+  { id: "swatchGreen", label: "Green", hex: "#22c55e", rgb: [34 / 255, 197 / 255, 94 / 255] as const, checkColor: "#fff" },
+  { id: "swatchBlue", label: "Blue", hex: "#3b82f6", rgb: [59 / 255, 130 / 255, 246 / 255] as const, checkColor: "#fff" },
+  { id: "swatchPink", label: "Pink", hex: "#ec4899", rgb: [236 / 255, 72 / 255, 153 / 255] as const, checkColor: "#fff" },
+  { id: "swatchSlate", label: "Slate", hex: "#64748b", rgb: [100 / 255, 116 / 255, 139 / 255] as const, checkColor: "#fff" },
+] as const;
+
+// Keep historical IDs and their RGB values stable for saved PDF annotations.
+const POE_MARK_ROLE_COLORS = [
   { id: "qmsAssessor", label: "Assessor (Red)", hex: "#c62828", rgb: [0.78, 0.16, 0.16] as const, checkColor: "#fff" },
   { id: "qmsFacilitator", label: "Facilitator (Blue)", hex: "#1976d2", rgb: [0.10, 0.46, 0.82] as const, checkColor: "#fff" },
   { id: "qmsModerator", label: "Moderator (Green)", hex: "#2e7d32", rgb: [0.18, 0.49, 0.20] as const, checkColor: "#fff" },
@@ -34,7 +44,7 @@ const POE_MARK_LEGACY_COLORS = [
   { id: "purple", label: "Purple", hex: "#7651c9", rgb: [0.46, 0.32, 0.79] as const },
 ] as const;
 
-export const POE_MARK_COLORS = [...POE_MARK_PALETTE, ...POE_MARK_LEGACY_COLORS] as const;
+export const POE_MARK_COLORS = [...POE_MARK_PALETTE, ...POE_MARK_ROLE_COLORS, ...POE_MARK_LEGACY_COLORS] as const;
 
 export type PoeMarkColorId = typeof POE_MARK_COLORS[number]["id"];
 
