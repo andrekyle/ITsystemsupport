@@ -296,6 +296,13 @@ html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-c
 html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(2) { width: 20%; }
 html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(4),
 html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(5) { width: 18%; }
+.modal-card.assessment-feedback-editor { display: flex; flex-direction: column; width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: hidden; }
+.assessment-feedback-editor .modal-body { min-height: 0; overflow-y: auto; }
+.assessment-feedback-editor fieldset { min-width: 0; margin: 16px 0 0; padding: 0; border: 0; }
+.assessment-feedback-editor legend { margin-bottom: 12px; font-weight: 600; }
+.assessment-feedback-editor .field { display: grid; gap: 6px; margin-bottom: 16px; }
+.assessment-feedback-editor textarea { width: 100%; min-height: 96px; resize: vertical; }
+.assessment-feedback-editor .assessment-feedback-judgment { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 html[data-theme] .poe-page-content > .poe-viewer.card { padding: 0; margin-bottom: 6px; }
 html[data-theme] .poe-page-content > .poe-workflow-card.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 10px; margin: 0 0 6px; }
 .poe-page-content > .poe-workflow-card > :is(strong, p, small) { grid-column: 1; }

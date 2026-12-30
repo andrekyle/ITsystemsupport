@@ -1,5 +1,6 @@
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { AssessmentSubmissionStatus } from "../components/AssessmentSubmissionStatus";
+import { SummativeFeedbackEditor } from "../components/SummativeFeedbackEditor";
 import { SummativeAssessmentSource } from "../components/SummativeSubmissions";
 import { UnitLogbookPreview } from "../components/UnitLogbookPreview";
 import { handwrittenNoteImage } from "../lib/handwrittenNote";
@@ -84,6 +85,7 @@ const AssessmentGuideReview = lazy(() => import("../components/LearnerAssessment
 export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = false }: { profile: Profile; logbookUnit?: string; initialLearnerId?: string; embedded?: boolean }) {
   const [evidenceUnit, setEvidenceUnit] = useState(logbookUnit ?? MODULES[0]?.units[0]?.us ?? "");
   const [guideRefresh, setGuideRefresh] = useState(0);
+  const [feedbackEditorOpen, setFeedbackEditorOpen] = useState(false);
   const [workbookBusy, setWorkbookBusy] = useState(false);
   const [workbookProgress, setWorkbookProgress] = useState("");
   const workbookRef = useRef<HTMLDivElement>(null);
@@ -246,6 +248,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   const facilitatorCorrection = (isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && deliveryRecord?.status === "returned" && deliveryRecord.returnedTo === "Facilitator";
   const canEdit = facilitatorCorrection || ((safeViewId === profile.id || isSuper || (assignedToViewing && viewingRoles.has("Facilitator"))) && (!deliveryRecord || deliveryRecord.status === "draft"));
   const staffEvidenceUpload = canEdit && safeViewId !== profile.id;
+  const canEditAssessmentFeedback = canReview || isSuper || (canEdit && assignedToViewing && viewingRoles.has("Facilitator"));
   const readOnly = !canEdit;
   useEffect(() => {
     if ((!guideOpen && selectedSection !== "Summative Assessment" && !logbookPreviewUnit) || viewing.role !== "Learner" || !(safeViewId === profile.id || isSuper || assignedToViewing)) return;
@@ -350,7 +353,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
   useEffect(() => {
     if (!preview && !workbookSelection) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !document.querySelector(".assessment-feedback-editor")) {
         closeWorkbookPreview();
         setStampedPreview(null);
         setPlacingCheckmark(false);
@@ -384,7 +387,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     const itemId = `unit-${generatedEvidenceKind}-${evidenceUnit}`;
     const existing = docs[itemId];
     if (existing && !replace) { await previewDoc(existing, itemId, undefined, itemId, false, workbookRequest.current?.signal); return; }
-    if (!canReview || !workbookRef.current || guideLoad?.loading || guideLoad?.error || guideLoad?.learnerId !== safeViewId) return;
+    if (!(canReview || (generatedEvidenceKind === "summative" && canEditAssessmentFeedback)) || !workbookRef.current || guideLoad?.loading || guideLoad?.error || guideLoad?.learnerId !== safeViewId) return;
     const request = workbookRequest.current ?? new AbortController();
     workbookRequest.current = request;
     const { signal } = request;
@@ -435,7 +438,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
     const refreshCover = canReview && kind === "workbook" && !!existing && /-original-layout-v[23]\.pdf$/i.test(existing.name)
       && !saved?.status && !saved?.assessmentStamp && !saved?.moderationStamp;
     if (!regenerate && !refreshCover && existing && (kind === "summative" || /-original-layout-v[234]\.pdf$/i.test(existing.name))) { setPendingWorkbook(false); await previewDoc(existing, itemId, undefined, itemId, false, request.signal); }
-    else { replaceWorkbookSource.current = !!existing; setPreview(null); setPendingWorkbook(canReview); }
+    else { replaceWorkbookSource.current = !!existing; setPreview(null); setPendingWorkbook(canReview || (kind === "summative" && canEditAssessmentFeedback)); }
   }
 
   async function previewDoc(doc: PoeDoc, itemId: string, versionDoc?: PoeDoc, documentKey = itemId, useNewSource = false, signal?: AbortSignal) {
@@ -1589,6 +1592,13 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
       ))}
 
       <input ref={fileRef} type="file" aria-label={logbookUnit ? "Upload completed logbook PDF" : "Upload portfolio evidence"} accept={logbookUnit || pendingItem?.startsWith("unit-logbook-") ? ".pdf,application/pdf" : ACCEPT_ATTR} style={{ display: "none" }} onChange={onPickFile} />
+      {feedbackEditorOpen && canEditAssessmentFeedback && preview && /^unit-summative-/.test(preview.itemId) && guideLoad?.learnerId === safeViewId && !guideLoad.loading && !guideLoad.error && <SummativeFeedbackEditor
+        key={`${safeViewId}:${preview.itemId}`} learner={viewing} unitId={preview.itemId.replace(/^unit-summative-/, "")} progress={guideLoad.progress}
+        onClose={() => setFeedbackEditorOpen(false)} onSaved={async () => {
+          const unitId = preview.itemId.replace(/^unit-summative-/, "");
+          setFeedbackEditorOpen(false);
+          await selectWorkbook(unitId, "summative", true);
+        }} />}
 
       {logbookPreviewUnit && <UnitLogbookPreview key={`${safeViewId}:${logbookPreviewUnit}`} unitId={logbookPreviewUnit} learner={viewing} actor={{ ...profile, role: effectiveRole }} editable={isSuper || canEdit || canReview} progress={guideLoad?.learnerId === safeViewId ? guideLoad.progress : undefined} loading={!guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading} error={guideLoad?.learnerId === safeViewId ? guideLoad.error : undefined} onClose={() => setLogbookPreviewUnit(null)} />}
       {workbookSelection && !preview && viewing.role === "Learner" && (safeViewId === profile.id || isSuper || assignedToViewing) && <section className="poe-preview-panel learner-unit-evidence" aria-label="Completed workbook preview">
@@ -1621,6 +1631,9 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                 <span>{fmtSize(preview.doc.size)}</span>
               </div>
               <div className="poe-preview-actions">
+                {!preview.historical && canEditAssessmentFeedback && /^unit-summative-/.test(preview.itemId) && <button type="button" className="btn ghost sm"
+                  disabled={stampBusy || workbookBusy || !guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading || !!guideLoad.error || (annotationSource ? annotationDirty : pdfMarks.length > 0 || pdfComments.length > 0)}
+                  onClick={() => setFeedbackEditorOpen(true)}>Edit feedback report</button>}
                 {!preview.historical && (canReview || moderationEditable) && /\.pdf$/i.test(preview.doc.name) && (
                   annotationTools
                 )}
