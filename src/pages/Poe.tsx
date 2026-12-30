@@ -404,6 +404,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
       logAudit(profile, "poe.upload", `Saved completed ${generatedEvidenceKind} assessment copy for US ${evidenceUnit}`, { id: viewing.id, name: viewing.name });
       if (!signal.aborted) await previewDoc(doc, itemId, undefined, itemId, true, signal);
     } catch (reason) {
+      if (reason instanceof Error && reason.message === "The original workbook pages are not available yet. Refresh and try again.") return;
       if (!signal.aborted) setError(reason instanceof Error ? reason.message : "The workbook assessment copy could not be created.");
     } finally {
       if (workbookRequest.current === request) { setWorkbookBusy(false); setWorkbookProgress(""); }
@@ -1354,6 +1355,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                 <tr>
                   <th>Item</th>
                   <th>Evidence</th>
+                  {sec.items.some(item => /^unit-(workbook|summative)-/.test(item.id)) && <th scope="col" className="poe-submission-cell">Submission</th>}
                   {effectiveRole === "Moderator" && <th>Assessor decision</th>}
                   {effectiveRole === "Moderator" && <th>Moderation decision</th>}
                 </tr>
@@ -1532,6 +1534,12 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                   )}
                 </div>
                 </td>
+                {sec.items.some(entry => /^unit-(workbook|summative)-/.test(entry.id)) && <td className="poe-submission-cell">
+                  <span className={`poe-submission-status${files.length ? " submitted" : ""}`}>
+                    <Icon name={files.length ? "checkCircle" : "circle"} size={14} />
+                    {files.length ? "Submitted" : "Not submitted"}
+                  </span>
+                </td>}
                 {effectiveRole === "Moderator" && <td className="poe-assessor-decision">{(() => {
                   const rev = viewReviews[item.id];
                   if (!rev?.status) return <span className="muted">Awaiting assessment</span>;

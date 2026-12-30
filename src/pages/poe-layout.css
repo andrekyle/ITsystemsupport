@@ -278,6 +278,13 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-workbook-source
 }
 
 /* Dense overview leaves more room for the evidence list. */
+html[data-theme] .poe-page-content .poe-table .poe-submission-cell { width: 112px; vertical-align: middle; }
+.poe-submission-status { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); line-height: 18px; }
+.poe-submission-status > svg { flex-shrink: 0; }
+.poe-submission-status.submitted { color: var(--ink); }
+@media (max-width: 760px) {
+  html[data-theme] .poe-page-content .poe-table .poe-submission-cell { width: 90px; }
+}
 html[data-theme] .poe-page-content > .poe-viewer.card { padding: 0; margin-bottom: 6px; }
 html[data-theme] .poe-page-content > .poe-workflow-card.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 10px; margin: 0 0 6px; }
 .poe-page-content > .poe-workflow-card > :is(strong, p, small) { grid-column: 1; }

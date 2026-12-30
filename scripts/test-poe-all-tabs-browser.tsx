@@ -70,7 +70,13 @@ async function test() {
     const section = sections[index];
     const table = panel().querySelector('table')!;
     assert(table && !table.classList.contains('workbook-table'), `${section.heading}: shared table layout`);
-    assert([...table.querySelectorAll('thead th')].map(th => th.textContent).join('|') === 'Item|Evidence', `${section.heading}: common columns`);
+    const tracksSubmission = section.items.some(item => /^unit-(workbook|summative)-/.test(item.id));
+    assert([...table.querySelectorAll('thead th')].map(th => th.textContent).join('|') === (tracksSubmission ? 'Item|Evidence|Submission' : 'Item|Evidence'), `${section.heading}: appropriate columns`);
+    if (tracksSubmission) {
+      const statuses = table.querySelectorAll('tbody .poe-submission-cell');
+      assert(statuses[0]?.textContent?.trim() === 'Submitted', `${section.heading}: saved evidence is submitted before preview`);
+      assert(statuses[1]?.textContent?.trim() === 'Not submitted', `${section.heading}: missing evidence is not submitted`);
+    }
     const row = table.querySelector('tbody tr')!;
     assert(row.textContent?.includes(doc(section.items[0].id).name), `${section.heading}: filename is visible`);
     assert(row.querySelector('.poe-view') && row.querySelector('.poe-dl'), `${section.heading}: preview and download actions`);
