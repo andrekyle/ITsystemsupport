@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { AssessmentSubmissionStatus } from "../components/AssessmentSubmissionStatus";
 import { SummativeAssessmentSource } from "../components/SummativeSubmissions";
 import { UnitLogbookPreview } from "../components/UnitLogbookPreview";
 import { handwrittenNoteImage } from "../lib/handwrittenNote";
@@ -1350,7 +1351,7 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
             {sec.heading}
           </h2>
           <div className="card poe-table-card">
-            <table className={`data poe-table${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
+            <table className={`data poe-table${sec.items.some(item => /^unit-(workbook|summative)-/.test(item.id)) ? " poe-assessment-table" : ""}${effectiveRole === "Moderator" ? " moderator-view" : ""}`}>
               <thead>
                 <tr>
                   <th>Item</th>
@@ -1535,10 +1536,10 @@ export function PoePage({ profile, logbookUnit, initialLearnerId, embedded = fal
                 </div>
                 </td>
                 {sec.items.some(entry => /^unit-(workbook|summative)-/.test(entry.id)) && <td className="poe-submission-cell">
-                  <span className={`poe-submission-status${files.length ? " submitted" : ""}`}>
-                    <Icon name={files.length ? "checkCircle" : "circle"} size={14} />
-                    {files.length ? "Submitted" : "Not submitted"}
-                  </span>
+                  {generated && <AssessmentSubmissionStatus unitId={generated[2]} kind={generated[1]}
+                    progress={guideLoad?.learnerId === safeViewId ? guideLoad.progress : { units: {} }}
+                    loading={!guideLoad || guideLoad.learnerId !== safeViewId || guideLoad.loading}
+                    error={guideLoad?.learnerId === safeViewId ? guideLoad.error : undefined} />}
                 </td>}
                 {effectiveRole === "Moderator" && <td className="poe-assessor-decision">{(() => {
                   const rev = viewReviews[item.id];

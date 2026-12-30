@@ -74,7 +74,7 @@ async function test() {
     assert([...table.querySelectorAll('thead th')].map(th => th.textContent).join('|') === (tracksSubmission ? 'Item|Evidence|Submission' : 'Item|Evidence'), `${section.heading}: appropriate columns`);
     if (tracksSubmission) {
       const statuses = table.querySelectorAll('tbody .poe-submission-cell');
-      assert(statuses[0]?.textContent?.trim() === 'Submitted', `${section.heading}: saved evidence is submitted before preview`);
+      assert(statuses[0]?.textContent?.trim() === 'Not submitted', `${section.heading}: a saved preview without completed answers is not submitted`);
       assert(statuses[1]?.textContent?.trim() === 'Not submitted', `${section.heading}: missing evidence is not submitted`);
     }
     const row = table.querySelector('tbody tr')!;

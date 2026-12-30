@@ -278,13 +278,24 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence > .poe-workbook-source
 }
 
 /* Dense overview leaves more room for the evidence list. */
-html[data-theme] .poe-page-content .poe-table .poe-submission-cell { width: 112px; vertical-align: middle; }
-.poe-submission-status { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); line-height: 18px; }
+html[data-theme] .poe-page-content .poe-table .poe-submission-cell { width: 144px; min-width: 144px; vertical-align: middle; }
+@layer ui-consistency {
+  html[data-theme] .poe-page-content .poe-table :is(th, td).poe-submission-cell { padding: 12px 20px !important; }
+}
+.poe-submission-status { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--ink-3); line-height: 1.5; }
 .poe-submission-status > svg { flex-shrink: 0; }
 .poe-submission-status.submitted { color: var(--ink); }
-@media (max-width: 760px) {
-  html[data-theme] .poe-page-content .poe-table .poe-submission-cell { width: 90px; }
-}
+.poe-table-card:has(.poe-assessment-table) { overflow-x: auto; }
+html[data-theme] .poe-page-content .poe-assessment-table { min-width: 680px; }
+html[data-theme] body:has(.poe-preview-panel) .poe-page-content .poe-assessment-table { min-width: 600px; }
+html[data-theme] .poe-page-content .poe-assessment-table.moderator-view { min-width: 960px; }
+html[data-theme] .poe-page-content .poe-assessment-table .poe-doc { gap: 12px; }
+html[data-theme] .poe-page-content .poe-assessment-table:not(.moderator-view) :is(th:nth-child(2), .poe-doc-cell) { width: auto; }
+html[data-theme] .poe-page-content .poe-assessment-table:not(.moderator-view) th:first-child { width: 42%; }
+html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(1) { width: 26%; }
+html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(2) { width: 20%; }
+html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(4),
+html[data-theme] .poe-page-content .poe-assessment-table.moderator-view th:nth-child(5) { width: 18%; }
 html[data-theme] .poe-page-content > .poe-viewer.card { padding: 0; margin-bottom: 6px; }
 html[data-theme] .poe-page-content > .poe-workflow-card.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 10px; margin: 0 0 6px; }
 .poe-page-content > .poe-workflow-card > :is(strong, p, small) { grid-column: 1; }
