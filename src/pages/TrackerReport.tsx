@@ -35,7 +35,7 @@ const pct = (value: number | null) => value === null ? "—" : `${Math.round(val
 const idsFor = (person: Profile) => [person.id, person.cloudUserId].filter(Boolean) as string[];
 const LearnerEvidencePage = lazy(() => import("./Poe").then(module => ({ default: module.PoePage })));
 
-export function TrackerReportPage({ profile, learnerId, compact = false }: { profile: Profile; learnerId?: string; compact?: boolean }) {
+export function TrackerReportPage({ profile, learnerId, compact = false, onOpenEvidence }: { profile: Profile; learnerId?: string; compact?: boolean; onOpenEvidence?: (learnerId: string) => void }) {
   const [evidenceFor, setEvidenceFor] = useState<string | null>(null);
   const assignments = useAssignments();
   const { reviews } = usePoeReviews();
@@ -325,6 +325,13 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
     }
   }
 
+  if (evidenceFor) return <>
+    <button type="button" className="btn ghost sm" onClick={() => setEvidenceFor(null)}><Icon name="chevronLeft" size={16} />Back to delivery tracker</button>
+    <Suspense fallback={<LoadingIndicator label="Loading learner evidence…" />}>
+      <LearnerEvidencePage key={evidenceFor} profile={profile} initialLearnerId={evidenceFor} />
+    </Suspense>
+  </>;
+
   if (compact) {
     const row = allRows.find(item => item.learner.id === learnerId);
     if (!row) return null;
@@ -434,7 +441,7 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
             <strong>{row.learner.name}</strong>
           </button>
           {!assessmentOnly && <span>{row.learner.cohortId || "No cohort"}</span>}
-          <button type="button" className="btn ghost sm" onClick={() => setEvidenceFor(row.learner.id)}
+          <button type="button" className="btn ghost sm" onClick={() => onOpenEvidence ? onOpenEvidence(row.learner.id) : setEvidenceFor(row.learner.id)}
             aria-label={`Open Assessment Instrument and Logbook for ${row.learner.name}`}>Assessment Instrument &amp; Logbook</button>
         </td>
         {assessmentOnly ? <>
@@ -477,12 +484,6 @@ export function TrackerReportPage({ profile, learnerId, compact = false }: { pro
         {workflowRefreshMessage && <span className="delivery-refresh-status" role="status" aria-live="polite">{workflowRefreshMessage}</span>}
       </div>
     </section>}
-    {evidenceFor && <Modal title="Learner assessment evidence" className="learner-evidence-modal" showCloseButton
-      onClose={() => setEvidenceFor(null)} actions={<button type="button" className="btn ghost" onClick={() => setEvidenceFor(null)}>Close evidence</button>}>
-      <Suspense fallback={<LoadingIndicator label="Loading learner evidence…" />}>
-        <LearnerEvidencePage key={evidenceFor} profile={profile} initialLearnerId={evidenceFor} />
-      </Suspense>
-    </Modal>}
     {moderationConfirmationRow && <Modal
       title="Confirm moderation submission"
       className="moderation-submit-confirm"

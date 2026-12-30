@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
+import { useState } from 'react';
 import { PoePage } from '../src/pages/Poe';
+import { TrackerReportPage } from '../src/pages/TrackerReport';
 import { useDeliveryWorkflow, usePoeReviews } from '../src/store';
 import { activeCourse, saveCourse } from '../src/data/courses';
 import { POE_SECTIONS } from '../src/data/course';
@@ -11,12 +13,20 @@ const assert = (ok: unknown, message: string) => { if (!ok) throw Error(message)
 const learner: Profile = {id: 'tab-learner', name: 'Tab Learner', role: 'Learner', cohortId: 'A', createdAt: '2026-12-30'};
 const assessor: Profile = {...learner, id: 'tab-assessor', name: 'Tab Assessor', role: 'Assessor'};
 const moderator: Profile = {...learner, id: 'tab-moderator', name: 'Tab Moderator', role: 'Moderator'};
+const otherLearner: Profile = {...learner, id: 'first-learner', name: 'A First Learner'};
 let reviews: ReturnType<typeof usePoeReviews>;
 let workflow: ReturnType<typeof useDeliveryWorkflow>;
 function Harness({actor}: {actor: Profile}) {
   reviews = usePoeReviews();
   workflow = useDeliveryWorkflow();
   return <PoePage profile={actor} initialLearnerId={learner.id} />;
+}
+function EntryHarness({standalone = false}: {standalone?: boolean}) {
+  const [selectedLearner, setSelectedLearner] = useState<string>();
+  return <div className="app"><div className="body"><main className="content"><div className="content-inner">
+    {selectedLearner ? <PoePage profile={assessor} initialLearnerId={selectedLearner} />
+      : <TrackerReportPage profile={assessor} onOpenEvidence={standalone ? undefined : setSelectedLearner} />}
+  </div></main></div></div>;
 }
 const root = createRoot(document.getElementById('fixture')!);
 async function render(actor: Profile) {
@@ -33,13 +43,14 @@ async function tab(index: number) {
 }
 async function test() {
   localStorage.clear();
-  localStorage.setItem('itss.profiles', JSON.stringify([learner, assessor, moderator]));
-  saveCourse({...activeCourse(), learnerIds: [learner.id]});
+  localStorage.setItem('itss.profiles', JSON.stringify([otherLearner, learner, assessor, moderator]));
+  saveCourse({...activeCourse(), learnerIds: [learner.id, otherLearner.id]});
   localStorage.setItem('itss.staff-assignments.shared', JSON.stringify(Object.fromEntries([assessor, moderator].map(actor => [actor.id, {
-    courseIds: [activeCourse().id], learnerIds: [learner.id], courseAssignments: {[activeCourse().id]: {learnerIds: [learner.id], cohortRoles: {A: [actor.role]}}},
+    courseIds: [activeCourse().id], learnerIds: [learner.id, otherLearner.id], courseAssignments: {[activeCourse().id]: {learnerIds: [learner.id, otherLearner.id], cohortRoles: {A: [actor.role]}}},
   }]))));
   await render(assessor);
   workflow.transition(assessor, learner.id, 'awaiting-assessment', undefined, [], 'Assessment', 'Ready');
+  workflow.transition(assessor, otherLearner.id, 'awaiting-assessment', undefined, [], 'Assessment', 'Ready');
   await tick();
   for (const section of sections) {
     const item = section.items[0];
@@ -81,7 +92,29 @@ async function test() {
   document.querySelector<HTMLButtonElement>('.poe-moderation-submit-trigger')!.click(); await tick();
   document.querySelector<HTMLButtonElement>('.poe-moderation-submit-confirm')!.click(); await tick();
   for (const section of sections) assert(reviews.reviews[learner.id]?.[section.items[0].id]?.moderation?.status === 'confirmed', `${section.heading}: submitted moderation decision persists`);
+  workflow.transition(assessor, learner.id, 'awaiting-assessment', undefined, [], 'Assessment', 'Entry point check');
+  await tick();
+  for (const standalone of [false, true]) {
+    flushSync(() => root.render(<EntryHarness key={String(standalone)} standalone={standalone} />));
+    await tick();
+    const entry = document.querySelector<HTMLButtonElement>(`button[aria-label="Open Assessment Instrument and Logbook for ${learner.name}"]`)!;
+    assert(entry, 'Actual Assessment Instrument & Logbook entry is available');
+    entry.click(); await tick(); await tick();
+    assert(document.querySelector('.poe-page-content'), 'Tracker entry opens the shared POE page');
+    assert(!document.querySelector('.modal-overlay, .learner-evidence-modal'), 'Evidence is never nested inside a modal');
+    assert(document.querySelector('.poe-viewer')?.textContent?.includes(learner.name), 'Clicked learner is selected instead of the first learner');
+    assert(document.querySelectorAll('[role="tab"]').length === 6, 'Tracker entry has all six POE tabs');
+    await tab(0);
+    document.querySelector<HTMLButtonElement>('[role="tabpanel"]:not([hidden]) .poe-view')!.click();
+    await tick(); await tick();
+    const preview = document.querySelector<HTMLElement>('.poe-preview-panel')!;
+    assert(preview, 'Tracker entry uses the shared document preview');
+    const left = document.querySelector('.content')!.getBoundingClientRect();
+    assert(left.right <= preview.getBoundingClientRect().left + 1, 'Evidence list fits beside the preview without clipping beneath it');
+    document.querySelector<HTMLButtonElement>('[aria-label="Close PDF preview"]')!.click(); await tick();
+    assert(!document.querySelector('.poe-preview-panel'), 'Preview closes back to the same POE page');
+  }
   document.body.dataset.result = 'passed';
-  document.getElementById('result')!.textContent = 'PASS: all six tabs share evidence tables, preview/download, persisted assessor decisions and moderator decisions';
+  document.getElementById('result')!.textContent = 'PASS: all six assessment/moderation tabs; actual tracker entry opens selected learner in POE, without a modal; preview fits and closes';
 }
 test().catch(error => {document.body.dataset.result = 'failed'; document.getElementById('result')!.textContent = String(error.stack || error);});

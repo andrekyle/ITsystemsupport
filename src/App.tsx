@@ -273,7 +273,7 @@ function Shell({
               />
             )}
             {route.page === "progress" && <ProgressPage profile={profile} progress={state} navigate={navigate} />}
-            {route.page === "poe" && <PoePage profile={profile} />}
+            {route.page === "poe" && <PoePage key={route.studentId ?? "portfolio"} profile={profile} initialLearnerId={route.studentId} />}
             {route.page === "checklist" && <ChecklistPage profile={profile} />}
             {route.page === "sectiond" && <SectionDPage profile={profile} />}
             {route.page === "profile" && (
@@ -306,7 +306,7 @@ function Shell({
                 navigate={navigate}
               />
             )}
-            {route.page === "trackerReport" && <TrackerReportPage profile={profile} learnerId={route.studentId} />}
+            {route.page === "trackerReport" && <TrackerReportPage profile={profile} learnerId={route.studentId} onOpenEvidence={studentId => navigate({ page: "poe", studentId })} />}
             {route.page === "reports" && isAdminRole(profile.role) && (
               <ReportsPage profile={profile} />
             )}
