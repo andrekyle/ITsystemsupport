@@ -182,11 +182,23 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence { overflow: hidden; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > header { flex: 0 0 auto; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > div:last-child:not([role="alert"]) { flex: 1; min-height: 0; overflow: auto; }
 @media screen and (min-width: 761px) {
+  html[data-theme] body:has(.poe-preview-panel) { --poe-evidence-width: clamp(320px, 38vw, 600px); }
   /* Keep the review rail inside the app's viewport-sized flex layout. */
   html[data-theme] body:has(.poe-preview-panel) .app > :is(.body, .editing-layout) {
     flex: 1 1 0;
     min-height: 0;
+    width: var(--poe-evidence-width);
+    max-width: var(--poe-evidence-width);
   }
+  html[data-theme] body:has(.poe-preview-panel) .poe-preview-panel {
+    left: var(--poe-evidence-width);
+    right: 0;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
+  html[data-theme] body:has(.poe-preview-panel) .sidebar { display: none; }
+  html[data-theme] body:has(.poe-preview-panel) .content-inner { padding: 12px 12px 24px; }
   html[data-theme] body:has(.poe-preview-panel) .content {
     min-height: 0;
     overflow-y: auto;
@@ -205,6 +217,12 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence > div:last-child:not([
     flex-wrap: wrap;
     min-width: 0;
   }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) th:first-child { width: auto; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) :is(th:nth-child(2), .poe-doc-cell) { width: 160px; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table:not(.moderator-view) .poe-doc { flex-direction: column; align-items: flex-end; gap: 6px; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table .poe-review-actions { max-width: 100%; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table .verdict { max-width: 100%; }
+  html[data-theme] body:has(.poe-preview-panel) .poe-table .v-seg { min-width: 0; padding-inline: 6px; }
 }
 .poe-preview-panel > header .poe-color-picker-label { color: var(--ink); font-size: 10px; font-weight: 500; line-height: 14px; }
 .poe-color-picker .poe-mark-colors { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
