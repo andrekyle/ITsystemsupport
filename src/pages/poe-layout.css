@@ -177,7 +177,7 @@ html[data-theme] .summative-preview :is(.summative-save-button, .poe-preview-clo
   html[data-theme] body:has(.workbook-preview) .workbook-table:not(.moderator-view) .poe-doc { display: flex; flex-wrap: wrap; justify-content: center; }
 }
 
-.poe-color-picker { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 4px 10px; }
+.poe-color-picker { display: flex; flex-direction: row; align-items: center; gap: 5px; padding: 0 4px; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence { overflow: hidden; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > header { flex: 0 0 auto; }
 html[data-theme] .poe-preview-panel.learner-unit-evidence > div:last-child:not([role="alert"]) { flex: 1; min-height: 0; overflow: auto; }
@@ -206,26 +206,44 @@ html[data-theme] .poe-preview-panel.learner-unit-evidence > div:last-child:not([
     min-width: 0;
   }
 }
-.poe-preview-panel > header .poe-color-picker-label { color: var(--ink); font-size: 12px; font-weight: 500; line-height: 18px; }
-.poe-color-picker .poe-mark-colors { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.poe-preview-panel > header .poe-color-picker-label { color: var(--ink); font-size: 10px; font-weight: 500; line-height: 14px; }
+.poe-color-picker .poe-mark-colors { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .poe-preview-panel .poe-preview-actions .poe-color-picker .poe-mark-color {
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  flex: 0 0 28px;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
+  flex: 0 0 20px;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  min-height: 20px;
   padding: 0;
   border: 1px solid rgb(0 0 0 / 8%);
   border-radius: 50%;
   box-shadow: none;
   color: #fff;
 }
-.poe-color-picker .poe-mark-color .app-icon { width: 15px; height: 15px; stroke-width: 2; }
+.poe-color-picker .poe-mark-color .app-icon { width: 11px; height: 11px; stroke-width: 2; }
 .poe-preview-panel .poe-color-picker .poe-mark-color:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (pointer: coarse) {
-  .poe-color-picker .poe-mark-colors { gap: 8px; }
-  .poe-preview-panel .poe-preview-actions .poe-color-picker .poe-mark-color { flex-basis: 36px; width: 36px; min-width: 36px; height: 44px; min-height: 44px; border: 0; background-clip: content-box; padding-block: 4px; }
+  .poe-color-picker .poe-mark-colors { gap: 0; }
+  .poe-preview-panel .poe-preview-actions .poe-color-picker .poe-mark-color { flex-basis: 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border: 0; background-clip: content-box; padding: 12px; }
+}
+
+/* Match the compact PDF controls even when the global form theme is active. */
+@layer ui-consistency {
+  @media screen {
+    html[data-theme] .poe-preview-panel > header { min-height: 32px !important; padding: 4px 8px !important; gap: 3px 8px !important; flex-shrink: 0; }
+    html[data-theme] .poe-preview-panel > header strong { font-size: 11px !important; line-height: 15px !important; }
+    html[data-theme] .poe-preview-panel .poe-preview-actions { gap: 2px !important; }
+    html[data-theme] .poe-preview-panel .poe-version-switcher { padding: 4px 8px !important; gap: 4px 8px !important; flex-shrink: 0; }
+    html[data-theme] .poe-preview-panel .poe-version-switcher > .nice-select { width: 180px !important; flex: 0 1 180px !important; min-width: 0; }
+    html[data-theme] .poe-preview-panel :is(.poe-version-switcher, .poe-grade-editor) :is(label, output, .nice-select, .nice-select-btn, input) { font-size: 11px !important; line-height: 16px !important; }
+    html[data-theme] .poe-preview-panel :is(.poe-version-switcher .nice-select-btn, .poe-grade-editor input) { height: 26px !important; min-height: 26px !important; padding: 2px 6px !important; border-radius: 5px !important; }
+    html[data-theme] .poe-preview-panel .poe-grade-editor input { width: 44px !important; }
+    html[data-theme] .poe-preview-panel > :is(.poe-mark-feedback, .poe-mark-instructions) { margin: 0 !important; padding: 2px 8px !important; font-size: 11px !important; line-height: 15px !important; }
+  }
+  @media screen and (pointer: coarse) {
+    html[data-theme] .poe-preview-panel :is(.poe-version-switcher .nice-select-btn, .poe-grade-editor input) { height: 44px !important; min-height: 44px !important; }
+  }
 }
